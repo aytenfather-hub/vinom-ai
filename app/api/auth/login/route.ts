@@ -6,6 +6,7 @@ import { DEMO_USERS } from '@/lib/server/seed';
 import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
+import { verifiedTotp } from '@/lib/server/auth/mfa';
 
 const body = z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200) });
 
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   return isRealData() ? realLogin(email, parsed.data.password) : demoLogin(email);
 }
 
-/** Supabase Auth: rate-limited per IP and per email; unconfirmed and disabled accounts are refused. */
+/** Supabase Auth: rate-limited per IP and per email; unconfirmed and disabled accounts are refused; 2FA asks for a code next. */
 async function realLogin(email: string, password: string) {
   try {
     if (!(await rateLimit('login:ip', await clientIp())) || !(await rateLimit('login:email', email))) {
@@ -31,6 +32,9 @@ async function realLogin(email: string, password: string) {
       console.error('[auth/login]', error?.name, error?.code, error?.message);
       return fail(503, 'unavailable', 'Sign-in is unavailable right now');
     }
+    // Two-factor on: the password alone gives a limited (aal1) session; the code step (/api/auth/mfa)
+    // completes the sign-in and checks the account status, which the database hides until then.
+    if (verifiedTotp(data.user)) return ok({ ok: true, mfaRequired: true });
     const { data: profile } = await sb.from('profiles').select('status').eq('user_id', data.user.id).maybeSingle();
     if (profile?.status !== 'active') {
       await sb.auth.signOut({ scope: 'local' });

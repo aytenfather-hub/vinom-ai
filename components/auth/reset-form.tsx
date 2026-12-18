@@ -12,13 +12,15 @@ import { FormField, PasswordInput } from './form-field';
 import { PasswordStrength } from './password-strength';
 import { fieldErrors, resetSchema } from './schemas';
 import { BackToLogin } from './forgot-form';
+import { MfaChallenge } from './mfa-challenge';
 
 /**
  * Demo: the reset token travels in ?token=.
  * Real mode (`session`): the emailed link already signed the user into a short recovery session on
- * the server, so there is no token here; `sessionOk` says whether that session exists.
+ * the server, so there is no token here; `session.ok` says whether that session exists and
+ * `session.mfa` that the account has two-factor on, so the code comes first.
  */
-export function ResetForm({ session }: { session?: { ok: boolean } }) {
+export function ResetForm({ session }: { session?: { ok: boolean; mfa?: boolean } }) {
   const t = useTranslations('auth');
   const tv = useTranslations('auth.validation');
   const sp = useSearchParams();
@@ -29,6 +31,7 @@ export function ResetForm({ session }: { session?: { ok: boolean } }) {
   const [state, setState] = React.useState<'form' | 'busy' | 'done' | 'expired'>(usable ? 'form' : 'expired');
   const [formError, setFormError] = React.useState<string | null>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const [needCode, setNeedCode] = React.useState(Boolean(usable && session?.mfa));
 
   React.useEffect(() => { if (state === 'done' || state === 'expired') headingRef.current?.focus(); }, [state]);
 
@@ -77,6 +80,8 @@ export function ResetForm({ session }: { session?: { ok: boolean } }) {
       </motion.div>
     );
   }
+
+  if (needCode) return <MfaChallenge compact onDone={() => setNeedCode(false)} />;
 
   return (
     <div className="flex flex-col gap-6">

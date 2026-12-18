@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { DemoModeContext } from '@/components/providers/providers';
 import { FormField, PasswordInput } from './form-field';
 import { OAuthButtons, OrDivider } from './oauth-buttons';
+import { MfaChallenge } from './mfa-challenge';
 import { fieldErrors, loginSchema, safeNext } from './schemas';
 
 const DEMO = [
@@ -28,7 +29,8 @@ const LOGIN_ERRORS: Record<string, string> = {
   unavailable: 'login.notConfigured',
 };
 
-export function LoginForm() {
+/** `mfa`: already signed in with a password or Google, but two-factor is on and no code was entered yet. */
+export function LoginForm({ mfa = false }: { mfa?: boolean } = {}) {
   const t = useTranslations('auth');
   const tv = useTranslations('auth.validation');
   const locale = useLocale();
@@ -40,6 +42,7 @@ export function LoginForm() {
   const [formError, setFormError] = React.useState<string | null>(sp.get('error') === 'link_invalid' ? t('login.linkInvalid') : null);
   const [unconfirmed, setUnconfirmed] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [needCode, setNeedCode] = React.useState(mfa);
 
   const done = () => window.location.assign(safeNext(next, locale));
 
@@ -57,7 +60,12 @@ export function LoginForm() {
     setErrors({});
     setBusy('form');
     try {
-      await api('/api/auth/login', { body: parsed.data });
+      const res = await api<{ ok: boolean; mfaRequired?: boolean }>('/api/auth/login', { body: parsed.data });
+      if (res.mfaRequired) {
+        setNeedCode(true);
+        setBusy(null);
+        return;
+      }
       toast.success(t('login.success'));
       done();
     } catch (err) {
@@ -79,6 +87,8 @@ export function LoginForm() {
       setBusy(null);
     }
   };
+
+  if (needCode) return <MfaChallenge onDone={() => { toast.success(t('login.success')); done(); }} />;
 
   return (
     <div className="flex flex-col gap-6">

@@ -68,8 +68,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 update public.profiles set role = 'admin' where user_id = (select id from auth.users where email = 'carol@test.local');
 
 set role service_role;
-select tests.ok((select count(*) from public.profiles) = 3, 'signup trigger creates profiles');
-select tests.ok((select count(*) from public.wallets where balance = 0) = 3, 'signup trigger creates empty wallets');
+select tests.ok((select count(*) from public.profiles where user_id in (:alice, :bob, :carol)) = 3, 'signup trigger creates profiles');
+select tests.ok((select count(*) from public.wallets where balance = 0 and user_id in (:alice, :bob, :carol)) = 3, 'signup trigger creates empty wallets');
 select tests.ok((select locale from public.profiles where user_id = :alice) = 'ar', 'signup keeps the chosen locale');
 update public.subscriptions set plan_id = 'pro' where user_id = :bob;
 select public.grant_credits(:alice, 50, 'purchase', 'Top-up · 50 credits', 'pi_test_1');
@@ -190,7 +190,7 @@ reset role;
 -- =====================================================================================
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', false);
-select tests.ok((select count(*) from public.wallets) = 3, 'admin: sees all wallets');
+select tests.ok((select count(*) from public.wallets where user_id in (:alice, :bob, :carol)) = 3, 'admin: sees all wallets');
 select tests.ok((select count(*) from public.app_settings) >= 4, 'admin: sees settings');
 select tests.ok(tests.affected($$update public.presets set featured = true where slug = (select slug from public.presets order by sort limit 1)$$) = 1, 'admin: edits presets');
 select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000c', 1000, 'bonus', 'x')$$, 'permission denied', 'admin: credits only change through the audited server path');
@@ -241,9 +241,43 @@ select tests.ok(public.webhook_claim('stripe', 'evt_1', 'invoice.paid', '{}') = 
 select tests.ok((select count(*) from public.admin_alerts where kind = 'webhook_failed') = 1, 'webhook failure raises an alert');
 reset role;
 
+-- I. two-factor gate: with a verified factor, a password-only (aal1) token reaches nothing
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+  values (gen_random_uuid(), :bob, 'rls test', 'totp', 'verified', now(), now());
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated","aal":"aal1"}', false);
+select tests.ok((select count(*) from public.wallets) = 0 and (select count(*) from public.generations where user_id = :bob) = 0,
+                '2FA user with a password-only token cannot read their data');
+select tests.ok(tests.affected($$update public.profiles set bio = 'x' where user_id = '00000000-0000-4000-8000-00000000000b'$$) = 0,
+                '2FA user with a password-only token cannot write');
+select tests.ok((select count(*) from storage.objects) = 0, '2FA user with a password-only token cannot list files');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated","aal":"aal2"}', false);
+select tests.ok((select count(*) from public.wallets where user_id = :bob) = 1, '2FA user who entered a code reads their data');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}', false);
+select tests.ok((select count(*) from public.wallets where user_id = :alice) = 1, 'users without 2FA are unaffected');
+select tests.throws('select * from public.mfa_recovery_codes', 'permission denied', 'recovery codes are server-only');
+select tests.throws($$select * from public.auth_sessions_for('00000000-0000-4000-8000-00000000000a')$$, 'permission denied', 'device list is server-only');
+select tests.throws($$select public.auth_revoke_session('00000000-0000-4000-8000-00000000000a', gen_random_uuid())$$, 'permission denied', 'signing out devices is server-only');
+select tests.throws($$update public.profiles set deletion_requested_at = now() where user_id = '00000000-0000-4000-8000-00000000000a'$$, 'permission denied', 'users cannot set the deletion date directly');
+reset role;
+
+-- J. device sessions (server, scoped to the validated user id)
+insert into auth.sessions (id, user_id, user_agent, ip, created_at, updated_at) values
+  ('30000000-0000-4000-8000-0000000000a1', :alice, 'Mozilla/5.0 (iPhone)', '10.0.0.1', now(), now()),
+  ('30000000-0000-4000-8000-0000000000a2', :alice, 'Mozilla/5.0 (Macintosh)', '10.0.0.2', now(), now()),
+  ('30000000-0000-4000-8000-0000000000b1', :bob, 'curl', '10.0.0.3', now(), now());
+set role service_role;
+select tests.ok((select count(*) from public.auth_sessions_for(:alice)) = 2, 'device list shows only the user''s sessions');
+select tests.ok(not public.auth_revoke_session(:alice, '30000000-0000-4000-8000-0000000000b1'), 'cannot sign out another user''s device');
+select tests.ok(public.auth_revoke_session(:alice, '30000000-0000-4000-8000-0000000000a2'), 'signing out one of your devices works');
+select tests.ok((select count(*) from public.auth_sessions_for(:alice)) = 1 and (select count(*) from public.auth_sessions_for(:bob)) = 1,
+                'signing out one device removes only that session');
+reset role;
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
-select tests.ok((select count(*) from public.admin_audit_log) = 1 and (select actor_id from public.admin_audit_log limit 1) is null, 'deleting an admin keeps the audit row');
+select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1
+            and (select actor_id from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) is null, 'deleting an admin keeps the audit row');
 delete from auth.users where id = :alice;
 select tests.ok((select count(*) from public.wallets where user_id = :alice) = 0
             and (select count(*) from public.generations where user_id = :alice) = 0

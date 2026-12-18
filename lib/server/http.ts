@@ -45,7 +45,12 @@ export function withUser<C = unknown>(handler: AuthedHandler<C>, opts: RouteOpts
 
 /** Wrap a route handler: requires role=admin. Every admin mutation must also call audit(). */
 export function withAdmin<C = unknown>(handler: AuthedHandler<C>, opts: RouteOpts = {}) {
-  return withUser<C>((user, req, ctx) => (user.role === 'admin' ? handler(user, req, ctx) : fail(403, 'forbidden', 'Admins only')), opts);
+  return withUser<C>((user, req, ctx) => {
+    if (user.role !== 'admin') return fail(403, 'forbidden', 'Admins only');
+    // Real accounts: the admin works only with two-factor on (a signed-in 2FA user is always aal2).
+    if (isRealData() && !user.twoFactorEnabled) return fail(403, 'mfa_required', 'Turn on two-factor authentication to use the admin');
+    return handler(user, req, ctx);
+  }, opts);
 }
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {

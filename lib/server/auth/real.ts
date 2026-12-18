@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import type { Database } from '@/lib/supabase/types';
 import { getPlan } from '@/config/plans';
 import { defaultPrefs } from '@/lib/server/seed';
+import { currentAal, isMfaPending } from '@/lib/server/auth/mfa';
 import type { Me, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
@@ -15,14 +16,19 @@ type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]
 /**
  * The signed-in Supabase user and their profile, once per request.
  * `auth.getUser()` asks Supabase Auth to validate the token (never trust the cookie alone).
+ * `mfaPending`: the account has 2FA and this session has not entered a code yet. Such a session is
+ * treated as signed out everywhere except the 2FA step of the login page (and the database refuses
+ * it too: see private.mfa_ok()).
  */
 export const getRealAuth = cache(async () => {
   try {
     const sb = await createUserClient();
     const { data, error } = await sb.auth.getUser();
     if (error || !data.user) return null;
-    const { data: profile } = await sb.from('profiles').select('*').eq('user_id', data.user.id).maybeSingle();
-    return { sb, user: data.user, profile: profile ?? null };
+    const aal = await currentAal(sb);
+    const mfaPending = isMfaPending(data.user, aal);
+    const { data: profile } = mfaPending ? { data: null } : await sb.from('profiles').select('*').eq('user_id', data.user.id).maybeSingle();
+    return { sb, user: data.user, profile: profile ?? null, aal, mfaPending };
   } catch (e) {
     if (!(e instanceof NotConfiguredError)) console.error('[auth] session lookup failed', e instanceof Error ? e.message : e);
     return null;
@@ -47,8 +53,23 @@ export function toUser(u: AuthUser, p: ProfileRow): User {
 /** Real-mode equivalent of getSessionUser(): null when signed out, suspended or banned. */
 export async function getRealSessionUser(): Promise<User | null> {
   const a = await getRealAuth();
-  if (!a?.profile || a.profile.status !== 'active') return null;
+  if (!a || a.mfaPending || !a.profile || a.profile.status !== 'active') return null;
+  if (a.profile.deletion_requested_at) await cancelDeletion(a.profile);
   return toUser(a.user, a.profile);
+}
+
+/**
+ * Requesting deletion signs the account out on every device, so any later full sign-in is the
+ * owner coming back within the 30-day grace period: that cancels the deletion.
+ */
+async function cancelDeletion(p: ProfileRow) {
+  try {
+    const { error } = await createServiceClient().from('profiles').update({ deletion_requested_at: null }).eq('user_id', p.user_id);
+    if (error) throw error;
+    p.deletion_requested_at = null;
+  } catch (e) {
+    console.error('[auth] could not cancel account deletion', e instanceof Error ? e.message : e);
+  }
 }
 
 const stored = (p: ProfileRow): StoredPrefs => (p.preferences && typeof p.preferences === 'object' && !Array.isArray(p.preferences) ? (p.preferences as StoredPrefs) : {});

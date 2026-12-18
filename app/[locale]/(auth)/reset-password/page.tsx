@@ -15,6 +15,8 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
   const { locale } = await params;
   setRequestLocale(locale);
   // Real mode: the reset link signed the user into a recovery session; the API re-checks it on submit.
-  const session = isRealData() ? { ok: Boolean(await getRealAuth()) } : undefined;
+  // A 2FA account enters its code first: Supabase only changes the password of an aal2 session.
+  const a = isRealData() ? await getRealAuth() : null;
+  const session = isRealData() ? { ok: Boolean(a), mfa: Boolean(a?.mfaPending) } : undefined;
   return <Suspense><ResetForm session={session} /></Suspense>;
 }

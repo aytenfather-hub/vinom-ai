@@ -65,7 +65,9 @@
     "blockSelf": "You can't block yourself.",
     "nothingToDelete": "There are no generations to delete.",
     "planRequired": "Teams are part of the Business plan.",
-    "noSeats": "All seats are in use. Remove someone or add seats."
+    "noSeats": "All seats are in use. Remove someone or add seats.",
+    "wrongCode": "That code isn't right. Check your app and try again.",
+    "tooManyTries": "Too many tries. Wait a few minutes and try again."
   },
   "profile": {
     "subtitle": "How you appear on your public page and in the community.",
@@ -183,7 +185,11 @@
     "signOutOthers": "Sign out other sessions",
     "signOutOthersTitle": "Sign out everywhere else?",
     "signOutOthersBody": "{n, plural, one {# other session} other {# other sessions}} will be signed out. This device stays signed in.",
-    "signedOutOthers": "{n, plural, =0 {No other sessions} one {Signed out # session} other {Signed out # sessions}}"
+    "signedOutOthers": "{n, plural, =0 {No other sessions} one {Signed out # session} other {Signed out # sessions}}",
+    "signOutEverywhere": "Sign out everywhere",
+    "signOutEverywhereTitle": "Sign out of every device?",
+    "signOutEverywhereBody": "Every device, including this one, will be signed out. You'll need to sign in again.",
+    "adminNeeds2fa": "The admin panel needs two-factor authentication. Turn it on below, then open the admin again."
   },
   "billing": {
     "subtitle": "Plan, payment methods and invoices.",

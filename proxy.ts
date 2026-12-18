@@ -23,7 +23,8 @@ function toLogin(req: NextRequest) {
 /**
  * Real-data mode: when Supabase auth cookies are present, validate the access token and refresh it
  * if it expired (the refreshed cookies are written on whatever response we return), so Server
- * Components, which cannot set cookies, always see a fresh session.
+ * Components, which cannot set cookies, always see a fresh session. A 2FA account that has not
+ * entered its code yet counts as signed out here (the login page shows the code step).
  */
 async function realSession(req: NextRequest) {
   const pending: { name: string; value: string; options: Record<string, unknown> }[] = [];
@@ -44,6 +45,11 @@ async function realSession(req: NextRequest) {
     try {
       const { data } = await sb.auth.getClaims();
       signedIn = Boolean(data?.claims?.sub);
+      if (signedIn && data?.claims?.aal !== 'aal2') {
+        // Two-factor on but no code entered yet: send protected pages to the login page's code step.
+        const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal.data?.nextLevel === 'aal2') signedIn = false;
+      }
     } catch {
       signedIn = false;
     }

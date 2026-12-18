@@ -2,7 +2,10 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Copy, Download, Laptop, Loader2, LogOut, Monitor, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Copy, Download, Laptop, Loader2, LogOut, Monitor, ShieldAlert, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { api } from '@/lib/api/client';
+import { DemoModeContext } from '@/components/providers/providers';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, Input } from '@/components/ui/input';
@@ -65,6 +68,7 @@ function TwoFactorSetup({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const err = useErrorText();
   const copy = useCopy();
   const tfa = useTwoFactor();
+  const demoMode = React.useContext(DemoModeContext);
   const [setup, setSetup] = React.useState<{ secret: string; uri: string } | null>(null);
   const [code, setCode] = React.useState('');
   const [codeErr, setCodeErr] = React.useState<string>();
@@ -114,7 +118,7 @@ function TwoFactorSetup({ open, onOpenChange }: { open: boolean; onOpenChange: (
                   </div>
                 </div>
               </div>
-              <Field label={t('security.step2')} htmlFor="totp-code" error={err(codeErr)} hint={t('security.demoHint')}>
+              <Field label={t('security.step2')} htmlFor="totp-code" error={err(codeErr)} hint={demoMode ? t('security.demoHint') : undefined}>
                 <CodeInput id="totp-code" value={code} onChange={(v) => { setCode(v); setCodeErr(undefined); }} invalid={!!codeErr} autoFocus />
               </Field>
             </form>
@@ -140,6 +144,7 @@ function CodePrompt({ action, onClose }: { action: 'disable' | 'regenerate' | nu
   const t = useTranslations('settings');
   const err = useErrorText();
   const tfa = useTwoFactor();
+  const demoMode = React.useContext(DemoModeContext);
   const [code, setCode] = React.useState('');
   const [codeErr, setCodeErr] = React.useState<string>();
   const [codes, setCodes] = React.useState<string[] | null>(null);
@@ -165,7 +170,7 @@ function CodePrompt({ action, onClose }: { action: 'disable' | 'regenerate' | nu
         <DialogBody>
           {codes ? <RecoveryCodes codes={codes} /> : (
             <form id="code-prompt" onSubmit={submit} noValidate>
-              <Field label={t('security.code')} htmlFor="prompt-code" error={err(codeErr)} hint={t('security.demoHint')}>
+              <Field label={t('security.code')} htmlFor="prompt-code" error={err(codeErr)} hint={demoMode ? t('security.demoHint') : undefined}>
                 <CodeInput id="prompt-code" value={code} onChange={(v) => { setCode(v); setCodeErr(undefined); }} invalid={!!codeErr} autoFocus />
               </Field>
             </form>
@@ -199,6 +204,17 @@ export function SecuritySection() {
   const [setupOpen, setSetupOpen] = React.useState(false);
   const [prompt, setPrompt] = React.useState<'disable' | 'regenerate' | null>(null);
   const [confirmAll, setConfirmAll] = React.useState(false);
+  const [confirmEverywhere, setConfirmEverywhere] = React.useState(false);
+  const [leaving, setLeaving] = React.useState(false);
+  const adminNeeds2fa = useSearchParams().get('require2fa') === 'admin';
+
+  const signOutEverywhere = async () => {
+    setLeaving(true);
+    try {
+      await api('/api/auth/logout', { body: { scope: 'global' } });
+      window.location.assign(locale === 'ar' ? '/ar/login' : '/login');
+    } catch (e) { toastError(e); setLeaving(false); }
+  };
 
   if (!me || !settings) return <><SectionHeader title={t('nav.security')} description={t('security.subtitle')} /><SectionSkeleton /></>;
   const others = (sessions.data ?? []).filter((x) => !x.current).length;
@@ -206,6 +222,13 @@ export function SecuritySection() {
   return (
     <div className="flex flex-col gap-4">
       <SectionHeader title={t('nav.security')} description={t('security.subtitle')} />
+
+      {adminNeeds2fa && !settings.twoFactorEnabled ? (
+        <div role="alert" className="flex items-start gap-3 rounded-md border border-line bg-surface-2 p-4" data-testid="admin-needs-2fa">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" />
+          <p className="t-body text-text">{t('security.adminNeeds2fa')}</p>
+        </div>
+      ) : null}
 
       <SettingsCard
         title={t('security.twoFactor')}
@@ -230,7 +253,12 @@ export function SecuritySection() {
       <SettingsCard
         title={t('security.sessions')}
         description={t('security.sessionsHint')}
-        actions={<Button size="sm" variant="outline" disabled={!others || s.revokeOthers.isPending} onClick={() => setConfirmAll(true)} data-testid="signout-others"><LogOut className="rtl:-scale-x-100" />{t('security.signOutOthers')}</Button>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={!others || s.revokeOthers.isPending} onClick={() => setConfirmAll(true)} data-testid="signout-others"><LogOut className="rtl:-scale-x-100" />{t('security.signOutOthers')}</Button>
+            <Button size="sm" variant="danger" disabled={leaving} onClick={() => setConfirmEverywhere(true)} data-testid="signout-everywhere">{t('security.signOutEverywhere')}</Button>
+          </div>
+        }
         testId="security-sessions"
       >
         {sessions.isLoading ? <div className="h-24" /> : (
@@ -246,7 +274,7 @@ export function SecuritySection() {
                       {x.current ? <Badge variant="success">{t('security.thisDevice')}</Badge> : null}
                     </div>
                     <p className="t-caption text-text-muted">
-                      <span dir="ltr">{x.location} · {x.ip}</span> · {x.current ? t('security.activeNow') : fmtRelative(x.lastActiveAt, locale)}
+                      {x.location || x.ip ? <><span dir="ltr">{[x.location, x.ip].filter(Boolean).join(' · ')}</span> · </> : null}{x.current ? t('security.activeNow') : fmtRelative(x.lastActiveAt, locale)}
                     </p>
                   </div>
                   {!x.current ? (
@@ -263,6 +291,17 @@ export function SecuritySection() {
 
       <TwoFactorSetup open={setupOpen} onOpenChange={setSetupOpen} />
       <CodePrompt action={prompt} onClose={() => setPrompt(null)} />
+      <ConfirmDialog
+        open={confirmEverywhere}
+        onOpenChange={setConfirmEverywhere}
+        title={t('security.signOutEverywhereTitle')}
+        description={t('security.signOutEverywhereBody')}
+        confirmLabel={t('security.signOutEverywhere')}
+        cancelLabel={t('cancel')}
+        danger
+        pending={leaving}
+        onConfirm={signOutEverywhere}
+      />
       <ConfirmDialog
         open={confirmAll}
         onOpenChange={setConfirmAll}

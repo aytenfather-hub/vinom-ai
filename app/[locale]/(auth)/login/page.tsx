@@ -5,6 +5,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSessionUser } from '@/lib/server/session';
 import { LoginForm } from '@/components/auth/login-form';
 import { safeNext } from '@/components/auth/schemas';
+import { isRealData } from '@/lib/env';
+import { getRealAuth } from '@/lib/server/auth/real';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -17,5 +19,7 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
   setRequestLocale(locale);
   const { next } = await searchParams;
   if (await getSessionUser()) redirect(safeNext(next, locale));
-  return <Suspense><LoginForm /></Suspense>;
+  // Signed in, two-factor on, no code yet (password step done here or a Google sign-in): ask for the code.
+  const mfa = isRealData() ? Boolean((await getRealAuth())?.mfaPending) : false;
+  return <Suspense><LoginForm mfa={mfa} /></Suspense>;
 }

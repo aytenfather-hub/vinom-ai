@@ -771,6 +771,31 @@ export type Database = {
           },
         ]
       }
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       models: {
         Row: {
           coming_soon: boolean
@@ -1040,6 +1065,7 @@ export type Database = {
           avatar_path: string | null
           bio: string
           created_at: string
+          deletion_requested_at: string | null
           display_name: string
           is_public: boolean
           links: NonNullable<Json>
@@ -1057,6 +1083,7 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deletion_requested_at?: string | null
           display_name?: string
           is_public?: boolean
           links?: NonNullable<Json>
@@ -1073,6 +1100,7 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deletion_requested_at?: string | null
           display_name?: string
           is_public?: boolean
           links?: NonNullable<Json>
@@ -1474,6 +1502,21 @@ export type Database = {
         Returns: undefined
       }
       ai_user_spend_today: { Args: { p_user: string }; Returns: number }
+      auth_revoke_session: {
+        Args: { p_session: string; p_user: string }
+        Returns: boolean
+      }
+      auth_sessions_for: {
+        Args: { p_user: string }
+        Returns: {
+          aal: string
+          created_at: string
+          id: string
+          ip: string
+          last_active_at: string
+          user_agent: string
+        }[]
+      }
       capture_credits: { Args: { p_generation: string }; Returns: undefined }
       grant_credits: {
         Args: {
