@@ -1,1 +1,106 @@
-{}
+{
+  "meta": {
+    "title": "Projects"
+  },
+  "title": "Projects",
+  "subtitle": "Group generations, share them with your team and keep every campaign together.",
+  "new": "New project",
+  "search": "Search projects",
+  "kinds": {
+    "all": "All",
+    "general": "General",
+    "marketing": "Marketing",
+    "film": "Film"
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Can edit",
+    "viewer": "Can view"
+  },
+  "create": {
+    "title": "New project",
+    "name": "Project name",
+    "namePlaceholder": "e.g. Eid campaign",
+    "description": "Description",
+    "descriptionPlaceholder": "What is this project for?",
+    "kind": "Type",
+    "submit": "Create project",
+    "created": "Project “{name}” created"
+  },
+  "card": {
+    "items": "{n, plural, =0 {No generations} one {# generation} other {# generations}}",
+    "updated": "Updated {time}",
+    "members": "{n, plural, one {# member} other {# members}}",
+    "actions": "Actions for {name}",
+    "open": "Open",
+    "manage": "Members & settings",
+    "openIn": {
+      "marketing": "Open in Marketing Studio",
+      "film": "Open in Film Studio"
+    },
+    "shared": "Shared with you"
+  },
+  "empty": {
+    "title": "No projects yet",
+    "body": "Create a project to group your generations and invite collaborators.",
+    "filtered": "No projects match your search"
+  },
+  "detail": {
+    "back": "All projects",
+    "generations": "Generations",
+    "members": "Members",
+    "yourRole": "Your access: {role}",
+    "viewOnly": "You have view-only access to this project.",
+    "empty": "No generations in this project yet",
+    "emptyBody": "Add generations from your history, or create new ones in any studio.",
+    "add": "Add generations",
+    "createImage": "Create image",
+    "edit": "Edit details",
+    "save": "Save",
+    "saved": "Project updated",
+    "delete": "Delete project",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "Members lose access. Generations stay in each owner's library.",
+    "deleted": "Project deleted",
+    "remove": "Remove from project",
+    "removed": "Removed from project",
+    "openStudio": {
+      "marketing": "Open in Marketing Studio",
+      "film": "Open in Film Studio"
+    },
+    "created": "Created {date}",
+    "by": "by {name}"
+  },
+  "add": {
+    "title": "Add generations",
+    "body": "Pick from your finished generations. Only your own work can be added.",
+    "search": "Search prompts",
+    "submit": "Add to project",
+    "added": "{n, plural, one {# generation added} other {# generations added}}",
+    "none": "No generations to add",
+    "inProject": "Already in project"
+  },
+  "invite": {
+    "title": "Invite people",
+    "email": "Email",
+    "emailPlaceholder": "name@company.com",
+    "role": "Permission",
+    "submit": "Send invite",
+    "sent": "Invitation sent to {email}",
+    "demoNote": "Demo: no email is sent — the invitation stays pending.",
+    "invalid": "Enter a valid email address",
+    "exists": "This person is already a member or invited",
+    "ownerOnly": "Only the owner can invite people or change permissions."
+  },
+  "member": {
+    "you": "You",
+    "pending": "Invitation pending",
+    "role": "Permission for {name}",
+    "remove": "Remove",
+    "cancelInvite": "Cancel invitation",
+    "removed": "{name} removed",
+    "roleChanged": "Permission updated",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "They will lose access to this project."
+  }
+}

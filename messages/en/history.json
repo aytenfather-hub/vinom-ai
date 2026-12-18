@@ -1,1 +1,45 @@
-{}
+{
+  "meta": { "title": "All generations" },
+  "title": "All generations",
+  "subtitle": "Every generation you've run — status, cost and results.",
+  "filters": {
+    "search": "Search prompts",
+    "tool": "Tool",
+    "allTools": "All tools",
+    "model": "Model",
+    "allModels": "All models",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters",
+    "toggle": "Filters"
+  },
+  "tools": {
+    "image": "Image", "video": "Video", "audio": "Audio", "edit": "Edit", "mstudio": "Marketing Studio", "film": "Film Studio",
+    "apps": "Apps", "characters": "Characters", "canvas": "Canvas", "agent": "AI Director"
+  },
+  "cols": { "preview": "Result", "prompt": "Prompt", "tool": "Tool", "model": "Model", "status": "Status", "cost": "Cost", "date": "Date", "actions": "Actions" },
+  "status": { "queued": "In queue", "running": "Generating", "succeeded": "Done", "failed": "Failed", "canceled": "Canceled" },
+  "refunded": "Refunded ✦ {n}",
+  "cancel": "Cancel",
+  "cancelAria": "Cancel generation",
+  "canceled": "Generation canceled — ✦ {n} refunded",
+  "open": "Open result",
+  "openStudio": "Open studio",
+  "outputs": "{n, plural, one {# output} other {# outputs}}",
+  "noPrompt": "No prompt",
+  "empty": {
+    "title": "No generations yet",
+    "body": "Everything you create in any studio shows up here.",
+    "filtered": "No generations match these filters",
+    "create": "Create an image"
+  },
+  "pagination": {
+    "showing": "{from}–{to} of {total}",
+    "prev": "Previous page",
+    "next": "Next page",
+    "perPage": "Per page"
+  },
+  "notFound": "That generation isn't available anymore"
+}

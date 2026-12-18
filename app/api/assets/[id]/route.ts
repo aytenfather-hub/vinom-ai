@@ -1,12 +1,14 @@
 import { fail, ok, owned, readJson, withUser } from '@/lib/server/http';
 import { getDb, nowIso } from '@/lib/server/db';
+import { assetWithGeneration } from '@/lib/server/library';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = withUser<Ctx>(async (user, _req, { params }) => {
   const a = getDb().assets.get((await params).id);
   if (!owned(a, user)) return fail(404, 'not_found');
-  return ok({ asset: a });
+  // + folder name and the source generation (prompt/model) when the caller owns it
+  return ok(assetWithGeneration(a, user));
 });
 
 /** PATCH { name?, favorite?, folderId?: string|null, trashed?: boolean } */

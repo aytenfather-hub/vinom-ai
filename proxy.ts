@@ -22,5 +22,5 @@ export default function proxy(req: NextRequest) {
 
 export const config = {
   // Everything except API, Next internals and static files
-  matcher: ['/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)'],
+  matcher: ['/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)', '/u/:path*', '/ar/u/:path*'], // usernames contain dots (layla.creates) → still route /u/* through i18n
 };

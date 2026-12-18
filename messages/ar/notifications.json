@@ -2,13 +2,60 @@
   "title": "الإشعارات",
   "markAll": "تعليم الكل كمقروء",
   "viewAll": "عرض كل الإشعارات",
+  "meta": {
+    "title": "الإشعارات"
+  },
+  "subtitle": "تحديثات عن توليداتك ورصيدك وفواتيرك والمجتمع.",
+  "filters": {
+    "all": "الكل",
+    "unread": "غير المقروءة"
+  },
+  "groups": {
+    "today": "اليوم",
+    "yesterday": "أمس"
+  },
+  "markRead": "تعليم كمقروء",
+  "markUnread": "تعليم كغير مقروء",
+  "remove": "إزالة",
+  "removed": "تمت إزالة الإشعار",
+  "markedAll": "تم تعليم كل الإشعارات كمقروءة",
+  "actions": "خيارات الإشعار",
+  "unreadCount": "{n, plural, =0 {لا يوجد غير مقروء} one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {# إشعارات غير مقروءة} many {# إشعاراً غير مقروء} other {# إشعار غير مقروء}}",
+  "empty": {
+    "all": "لا توجد إشعارات بعد",
+    "allBody": "سنخبرك عندما يجهز توليد، أو ينخفض رصيدك، أو يتابعك أحد.",
+    "unread": "لا جديد لديك",
+    "unreadBody": "لا توجد إشعارات غير مقروءة."
+  },
+  "settings": "إعدادات الإشعارات",
   "kinds": {
-    "generation_done": { "title": "توليدك جاهز", "body": "{value}" },
-    "generation_failed": { "title": "فشل التوليد — تم رد الرصيد", "body": "رجعنا ✦ {value} لرصيدك" },
-    "low_credits": { "title": "رصيدك قارب على الانتهاء", "body": "متبقي ✦ {value}" },
-    "invoice": { "title": "فاتورة", "body": "{value}" },
-    "comment_reply": { "title": "رد جديد", "body": "{value}" },
-    "product_update": { "title": "الجديد", "body": "{value}" },
-    "follow": { "title": "متابع جديد", "body": "{value}" }
+    "generation_done": {
+      "title": "توليدك جاهز",
+      "body": "{value}"
+    },
+    "generation_failed": {
+      "title": "فشل التوليد — تم رد الرصيد",
+      "body": "رجعنا ✦ {value} لرصيدك"
+    },
+    "low_credits": {
+      "title": "رصيدك قارب على الانتهاء",
+      "body": "متبقي ✦ {value}"
+    },
+    "invoice": {
+      "title": "فاتورة",
+      "body": "{value}"
+    },
+    "comment_reply": {
+      "title": "رد جديد",
+      "body": "{value}"
+    },
+    "product_update": {
+      "title": "الجديد",
+      "body": "{value}"
+    },
+    "follow": {
+      "title": "متابع جديد",
+      "body": "{value}"
+    }
   }
 }

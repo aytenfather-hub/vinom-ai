@@ -1,1 +1,25 @@
-{}
+{
+  "meta": { "title": "{name} (@{username})", "description": "{name} on VINOM AI — published images, videos and sound." },
+  "stats": { "followers": "Followers", "following": "Following", "likes": "Likes", "published": "Published" },
+  "follow": "Follow",
+  "following": "Following",
+  "unfollow": "Unfollow",
+  "followed": "You're now following @{username}",
+  "unfollowed": "You unfollowed @{username}",
+  "signInToFollow": "Sign in to follow",
+  "editProfile": "Edit profile",
+  "share": "Copy profile link",
+  "copied": "Profile link copied",
+  "joined": "Joined {date}",
+  "links": "Links",
+  "tabs": { "published": "Published", "liked": "Liked" },
+  "empty": {
+    "published": "No published work yet",
+    "publishedSelf": "Publish a generation from any studio and it will show up here.",
+    "liked": "Nothing liked yet",
+    "likedBody": "Liked work from Explore shows up here."
+  },
+  "likesCount": "{n} likes",
+  "lists": { "followers": "Followers", "following": "Following", "empty": "No one here yet", "you": "You" },
+  "openStudio": "Open studio"
+}

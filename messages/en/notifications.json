@@ -2,13 +2,60 @@
   "title": "Notifications",
   "markAll": "Mark all as read",
   "viewAll": "View all notifications",
+  "meta": {
+    "title": "Notifications"
+  },
+  "subtitle": "Updates about your generations, credits, billing and community.",
+  "filters": {
+    "all": "All",
+    "unread": "Unread"
+  },
+  "groups": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "markRead": "Mark as read",
+  "markUnread": "Mark as unread",
+  "remove": "Remove",
+  "removed": "Notification removed",
+  "markedAll": "All notifications marked as read",
+  "actions": "Notification actions",
+  "unreadCount": "{n, plural, =0 {No unread} one {# unread} other {# unread}}",
+  "empty": {
+    "all": "No notifications yet",
+    "allBody": "We'll let you know when a generation is ready, credits run low or someone follows you.",
+    "unread": "You're all caught up",
+    "unreadBody": "No unread notifications."
+  },
+  "settings": "Notification settings",
   "kinds": {
-    "generation_done": { "title": "Your generation is ready", "body": "{value}" },
-    "generation_failed": { "title": "Generation failed — refunded", "body": "✦ {value} returned to your balance" },
-    "low_credits": { "title": "Credits running low", "body": "✦ {value} left" },
-    "invoice": { "title": "Invoice", "body": "{value}" },
-    "comment_reply": { "title": "New reply", "body": "{value}" },
-    "product_update": { "title": "What's new", "body": "{value}" },
-    "follow": { "title": "New follower", "body": "{value}" }
+    "generation_done": {
+      "title": "Your generation is ready",
+      "body": "{value}"
+    },
+    "generation_failed": {
+      "title": "Generation failed — refunded",
+      "body": "✦ {value} returned to your balance"
+    },
+    "low_credits": {
+      "title": "Credits running low",
+      "body": "✦ {value} left"
+    },
+    "invoice": {
+      "title": "Invoice",
+      "body": "{value}"
+    },
+    "comment_reply": {
+      "title": "New reply",
+      "body": "{value}"
+    },
+    "product_update": {
+      "title": "What's new",
+      "body": "{value}"
+    },
+    "follow": {
+      "title": "New follower",
+      "body": "{value}"
+    }
   }
 }

@@ -1,1 +1,25 @@
-{}
+{
+  "meta": { "title": "{name} (‎@{username})", "description": "{name} على VINOM AI — صور وفيديو وصوت منشورة." },
+  "stats": { "followers": "المتابِعون", "following": "يتابع", "likes": "الإعجابات", "published": "المنشورات" },
+  "follow": "متابعة",
+  "following": "تتابعه",
+  "unfollow": "إلغاء المتابعة",
+  "followed": "أنت الآن تتابع ‎@{username}",
+  "unfollowed": "ألغيت متابعة ‎@{username}",
+  "signInToFollow": "سجّل الدخول للمتابعة",
+  "editProfile": "تعديل الملف الشخصي",
+  "share": "نسخ رابط الملف الشخصي",
+  "copied": "تم نسخ رابط الملف الشخصي",
+  "joined": "انضم في {date}",
+  "links": "روابط",
+  "tabs": { "published": "المنشورة", "liked": "الإعجابات" },
+  "empty": {
+    "published": "لا توجد أعمال منشورة بعد",
+    "publishedSelf": "انشر توليداً من أي استوديو وسيظهر هنا.",
+    "liked": "لا إعجابات بعد",
+    "likedBody": "الأعمال التي تعجبك في الاستكشاف تظهر هنا."
+  },
+  "likesCount": "{n} إعجاب",
+  "lists": { "followers": "المتابِعون", "following": "يتابع", "empty": "لا أحد هنا بعد", "you": "أنت" },
+  "openStudio": "فتح الاستوديو"
+}

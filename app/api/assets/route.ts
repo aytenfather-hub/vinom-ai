@@ -2,26 +2,53 @@ import { z } from 'zod';
 import { fail, latency, ok, readJson, withUser } from '@/lib/server/http';
 import { getDb, newId, nowIso } from '@/lib/server/db';
 import type { Asset } from '@/lib/types';
+import { ensureLibraryDemo } from '@/lib/server/library';
 
 /**
- * GET /api/assets?kind=image|video|audio&source=upload|generation&folderId=..&favorite=1&trash=1&q=..&limit=..
- * Trash shows items trashed within 30 days (older ones are purged).
+ * GET /api/assets?kind=image|video|audio&source=upload|generation&folderId=..|unfiled=1&favorite=1&trash=1&q=..
+ *   &since=7d|30d|90d&sort=newest|oldest|name|size&limit=..
+ * Trash shows items trashed within 30 days (older ones are purged). Also returns per-tab `counts` for the caller.
  */
 export const GET = withUser((user, req) => {
+  ensureLibraryDemo();
   const sp = new URL(req.url).searchParams;
   const db = getDb();
   const cutoff = Date.now() - 30 * 864e5;
   for (const [id, a] of db.assets) if (a.trashedAt && Date.parse(a.trashedAt) < cutoff) db.assets.delete(id);
+  const mine = [...db.assets.values()].filter((a) => a.userId === user.id);
+  const live = mine.filter((a) => !a.trashedAt);
+  const counts = {
+    all: live.length,
+    image: live.filter((a) => a.kind === 'image').length,
+    video: live.filter((a) => a.kind === 'video').length,
+    audio: live.filter((a) => a.kind === 'audio').length,
+    uploads: live.filter((a) => a.source === 'upload').length,
+    favorites: live.filter((a) => a.favorite).length,
+    trash: mine.length - live.length,
+  };
   const trash = sp.get('trash') === '1';
-  let rows = [...db.assets.values()].filter((a) => a.userId === user.id && (trash ? !!a.trashedAt : !a.trashedAt));
+  let rows = trash ? mine.filter((a) => !!a.trashedAt) : live;
   const kind = sp.get('kind'); if (kind) rows = rows.filter((a) => a.kind === kind);
   const source = sp.get('source'); if (source) rows = rows.filter((a) => a.source === source);
   const folderId = sp.get('folderId'); if (folderId) rows = rows.filter((a) => a.folderId === folderId);
+  if (sp.get('unfiled') === '1') rows = rows.filter((a) => !a.folderId);
   if (sp.get('favorite') === '1') rows = rows.filter((a) => a.favorite);
-  const q = sp.get('q')?.toLowerCase(); if (q) rows = rows.filter((a) => a.name.toLowerCase().includes(q));
-  rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const limit = Math.min(500, Number(sp.get('limit') ?? 200));
-  return ok({ items: rows.slice(0, limit), total: rows.length });
+  const since = { '7d': 7, '30d': 30, '90d': 90 }[sp.get('since') ?? ''];
+  if (since) { const from = Date.now() - since * 864e5; rows = rows.filter((a) => Date.parse(a.createdAt) >= from); }
+  const q = sp.get('q')?.trim().toLowerCase();
+  if (q) {
+    const prompts = new Map<string, string>();
+    for (const a of rows) if (a.generationId) prompts.set(a.id, db.generations.get(a.generationId)?.prompt.toLowerCase() ?? '');
+    rows = rows.filter((a) => a.name.toLowerCase().includes(q) || prompts.get(a.id)?.includes(q));
+  }
+  const sort = sp.get('sort') ?? 'newest';
+  if (trash) rows.sort((a, b) => (b.trashedAt ?? '').localeCompare(a.trashedAt ?? ''));
+  else if (sort === 'oldest') rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  else if (sort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sort === 'size') rows.sort((a, b) => b.sizeBytes - a.sizeBytes);
+  else rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const limit = Math.min(500, Math.max(1, Number(sp.get('limit') ?? 200) || 200));
+  return ok({ items: rows.slice(0, limit), total: rows.length, counts });
 });
 
 const upload = z.object({
@@ -52,14 +79,21 @@ export const POST = withUser(async (user, req) => {
   return ok({ asset }, { status: 201 });
 });
 
+const bulk = z.object({
+  ids: z.array(z.string().max(80)).min(1).max(500),
+  action: z.enum(['favorite', 'unfavorite', 'trash', 'restore', 'move', 'delete']),
+  folderId: z.string().max(64).nullable().optional(),
+});
+
 /** PATCH /api/assets — bulk: { ids: string[], action: 'favorite'|'unfavorite'|'trash'|'restore'|'move'|'delete', folderId? } */
 export const PATCH = withUser(async (user, req) => {
-  const { ids, action, folderId } = await readJson<{ ids?: string[]; action?: string; folderId?: string | null }>(req);
-  if (!Array.isArray(ids) || !ids.length) return fail(400, 'no_ids');
+  const parsed = bulk.safeParse(await readJson(req));
+  if (!parsed.success) return fail(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid body');
+  const { ids, action, folderId } = parsed.data;
   const db = getDb();
   if (action === 'move' && folderId && db.folders.get(folderId)?.userId !== user.id) return fail(404, 'folder_not_found');
   let n = 0;
-  for (const id of ids.slice(0, 500)) {
+  for (const id of ids) {
     const a = db.assets.get(id);
     if (!a || a.userId !== user.id) continue;
     n++;
@@ -68,7 +102,7 @@ export const PATCH = withUser(async (user, req) => {
     else if (action === 'trash') a.trashedAt = nowIso();
     else if (action === 'restore') a.trashedAt = undefined;
     else if (action === 'move') a.folderId = folderId ?? undefined;
-    else if (action === 'delete' && a.trashedAt) db.assets.delete(id);
+    else if (action === 'delete') { if (a.trashedAt) db.assets.delete(id); else n--; }
   }
   return ok({ ok: true, affected: n });
 });
