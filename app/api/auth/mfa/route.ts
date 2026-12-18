@@ -5,6 +5,7 @@ import { getRealAuth } from '@/lib/server/auth/real';
 import { consumeRecoveryCode, deleteRecoveryCodes, verifiedTotp, verifyTotp } from '@/lib/server/auth/mfa';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/server/rate-limit';
+import { grantDailyCredits } from '@/lib/server/auth/credits-real';
 
 const body = z.union([
   z.object({ code: z.string().regex(/^\d{6}$/) }),
@@ -54,7 +55,10 @@ export async function POST(req: Request) {
 /** The profile is readable only now (aal2): suspended or banned accounts stop here. */
 async function activeOrSignOut(sb: NonNullable<Awaited<ReturnType<typeof getRealAuth>>>['sb'], userId: string) {
   const { data: profile } = await sb.from('profiles').select('status').eq('user_id', userId).maybeSingle();
-  if (profile?.status === 'active') return null;
+  if (profile?.status === 'active') {
+    await grantDailyCredits(userId);
+    return null;
+  }
   await sb.auth.signOut({ scope: 'local' });
   return fail(403, 'account_disabled', 'This account is not active');
 }

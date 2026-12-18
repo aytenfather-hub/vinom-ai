@@ -218,6 +218,9 @@ select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-000
 select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000a', -5, 'bonus', 'x')$$, 'only admins can deduct', 'negative grant needs an admin actor');
 select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000a', 50, 'purchase', 'dup', 'pi_test_1')$$, 'duplicate key', 'a payment can credit only once');
 select tests.ok(public.grant_daily_credits(:alice) = 10 and public.grant_daily_credits(:alice) = 0, 'daily credits once per day (free plan)');
+select tests.ok(public.grant_credits(:bob, 50, 'bonus', 'Welcome gift', 'welcome:bob') = 150, 'welcome gift is granted');
+select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000b', 50, 'bonus', 'Welcome gift', 'welcome:bob')$$, 'duplicate key', 'welcome gift only once');
+select tests.ok((select balance from public.wallets where user_id = :bob) = 150, 'a refused second gift leaves the balance alone');
 select tests.ok(public.grant_daily_credits(:bob) = 0, 'no daily credits on paid plans');
 select public.grant_credits(:alice, -3, 'admin_adjust', 'QA', null, :carol);
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust') = 1, 'admin adjustments are audited');

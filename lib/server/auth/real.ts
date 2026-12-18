@@ -1,4 +1,5 @@
 import 'server-only';
+import { grantDailyCredits } from './credits-real';
 import { cache } from 'react';
 import { unstable_rethrow } from 'next/navigation';
 import type { User as AuthUser } from '@supabase/supabase-js';
@@ -122,11 +123,7 @@ export async function buildRealMe(user: User): Promise<Me | null> {
   const id = user.id;
 
   // Free-plan daily credits: once per UTC day, granted by the database (service role only).
-  try {
-    await createServiceClient().rpc('grant_daily_credits', { p_user: id });
-  } catch (e) {
-    if (!(e instanceof NotConfiguredError)) console.error('[me] daily grant failed', e instanceof Error ? e.message : e);
-  }
+  await grantDailyCredits(id);
 
   const [wallet, sub, unread, active, followers, following, likes] = await Promise.all([
     sb.from('wallets').select('*').eq('user_id', id).single(),

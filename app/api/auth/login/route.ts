@@ -7,6 +7,7 @@ import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { verifiedTotp } from '@/lib/server/auth/mfa';
+import { grantDailyCredits } from '@/lib/server/auth/credits-real';
 
 const body = z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200) });
 
@@ -40,6 +41,7 @@ async function realLogin(email: string, password: string) {
       await sb.auth.signOut({ scope: 'local' });
       return fail(403, 'account_disabled', 'This account is not active');
     }
+    await grantDailyCredits(data.user.id);
     return ok({ ok: true, userId: data.user.id });
   } catch (e) {
     if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'Sign-in is not set up yet');

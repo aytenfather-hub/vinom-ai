@@ -3,6 +3,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { isRealData, siteUrl } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { safePath } from '@/lib/server/auth/links';
+import { grantDailyCredits } from '@/lib/server/auth/credits-real';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
 
@@ -27,10 +28,18 @@ export async function GET(req: Request) {
   try {
     const sb = await createUserClient();
     let error: unknown = null;
-    if (code) ({ error } = await sb.auth.exchangeCodeForSession(code));
-    else if (tokenHash && type && OTP_TYPES.includes(type)) ({ error } = await sb.auth.verifyOtp({ type, token_hash: tokenHash }));
-    else error = new Error('missing_token');
+    let userId: string | undefined;
+    if (code) {
+      const r = await sb.auth.exchangeCodeForSession(code);
+      ({ error } = r);
+      userId = r.data.user?.id;
+    } else if (tokenHash && type && OTP_TYPES.includes(type)) {
+      const r = await sb.auth.verifyOtp({ type, token_hash: tokenHash });
+      ({ error } = r);
+      userId = r.data.user?.id;
+    } else error = new Error('missing_token');
     if (error) return NextResponse.redirect(`${base}${failTo}`);
+    if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
     return NextResponse.redirect(`${base}${next}`);
   } catch (e) {
     console.error('[auth/callback]', e instanceof Error ? e.message : e);
