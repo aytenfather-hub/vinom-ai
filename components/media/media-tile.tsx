@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { Play, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reveal as revealVariants } from '@/lib/motion';
@@ -16,7 +17,7 @@ export function MediaTile({
   kind: 'image' | 'video' | 'audio'; src: string; poster?: string; width?: number; height?: number; alt?: string; className?: string; mediaClassName?: string;
   reveal?: boolean; fit?: 'cover' | 'contain'; controls?: boolean; hasAudio?: boolean; rounded?: boolean; priority?: boolean;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = React.useState(false);

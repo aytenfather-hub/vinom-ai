@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { useTranslations } from 'next-intl';
 import { Lock } from 'lucide-react';
 import { Spark } from '@/components/ui/spark';
@@ -38,7 +39,7 @@ export function GenerateButton({
   strikeCost?: number | null;
 }) {
   const t = useTranslations('credits');
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const [bursts, setBursts] = React.useState<number[]>([]);
   const running = typeof progress === 'number' && progress < 100;
   const cost = quote?.total ?? 0;

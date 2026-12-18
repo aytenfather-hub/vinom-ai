@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { animate, useReducedMotion } from 'motion/react';
+import { animate } from 'motion/react';
+import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 
 /**
  * Signature #3 — credit number roll: counts from the previous value to the new one.
@@ -9,7 +10,7 @@ import { animate, useReducedMotion } from 'motion/react';
 export function NumberRoll({ value, className, durationMs = 600 }: { value: number; className?: string; durationMs?: number }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const prev = React.useRef(value);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
