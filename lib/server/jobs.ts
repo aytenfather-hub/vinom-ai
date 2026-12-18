@@ -36,6 +36,15 @@ export async function createGeneration(user: User, rawBody: unknown): Promise<Cr
     return { ok: false, status: 400, code: 'consent_required', message: 'Voice cloning requires explicit consent.' };
   }
 
+  // a generation can only be filed into a project the caller owns or can edit
+  if (body.projectId) {
+    const prj = db.projects.get(body.projectId);
+    const member = prj && db.projectMembers.find((x) => x.projectId === prj.id && x.userId === user.id && x.status === 'active');
+    if (!prj || (prj.userId !== user.id && !(member && (member.role === 'owner' || member.role === 'editor')))) {
+      return { ok: false, status: 404, code: 'not_found', message: 'Project not found.' };
+    }
+  }
+
   // inputs may reference the user's own uploads as `asset:<id>` — resolve them, ownership-checked
   if (body.inputs) {
     for (const inp of body.inputs) {
