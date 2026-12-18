@@ -601,13 +601,16 @@ export type Database = {
         Row: {
           cost: number
           created_at: string
+          deadline_at: string | null
           deleted_at: string | null
           error: string | null
           external_id: string | null
           favorite: boolean
           finished_at: string | null
+          finishing_at: string | null
           id: string
           inputs: NonNullable<Json>
+          last_polled_at: string | null
           likes_count: number
           model_slug: string | null
           negative_prompt: string | null
@@ -617,9 +620,14 @@ export type Database = {
           project_id: string | null
           prompt: string
           provider_id: string | null
+          provider_meta: NonNullable<Json>
+          provider_model: string | null
           provider_usd: number
           published: boolean
           refunded: boolean
+          spend_day: string | null
+          spend_provider: string | null
+          spend_usd: number
           started_at: string | null
           status: Database["public"]["Enums"]["gen_status"]
           tool: string
@@ -629,13 +637,16 @@ export type Database = {
         Insert: {
           cost: number
           created_at?: string
+          deadline_at?: string | null
           deleted_at?: string | null
           error?: string | null
           external_id?: string | null
           favorite?: boolean
           finished_at?: string | null
+          finishing_at?: string | null
           id?: string
           inputs?: NonNullable<Json>
+          last_polled_at?: string | null
           likes_count?: number
           model_slug?: string | null
           negative_prompt?: string | null
@@ -645,9 +656,14 @@ export type Database = {
           project_id?: string | null
           prompt?: string
           provider_id?: string | null
+          provider_meta?: NonNullable<Json>
+          provider_model?: string | null
           provider_usd?: number
           published?: boolean
           refunded?: boolean
+          spend_day?: string | null
+          spend_provider?: string | null
+          spend_usd?: number
           started_at?: string | null
           status?: Database["public"]["Enums"]["gen_status"]
           tool: string
@@ -656,13 +672,16 @@ export type Database = {
         Update: {
           cost?: number
           created_at?: string
+          deadline_at?: string | null
           deleted_at?: string | null
           error?: string | null
           external_id?: string | null
           favorite?: boolean
           finished_at?: string | null
+          finishing_at?: string | null
           id?: string
           inputs?: NonNullable<Json>
+          last_polled_at?: string | null
           likes_count?: number
           model_slug?: string | null
           negative_prompt?: string | null
@@ -672,9 +691,14 @@ export type Database = {
           project_id?: string | null
           prompt?: string
           provider_id?: string | null
+          provider_meta?: NonNullable<Json>
+          provider_model?: string | null
           provider_usd?: number
           published?: boolean
           refunded?: boolean
+          spend_day?: string | null
+          spend_provider?: string | null
+          spend_usd?: number
           started_at?: string | null
           status?: Database["public"]["Enums"]["gen_status"]
           tool?: string
@@ -795,6 +819,58 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      model_routes: {
+        Row: {
+          enabled: boolean
+          id: string
+          model_slug: string
+          priority: number
+          provider_id: string
+          provider_model: string
+          provider_model_with_image: string | null
+          updated_at: string
+          versioned: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: string
+          model_slug: string
+          priority?: number
+          provider_id: string
+          provider_model: string
+          provider_model_with_image?: string | null
+          updated_at?: string
+          versioned?: boolean
+        }
+        Update: {
+          enabled?: boolean
+          id?: string
+          model_slug?: string
+          priority?: number
+          provider_id?: string
+          provider_model?: string
+          provider_model_with_image?: string | null
+          updated_at?: string
+          versioned?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "model_routes_model_slug_fkey"
+            columns: ["model_slug"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "model_routes_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       models: {
         Row: {
@@ -1193,20 +1269,29 @@ export type Database = {
           config: NonNullable<Json>
           enabled: boolean
           id: string
+          last_error: string | null
+          last_error_at: string | null
           name: string
+          unavailable_until: string | null
         }
         ComputedFields: never
         Insert: {
           config?: NonNullable<Json>
           enabled?: boolean
           id: string
+          last_error?: string | null
+          last_error_at?: string | null
           name: string
+          unavailable_until?: string | null
         }
         Update: {
           config?: NonNullable<Json>
           enabled?: boolean
           id?: string
+          last_error?: string | null
+          last_error_at?: string | null
           name?: string
+          unavailable_until?: string | null
         }
         Relationships: []
       }
@@ -1304,6 +1389,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      signup_events: {
+        Row: {
+          allowed: boolean
+          created_at: string
+          device_id: string | null
+          id: string
+          ip: unknown
+          method: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allowed: boolean
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          ip?: unknown
+          method: string
+          user_id?: string | null
+        }
+        Update: {
+          allowed?: boolean
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          ip?: unknown
+          method?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       spend_daily: {
         Row: {
@@ -1519,6 +1635,18 @@ export type Database = {
         }[]
       }
       capture_credits: { Args: { p_generation: string }; Returns: undefined }
+      claim_generation_finish: { Args: { p_gen: string }; Returns: boolean }
+      finish_generation: {
+        Args: {
+          p_actual_usd: number
+          p_assets: Json
+          p_error: string
+          p_gen: string
+          p_outputs: Json
+          p_status: Database["public"]["Enums"]["gen_status"]
+        }
+        Returns: boolean
+      }
       grant_credits: {
         Args: {
           p_actor?: string
@@ -1531,6 +1659,20 @@ export type Database = {
         Returns: number
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
+      mark_generation_submitted: {
+        Args: {
+          p_external: string
+          p_gen: string
+          p_meta: Json
+          p_provider: string
+          p_provider_model: string
+        }
+        Returns: undefined
+      }
+      provider_cooldown: {
+        Args: { p_error: string; p_provider: string; p_seconds: number }
+        Returns: undefined
+      }
       raise_admin_alert: {
         Args: {
           p_dedupe: string
@@ -1563,6 +1705,54 @@ export type Database = {
         Returns: boolean
       }
       setting_numeric: { Args: { p_key: string }; Returns: number }
+      signup_attempt: {
+        Args: {
+          p_device: string
+          p_ip: unknown
+          p_method: string
+          p_user?: string
+        }
+        Returns: {
+          allowed: boolean
+          event_id: string
+        }[]
+      }
+      signup_flagged: { Args: { p_user: string }; Returns: boolean }
+      signup_link_user: {
+        Args: { p_event: string; p_user: string }
+        Returns: undefined
+      }
+      start_generation: {
+        Args: {
+          p_concurrency: number
+          p_cost: number
+          p_description: string
+          p_inputs: Json
+          p_model: string
+          p_negative: string
+          p_params: Json
+          p_project: string
+          p_prompt: string
+          p_provider: string
+          p_published: boolean
+          p_timeout_sec: number
+          p_tool: string
+          p_usd: number
+          p_user: string
+        }
+        Returns: {
+          code: string
+          generation_id: string
+        }[]
+      }
+      update_generation_progress: {
+        Args: {
+          p_gen: string
+          p_progress: number
+          p_status: Database["public"]["Enums"]["gen_status"]
+        }
+        Returns: undefined
+      }
       webhook_claim: {
         Args: {
           p_event_id: string

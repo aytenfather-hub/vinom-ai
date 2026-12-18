@@ -57,8 +57,8 @@ const COMMUNITY = [
   ['sara.lens', 'Sara Lens'], ['basil.cgi', 'Basil CGI'], ['rana.story', 'Rana Story'], ['adam.loop', 'Adam Loop'],
 ] as const;
 
-const IMAGE_MODELS = ['ember-image-2', 'lumen-xl', 'inkline', 'ember-edit'];
-const VIDEO_MODELS = ['ember-motion-2', 'drift-cinema', 'pulse-fast', 'atlas-4k'];
+const IMAGE_MODELS = ['flux-schnell', 'flux-1-1-pro', 'seedream-4', 'nano-banana'];
+const VIDEO_MODELS = ['seedance-1-lite', 'kling-2-5-turbo', 'hailuo-02', 'seedance-1-pro'];
 const RATIOS_IMG = ['1:1', '4:5', '9:16', '16:9', '21:9'];
 const RATIOS_VID = ['16:9', '9:16', '1:1'];
 
@@ -72,8 +72,8 @@ export function defaultPrefs(userId: string, locale: 'en' | 'ar' = 'en'): Prefer
     timeZone: 'Asia/Riyadh',
     currency: 'USD',
     defaults: {
-      imageModel: 'ember-image-2',
-      videoModel: 'ember-motion-2',
+      imageModel: 'flux-schnell',
+      videoModel: 'seedance-1-lite',
       resolution: '720p',
       aspectRatio: '16:9',
       autoEnhance: false,
@@ -150,7 +150,7 @@ export function seed(): DB {
   const mkGen = (userId: string, i: number, opts: Partial<Generation> = {}): Generation => {
     const isVideo = opts.tool ? opts.tool.startsWith('video') || opts.tool.startsWith('mstudio') : rnd() > 0.45;
     const isAudio = opts.tool?.startsWith('audio');
-    const model = opts.model ?? (isAudio ? 'voxa' : isVideo ? pick(VIDEO_MODELS) : pick(IMAGE_MODELS));
+    const model = opts.model ?? (isAudio ? 'eleven-flash-v2-5' : isVideo ? pick(VIDEO_MODELS) : pick(IMAGE_MODELS));
     const ratio = isVideo ? pick(RATIOS_VID) : pick(RATIOS_IMG);
     const id = opts.id ?? `gen_${userId}_${i}`;
     const prompt = opts.prompt ?? pick(PROMPTS);
@@ -160,7 +160,7 @@ export function seed(): DB {
     const outputs: Generation['outputs'] = [];
     if (status === 'succeeded') {
       if (isAudio) {
-        const a = pickAudio(model === 'score' ? 'music' : model === 'foley' ? 'sfx' : 'voice', id);
+        const a = pickAudio(model === 'eleven-music' ? 'music' : model === 'eleven-sfx' ? 'sfx' : 'voice', id);
         outputs.push({ id: `${id}_o0`, kind: 'audio', url: a.file, durationSec: a.duration });
       } else if (isVideo) {
         const v = pickVideo(ratio, id);
@@ -331,7 +331,7 @@ export function seed(): DB {
     db.flags.set(key as string, { key: key as string, description: description as string, enabled: enabled as boolean, rolloutPercent: rolloutPercent as number, updatedAt: ago(60 * 24) }));
   db.audit.push(
     { id: 'aud_1', adminId: DEMO_USERS.admin, action: 'credits.adjust', target: 'u_admin', details: '+500 · QA', createdAt: ago(60 * 24 * 2) },
-    { id: 'aud_2', adminId: DEMO_USERS.admin, action: 'model.update', target: 'atlas-4k', details: 'perUnit 12 → 14', createdAt: ago(60 * 24 * 3) },
+    { id: 'aud_2', adminId: DEMO_USERS.admin, action: 'model.update', target: 'seedance-1-pro', details: 'perUnit 12 → 14', createdAt: ago(60 * 24 * 3) },
     { id: 'aud_3', adminId: DEMO_USERS.admin, action: 'coupon.create', target: 'YEARLY50', createdAt: ago(60 * 24 * 4) },
   );
   const communityGens = [...db.generations.values()].filter((x) => x.published && x.userId.startsWith('u_c'));

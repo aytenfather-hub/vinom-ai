@@ -1,30 +1,63 @@
 /**
  * VINOM AI — the raw price table (no validation code, so marketing pages can show "from ✦ N"
  * without shipping the zod schemas). The quote logic lives in config/pricing.ts.
+ *
+ * These are the DEFAULTS. In real mode the server reads the live numbers from `pricing_rules`
+ * (admin-editable, no deploy) and the browser previews with the same live table (/api/catalog).
+ *
+ * Credits are set from the provider's real cost: credits = ceil(usd × 2.5 / $0.0166) — 2.5× the cost at
+ * the cheapest credit we sell (Business plan), so every plan keeps ≥ 60% gross margin.
+ * `providerUsdPerUnit` = the provider's list price we pay (Replicate / ElevenLabs API rate).
  */
 
+export type PriceUnit = 'image' | 'second' | '100chars' | '10seconds' | 'clip';
+/** Per-resolution prices for models whose real cost depends on the resolution (video). */
+export type ResPrices = Record<string, { perUnit: number; providerUsdPerUnit: number }>;
+export interface ModelPrice { perUnit: number; unit: PriceUnit; providerUsdPerUnit: number; res?: ResPrices; real?: boolean }
+export interface ToolPrice { perUnit: number; unit: 'image' | 'second' | 'job'; providerUsdPerUnit: number }
+export interface PriceTable { modelBase: Record<string, ModelPrice>; toolBase: Record<string, ToolPrice> }
+
 // ---------------------------------------------------------------- per-model unit prices
-/** Credits per unit. Image models: per image at 1K. Video: per second at 720p. Audio: see unit. */
-export const modelBase: Record<string, { perUnit: number; unit: 'image' | 'second' | '100chars' | '10seconds' | 'clip'; providerUsdPerUnit: number }> = {
-  'ember-image-2': { perUnit: 2, unit: 'image', providerUsdPerUnit: 0.012 },
-  'lumen-xl': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.03 },
-  inkline: { perUnit: 3, unit: 'image', providerUsdPerUnit: 0.02 },
-  'ember-edit': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.028 },
-  'ember-motion-2': { perUnit: 6, unit: 'second', providerUsdPerUnit: 0.045 },
-  'drift-cinema': { perUnit: 9, unit: 'second', providerUsdPerUnit: 0.07 },
-  'pulse-fast': { perUnit: 3, unit: 'second', providerUsdPerUnit: 0.02 },
-  'atlas-4k': { perUnit: 14, unit: 'second', providerUsdPerUnit: 0.11 },
-  mimic: { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.06 },
-  voxa: { perUnit: 1, unit: '100chars', providerUsdPerUnit: 0.004 },
-  score: { perUnit: 2, unit: '10seconds', providerUsdPerUnit: 0.012 },
-  foley: { perUnit: 1, unit: 'clip', providerUsdPerUnit: 0.005 },
+/** Credits per unit. Image models: per image. Video: per second (by resolution). Audio: see unit. */
+export const modelBase: Record<string, ModelPrice> = {
+  // image (Replicate, per image)
+  'flux-schnell': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003, real: true },
+  'flux-dev': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.025, real: true },
+  'seedream-4': { perUnit: 5, unit: 'image', providerUsdPerUnit: 0.03, real: true },
+  'nano-banana': { perUnit: 6, unit: 'image', providerUsdPerUnit: 0.039, real: true },
+  'flux-kontext-pro': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04, real: true },
+  'flux-1-1-pro': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04, real: true },
+  // video (per second of output)
+  'seedance-1-lite': {
+    perUnit: 6, unit: 'second', providerUsdPerUnit: 0.036, real: true,
+    res: { '480p': { perUnit: 3, providerUsdPerUnit: 0.018 }, '720p': { perUnit: 6, providerUsdPerUnit: 0.036 }, '1080p': { perUnit: 11, providerUsdPerUnit: 0.072 } },
+  },
+  'hailuo-02': {
+    perUnit: 7, unit: 'second', providerUsdPerUnit: 0.045, real: true,
+    res: { '720p': { perUnit: 7, providerUsdPerUnit: 0.045 }, '1080p': { perUnit: 13, providerUsdPerUnit: 0.08 } },
+  },
+  'kling-2-5-turbo': { perUnit: 11, unit: 'second', providerUsdPerUnit: 0.07, real: true, res: { '1080p': { perUnit: 11, providerUsdPerUnit: 0.07 } } },
+  'seedance-1-pro': {
+    perUnit: 5, unit: 'second', providerUsdPerUnit: 0.03, real: true,
+    res: { '480p': { perUnit: 5, providerUsdPerUnit: 0.03 }, '1080p': { perUnit: 23, providerUsdPerUnit: 0.15 } },
+  },
+  'veo-3-fast': {
+    perUnit: 23, unit: 'second', providerUsdPerUnit: 0.15, real: true,
+    res: { '720p': { perUnit: 23, providerUsdPerUnit: 0.15 }, '1080p': { perUnit: 23, providerUsdPerUnit: 0.15 } },
+  },
+  'wan-animate': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true },
+  // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
+  'eleven-flash-v2-5': { perUnit: 1, unit: '100chars', providerUsdPerUnit: 0.004, real: true },
+  'eleven-v3': { perUnit: 2, unit: '100chars', providerUsdPerUnit: 0.008, real: true },
+  'eleven-sfx': { perUnit: 3, unit: 'clip', providerUsdPerUnit: 0.016, real: true },
+  'eleven-music': { perUnit: 4, unit: '10seconds', providerUsdPerUnit: 0.02, real: true },
 };
 
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */
-export const toolBase: Record<string, { perUnit: number; unit: 'image' | 'second' | 'job'; providerUsdPerUnit: number }> = {
-  'edit.upscale-image': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.02 },
+export const toolBase: Record<string, ToolPrice> = {
+  'edit.upscale-image': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003 },
+  'edit.remove-bg': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.001 },
   'edit.upscale-video': { perUnit: 3, unit: 'second', providerUsdPerUnit: 0.02 },
-  'edit.remove-bg': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.004 },
   'edit.inpaint': { perUnit: 3, unit: 'image', providerUsdPerUnit: 0.018 },
   'edit.outpaint': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.024 },
   'edit.relight': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.024 },
@@ -37,6 +70,8 @@ export const toolBase: Record<string, { perUnit: number; unit: 'image' | 'second
   'audio.dub': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.012 },
 };
 
+export const defaultPriceTable: PriceTable = { modelBase, toolBase };
+
 // ---------------------------------------------------------------- multipliers
 export const multipliers = {
   imageResolution: { '1K': 1, '2K': 1.5, '4K': 3 } as Record<string, number>,
@@ -44,7 +79,7 @@ export const multipliers = {
   sound: 1.25,
   multiShot: 1.2,
   highBitrate: 1.1,
-  /** "Boost speed" — free on plans with boostSpeed, ×1.5 otherwise */
+  /** "Boost speed" — free on plans with boostSpeed, ×1.5 otherwise (demo models only: real providers have no priority lane) */
   boost: 1.5,
   /** video edit operations relative to create */
   videoEditOp: { extend: 1, replace: 1.2, background: 1.1, lipsync: 0.8, voice: 0.5, fps: 0.4, resolution: 0.6 } as Record<string, number>,
@@ -54,6 +89,9 @@ export const multipliers = {
   voiceCloneSetup: 20,
 };
 
-
+/** Credit price floor used to set credits from real cost (Business plan: $199 / 12,000 credits). */
+export const CREDIT_USD_FLOOR = 199 / 12000;
+/** Target: credits are worth ≥ this many times the provider cost at the floor price. */
+export const PRICE_MARKUP = 2.5;
 /** Value of one credit in USD (used for margin reporting in admin). Based on Pro plan. */
 export const CREDIT_USD = 29 / 1200;

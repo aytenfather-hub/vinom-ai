@@ -76,16 +76,16 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const cfg = React.useMemo(() => {
     switch (tab) {
       case 'tts':
-        return { params: { model: 'voxa', chars: Math.max(1, script.length), voice: voice.id, language: lang, speed, pitch, stability }, prompt: script, requirePrompt: true, extraValid: true, inputs: [] };
+        return { params: { model: 'eleven-flash-v2-5', chars: Math.max(1, script.length), voice: voice.id, language: lang, speed, pitch, stability }, prompt: script, requirePrompt: true, extraValid: true, inputs: [] };
       case 'clone':
         return {
-          params: { model: 'voxa', chars: Math.max(1, cloneScript.length), voiceName: voiceName.trim(), consent, sampleSec: Math.round(sample?.durationSec ?? 0) },
+          params: { model: 'eleven-flash-v2-5', chars: Math.max(1, cloneScript.length), voiceName: voiceName.trim(), consent, sampleSec: Math.round(sample?.durationSec ?? 0) },
           prompt: cloneScript, requirePrompt: true, extraValid: consent && !!sample && voiceName.trim().length > 0, inputs: sample ? [toInput(sample, 'voice-sample')] : [],
         };
       case 'music':
-        return { params: { model: 'score', duration: musicDur, genre, mood, instrumental }, prompt: musicPrompt, requirePrompt: true, extraValid: true, inputs: [] };
+        return { params: { model: 'eleven-music', duration: musicDur, genre, mood, instrumental }, prompt: musicPrompt, requirePrompt: true, extraValid: true, inputs: [] };
       case 'sfx':
-        return { params: { model: 'foley', duration: sfxDur, variations }, prompt: sfxPrompt, requirePrompt: true, extraValid: true, inputs: [] };
+        return { params: { model: 'eleven-sfx', duration: sfxDur, variations }, prompt: sfxPrompt, requirePrompt: true, extraValid: true, inputs: [] };
       case 'dub':
         return {
           params: { duration: dubDuration, sourceLang: srcLang, targetLang: dstLang, lipSync: dubKind === 'video' && lipSync, keepBackground: keepBg, media: dubKind },

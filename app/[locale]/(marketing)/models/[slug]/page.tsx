@@ -39,13 +39,13 @@ function examples(m: ModelDef): { key: string; total: number }[] {
   const runs: [string, string, Record<string, unknown>][] =
     m.kind === 'image'
       ? [['image1', 'image.create', { model: m.slug, resolution: '1K', numImages: 1 }], ['image4', 'image.create', { model: m.slug, resolution: '2K', numImages: 4 }]]
-      : m.slug === 'mimic'
+      : m.slug === 'wan-animate'
         ? [['motion5', 'video.motion', { model: m.slug, duration: 5, resolution: '720p' }], ['motion10', 'video.motion', { model: m.slug, duration: 10, resolution: '1080p' }]]
         : m.kind === 'video'
           ? [['video5', 'video.create', { model: m.slug, duration: 5, resolution: '720p' }], [has('sound') ? 'video8' : 'video8ns', 'video.create', { model: m.slug, duration: 8, resolution: '1080p', sound: has('sound') }]]
-          : m.slug === 'voxa'
+          : m.slug === 'eleven-flash-v2-5'
             ? [['tts', 'audio.tts', { model: m.slug, chars: 500 }], ['tts2', 'audio.tts', { model: m.slug, chars: 2000 }]]
-            : m.slug === 'score'
+            : m.slug === 'eleven-music'
               ? [['music30', 'audio.music', { model: m.slug, duration: 30 }], ['music120', 'audio.music', { model: m.slug, duration: 120 }]]
               : [['sfx1', 'audio.sfx', { model: m.slug, variations: 1, duration: 5 }], ['sfx4', 'audio.sfx', { model: m.slug, variations: 4, duration: 5 }]];
   return runs.flatMap(([key, tool, p]) => {
@@ -71,7 +71,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const soon = !!m.comingSoon;
   const ex = soon ? [] : examples(m);
   const media = soon ? [] : samples(m);
-  const audioKind = m.slug === 'score' ? 'music' : m.slug === 'foley' ? 'sfx' : 'voice';
+  const audioKind = m.slug === 'eleven-music' ? 'music' : m.slug === 'eleven-sfx' ? 'sfx' : 'voice';
   const audio = m.kind === 'audio' && !soon ? [...new Map([0, 1, 2, 3].map((i) => pickAudio(audioKind, `${m.slug}-${i}`)).map((a) => [a.file, a])).values()] : [];
   const related = models.filter((x) => x.kind === m.kind && x.slug !== m.slug).sort((a, b) => a.order - b.order).slice(0, 4);
   const specs: [string, string][] = [];

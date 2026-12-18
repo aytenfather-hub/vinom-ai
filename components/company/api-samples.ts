@@ -26,7 +26,7 @@ export const createSamples: CodeSample[] = [
   -H "Idempotency-Key: 6f1c2a90-launch-teaser" \\
   -d '{
     "tool": "video.create",
-    "model": "ember-motion-2",
+    "model": "seedance-1-lite",
     "prompt": "Slow dolly-in on a perfume bottle on wet black stone, warm rim light",
     "params": { "duration": 5, "aspect": "9:16", "resolution": "1080p" },
     "webhook_url": "https://example.com/hooks/vinom"
@@ -40,7 +40,7 @@ export const createSamples: CodeSample[] = [
   },
   body: JSON.stringify({
     tool: 'video.create',
-    model: 'ember-motion-2',
+    model: 'seedance-1-lite',
     prompt: 'Slow dolly-in on a perfume bottle on wet black stone, warm rim light',
     params: { duration: 5, aspect: '9:16', resolution: '1080p' },
     webhook_url: 'https://example.com/hooks/vinom',
@@ -58,7 +58,7 @@ res = requests.post(
     },
     json={
         "tool": "video.create",
-        "model": "ember-motion-2",
+        "model": "seedance-1-lite",
         "prompt": "Slow dolly-in on a perfume bottle on wet black stone, warm rim light",
         "params": {"duration": 5, "aspect": "9:16", "resolution": "1080p"},
         "webhook_url": "https://example.com/hooks/vinom",
@@ -73,7 +73,7 @@ export const createResponse: CodeSample[] = [{ lang: 'json', label: '201 Created
   "object": "generation",
   "status": "queued",
   "tool": "video.create",
-  "model": "ember-motion-2",
+  "model": "seedance-1-lite",
   "cost": { "credits": 40, "status": "reserved" },
   "created_at": "2026-12-18T09:41:07Z"
 }` }];

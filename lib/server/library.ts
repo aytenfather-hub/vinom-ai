@@ -21,7 +21,7 @@ export function ensureLibraryDemo() {
   // repair rows from an older seed where `tool` was lost (seed.ts is fixed; this heals an already-running dev DB)
   for (const g of db.generations.values()) {
     if (g.tool) continue;
-    const k = g.outputs[0]?.kind ?? (/motion|cinema|pulse|atlas/.test(g.model) ? 'video' : g.model === 'voxa' ? 'audio' : 'image');
+    const k = g.outputs[0]?.kind ?? (/seedance|kling|hailuo|veo|wan/.test(g.model) ? 'video' : g.model.startsWith('eleven-') ? 'audio' : 'image');
     g.tool = k === 'video' ? 'video.create' : k === 'audio' ? 'audio.tts' : 'image.create';
   }
   if ([...db.generations.values()].some((g) => g.projectId)) return;

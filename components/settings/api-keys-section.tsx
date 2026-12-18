@@ -126,7 +126,7 @@ export function ApiKeysSection() {
         <pre className="no-scrollbar overflow-x-auto rounded-md bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-text" dir="ltr">{`curl https://api.vinomai.com/v1/generations \\
   -H "Authorization: Bearer $VINOM_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"tool":"image.create","prompt":"desert at golden hour","params":{"model":"ember-image-2"}}'`}</pre>
+  -d '{"tool":"image.create","prompt":"desert at golden hour","params":{"model":"flux-schnell"}}'`}</pre>
       </SettingsCard>
       <CreateKeyDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ConfirmDialog

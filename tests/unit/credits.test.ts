@@ -14,7 +14,7 @@ function finish(externalId: string, fail: boolean) {
 
 const user = (id: string) => getDb().users.get(id)!;
 const wallet = (id: string) => getDb().wallets.get(id)!;
-const videoBody = { tool: 'video.create', prompt: 'a lantern floating over Jeddah at night', params: { model: 'ember-motion-2', duration: 5, resolution: '720p', aspectRatio: '16:9' } };
+const videoBody = { tool: 'video.create', prompt: 'a lantern floating over Jeddah at night', params: { model: 'seedance-1-lite', duration: 5, resolution: '720p', aspectRatio: '16:9' } };
 
 beforeEach(() => { resetDb(); });
 
@@ -118,7 +118,7 @@ describe('reserve → capture / refund', () => {
 
 describe('input safety', () => {
   it('voice cloning is refused without explicit consent (server-side)', async () => {
-    const body = { tool: 'audio.clone', prompt: 'hello', params: { model: 'voxa', chars: 5 } };
+    const body = { tool: 'audio.clone', prompt: 'hello', params: { model: 'eleven-flash-v2-5', chars: 5 } };
     const r = await createGeneration(user(DEMO_USERS.pro), body);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe('consent_required');
@@ -144,10 +144,10 @@ describe('admin price overrides', () => {
   it('browser preview and server charge agree after an admin price change', async () => {
     const { quote, applyPriceOverride } = await import('@/config/pricing');
     const { serverQuote, planCtx } = await import('@/lib/server/credits');
-    getDb().modelOverrides.set('ember-motion-2', { perUnit: 9 });
-    const params = { model: 'ember-motion-2', duration: 8, resolution: '1080p', aspectRatio: '16:9', sound: true };
+    getDb().modelOverrides.set('seedance-1-lite', { perUnit: 9 });
+    const params = { model: 'seedance-1-lite', duration: 8, resolution: '1080p', aspectRatio: '16:9', sound: true };
     const server = serverQuote(DEMO_USERS.pro, 'video.create', params).total;
-    const preview = applyPriceOverride(quote('video.create', params, planCtx(DEMO_USERS.pro)), 'ember-motion-2', { perUnit: 9 }).total;
+    const preview = applyPriceOverride(quote('video.create', params, planCtx(DEMO_USERS.pro)), 'seedance-1-lite', { perUnit: 9 }).total;
     expect(preview).toBe(server);
     expect(server).toBeGreaterThan(quote('video.create', params, planCtx(DEMO_USERS.pro)).total);
   });

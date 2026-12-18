@@ -8,7 +8,7 @@ import path from 'node:path';
 const root = path.resolve('app/[locale]');
 /** Sample values for dynamic segments (must exist in the seed / catalogs). */
 const samples = {
-  slug: { '/models': 'ember-motion-2', '/blog': 'video-prompts-that-move', '/help': 'create-your-first-image', '/app/apps': 'ramadan-lantern', '/app/edit': 'upscale-image' },
+  slug: { '/models': 'seedance-1-lite', '/blog': 'video-prompts-that-move', '/help': 'create-your-first-image', '/app/apps': 'ramadan-lantern', '/app/edit': 'upscale-image' },
   id: { '/explore': 'gen_u_pro_0', '/app/projects': 'prj_1', '/app/characters': 'chr_1', '/app/film': 'prj_2', '/app/marketing/projects': 'prj_1', '/admin/users': 'u_pro' },
   category: { '/tools': ['video', 'image', 'audio', 'edit'] },
   tool: { '/app/edit': ['upscale-image', 'upscale-video', 'remove-bg', 'inpaint', 'outpaint', 'relight', 'stabilize', 'color', 'reframe', 'compress'] },

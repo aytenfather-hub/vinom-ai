@@ -85,5 +85,5 @@ export const defaultBrief = (): AdBrief => ({
 
 /** Only the keys the pricing schema 'mstudio.ad' accepts. */
 export const adParams = (b: Pick<AdBrief, 'adType' | 'duration' | 'resolution' | 'aspectRatio'>) => ({
-  model: 'ember-motion-2', adType: b.adType, duration: b.duration, resolution: b.resolution, aspectRatio: b.aspectRatio,
+  model: 'seedance-1-lite', adType: b.adType, duration: b.duration, resolution: b.resolution, aspectRatio: b.aspectRatio,
 });

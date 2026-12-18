@@ -4,6 +4,8 @@ import { isRealData, siteUrl } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { safePath } from '@/lib/server/auth/links';
 import { grantDailyCredits } from '@/lib/server/auth/credits-real';
+import { noteOAuthSignup } from '@/lib/server/auth/signup-guard';
+import type { User } from '@supabase/supabase-js';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
 
@@ -29,16 +31,20 @@ export async function GET(req: Request) {
     const sb = await createUserClient();
     let error: unknown = null;
     let userId: string | undefined;
+    let oauthUser: User | null = null;
     if (code) {
       const r = await sb.auth.exchangeCodeForSession(code);
       ({ error } = r);
       userId = r.data.user?.id;
+      oauthUser = r.data.user ?? null;
     } else if (tokenHash && type && OTP_TYPES.includes(type)) {
       const r = await sb.auth.verifyOtp({ type, token_hash: tokenHash });
       ({ error } = r);
       userId = r.data.user?.id;
     } else error = new Error('missing_token');
     if (error) return NextResponse.redirect(`${base}${failTo}`);
+    // Google/Apple create the account on the first sign-in: count it against the daily sign-up limit
+    if (oauthUser && oauthUser.app_metadata?.provider !== 'email') await noteOAuthSignup(oauthUser);
     if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
     return NextResponse.redirect(`${base}${next}`);
   } catch (e) {

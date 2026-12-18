@@ -26,8 +26,8 @@ export type CanvasEdge = Edge;
 
 export const DEFAULTS: Record<NodeKind, Partial<CanvasNodeData>> = {
   prompt: { text: '' },
-  image: { model: 'ember-image-2', aspectRatio: '16:9' },
-  video: { model: 'ember-motion-2', duration: 5, aspectRatio: '16:9' },
+  image: { model: 'flux-schnell', aspectRatio: '16:9' },
+  video: { model: 'seedance-1-lite', duration: 5, aspectRatio: '16:9' },
   upscale: { scale: 2 },
 };
 

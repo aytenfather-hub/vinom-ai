@@ -14,12 +14,12 @@ import type { MotionState } from './shared';
 
 export function MotionPanel({ s, set, lockedRes, onLocked }: { s: MotionState; set: (patch: Partial<MotionState>) => void; lockedRes: string[]; onLocked: () => void }) {
   const t = useTranslations('video');
-  const mimic = getModel('mimic');
+  const mimic = getModel('wan-animate');
   const clipSec = s.motion?.durationSec;
   return (
     <>
       <div className="flex items-center gap-3 rounded-md bg-surface-2 p-2">
-        <GenArt seed={mimic?.seed ?? 'mimic'} className="size-11 shrink-0" />
+        <GenArt seed={mimic?.seed ?? 'wan-animate'} className="size-11 shrink-0" />
         <div className="min-w-0">
           <span className="block t-caption text-text-muted">{t('model')}</span>
           <span className="block truncate t-label text-text">{mimic?.name ?? 'Mimic'}</span>

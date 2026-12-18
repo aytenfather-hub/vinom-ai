@@ -73,10 +73,10 @@ const seeded = (g.__vinomAgentSeeded ??= new Set<string>());
 // ------------------------------------------------------------------ script data
 const RATIO: Record<string, string> = { vertical: '9:16', wide: '16:9', square: '1:1' };
 const STYLE: Record<string, { model: string; lead: string }> = {
-  cinematic: { model: 'drift-cinema', lead: 'Cinematic film look, anamorphic lens, shallow depth of field, rich moody contrast' },
-  documentary: { model: 'ember-motion-2', lead: 'Handheld documentary footage, natural light, authentic textures, observational framing' },
-  anime: { model: 'pulse-fast', lead: 'Hand-drawn anime style, vibrant cel shading, expressive dynamic framing' },
-  commercial: { model: 'ember-motion-2', lead: 'Polished commercial look, clean studio lighting, crisp focus, premium feel' },
+  cinematic: { model: 'kling-2-5-turbo', lead: 'Cinematic film look, anamorphic lens, shallow depth of field, rich moody contrast' },
+  documentary: { model: 'seedance-1-lite', lead: 'Handheld documentary footage, natural light, authentic textures, observational framing' },
+  anime: { model: 'hailuo-02', lead: 'Hand-drawn anime style, vibrant cel shading, expressive dynamic framing' },
+  commercial: { model: 'seedance-1-lite', lead: 'Polished commercial look, clean studio lighting, crisp focus, premium feel' },
 };
 const BEATS: { title: L10n; description: L10n; camera: string }[] = [
   { title: { en: 'Establishing', ar: 'لقطة تأسيسية' }, description: { en: 'A wide opening shot that sets the place and mood.', ar: 'لقطة افتتاحية واسعة تعرّف بالمكان والأجواء.' }, camera: 'wide establishing shot, slow aerial push-in' },
@@ -254,7 +254,7 @@ export function patchConversation(user: User, c: Conversation, body: z.infer<typ
       const s = byId.get(e.id);
       if (!s) return { ok: false, status: 400, code: 'unknown_shot' };
       const m = getModel(e.model);
-      if (!m || m.kind !== 'video' || m.comingSoon || e.model === 'mimic') return { ok: false, status: 400, code: 'invalid_model' };
+      if (!m || m.kind !== 'video' || m.comingSoon || e.model === 'wan-animate') return { ok: false, status: 400, code: 'invalid_model' };
       const changed = s.prompt !== e.prompt || s.model !== e.model || s.duration !== e.duration;
       next.push({ ...s, prompt: e.prompt, model: e.model, duration: e.duration, generationId: changed ? undefined : s.generationId });
     }

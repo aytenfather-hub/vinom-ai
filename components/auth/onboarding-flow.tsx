@@ -27,8 +27,10 @@ const USE_CASE_ICON: Record<UseCase, React.ComponentType<{ className?: string }>
   creator: Sparkles, marketer: Megaphone, brand: Store, agency: Building2, filmmaker: Clapperboard, developer: Code2, student: GraduationCap, fun: Smile,
 };
 
-export function OnboardingFlow({ name, initialBalance, initialInterests, alreadyClaimed, plan: planParam }: {
-  name: string; initialBalance: number; initialInterests: string[]; alreadyClaimed: boolean; plan?: string;
+export type GiftBlock = 'email_unconfirmed' | 'signup_limit';
+
+export function OnboardingFlow({ name, initialBalance, initialInterests, alreadyClaimed, giftBlocked = null, plan: planParam }: {
+  name: string; initialBalance: number; initialInterests: string[]; alreadyClaimed: boolean; giftBlocked?: GiftBlock | null; plan?: string;
 }) {
   const t = useTranslations('auth.onboarding');
   const locale = useLocale();
@@ -41,7 +43,8 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
   const [showError, setShowError] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [balance, setBalance] = React.useState(initialBalance);
-  const [claimed, setClaimed] = React.useState<null | 'new' | 'already'>(null);
+  const [claimed, setClaimed] = React.useState<null | 'new' | 'already' | 'blocked'>(null);
+  const [blocked, setBlocked] = React.useState<GiftBlock | null>(giftBlocked);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const plan = plans.find((p) => p.id === planParam && p.id !== 'free');
 
@@ -58,9 +61,10 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
     if (!useCase || interests.length === 0) return go(interests.length ? 1 : 0);
     setBusy(true);
     try {
-      const res = await api<{ granted: number; alreadyClaimed: boolean; balance: number }>('/api/onboarding', { body: { interests, useCase } });
+      const res = await api<{ granted: number; alreadyClaimed: boolean; balance: number; blocked?: GiftBlock }>('/api/onboarding', { body: { interests, useCase } });
       setBalance(res.balance);
-      setClaimed(res.alreadyClaimed ? 'already' : 'new');
+      if (res.blocked) setBlocked(res.blocked);
+      setClaimed(res.alreadyClaimed ? 'already' : res.blocked ? 'blocked' : 'new');
       qc.invalidateQueries({ queryKey: qk.me });
       qc.invalidateQueries({ queryKey: ['ledger'] });
     } catch {
@@ -159,6 +163,7 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
               headingRef={headingRef}
               balance={balance}
               claimed={claimed ?? (alreadyClaimed ? 'already' : null)}
+              blocked={blocked}
               busy={busy}
               onClaim={claim}
             />
@@ -181,7 +186,7 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
             <Button variant="bone" size="lg" onClick={next} data-testid="onboarding-next">
               {t('next')}<ArrowRight className="rtl:-scale-x-100" />
             </Button>
-          ) : claimed || alreadyClaimed ? (
+          ) : claimed || alreadyClaimed || blocked ? (
             <>
               {plan ? (
                 <Button asChild variant="secondary" size="lg"><Link href={{ pathname: '/pricing', query: { plan: plan.id } }}>{t('upgradePlan', { plan: l10n(plan.name, locale) })}</Link></Button>
@@ -201,8 +206,8 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
   );
 }
 
-function GiftStep({ headingRef, balance, claimed, busy, onClaim }: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>; balance: number; claimed: null | 'new' | 'already'; busy: boolean; onClaim: () => void;
+function GiftStep({ headingRef, balance, claimed, blocked, busy, onClaim }: {
+  headingRef: React.RefObject<HTMLHeadingElement | null>; balance: number; claimed: null | 'new' | 'already' | 'blocked'; blocked: GiftBlock | null; busy: boolean; onClaim: () => void;
 }) {
   const t = useTranslations('auth.onboarding');
   const reduce = useReducedMotion();
@@ -212,7 +217,9 @@ function GiftStep({ headingRef, balance, claimed, busy, onClaim }: {
       <header className="flex flex-col gap-2">
         <h1 id="onb-title" ref={headingRef} tabIndex={-1} className="t-display-m outline-none">{fresh ? t('giftDoneTitle') : t('giftTitle')}</h1>
         <p className="t-body text-text-muted">
-          {claimed === 'already' ? t('alreadyClaimed') : fresh ? t('giftDoneBody', { n: WELCOME_BONUS }) : t('giftBody', { n: WELCOME_BONUS })}
+          {claimed === 'already' ? t('alreadyClaimed')
+            : blocked ? t(blocked === 'email_unconfirmed' ? 'giftUnconfirmed' : 'giftUnavailable')
+            : fresh ? t('giftDoneBody', { n: WELCOME_BONUS }) : t('giftBody', { n: WELCOME_BONUS })}
         </p>
       </header>
       <div className="relative grid place-items-center overflow-hidden rounded-lg border border-line bg-surface-1 px-4 py-10">
@@ -234,7 +241,7 @@ function GiftStep({ headingRef, balance, claimed, busy, onClaim }: {
           </span>
           {fresh ? <span className="mt-1 t-credits text-success" dir="ltr">+{WELCOME_BONUS}</span> : null}
         </div>
-        {!claimed ? (
+        {!claimed && !blocked ? (
           <Button variant="primary" size="lg" className="relative mt-6" onClick={onClaim} disabled={busy} data-testid="onboarding-claim">
             {busy ? <><Loader2 className="animate-spin" />{t('claiming')}</> : <><Gift />{t('claim', { n: WELCOME_BONUS })}</>}
           </Button>

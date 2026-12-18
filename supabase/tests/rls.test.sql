@@ -296,6 +296,86 @@ select tests.ok((select email_change from auth.users where id = :alice) = '' and
 select tests.ok((select email_change from auth.users where id = :bob) = 'bob.new@example.com'
             and (select count(*) from auth.one_time_tokens where user_id = :bob) = 1, 'cancel leaves other users alone');
 
+-- L. signup abuse guard (step 2.4): per-IP / per-device daily limits, admin-only log
+\set dave '\'00000000-0000-4000-8000-00000000000d\''
+set role service_role;
+select tests.ok((select bool_and(allowed) from (select (public.signup_attempt('203.0.113.7', 'dev-aaaaaaaaaaaaaaaa' || i, 'email')).allowed from generate_series(1, 3) i) s),
+                'three signups from one IP in a day are allowed');
+select tests.ok(not (select allowed from public.signup_attempt('203.0.113.7', 'dev-bbbbbbbbbbbbbbbbbb', 'email')), 'the fourth signup from the same IP is blocked');
+select tests.ok((select bool_and(allowed) from (select (public.signup_attempt(('198.51.100.' || i)::inet, 'shared-device-000000', 'google')).allowed from generate_series(1, 2) i) s),
+                'two signups from one device are allowed');
+select tests.ok(not (select allowed from public.signup_attempt('198.51.100.9', 'shared-device-000000', 'email')), 'a third signup from the same device is blocked');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'signup_limit') = 2, 'each blocked network/device raises one admin alert');
+reset role;
+insert into auth.users (id, email) values (:dave, 'dave@test.local');
+set role service_role;
+select public.signup_link_user((select id from public.signup_events where not allowed and ip = '203.0.113.7' limit 1), :dave);
+select tests.ok(public.signup_flagged(:dave) and not public.signup_flagged(:bob), 'a blocked signup flags only that account (no welcome gift)');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', false);
+set role authenticated;
+select tests.ok((select count(*) from public.signup_events) = 0, 'users cannot read the signup log');
+select tests.ok((select count(*) from public.model_routes) = 0, 'users cannot read provider routes');
+select tests.throws($$select public.signup_attempt('1.2.3.4', 'x-device-000000000', 'email')$$, 'permission denied', 'users cannot call the signup guard');
+select tests.throws($$select public.start_generation('00000000-0000-4000-8000-00000000000a', 'image.create', 'flux-schnell', 'x', null, '{}', '[]', null, 1, 0, 'replicate', 9, 60, 'x', false)$$,
+                    'permission denied', 'users cannot start a generation directly');
+select tests.throws($$select public.finish_generation('10000000-0000-4000-8000-0000000000a1', 'succeeded', '[]', null, 0, '[]')$$, 'permission denied', 'users cannot finish a generation');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', false);
+set role authenticated;
+select tests.ok((select count(*) from public.model_routes where model_slug = 'flux-schnell') >= 1, 'admins can read provider routes');
+reset role;
+
+-- M. real generation lifecycle: paused / concurrency / balance / spend cap / capture / refund, exactly once
+delete from public.spend_daily;
+update public.app_settings set value = '5' where key = 'spend.daily_cap_usd';
+set role service_role;
+select public.grant_credits(:dave, 20, 'bonus', 'test');
+update public.app_settings set value = 'true' where key = 'generation.paused';
+select tests.ok((select code from public.start_generation(:dave, 'image.create', 'flux-schnell', 'cat', null, '{}', '[]', null, 1, 0.003, 'replicate', 1, 180, 'img', false)) = 'paused',
+                'emergency stop blocks new generations');
+update public.app_settings set value = 'false' where key = 'generation.paused';
+select tests.ok((select code from public.start_generation(:dave, 'video.create', 'seedance-1-lite', 'x', null, '{}', '[]', null, 50, 0.09, 'replicate', 1, 900, 'vid', false)) = 'insufficient',
+                'not enough credits → refused before any spend');
+select tests.ok(coalesce((select sum(usd) from public.spend_daily), 0) = 0, 'a refused start reserves no provider budget');
+select tests.ok((select code from public.start_generation(:dave, 'image.create', 'flux-schnell', 'cat', null, '{}', '[]', null, 1, 0.003, 'replicate', 1, 180, 'img', false)) = 'ok',
+                'a generation starts');
+select tests.ok((select code from public.start_generation(:dave, 'image.create', 'flux-schnell', 'cat', null, '{}', '[]', null, 1, 0.003, 'replicate', 1, 180, 'img', false)) = 'concurrency',
+                'plan concurrency is enforced');
+select tests.ok((select balance from public.wallets where user_id = :dave) = 19 and (select held from public.wallets where user_id = :dave) = 1, 'credits are held at start');
+select tests.ok((select usd from public.spend_daily where provider = 'replicate') = 0.003, 'provider budget is reserved at start');
+select public.mark_generation_submitted((select id from public.generations where user_id = :dave), 'replicate', 'black-forest-labs/flux-schnell', 'pred_1', '{"a":1}');
+select public.update_generation_progress((select id from public.generations where user_id = :dave), 'running', 150);
+select tests.ok((select status = 'running' and progress = 99 and external_id = 'pred_1' from public.generations where user_id = :dave), 'progress is clamped below 100 until done');
+select tests.ok(public.claim_generation_finish((select id from public.generations where user_id = :dave))
+            and not public.claim_generation_finish((select id from public.generations where user_id = :dave)), 'only one worker can claim the finish');
+select tests.ok(public.finish_generation((select id from public.generations where user_id = :dave), 'succeeded', '["x"]', null, 0.0029,
+                '[{"kind":"image","path":"00000000-0000-4000-8000-00000000000d/g/0.webp","mime":"image/webp","width":1024,"height":1024}]'),
+                'a generation finishes');
+select tests.ok(not public.finish_generation((select id from public.generations where user_id = :dave), 'failed', null, 'late', null, null),
+                'a finished generation cannot finish again (no double refund)');
+select tests.ok((select balance from public.wallets where user_id = :dave) = 19 and (select held from public.wallets where user_id = :dave) = 0, 'success captures the hold');
+select tests.ok((select usd from public.spend_daily where provider = 'replicate') = 0.0029, 'spend is corrected to the real cost');
+select tests.ok((select count(*) from public.assets where user_id = :dave and storage_path like '%/0.webp') = 1, 'the output is registered as the user''s asset');
+select tests.ok((select count(*) from public.notifications where user_id = :dave and kind = 'generation_done') = 1, 'the user is notified');
+select public.start_generation(:dave, 'video.create', 'seedance-1-lite', 'x', null, '{}', '[]', null, 15, 0.09, 'replicate', 1, 900, 'vid', false);
+select tests.ok(public.finish_generation((select id from public.generations where user_id = :dave and tool = 'video.create'), 'failed', null, 'provider error', null, null), 'a failure finishes');
+select tests.ok((select balance from public.wallets where user_id = :dave) = 19 and (select held from public.wallets where user_id = :dave) = 0, 'failure refunds the credits automatically');
+select tests.ok((select usd from public.spend_daily where provider = 'replicate') = 0.0029, 'failure gives the reserved budget back');
+select tests.ok((select count(*) from public.notifications where user_id = :dave and kind = 'generation_failed') = 1, 'the user is told about the failure');
+reset role;
+update public.app_settings set value = '0.05' where key = 'spend.daily_cap_usd';
+set role service_role;
+select tests.ok((select code from public.start_generation(:dave, 'video.create', 'seedance-1-lite', 'x', null, '{}', '[]', null, 15, 0.09, 'replicate', 1, 900, 'vid', false)) = 'spend_cap',
+                'the daily provider cap stops generation');
+select tests.ok((select balance from public.wallets where user_id = :dave) = 19 and (select held from public.wallets where user_id = :dave) = 0
+            and (select count(*) from public.generations where user_id = :dave) = 2, 'a capped start holds nothing and creates nothing');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'spend_cap_reached') >= 1, 'the admin is alerted at the cap');
+reset role;
+update public.app_settings set value = '5' where key = 'spend.daily_cap_usd';
+delete from public.spend_daily;
+delete from auth.users where id = :dave;
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1

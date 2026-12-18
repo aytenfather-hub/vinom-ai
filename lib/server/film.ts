@@ -43,7 +43,7 @@ export function starterFilm(locale: Loc, empty = false): FilmData {
         id: newId('scn'), title: sc.title,
         shots: sc.shots.map((s) => { const id = newId('sht'); return { id, prompt: s.prompt, keyframe: pickImage('21:9', id).file, camera: s.camera, duration: s.duration, characters: [] }; }),
       }));
-  return { scenes, settings: { model: 'drift-cinema', resolution: '720p', aspectRatio: '21:9' }, export: null };
+  return { scenes, settings: { model: 'kling-2-5-turbo', resolution: '720p', aspectRatio: '21:9' }, export: null };
 }
 
 export function ensureFilm(p: Project, locale: Loc): FilmData {

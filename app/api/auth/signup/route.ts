@@ -6,6 +6,7 @@ import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
+import { linkSignup, signupAttempt } from '@/lib/server/auth/signup-guard';
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
@@ -28,6 +29,9 @@ export async function POST(req: Request) {
 async function realSignup(d: z.infer<typeof body>) {
   try {
     if (!(await rateLimit('signup:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many sign-ups from this network. Try again later.');
+    // daily cap on new accounts per network / device (logged; admins are alerted when it blocks)
+    const guard = await signupAttempt('email');
+    if (!guard.allowed) return fail(429, 'signup_limit', 'Too many new accounts from this network or device today. Try again tomorrow.');
     const sb = await createUserClient();
     const { data, error } = await sb.auth.signUp({
       email: d.email.toLowerCase(),
@@ -42,6 +46,8 @@ async function realSignup(d: z.infer<typeof body>) {
       if (!error.status || error.status >= 500) return fail(503, 'unavailable', 'Sign-up is unavailable right now');
       return fail(400, 'signup_failed', 'We could not create the account');
     }
+    // a new account (not an existing email, which Auth answers with an empty identities list)
+    if (guard.eventId && data.user?.id && (data.user.identities?.length ?? 0) > 0) await linkSignup(guard.eventId, data.user.id);
     return ok({ ok: true, needsConfirmation: !data.session });
   } catch (e) {
     if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'Sign-up is not set up yet');

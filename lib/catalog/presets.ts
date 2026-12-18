@@ -138,7 +138,7 @@ export const presets: PresetDef[] = (() => {
           description: { en: den, ar: dar },
           hiddenPrompt: `${en.toLowerCase()}${ven ? `, ${ven.toLowerCase()}` : ''}, high quality, coherent motion`,
           kind: cat === 'styles' || cat === 'lighting' ? (h % 2 ? 'image' : 'video') : 'video',
-          models: cat === 'camera' ? ['ember-motion-2', 'drift-cinema', 'atlas-4k'] : ['ember-motion-2', 'pulse-fast', 'atlas-4k', 'drift-cinema'],
+          models: cat === 'camera' ? ['seedance-1-lite', 'kling-2-5-turbo', 'seedance-1-pro'] : ['seedance-1-lite', 'hailuo-02', 'seedance-1-pro', 'kling-2-5-turbo'],
           seed: id,
           popularity: (h % 9000) + 100,
           isNew: h % 11 === 0,

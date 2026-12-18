@@ -21,7 +21,7 @@ import { StylePresets } from './style-presets';
 export interface ImageStudioInit { model?: string; prompt?: string; ref?: string; ar?: string; preset?: string }
 
 type Res = '1K' | '2K' | '4K';
-const DEFAULT_MODEL = 'ember-image-2';
+const DEFAULT_MODEL = 'flux-schnell';
 const randomSeed = () => Math.floor(Math.random() * 2_147_483_647);
 
 /** Uploaded media are data URLs — send a short asset reference instead (inputs.url is capped server-side). */

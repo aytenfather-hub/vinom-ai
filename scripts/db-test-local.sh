@@ -54,4 +54,25 @@ SPENT=$(psql -X -q -t -A -c "select sum(usd)::numeric(10,2) from public.spend_da
 echo "  spent=\$$SPENT"
 [ "$SPENT" = "1.00" ] || { echo "FAIL: spend cap race"; exit 1; }
 
+echo "▸ concurrency: 60 parallel start_generation (balance 10 ✦, cap \$0.30, \$0.05 each)"
+G='00000000-0000-4000-8000-0000000000ee'
+"${PSQL[@]}" -c "delete from public.spend_daily; update public.app_settings set value = '0.30' where key = 'spend.daily_cap_usd';" \
+             -c "insert into auth.users (id, email) values ('$G', 'race2@test.local');" \
+             -c "set role service_role; select public.grant_credits('$G', 10, 'bonus', 'race');" >/dev/null
+for i in $(seq 1 60); do
+  psql -X -q -t -c "set role service_role; select public.start_generation('$G', 'image.create', 'flux-schnell', 'race', null, '{}', '[]', null, 1, 0.05, 'replicate', 1000, 180, 'race', false);" >/dev/null 2>&1 &
+done
+wait
+read -r BAL HELD GENS SPENT < <(psql -X -q -t -A -F' ' -c "select w.balance, w.held, (select count(*) from public.generations g where g.user_id = w.user_id), (select sum(usd)::numeric(10,2) from public.spend_daily) from public.wallets w where w.user_id = '$G';")
+echo "  balance=$BAL held=$HELD generations=$GENS spent=\$$SPENT"
+[ "$BAL" = "4" ] && [ "$HELD" = "6" ] && [ "$GENS" = "6" ] && [ "$SPENT" = "0.30" ] || { echo "FAIL: generation start race"; exit 1; }
+"${PSQL[@]}" -c "update public.app_settings set value = '1.00' where key = 'spend.daily_cap_usd';" -c "delete from public.spend_daily;" >/dev/null
+for i in $(seq 1 30); do
+  psql -X -q -t -c "set role service_role; select public.start_generation('$G', 'image.create', 'flux-schnell', 'race', null, '{}', '[]', null, 1, 0.01, 'replicate', 1000, 180, 'race', false);" >/dev/null 2>&1 &
+done
+wait
+read -r BAL GENS SPENT < <(psql -X -q -t -A -F' ' -c "select w.balance, (select count(*) from public.generations g where g.user_id = w.user_id), (select sum(usd)::numeric(10,2) from public.spend_daily) from public.wallets w where w.user_id = '$G';")
+echo "  then 30 more at \$0.01 with 4 ✦ left: balance=$BAL generations=$GENS spent=\$$SPENT"
+[ "$BAL" = "0" ] && [ "$GENS" = "10" ] && [ "$SPENT" = "0.04" ] || { echo "FAIL: no negative balance / budget returned"; exit 1; }
+
 echo "✓ all database tests passed"

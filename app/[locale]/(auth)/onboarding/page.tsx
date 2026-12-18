@@ -29,7 +29,7 @@ export default async function OnboardingPage({ params, searchParams }: { params:
     const prefs = a?.profile?.preferences;
     const saved = prefs && typeof prefs === 'object' && !Array.isArray(prefs) ? (prefs as { onboarding?: { interests?: string[] } }).onboarding : undefined;
     const display = (a?.profile?.display_name || user.email.split('@')[0]).split(/[\s(]/)[0];
-    return <OnboardingFlow name={display} initialBalance={state.balance} initialInterests={saved?.interests ?? []} alreadyClaimed={state.alreadyClaimed} plan={plan} />;
+    return <OnboardingFlow name={display} initialBalance={state.balance} initialInterests={saved?.interests ?? []} alreadyClaimed={state.alreadyClaimed} giftBlocked={state.alreadyClaimed ? null : state.blocked} plan={plan} />;
   }
   const db = getDb();
   const profile = db.profiles.get(user.id);

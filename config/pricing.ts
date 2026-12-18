@@ -6,13 +6,15 @@
  * SECURITY: this module is imported by the browser ONLY to *preview* cost on the Generate button.
  * The server (lib/server/credits.ts) recomputes the cost from the same table and never trusts
  * any amount sent by the client — requests that include cost/credits/amount fields are rejected.
- * Phase 2: the numbers below move to the `pricing_rules` table, editable from /admin/models.
+ * Real mode: the live numbers come from the `pricing_rules` table (editable from /admin/models) and are
+ * passed in as `table`; the defaults in config/price-table.ts are only the seed.
  */
 import { z } from 'zod';
 import type { PlanId } from '@/lib/types';
-import { modelBase, toolBase, multipliers } from './price-table';
+import { modelBase, multipliers, defaultPriceTable, type PriceTable } from './price-table';
 
-export { modelBase, toolBase, multipliers, CREDIT_USD } from './price-table';
+export { modelBase, toolBase, multipliers, CREDIT_USD, defaultPriceTable } from './price-table';
+export type { PriceTable, ModelPrice, ToolPrice, ResPrices } from './price-table';
 
 // ---------------------------------------------------------------- tool ids & param schemas
 const ratio = z.string().max(8).default('1:1');
@@ -44,15 +46,15 @@ export const toolSchemas = {
     ...common,
   }),
   'video.motion': z.object({
-    model: z.string().default('mimic'),
+    model: z.string().default('wan-animate'),
     duration: z.number().int().min(3).max(10).default(5),
     resolution: z.enum(['720p', '1080p']).default('720p'),
     ...common,
   }),
-  'audio.tts': z.object({ model: z.string().default('voxa'), chars: z.number().int().min(1).max(5000), ...common }),
-  'audio.clone': z.object({ model: z.string().default('voxa'), chars: z.number().int().min(1).max(5000), ...common }),
-  'audio.music': z.object({ model: z.string().default('score'), duration: z.number().int().min(5).max(180), ...common }),
-  'audio.sfx': z.object({ model: z.string().default('foley'), variations: z.number().int().min(1).max(4).default(1), duration: z.number().int().min(1).max(10).default(5), ...common }),
+  'audio.tts': z.object({ model: z.string().default('eleven-flash-v2-5'), chars: z.number().int().min(1).max(5000), ...common }),
+  'audio.clone': z.object({ model: z.string().default('eleven-flash-v2-5'), chars: z.number().int().min(1).max(5000), ...common }),
+  'audio.music': z.object({ model: z.string().default('eleven-music'), duration: z.number().int().min(5).max(180), ...common }),
+  'audio.sfx': z.object({ model: z.string().default('eleven-sfx'), variations: z.number().int().min(1).max(4).default(1), duration: z.number().int().min(1).max(10).default(5), ...common }),
   'audio.dub': z.object({ duration: z.number().int().min(1).max(300), ...common }),
   'edit.image': z.object({
     tool: z.enum(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight']),
@@ -66,7 +68,7 @@ export const toolSchemas = {
     ...common,
   }),
   'mstudio.ad': z.object({
-    model: z.string().default('ember-motion-2'),
+    model: z.string().default('seedance-1-lite'),
     adType: z.enum(['tv-spot', 'ugc', 'unboxing', 'hyper-motion', 'commercial']),
     duration: z.number().int().min(5).max(30).default(10),
     resolution: z.enum(['720p', '1080p', '4K']).default('720p'),
@@ -74,7 +76,7 @@ export const toolSchemas = {
     ...common,
   }),
   'film.shot': z.object({
-    model: z.string().default('drift-cinema'),
+    model: z.string().default('seedance-1-lite'),
     duration: z.number().int().min(3).max(15).default(5),
     resolution: z.enum(['720p', '1080p', '4K']).default('720p'),
     ...common,
@@ -119,7 +121,7 @@ const round = (n: number) => Math.max(1, Math.ceil(n - 1e-9));
  * Compute a quote. Pure function — identical on client and server.
  * Throws PricingError for unknown tool/model or invalid params.
  */
-export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
+export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: PriceTable = defaultPriceTable): Quote {
   if (!(tool in toolSchemas)) throw new PricingError('unknown_tool', `Unknown tool ${tool}`);
   const schema = toolSchemas[tool as ToolId];
   const parsed = schema.safeParse(rawParams);
@@ -130,16 +132,21 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
   let base = 0;
   let usd = 0;
   let mult = 1;
+  /** real provider models are priced from the provider's table only (no synthetic multipliers, no boost lane) */
+  let real = false;
 
-  const useModel = (slug: string) => {
-    const m = modelBase[slug];
+  const useModel = (slug: string, resolution?: string) => {
+    const m = table.modelBase[slug];
     if (!m) throw new PricingError('unknown_model', `Unknown model ${slug}`);
-    base = m.perUnit;
-    usd = m.providerUsdPerUnit;
-    lines.push({ key: 'base', value: `✦ ${m.perUnit}/${m.unit}` });
+    real = Boolean(m.real);
+    const r = m.res && resolution ? m.res[resolution] : undefined;
+    if (m.res && resolution && !r) throw new PricingError('invalid_params', `resolution: ${resolution} is not available for this model`);
+    base = r?.perUnit ?? m.perUnit;
+    usd = r?.providerUsdPerUnit ?? m.providerUsdPerUnit;
+    lines.push({ key: 'base', value: `✦ ${base}/${m.unit}` });
   };
   const useTool = (key: string) => {
-    const tb = toolBase[key];
+    const tb = table.toolBase[key];
     if (!tb) throw new PricingError('unknown_tool', `No price for ${key}`);
     base = tb.perUnit;
     usd = tb.providerUsdPerUnit;
@@ -151,6 +158,7 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
   };
   const videoRes = (res: string) => {
     capVideoRes(res);
+    if (real) { lines.push({ key: 'resolution', value: res }); return; } // already in the per-resolution price
     const m = multipliers.videoResolution[res] ?? 1;
     if (m !== 1) lines.push({ key: 'resolution', value: `${res} ×${m}` });
     mult *= m;
@@ -162,23 +170,24 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
       units = p.numImages;
       lines.push({ key: 'images', value: `×${units}` });
       if (p.resolution === '4K' && ctx.planMaxResolution !== '4K') throw new PricingError('resolution_locked', '4K requires Ultimate');
-      const m = multipliers.imageResolution[p.resolution];
+      const m = real ? 1 : multipliers.imageResolution[p.resolution];
       if (m !== 1) lines.push({ key: 'resolution', value: `${p.resolution} ×${m}` });
       mult *= m;
       break;
     }
     case 'video.create': {
-      useModel(p.model);
+      useModel(p.model, p.resolution);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       videoRes(p.resolution);
+      if (real) break; // sound / multi-shot / bitrate are part of the model's own price
       if (p.sound) { mult *= multipliers.sound; lines.push({ key: 'sound', value: `×${multipliers.sound}` }); }
       if (p.multiShot) { mult *= multipliers.multiShot; lines.push({ key: 'multiShot', value: `×${multipliers.multiShot}` }); }
       if (p.bitrate === 'high') { mult *= multipliers.highBitrate; lines.push({ key: 'bitrate', value: `×${multipliers.highBitrate}` }); }
       break;
     }
     case 'video.edit': {
-      useModel(p.model);
+      useModel(p.model, p.resolution);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       const op = multipliers.videoEditOp[p.operation] ?? 1;
@@ -188,7 +197,7 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
       break;
     }
     case 'video.motion': {
-      useModel(p.model);
+      useModel(p.model, p.resolution);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       videoRes(p.resolution);
@@ -226,14 +235,14 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
     }
     case 'edit.video': {
       useTool(`edit.${p.tool}`);
-      const tb = toolBase[`edit.${p.tool}`];
+      const tb = table.toolBase[`edit.${p.tool}`];
       units = tb.unit === 'second' ? p.duration : 1;
       if (tb.unit === 'second') lines.push({ key: 'duration', value: `${units}s` });
       if (p.tool === 'upscale-video') videoRes(p.targetResolution);
       break;
     }
     case 'mstudio.ad': {
-      useModel(p.model);
+      useModel(p.model, p.resolution);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       const at = multipliers.adType[p.adType] ?? 1;
@@ -243,7 +252,7 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
       break;
     }
     case 'film.shot': {
-      useModel(p.model);
+      useModel(p.model, p.resolution);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       videoRes(p.resolution);
@@ -261,7 +270,7 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx): Quote {
     }
   }
 
-  if (p.boost && !ctx.planBoostIncluded) {
+  if (p.boost && !ctx.planBoostIncluded && !real) {
     mult *= multipliers.boost;
     lines.push({ key: 'boost', value: `×${multipliers.boost}` });
   }

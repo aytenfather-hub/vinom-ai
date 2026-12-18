@@ -25,7 +25,7 @@ import {
 
 export interface VideoStudioInit { model?: string; prompt?: string; preset?: string; start?: string; tab?: string; op?: string; src?: string }
 
-const DEFAULT_MODEL = 'ember-motion-2';
+const DEFAULT_MODEL = 'seedance-1-lite';
 const TABS: VideoTab[] = ['create', 'edit', 'motion'];
 
 export function VideoStudio({ init }: { init: VideoStudioInit }) {
@@ -41,7 +41,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const [tab, setTabState] = React.useState<VideoTab>(() => {
     if (TABS.includes(init.tab as VideoTab)) return init.tab as VideoTab;
     if (init.src || init.op) return 'edit';
-    if (initModel?.slug === 'mimic') return 'motion';
+    if (initModel?.slug === 'wan-animate') return 'motion';
     return 'create';
   });
   const setTab = (v: VideoTab) => {
@@ -135,7 +135,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
     }
     return {
       tool: 'video.motion',
-      params: { model: 'mimic', duration: motion.duration, resolution: motion.resolution },
+      params: { model: 'wan-animate', duration: motion.duration, resolution: motion.resolution },
       prompt: motion.prompt,
       inputs: [
         ...(motion.character ? [{ kind: 'image' as const, url: inputUrl(motion.character), label: 'character' }] : []),

@@ -37,8 +37,8 @@ import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots,
 
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const isActive = (g?: Generation) => !!g && (g.status === 'queued' || g.status === 'running');
-const VIDEO_MODELS = models.filter((m) => m.kind === 'video' && !m.comingSoon && m.slug !== 'mimic').map((m) => m.slug);
-const keyframeParams = (aspect: string) => ({ model: 'ember-image-2', resolution: '1K', aspectRatio: aspect, numImages: 1 });
+const VIDEO_MODELS = models.filter((m) => m.kind === 'video' && !m.comingSoon && m.slug !== 'wan-animate').map((m) => m.slug);
+const keyframeParams = (aspect: string) => ({ model: 'flux-schnell', resolution: '1K', aspectRatio: aspect, numImages: 1 });
 
 export function FilmEditor({ id }: { id: string }) {
   const t = useTranslations('film');

@@ -7,7 +7,7 @@ test.describe('credits over HTTP', () => {
     await request.post('/api/dev/reset');
   });
 
-  const body = { tool: 'video.create', prompt: 'dunes at golden hour', params: { model: 'ember-motion-2', duration: 5, resolution: '720p', aspectRatio: '16:9' } };
+  const body = { tool: 'video.create', prompt: 'dunes at golden hour', params: { model: 'seedance-1-lite', duration: 5, resolution: '720p', aspectRatio: '16:9' } };
 
   test('server rejects any client-sent cost', async ({ request }) => {
     await request.post('/api/auth/demo', { data: { as: 'pro' } });
