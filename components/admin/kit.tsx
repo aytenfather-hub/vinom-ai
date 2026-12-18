@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/controls';
 import { Skeleton } from '@/components/ui/card';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
+import { ApiClientError } from '@/lib/api/client';
 
 /** Shared building blocks for the admin area (tables, filters, status, reason dialogs). */
 
@@ -240,8 +241,17 @@ export function DemoNote() {
   return <span className="demo-badge">{t('demo')}</span>;
 }
 
-export function ErrorState({ onRetry }: { onRetry?: () => void }) {
+/** Load error box. A section the server has not connected to real data yet ("coming_soon") says so instead. */
+export function ErrorState({ onRetry, error }: { onRetry?: () => void; error?: unknown }) {
   const t = useTranslations('admin.common');
+  if (error instanceof ApiClientError && error.code === 'coming_soon') {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface-1 px-4 py-10 text-center" data-testid="admin-coming-soon">
+        <Badge variant="outline">{t('soon')}</Badge>
+        <p className="max-w-md t-body text-text-muted">{t('soonBody')}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-1 px-4 py-10 text-center">
       <p className="t-body text-text-muted">{t('error')}</p>

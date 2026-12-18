@@ -1,12 +1,16 @@
 import { fail, findClientPriceKey, latency, ok, readJson, withUser } from '@/lib/server/http';
 import { createCharacter, listCharacters, trainingInfo } from '@/lib/server/characters';
+import { isRealData } from '@/lib/env';
 
 /** GET /api/characters → { items: Character[] } (caller's own only; training status refreshed). */
 export const GET = withUser(async (user) => {
+  // Real accounts: characters are trained by fal.ai (step 2.4); until then nobody can have one,
+  // so the page shows its empty state instead of an error.
+  if (isRealData()) return ok({ items: [] });
   await latency(80, 220);
   const items = await listCharacters(user);
   return ok({ items });
-});
+}, { real: true });
 
 /**
  * POST /api/characters

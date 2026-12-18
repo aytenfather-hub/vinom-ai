@@ -48,6 +48,8 @@
     "empty": "Nothing here yet.",
     "error": "Couldn't load this. Please try again.",
     "retry": "Retry",
+    "soon": "Coming soon",
+    "soonBody": "This section connects to real data in a later step.",
     "total": "{count, plural, one {# result} other {# results}}",
     "page": "Page {page} of {pages}",
     "prev": "Previous page",

@@ -33,6 +33,7 @@
     "email": "Enter a valid email address.",
     "emailSame": "That's already your email.",
     "emailTaken": "Another account uses this email.",
+    "emailNotSent": "We couldn't send the email. Try again in a minute.",
     "noPendingEmail": "There's no email change waiting for verification.",
     "passwordShort": "Use at least 8 characters.",
     "passwordWeak": "Too easy to guess — mix letters, numbers and symbols.",

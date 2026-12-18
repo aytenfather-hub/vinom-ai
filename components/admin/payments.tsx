@@ -59,7 +59,7 @@ export function PaymentsPage() {
         <KpiCard label={t('totals.disputed')} value={d ? usd(d.totals.disputed, locale, 0) : '–'} tone={d && d.totals.disputed > 0 ? 'warning' : undefined} />
       </div>
       <Tabs className="mb-4" value={tab} onChange={setTab} layoutId="pay-tabs" items={[{ value: 'payments', label: t('tabs.payments'), count: d?.invoices.length }, { value: 'disputes', label: t('tabs.disputes'), count: d?.disputes.length }]} />
-      {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : tab === 'payments' ? (
+      {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : tab === 'payments' ? (
         <>
           <Toolbar>
             <SearchInput value={q} onChange={setQ} placeholder={t('search')} />

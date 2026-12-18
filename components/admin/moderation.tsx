@@ -66,7 +66,7 @@ export function ModerationPage() {
           { value: 'words', label: t('tabs.words'), count: d?.bannedWords.length },
         ]}
       />
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !d ? <div className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-lg" />)}</div> : null}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !d ? <div className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-lg" />)}</div> : null}
 
       {d && tab === 'queue' ? (
         open.length ? (

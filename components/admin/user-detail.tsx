@@ -45,7 +45,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const patch = useAdminAction<{ planId?: string; status?: string; reason?: string }>((v) => ({ path: `users/${id}`, method: 'PATCH', body: v }));
   const impersonate = useAdminAction<void, { redirect: string }>(() => ({ path: 'impersonate', body: { userId: id } }), { silent: true });
 
-  if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
   const amt = Math.floor(Number(amount));
   const amountValid = Number.isFinite(amt) && amt > 0 && amt <= 100000;

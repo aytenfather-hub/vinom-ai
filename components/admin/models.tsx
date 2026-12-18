@@ -65,7 +65,7 @@ export function ModelsPage() {
         <SearchInput value={search} onChange={setSearch} />
         <FilterSelect label={t('col.kind')} value={kind} onChange={setKind} options={(['image', 'video', 'audio'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
       </Toolbar>
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : <DataTable testId="admin-models-table" columns={cols} rows={q.data ? rows : undefined} rowKey={(m) => m.slug} loading={q.isLoading} onRowClick={setEdit} minWidth={1080} />}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <DataTable testId="admin-models-table" columns={cols} rows={q.data ? rows : undefined} rowKey={(m) => m.slug} loading={q.isLoading} onRowClick={setEdit} minWidth={1080} />}
       <p className="mt-3 t-caption text-text-muted">{t('footnote')}</p>
       <ModelDialog model={edit} creditUsd={creditUsd} onClose={() => setEdit(null)} />
     </div>

@@ -1502,6 +1502,7 @@ export type Database = {
         Returns: undefined
       }
       ai_user_spend_today: { Args: { p_user: string }; Returns: number }
+      auth_cancel_email_change: { Args: { p_user: string }; Returns: boolean }
       auth_revoke_session: {
         Args: { p_session: string; p_user: string }
         Returns: boolean

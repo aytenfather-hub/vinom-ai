@@ -67,7 +67,7 @@ export class NotConfiguredError extends Error {
 }
 
 /** Server-only secret getter: throws NotConfiguredError (never the value) when missing. */
-export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'FAL_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
+export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'SEND_EMAIL_HOOK_SECRET' | 'FAL_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
   if (typeof window !== 'undefined') throw new Error('server_only_secret');
   const v = read(name) ?? (name === 'SUPABASE_SECRET_KEY' ? read('SUPABASE_SERVICE_ROLE_KEY') : undefined);
   if (!v) throw new NotConfiguredError(integration);

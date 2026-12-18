@@ -53,7 +53,7 @@ export function ContentPage() {
         { value: 'banners', label: t('tabs.banners'), count: d?.banners.length },
         { value: 'announcements', label: t('tabs.announcements'), count: d?.announcements.length },
       ]} />
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : null}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : null}
       {(tab === 'blog' || tab === 'changelog') ? (
         <>
           <DataTable columns={postCols} rows={d?.posts.filter((p) => p.kind === tab)} rowKey={(p) => p.id} loading={q.isLoading} minWidth={640} />

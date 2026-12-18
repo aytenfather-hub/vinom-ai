@@ -12,7 +12,21 @@ create table auth.users (
   id                 uuid primary key default gen_random_uuid(),
   email              text unique,
   raw_user_meta_data jsonb not null default '{}',
+  email_change       varchar default '',
+  email_change_token_new     varchar default '',
+  email_change_token_current varchar default '',
+  email_change_confirm_status smallint default 0,
+  email_change_sent_at timestamptz,
   created_at         timestamptz not null default now()
+);
+create table auth.one_time_tokens (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  token_type text not null,
+  token_hash text not null,
+  relates_to text not null,
+  created_at timestamp not null default now(),
+  updated_at timestamp not null default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),

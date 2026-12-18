@@ -50,7 +50,7 @@ export function SupportPage() {
             ]}
           />
           <SearchInput value={q} onChange={setQ} className="sm:w-full" />
-          {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : !d ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-md" />) : (
+          {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : !d ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-md" />) : (
             <ul className="flex flex-col gap-1.5" data-testid="ticket-list">
               {d.items.map((x) => (
                 <li key={x.id}>

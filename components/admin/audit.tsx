@@ -39,7 +39,7 @@ export function AuditPage() {
         <DateInput label={tc('to')} value={f.to} onChange={set('to')} />
         {Object.values(f).some(Boolean) ? <Button variant="ghost" size="sm" onClick={() => { setF({ actor: '', action: '', q: '', from: '', to: '' }); setPage(1); }}>{tc('clearFilters')}</Button> : null}
       </Toolbar>
-      {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : (
+      {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : (
         <>
           <DataTable testId="admin-audit-table" columns={cols} rows={query.data?.items} rowKey={(a) => a.id} loading={query.isLoading} onRowClick={setSel} empty={t('empty')} minWidth={860} />
           {query.data ? <Pagination page={query.data.page} pageSize={query.data.pageSize} total={query.data.total} onPage={setPage} /> : null}

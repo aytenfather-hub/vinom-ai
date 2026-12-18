@@ -11,6 +11,7 @@ import { Field, Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { AppleIcon, GoogleIcon } from '@/components/ui/icon';
 import { useMe } from '@/lib/api/hooks';
+import { DemoModeContext } from '@/components/providers/providers';
 import { useAccountActions, useSettings } from '@/lib/api/settings';
 import { emailSchema, passwordChangeSchema, passwordStrength } from './schemas';
 import { SectionHeader, SectionSkeleton, SettingRow, SettingsCard, apiErrorKey, useErrorText, useToastError, useUnsavedGuard } from './kit';
@@ -53,6 +54,7 @@ export function AccountSection() {
   const { data: me } = useMe();
   const { data: settings } = useSettings();
   const a = useAccountActions();
+  const demoMode = React.useContext(DemoModeContext);
 
   const [email, setEmail] = React.useState('');
   const [emailErr, setEmailErr] = React.useState<string>();
@@ -138,7 +140,7 @@ export function AccountSection() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={async () => { try { await a.confirmEmail.mutateAsync(); toast.success(t('account.emailUpdated')); } catch (x) { toastError(x); } }} disabled={a.confirmEmail.isPending} data-testid="email-confirm-demo">{t('account.simulateVerify')}</Button>
+              {demoMode ? <Button size="sm" onClick={async () => { try { await a.confirmEmail.mutateAsync(); toast.success(t('account.emailUpdated')); } catch (x) { toastError(x); } }} disabled={a.confirmEmail.isPending} data-testid="email-confirm-demo">{t('account.simulateVerify')}</Button> : null}
               <Button size="sm" variant="ghost" onClick={resend} disabled={a.requestEmail.isPending}>{t('account.resend')}</Button>
               <Button size="sm" variant="ghost" onClick={async () => { try { await a.cancelEmail.mutateAsync(); toast(t('account.emailCanceled')); } catch (x) { toastError(x); } }}>{t('account.cancelChange')}</Button>
             </div>

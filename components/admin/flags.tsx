@@ -20,7 +20,7 @@ export function FlagsPage() {
   return (
     <div>
       <PageHeader title={t('title')} description={t('subtitle')} actions={<Button variant="secondary" onClick={() => setCreating(true)} data-testid="flag-new"><Plus />{t('new')}</Button>} />
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !q.data ? <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-lg" />)}</div> : (
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data ? <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-lg" />)}</div> : (
         <ul className="grid gap-3 lg:grid-cols-2" data-testid="flag-list">
           {q.data.items.map((f) => <FlagCard key={f.key} flag={f} onDelete={() => setDel(f)} />)}
           {!q.data.items.length ? <li className="t-body text-text-muted">{t('empty')}</li> : null}

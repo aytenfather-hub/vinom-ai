@@ -60,7 +60,7 @@ export function PresetsPage() {
         <FilterSelect label={t('col.category')} value={category} onChange={setCategory} options={cats.map((c) => ({ value: c.id, label: l10n(c.name, locale) }))} />
         <FilterSelect label={tc('status')} value={status} onChange={setStatus} options={(['enabled', 'disabled', 'featured'] as const).map((s) => ({ value: s, label: t(`filter.${s}`) }))} />
       </Toolbar>
-      {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : (
+      {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : (
         <>
           <DataTable testId="admin-presets-table" columns={cols} rows={query.data?.items} rowKey={(p) => p.id} loading={query.isLoading} onRowClick={setEdit} minWidth={900} />
           {query.data ? <Pagination page={query.data.page} pageSize={query.data.pageSize} total={query.data.total} onPage={setPage} /> : null}

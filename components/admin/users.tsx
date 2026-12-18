@@ -58,7 +58,7 @@ export function UsersPage() {
         <FilterSelect label={t('col.plan')} value={plan} onChange={setPlan} options={plans.map((p) => ({ value: p.id, label: l10n(p.name, locale) }))} />
         {query.data ? <Badge variant="outline" className="ms-auto">{tc('total', { count: query.data.total })}</Badge> : null}
       </Toolbar>
-      {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : (
+      {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : (
         <>
           <DataTable testId="admin-users-table" columns={cols} rows={query.data?.items} rowKey={(u) => u.id} loading={query.isLoading} onRowClick={(u) => router.push(`/admin/users/${u.id}`)} empty={t('empty')} />
           {query.data ? <Pagination page={query.data.page} pageSize={query.data.pageSize} total={query.data.total} onPage={setPage} /> : null}

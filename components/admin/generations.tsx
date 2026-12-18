@@ -161,7 +161,7 @@ export function GenerationsPage() {
         <DateInput label={tc('to')} value={f.to} onChange={set('to')} />
         {filtered ? <Button variant="ghost" size="sm" onClick={() => { setF({ q: '', status: '', model: '', user: '', kind: '', from: '', to: '' }); setPage(1); }}>{tc('clearFilters')}</Button> : null}
       </Toolbar>
-      {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : (
+      {query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : (
         <>
           <DataTable testId="admin-generations-table" columns={generationColumns(t, locale)} rows={query.data?.items} rowKey={(g) => g.id} loading={query.isLoading} onRowClick={setSel} minWidth={980} />
           {query.data ? <Pagination page={query.data.page} pageSize={query.data.pageSize} total={query.data.total} onPage={setPage} /> : null}

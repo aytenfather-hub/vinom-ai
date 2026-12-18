@@ -274,6 +274,25 @@ select tests.ok((select count(*) from public.auth_sessions_for(:alice)) = 1 and 
                 'signing out one device removes only that session');
 reset role;
 
+-- K. cancelling a pending email change (server, scoped to the validated user id)
+update auth.users set email_change = 'alice.new@example.com', email_change_token_new = 'x', email_change_sent_at = now() where id = :alice;
+update auth.users set email_change = 'bob.new@example.com', email_change_token_new = 'y' where id = :bob;
+insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to) values
+  (:alice, 'email_change_token_new', 'h1', 'alice.new@example.com'),
+  (:alice, 'recovery_token', 'h2', 'alice@example.com'),
+  (:bob, 'email_change_token_new', 'h3', 'bob.new@example.com');
+set role authenticated;
+select tests.throws($$select public.auth_cancel_email_change('00000000-0000-4000-8000-00000000000a')$$, 'permission denied', 'users cannot call the email-change cancel directly');
+reset role;
+set role service_role;
+select tests.ok(public.auth_cancel_email_change(:alice), 'cancelling a pending email change works');
+select tests.ok(not public.auth_cancel_email_change(:alice), 'nothing left to cancel the second time');
+reset role;
+select tests.ok((select email_change from auth.users where id = :alice) = '' and (select email_change_sent_at from auth.users where id = :alice) is null
+            and (select count(*) from auth.one_time_tokens where user_id = :alice) = 1, 'cancel clears only the email-change link');
+select tests.ok((select email_change from auth.users where id = :bob) = 'bob.new@example.com'
+            and (select count(*) from auth.one_time_tokens where user_id = :bob) = 1, 'cancel leaves other users alone');
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1

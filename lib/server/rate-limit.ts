@@ -14,6 +14,7 @@ export const LIMITS = {
   'verify:ip': { limit: 10, windowSec: 60 * 60 },
   'mfa:user': { limit: 10, windowSec: 15 * 60 },
   'account:delete': { limit: 5, windowSec: 60 * 60 },
+  'email:change': { limit: 5, windowSec: 60 * 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

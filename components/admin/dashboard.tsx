@@ -49,7 +49,7 @@ export function Dashboard() {
         description={<span className="inline-flex flex-wrap items-center gap-2">{t('subtitle')} <DemoNote /></span>}
         actions={<Segmented ariaLabel={t('range')} value={days} onChange={setDays} options={[7, 30, 90].map((n) => ({ value: n, label: t('days', { n }) }))} layoutId="dash-range" />}
       />
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : null}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" data-testid="admin-kpis">
         {!k ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[104px] rounded-lg" />) : (
           <>

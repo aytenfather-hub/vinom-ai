@@ -55,7 +55,7 @@ export function PlansPage() {
   return (
     <div>
       <PageHeader title={t('title')} description={t('subtitle')} />
-      {q.isError ? <ErrorState onRetry={() => q.refetch()} /> : null}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : null}
       <Section title={t('plansTitle')} className="mb-4">
         <p className="mb-3 t-caption text-text-muted">{t('plansHint')}</p>
         <DataTable columns={planCols} rows={q.data?.plans} rowKey={(p) => p.id} loading={q.isLoading} minWidth={720} />
