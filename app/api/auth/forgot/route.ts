@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fail, latency, ok, readJson } from '@/lib/server/http';
-import { isRealData } from '@/lib/env';
+import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
@@ -20,14 +20,15 @@ export async function POST(req: Request) {
     return ok({ ok: true });
   }
   const email = parsed.data.email.toLowerCase();
-  if (!(await rateLimit('forgot:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many requests. Try again later.');
-  // Over the per-email limit: answer as usual but send nothing (no hint about the account).
-  if (!(await rateLimit('forgot:email', email))) return ok({ ok: true });
   try {
+    if (!(await rateLimit('forgot:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many requests. Try again later.');
+    // Over the per-email limit: answer as usual but send nothing (no hint about the account).
+    if (!(await rateLimit('forgot:email', email))) return ok({ ok: true });
     const sb = await createUserClient();
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: authCallbackUrl(`${prefixFor(parsed.data.locale)}/reset-password`) });
     if (error) console.error('[auth/forgot]', error.code, error.message);
   } catch (e) {
+    if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'Password reset is not set up yet');
     console.error('[auth/forgot]', e instanceof Error ? e.message : e);
   }
   return ok({ ok: true });

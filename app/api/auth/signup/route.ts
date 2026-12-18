@@ -26,8 +26,8 @@ export async function POST(req: Request) {
  * the client always moves on to "check your inbox".
  */
 async function realSignup(d: z.infer<typeof body>) {
-  if (!(await rateLimit('signup:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many sign-ups from this network. Try again later.');
   try {
+    if (!(await rateLimit('signup:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many sign-ups from this network. Try again later.');
     const sb = await createUserClient();
     const { data, error } = await sb.auth.signUp({
       email: d.email.toLowerCase(),

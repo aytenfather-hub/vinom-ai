@@ -18,11 +18,10 @@ export async function POST(req: Request) {
 
 /** Supabase Auth: rate-limited per IP and per email; unconfirmed and disabled accounts are refused. */
 async function realLogin(email: string, password: string) {
-  const ip = await clientIp();
-  if (!(await rateLimit('login:ip', ip)) || !(await rateLimit('login:email', email))) {
-    return fail(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');
-  }
   try {
+    if (!(await rateLimit('login:ip', await clientIp())) || !(await rateLimit('login:email', email))) {
+      return fail(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');
+    }
     const sb = await createUserClient();
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error || !data.user) {

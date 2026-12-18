@@ -60,7 +60,8 @@ export function SignupForm() {
       } else if (code === 'weak_password') {
         setErrors({ password: t('signup.weakPassword') });
         document.getElementById('signup-password')?.focus();
-      } else setFormError(t(code === 'rate_limited' ? 'signup.rateLimited' : 'signup.error'));
+      } else if (code === 'not_configured' || code === 'unavailable') setFormError(t('login.notConfigured'));
+      else setFormError(t(code === 'rate_limited' ? 'signup.rateLimited' : 'signup.error'));
       setBusy(false);
     }
   };

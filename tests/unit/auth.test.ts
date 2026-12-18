@@ -44,3 +44,28 @@ describe('dataMode', () => {
     expect(dataMode()).toBe('demo');
   });
 });
+
+describe('rateLimit without the server key', () => {
+  it('refuses in production as "not set up", never as allowed', async () => {
+    vi.resetModules();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'false');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
+    const { rateLimit } = await import('@/lib/server/rate-limit');
+    const { NotConfiguredError } = await import('@/lib/env');
+    await expect(rateLimit('login:ip', '1.2.3.4')).rejects.toBeInstanceOf(NotConfiguredError);
+  });
+  it('falls back to memory in development', async () => {
+    vi.resetModules();
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'false');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
+    const { rateLimit } = await import('@/lib/server/rate-limit');
+    expect(await rateLimit('verify:email', 'a@b.co')).toBe(true);
+    expect(await rateLimit('verify:email', 'a@b.co')).toBe(false);
+  });
+});

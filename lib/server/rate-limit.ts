@@ -27,7 +27,9 @@ const mem = (g.__vinomRate ??= new Map());
 /**
  * Counts one hit and returns true while the caller is under the limit.
  * Real mode: Postgres `rate_limit_hit` (shared by every server process). Without the service key a
- * production server refuses (fails closed); local development falls back to process memory.
+ * production server throws NotConfiguredError (the route answers "not set up yet", never lets the
+ * request through); local development falls back to process memory. If the database is unreachable
+ * the hit counts as over the limit (fails closed).
  */
 export async function rateLimit(name: LimitName, subject: string): Promise<boolean> {
   const { limit, windowSec } = LIMITS[name];
@@ -38,7 +40,10 @@ export async function rateLimit(name: LimitName, subject: string): Promise<boole
       if (error) throw error;
       return data === true;
     } catch (e) {
-      if (e instanceof NotConfiguredError && process.env.NODE_ENV !== 'production') return memoryHit(key, limit, windowSec);
+      if (e instanceof NotConfiguredError) {
+        if (process.env.NODE_ENV !== 'production') return memoryHit(key, limit, windowSec);
+        throw e;
+      }
       console.error('[rate-limit] unavailable', e instanceof Error ? e.message : e);
       return false;
     }

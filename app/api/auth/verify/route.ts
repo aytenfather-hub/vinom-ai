@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { fail, latency, ok, readJson } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb } from '@/lib/server/db';
-import { isRealData } from '@/lib/env';
+import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
@@ -44,13 +44,14 @@ async function realVerify(d: z.infer<typeof body>) {
   const user = await getSessionUser();
   const email = (user?.email ?? d.email)?.toLowerCase();
   if (!email) return fail(400, 'invalid_email', 'Enter your email');
-  if (!(await rateLimit('verify:ip', await clientIp()))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
-  if (!(await rateLimit('verify:email', email))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
   try {
+    if (!(await rateLimit('verify:ip', await clientIp()))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
+    if (!(await rateLimit('verify:email', email))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
     const sb = await createUserClient();
     const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`) } });
     if (error) console.error('[auth/verify]', error.code, error.message);
   } catch (e) {
+    if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'Email confirmation is not set up yet');
     console.error('[auth/verify]', e instanceof Error ? e.message : e);
   }
   return ok({ ok: true, cooldownSeconds: COOLDOWN_MS / 1000 });
