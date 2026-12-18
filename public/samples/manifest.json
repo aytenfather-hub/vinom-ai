@@ -1,0 +1,310 @@
+{
+ "images": [
+  {
+   "file": "/samples/images/img-01.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "dusk",
+   "art": "landscape"
+  },
+  {
+   "file": "/samples/images/img-02.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "ocean",
+   "art": "fluid"
+  },
+  {
+   "file": "/samples/images/img-03.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "forest",
+   "art": "planet"
+  },
+  {
+   "file": "/samples/images/img-04.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "desert",
+   "art": "dunes"
+  },
+  {
+   "file": "/samples/images/img-05.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "rose",
+   "art": "bokeh"
+  },
+  {
+   "file": "/samples/images/img-06.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "mono",
+   "art": "landscape"
+  },
+  {
+   "file": "/samples/images/img-07.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "gold",
+   "art": "fluid"
+  },
+  {
+   "file": "/samples/images/img-08.jpg",
+   "ratio": "1:1",
+   "width": 1024,
+   "height": 1024,
+   "palette": "ember",
+   "art": "planet"
+  },
+  {
+   "file": "/samples/images/img-09.jpg",
+   "ratio": "4:5",
+   "width": 820,
+   "height": 1024,
+   "palette": "glacier",
+   "art": "dunes"
+  },
+  {
+   "file": "/samples/images/img-10.jpg",
+   "ratio": "4:5",
+   "width": 820,
+   "height": 1024,
+   "palette": "jungle",
+   "art": "bokeh"
+  },
+  {
+   "file": "/samples/images/img-11.jpg",
+   "ratio": "4:5",
+   "width": 820,
+   "height": 1024,
+   "palette": "dusk",
+   "art": "landscape"
+  },
+  {
+   "file": "/samples/images/img-12.jpg",
+   "ratio": "4:5",
+   "width": 820,
+   "height": 1024,
+   "palette": "ocean",
+   "art": "fluid"
+  },
+  {
+   "file": "/samples/images/img-13.jpg",
+   "ratio": "9:16",
+   "width": 576,
+   "height": 1024,
+   "palette": "forest",
+   "art": "planet"
+  },
+  {
+   "file": "/samples/images/img-14.jpg",
+   "ratio": "9:16",
+   "width": 576,
+   "height": 1024,
+   "palette": "desert",
+   "art": "dunes"
+  },
+  {
+   "file": "/samples/images/img-15.jpg",
+   "ratio": "9:16",
+   "width": 576,
+   "height": 1024,
+   "palette": "rose",
+   "art": "bokeh"
+  },
+  {
+   "file": "/samples/images/img-16.jpg",
+   "ratio": "9:16",
+   "width": 576,
+   "height": 1024,
+   "palette": "mono",
+   "art": "landscape"
+  },
+  {
+   "file": "/samples/images/img-17.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "gold",
+   "art": "fluid"
+  },
+  {
+   "file": "/samples/images/img-18.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "ember",
+   "art": "planet"
+  },
+  {
+   "file": "/samples/images/img-19.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "glacier",
+   "art": "dunes"
+  },
+  {
+   "file": "/samples/images/img-20.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "jungle",
+   "art": "bokeh"
+  },
+  {
+   "file": "/samples/images/img-21.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "dusk",
+   "art": "landscape"
+  },
+  {
+   "file": "/samples/images/img-22.jpg",
+   "ratio": "16:9",
+   "width": 1024,
+   "height": 576,
+   "palette": "ocean",
+   "art": "fluid"
+  },
+  {
+   "file": "/samples/images/img-23.jpg",
+   "ratio": "21:9",
+   "width": 1024,
+   "height": 440,
+   "palette": "forest",
+   "art": "planet"
+  },
+  {
+   "file": "/samples/images/img-24.jpg",
+   "ratio": "21:9",
+   "width": 1024,
+   "height": 440,
+   "palette": "desert",
+   "art": "dunes"
+  },
+  {
+   "file": "/samples/images/img-25.jpg",
+   "ratio": "3:2",
+   "width": 1024,
+   "height": 682,
+   "palette": "rose",
+   "art": "bokeh"
+  },
+  {
+   "file": "/samples/images/img-26.jpg",
+   "ratio": "2:3",
+   "width": 682,
+   "height": 1024,
+   "palette": "mono",
+   "art": "landscape"
+  }
+ ],
+ "videos": [
+  {
+   "file": "/samples/videos/vid-01.mp4",
+   "poster": "/samples/videos/vid-01.jpg",
+   "ratio": "16:9",
+   "width": 640,
+   "height": 360,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-02.mp4",
+   "poster": "/samples/videos/vid-02.jpg",
+   "ratio": "9:16",
+   "width": 360,
+   "height": 640,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-03.mp4",
+   "poster": "/samples/videos/vid-03.jpg",
+   "ratio": "1:1",
+   "width": 480,
+   "height": 480,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-04.mp4",
+   "poster": "/samples/videos/vid-04.jpg",
+   "ratio": "16:9",
+   "width": 640,
+   "height": 360,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-05.mp4",
+   "poster": "/samples/videos/vid-05.jpg",
+   "ratio": "9:16",
+   "width": 360,
+   "height": 640,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-06.mp4",
+   "poster": "/samples/videos/vid-06.jpg",
+   "ratio": "16:9",
+   "width": 640,
+   "height": 360,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-07.mp4",
+   "poster": "/samples/videos/vid-07.jpg",
+   "ratio": "1:1",
+   "width": 480,
+   "height": 480,
+   "duration": 4
+  },
+  {
+   "file": "/samples/videos/vid-08.mp4",
+   "poster": "/samples/videos/vid-08.jpg",
+   "ratio": "4:5",
+   "width": 432,
+   "height": 540,
+   "duration": 4
+  }
+ ],
+ "audio": [
+  {
+   "file": "/samples/audio/voice-sample.mp3",
+   "name": "voice-sample",
+   "duration": 4.05
+  },
+  {
+   "file": "/samples/audio/music-ambient.mp3",
+   "name": "music-ambient",
+   "duration": 8.05
+  },
+  {
+   "file": "/samples/audio/music-beat.mp3",
+   "name": "music-beat",
+   "duration": 8.05
+  },
+  {
+   "file": "/samples/audio/sfx-whoosh.mp3",
+   "name": "sfx-whoosh",
+   "duration": 2.04
+  },
+  {
+   "file": "/samples/audio/sfx-impact.mp3",
+   "name": "sfx-impact",
+   "duration": 2.04
+  },
+  {
+   "file": "/samples/audio/music-arabic.mp3",
+   "name": "music-arabic",
+   "duration": 8.05
+  }
+ ]
+}

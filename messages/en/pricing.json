@@ -1,0 +1,2 @@
+{ "monthly": "Monthly", "yearly": "Yearly", "save": "Save 20%", "interval": "Billing interval", "popular": "Most popular", "perMonth": "/mo", "creditsMo": "credits / mo", "current": "Current plan", "choose": "Choose {plan}",
+  "feat": { "concurrency": "{n} concurrent generations", "resolution": "Up to {r}", "boost": "Priority queue (Boost)", "noWatermark": "No watermark" } }

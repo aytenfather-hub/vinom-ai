@@ -1,20 +1,53 @@
 {
   "name": "vinom-ai",
-  "version": "1.0.0",
-  "description": "VINOM AI - AI-powered image and video creation and editing platform",
+  "version": "2.0.0-phase1",
   "private": true,
-  "type": "module",
+  "description": "VINOM AI — AI image, video and audio generation platform (Phase 1: live mock experience)",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "gen:samples": "python3 -I scripts/gen_samples.py"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.6.1",
-    "express": "^5.1.0",
-    "multer": "^2.0.2"
+    "@formkit/auto-animate": "^0.11.0",
+    "@tanstack/react-query": "^5.108.8",
+    "@xyflow/react": "^13.1.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.31",
+    "lottie-web": "^5.13.0",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.4",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "vaul": "^1.1.2",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,50 @@
+{
+  "left": "left",
+  "balanceAria": "{n} credits left. Top up",
+  "cancel": "Cancel",
+  "generate": "Generate",
+  "generating": "Generating",
+  "getCredits": "Get credits",
+  "upgradeToUse": "Upgrade to use",
+  "eta": "~{s}s",
+  "costTitle": "Cost breakdown",
+  "costNote": "Final cost is calculated on our servers. Failed generations are refunded automatically.",
+  "breakdown": {
+    "base": "Base price", "images": "Images", "resolution": "Resolution", "duration": "Duration", "sound": "Sound",
+    "multiShot": "Multi-shot", "bitrate": "High bitrate", "operation": "Operation", "characters": "Characters",
+    "variations": "Variations", "scale": "Upscale 4×", "adType": "Ad format", "outputs": "Outputs", "boost": "Boost speed",
+    "cloneSetup": "Voice setup", "total": "Total"
+  },
+  "status": { "queued": "In queue", "running": "Generating", "succeeded": "Done", "failed": "Failed", "canceled": "Canceled", "refunded": "Refunded ✦ {n}" },
+  "topup": {
+    "title": "Top up credits",
+    "subtitle": "You have ✦ {balance}. Credits never expire while your account is active.",
+    "needed": "This generation needs ✦ {needed} — you have ✦ {balance}. Add credits to continue.",
+    "bonus": "bonus",
+    "best": "Best value",
+    "buy": "Pay {price}",
+    "processing": "Processing…",
+    "success": "✦ {n} credits added",
+    "error": "Payment failed. Try again.",
+    "mockNotice": "Demo checkout — no real payment is taken. Credits are added instantly.",
+    "orUpgrade": "Or upgrade your plan for more monthly credits →"
+  },
+  "upgrade": {
+    "title": "Upgrade your plan",
+    "subtitle": "More credits, faster queue, higher resolution.",
+    "success": "Plan updated",
+    "error": "Could not change plan",
+    "reason": {
+      "resolution_locked": "This resolution is available on a higher plan.",
+      "concurrency_limit": "You reached the number of generations your plan can run at once.",
+      "feature_locked": "This feature is available on paid plans.",
+      "low_credits": "You're running low on credits."
+    }
+  },
+  "boost": { "title": "Boost speed", "included": "Your plan includes priority queue: your jobs skip the line automatically.", "payPerUse": "Turn on Boost in any studio to skip the queue for ×{x} credits, or upgrade to Pro for unlimited priority.", "cta": "See plans" },
+  "concurrency": { "title": "Concurrent generations", "current": "Your plan runs {n} generation(s) at the same time. Add more slots:", "addon": "+{n} concurrent slots", "perMonth": "/mo", "added": "+{n} slots added (demo)" },
+  "ledger": {
+    "purchase": "Purchase", "subscription": "Subscription", "spend": "Generation", "refund": "Refunded", "referral": "Referral bonus",
+    "admin_adjust": "Admin adjustment", "bonus": "Bonus", "daily_grant": "Daily credits", "pending": "Pending", "settled": "Settled", "reversed": "Reversed"
+  }
+}

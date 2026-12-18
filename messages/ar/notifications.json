@@ -1,0 +1,14 @@
+{
+  "title": "الإشعارات",
+  "markAll": "تعليم الكل كمقروء",
+  "viewAll": "عرض كل الإشعارات",
+  "kinds": {
+    "generation_done": { "title": "توليدك جاهز", "body": "{value}" },
+    "generation_failed": { "title": "فشل التوليد — تم رد الرصيد", "body": "رجعنا ✦ {value} لرصيدك" },
+    "low_credits": { "title": "رصيدك قارب على الانتهاء", "body": "متبقي ✦ {value}" },
+    "invoice": { "title": "فاتورة", "body": "{value}" },
+    "comment_reply": { "title": "رد جديد", "body": "{value}" },
+    "product_update": { "title": "الجديد", "body": "{value}" },
+    "follow": { "title": "متابع جديد", "body": "{value}" }
+  }
+}

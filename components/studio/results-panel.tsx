@@ -1,0 +1,230 @@
+'use client';
+import * as React from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { AnimatePresence, motion } from 'motion/react';
+import { LayoutGrid, List as ListIcon } from 'lucide-react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { Tabs } from '@/components/ui/tabs';
+import { Segmented, Slider } from '@/components/ui/controls';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { MediaTile } from '@/components/media/media-tile';
+import { useExplore, useGenerations, type GenerationFilters } from '@/lib/api/hooks';
+import { Link } from '@/i18n/navigation';
+import { cn, fmtRelative } from '@/lib/utils';
+import type { Generation } from '@/lib/types';
+import { FailedTile, Lightbox, PendingTile, ResultActions, StatusLine, genCaption, type ResultAction } from './result-card';
+
+export interface HowStep { title: string; body: string }
+
+/** Three-step "How it works" block used in empty states and the How-it-works tab. */
+export function HowItWorks({ steps, className }: { steps: HowStep[]; className?: string }) {
+  return (
+    <ol className={cn('grid gap-3 sm:grid-cols-3', className)} data-testid="how-it-works">
+      {steps.map((s, i) => (
+        <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.24 }}
+          className="rounded-lg border border-line bg-surface-1 p-4">
+          <span className="grid size-8 place-items-center rounded-full bg-surface-3 font-mono text-[13px] text-text">{i + 1}</span>
+          <h3 className="mt-3 text-[15px] font-semibold text-text">{s.title}</h3>
+          <p className="mt-1 t-body text-text-muted">{s.body}</p>
+        </motion.li>
+      ))}
+    </ol>
+  );
+}
+
+type Tab = 'history' | 'how' | 'community';
+
+/**
+ * Right-hand results area for any studio. History (own generations filtered by tool prefix),
+ * How it works, Community (public feed for the same kind). List/Grid + zoom slider.
+ */
+export function ResultsPanel({ filters, actions, how, communityKind, onRerun, emptyTitle, ratioOf, extraTabs }: {
+  filters: GenerationFilters;
+  actions: ResultAction[];
+  how: HowStep[];
+  communityKind?: 'image' | 'video' | 'audio';
+  onRerun?: (g: Generation) => void;
+  emptyTitle?: string;
+  ratioOf?: (g: Generation) => string;
+  extraTabs?: { value: string; label: string; content: React.ReactNode }[];
+}) {
+  const t = useTranslations('studio');
+  const [tab, setTab] = React.useState<string>('history');
+  const [view, setView] = React.useState<'grid' | 'list'>('grid');
+  const [zoom, setZoom] = React.useState(3);
+  const q = useGenerations({ limit: 60, ...filters });
+  const items = q.data?.items ?? [];
+
+  const tabs = [
+    { value: 'history', label: t('tabs.history'), count: q.data?.total },
+    { value: 'how', label: t('tabs.how') },
+    ...(communityKind ? [{ value: 'community', label: t('tabs.community') }] : []),
+    ...(extraTabs ?? []).map((x) => ({ value: x.value, label: x.label })),
+  ];
+
+  return (
+    <section className="flex min-h-0 flex-col" aria-label={t('results')} data-testid="results-panel">
+      <div className="flex items-center justify-between gap-2">
+        <Tabs value={tab} onChange={setTab} items={tabs} className="min-w-0 flex-1" size="sm" />
+        {tab === 'history' && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-line pb-1">
+            {view === 'grid' && (
+              <Slider className="hidden w-24 md:flex" min={2} max={5} step={1} value={[7 - zoom]} onValueChange={([v]) => setZoom(7 - v)} aria-label={t('zoom')} />
+            )}
+            <Segmented size="sm" value={view} onChange={setView} ariaLabel={t('view')}
+              options={[{ value: 'grid', label: <LayoutGrid className="size-4" aria-label={t('grid')} />, title: t('grid') }, { value: 'list', label: <ListIcon className="size-4" aria-label={t('list')} />, title: t('list') }]} />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 min-h-0 flex-1">
+        {tab === 'history' && (
+          q.isLoading ? <ResultsSkeleton /> :
+          items.length === 0 ? (
+            <div className="space-y-6">
+              <EmptyState title={emptyTitle ?? t('emptyTitle')} description={t('emptyBody')} />
+              <HowItWorks steps={how} />
+            </div>
+          ) : (
+            <HistoryList items={items} view={view} zoom={zoom} actions={actions} onRerun={onRerun} ratioOf={ratioOf} />
+          )
+        )}
+        {tab === 'how' && <HowItWorks steps={how} />}
+        {tab === 'community' && communityKind && <CommunityFeed kind={communityKind} />}
+        {extraTabs?.find((x) => x.value === tab)?.content}
+      </div>
+    </section>
+  );
+}
+
+function ResultsSkeleton() {
+  return <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-md" />)}</div>;
+}
+
+const colsClass: Record<number, string> = {
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+  5: 'grid-cols-3 lg:grid-cols-5',
+};
+
+function defaultRatio(g: Generation) {
+  const p = g.params as Record<string, unknown>;
+  const r = typeof p.aspectRatio === 'string' && p.aspectRatio !== 'auto' ? p.aspectRatio : undefined;
+  if (r) return r;
+  const o = g.outputs[0];
+  if (o?.width && o?.height) return `${o.width}:${o.height}`;
+  return g.tool.startsWith('audio') ? '16:9' : '1:1';
+}
+
+export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = defaultRatio }: {
+  items: Generation[]; view: 'grid' | 'list'; zoom: number; actions: ResultAction[]; onRerun?: (g: Generation) => void; ratioOf?: (g: Generation) => string;
+}) {
+  const locale = useLocale();
+  const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
+  const [open, setOpen] = React.useState<{ g: Generation; i: number } | null>(null);
+
+  return (
+    <>
+      {view === 'grid' ? (
+        <div ref={parent} className={cn('grid gap-3', colsClass[zoom] ?? colsClass[3])} data-testid="results-grid">
+          {items.flatMap((g) => tilesOf(g).map((o, i) => (
+            <GridCell key={`${g.id}-${i}`} g={g} index={i} ratio={ratioOf(g)} actions={actions} onRerun={onRerun} onOpen={() => setOpen({ g, i })} />
+          )))}
+        </div>
+      ) : (
+        <div ref={parent} className="flex flex-col gap-4" data-testid="results-list">
+          {items.map((g) => (
+            <article key={g.id} className="rounded-lg border border-line bg-surface-1 p-3" data-testid="result-row" data-status={g.status}>
+              <header className="mb-2 flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 t-body text-text">{g.prompt || '—'}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 t-caption text-text-muted">
+                    <span>{genCaption(g)}</span><span aria-hidden>·</span><span>{fmtRelative(g.createdAt, locale)}</span>
+                    <StatusLine g={g} />
+                  </p>
+                </div>
+                {g.status === 'succeeded' && <ResultActions g={g} actions={actions} onRerun={onRerun} />}
+              </header>
+              <div className={cn('grid gap-2', g.outputs.length > 1 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:max-w-md')}>
+                {tilesOf(g).map((o, i) => (
+                  <Tile key={i} g={g} index={i} ratio={ratioOf(g)} onOpen={() => setOpen({ g, i })} />
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <AnimatePresence>
+        {open && <Lightbox key="lb" g={open.g} index={open.i} onClose={() => setOpen(null)} actions={actions} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/** Pending/failed generations render as one tile; succeeded render one tile per output. */
+function tilesOf(g: Generation): (Generation['outputs'][number] | null)[] {
+  if (g.status !== 'succeeded' || g.outputs.length === 0) {
+    const n = Math.max(1, Math.min(4, Number((g.params as Record<string, unknown>).count ?? 1)));
+    return g.status === 'succeeded' ? [null] : Array.from({ length: g.status === 'failed' || g.status === 'canceled' ? 1 : n }, () => null);
+  }
+  return g.outputs;
+}
+
+function Tile({ g, index, ratio, onOpen }: { g: Generation; index: number; ratio: string; onOpen: () => void }) {
+  const t = useTranslations('studio');
+  if (g.status === 'queued' || g.status === 'running') return <PendingTile g={g} ratio={ratio} />;
+  if (g.status === 'failed' || g.status === 'canceled') return <FailedTile g={g} ratio={ratio} />;
+  const o = g.outputs[index];
+  if (!o) return null;
+  return (
+    <button type="button" onClick={onOpen} className="block w-full text-start" aria-label={t('actions.expand')} data-testid="result-tile">
+      <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} hasAudio={o.hasAudio} reveal={isFresh(g)} />
+    </button>
+  );
+}
+
+function isFresh(g: Generation) {
+  return !!g.finishedAt && Date.now() - new Date(g.finishedAt).getTime() < 15_000;
+}
+
+function GridCell({ g, index, ratio, actions, onRerun, onOpen }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: () => void }) {
+  const locale = useLocale();
+  return (
+    <figure className="group relative" data-testid="result-cell" data-status={g.status}>
+      <Tile g={g} index={index} ratio={ratio} onOpen={onOpen} />
+      {g.status === 'succeeded' && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-end p-1.5 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+          <div className="pointer-events-auto rounded-md bg-ink/80 backdrop-blur">
+            <ResultActions g={g} output={g.outputs[index]} actions={actions} onRerun={onRerun} />
+          </div>
+        </div>
+      )}
+      <figcaption className="mt-1.5 flex items-center justify-between gap-2 t-caption text-text-muted">
+        <span className="truncate">{genCaption(g)}</span>
+        <span className="shrink-0">{fmtRelative(g.createdAt, locale)}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function CommunityFeed({ kind }: { kind: 'image' | 'video' | 'audio' }) {
+  const t = useTranslations('studio');
+  const q = useExplore({ kind, limit: 18 });
+  if (q.isLoading) return <ResultsSkeleton />;
+  const items = q.data?.items ?? [];
+  if (!items.length) return <EmptyState title={t('communityEmpty')} />;
+  return (
+    <div className="columns-2 gap-3 lg:columns-3" data-testid="community-feed">
+      {items.map((it) => (
+        <Link key={it.id} href={`/explore/${it.id}`} className="mb-3 block break-inside-avoid">
+          <MediaTile kind={it.kind} src={it.url} poster={it.thumbUrl} width={it.width} height={it.height} />
+          <span className="mt-1 block truncate t-caption text-text-muted">@{it.author.username}</span>
+        </Link>
+      ))}
+      <div className="col-span-full pt-2"><Button asChild variant="outline" size="sm"><Link href="/explore">{t('openExplore')}</Link></Button></div>
+    </div>
+  );
+}

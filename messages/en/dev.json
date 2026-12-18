@@ -1,0 +1,1 @@
+{ "demo": "Demo", "switchHint": "Switch demo user to try every role", "users": { "free": "Free", "pro": "Pro", "admin": "Admin" }, "usersHint": { "free": "✦ 24 · 1 slot", "pro": "✦ 229 · 4 slots", "admin": "Admin panel" }, "reset": "Reset demo data" }

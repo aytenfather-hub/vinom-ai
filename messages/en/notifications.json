@@ -1,0 +1,14 @@
+{
+  "title": "Notifications",
+  "markAll": "Mark all as read",
+  "viewAll": "View all notifications",
+  "kinds": {
+    "generation_done": { "title": "Your generation is ready", "body": "{value}" },
+    "generation_failed": { "title": "Generation failed — refunded", "body": "✦ {value} returned to your balance" },
+    "low_credits": { "title": "Credits running low", "body": "✦ {value} left" },
+    "invoice": { "title": "Invoice", "body": "{value}" },
+    "comment_reply": { "title": "New reply", "body": "{value}" },
+    "product_update": { "title": "What's new", "body": "{value}" },
+    "follow": { "title": "New follower", "body": "{value}" }
+  }
+}

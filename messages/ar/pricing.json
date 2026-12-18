@@ -1,0 +1,2 @@
+{ "monthly": "شهري", "yearly": "سنوي", "save": "وفّر 20%", "interval": "فترة الفوترة", "popular": "الأكثر طلباً", "perMonth": "/شهرياً", "creditsMo": "رصيد / شهرياً", "current": "خطتك الحالية", "choose": "اختر {plan}",
+  "feat": { "concurrency": "{n} توليدات متزامنة", "resolution": "حتى {r}", "boost": "أولوية في الطابور (تسريع)", "noWatermark": "بدون علامة مائية" } }

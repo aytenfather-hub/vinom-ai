@@ -1,0 +1,19 @@
+import { redirect } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
+import { getSessionUser } from '@/lib/server/session';
+import { AppHeader } from '@/components/layout/app-header';
+import { ImpersonationBar } from '@/components/layout/impersonation-bar';
+
+/** Signed-in app shell. Server-side auth check (proxy only does an optimistic cookie check). */
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await getSessionUser();
+  const locale = await getLocale();
+  if (!user) redirect(`${locale === 'ar' ? '/ar' : ''}/login`);
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {user.impersonator ? <ImpersonationBar /> : null}
+      <AppHeader />
+      <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
+    </div>
+  );
+}
