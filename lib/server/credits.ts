@@ -1,6 +1,6 @@
 import 'server-only';
 import { getDb, newId, nowIso } from './db';
-import { quote, PricingError, modelBase, multipliers, type Quote } from '@/config/pricing';
+import { quote, applyPriceOverride, PricingError, type Quote } from '@/config/pricing';
 import { getPlan } from '@/config/plans';
 import type { LedgerEntry, LedgerKind } from '@/lib/types';
 
@@ -33,17 +33,7 @@ export function serverQuote(userId: string, tool: string, params: unknown): Quot
   const model = (params as { model?: string } | null)?.model;
   const ov = model ? getDb().modelOverrides.get(model) : undefined;
   if (model && ov?.enabled === false) throw new PricingError('unknown_model', 'Model is disabled');
-  // Admin price override (/admin/models): rescale the model's base price. Fixed add-ons (voice-clone setup) are kept.
-  const base = model ? modelBase[model] : undefined;
-  if (base && ov && ((ov.perUnit && ov.perUnit !== base.perUnit) || (ov.providerUsdPerUnit !== undefined && ov.providerUsdPerUnit !== base.providerUsdPerUnit))) {
-    const fixed = q.tool === 'audio.clone' ? multipliers.voiceCloneSetup : 0;
-    const perUnit = ov.perUnit ?? base.perUnit;
-    const total = Math.max(1, Math.ceil(((q.total - fixed) * perUnit) / base.perUnit - 1e-9)) + fixed;
-    const usd = ov.providerUsdPerUnit ?? base.providerUsdPerUnit;
-    const providerUsd = base.providerUsdPerUnit ? +((q.providerUsd * usd) / base.providerUsdPerUnit).toFixed(4) : q.providerUsd;
-    return { ...q, total, providerUsd, lines: q.lines.map((l) => (l.key === 'base' ? { ...l, value: `✦ ${perUnit}/${base.unit}` } : l)) };
-  }
-  return q;
+  return applyPriceOverride(q, model, ov);
 }
 
 function pushLedger(e: Omit<LedgerEntry, 'id' | 'createdAt'>) {

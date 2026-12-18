@@ -139,3 +139,16 @@ describe('input safety', () => {
     expect(good.generation.inputs?.[0].url).toBe(mine.url);
   });
 });
+
+describe('admin price overrides', () => {
+  it('browser preview and server charge agree after an admin price change', async () => {
+    const { quote, applyPriceOverride } = await import('@/config/pricing');
+    const { serverQuote, planCtx } = await import('@/lib/server/credits');
+    getDb().modelOverrides.set('ember-motion-2', { perUnit: 9 });
+    const params = { model: 'ember-motion-2', duration: 8, resolution: '1080p', aspectRatio: '16:9', sound: true };
+    const server = serverQuote(DEMO_USERS.pro, 'video.create', params).total;
+    const preview = applyPriceOverride(quote('video.create', params, planCtx(DEMO_USERS.pro)), 'ember-motion-2', { perUnit: 9 }).total;
+    expect(preview).toBe(server);
+    expect(server).toBeGreaterThan(quote('video.create', params, planCtx(DEMO_USERS.pro)).total);
+  });
+});

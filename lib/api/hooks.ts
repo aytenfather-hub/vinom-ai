@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import { api, ApiClientError, qs } from './client';
 import type { Asset, ExploreItem, Generation, LedgerEntry, Me, Notification } from '@/lib/types';
-import { quote, PricingError, type Quote } from '@/config/pricing';
+import { quote, applyPriceOverride, PricingError, type PriceOverride, type Quote } from '@/config/pricing';
 import { useUi } from '@/lib/stores/ui';
 
 /** Query keys — use these so invalidation stays consistent across features. */
@@ -64,8 +64,16 @@ export function useGenerations(filters: GenerationFilters = {}) {
 export function useCostPreview(tool: string, params: Record<string, unknown>): { quote: Quote | null; error: PricingError | null } {
   const me = useMe();
   const plan = me.data?.plan;
+  const ov = useQuery({
+    queryKey: ['pricing-overrides'],
+    queryFn: () => api<{ overrides: Record<string, PriceOverride> }>('/api/pricing/overrides'),
+    staleTime: 60_000,
+  });
   try {
-    const q = quote(tool, params, { planId: plan?.id ?? 'free', planMaxResolution: plan?.maxResolution ?? '720p', planBoostIncluded: plan?.boostSpeed ?? false });
+    const model = typeof params.model === 'string' ? params.model : undefined;
+    const o = model ? ov.data?.overrides[model] : undefined;
+    if (o?.enabled === false) throw new PricingError('unknown_model', 'Model is disabled');
+    const q = applyPriceOverride(quote(tool, params, { planId: plan?.id ?? 'free', planMaxResolution: plan?.maxResolution ?? '720p', planBoostIncluded: plan?.boostSpeed ?? false }), model, o);
     return { quote: q, error: null };
   } catch (e) {
     return { quote: null, error: e instanceof PricingError ? e : new PricingError('invalid_params', String(e)) };

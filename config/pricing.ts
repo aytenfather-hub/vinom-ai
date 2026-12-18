@@ -327,3 +327,24 @@ export const CREDIT_USD = 29 / 1200;
 
 /** Keys that must NEVER appear in a generation request body (client may not dictate price). */
 export const FORBIDDEN_CLIENT_PRICE_KEYS = ['cost', 'credits', 'amount', 'price', 'total', 'charge'];
+
+// ---------------------------------------------------------------- admin price overrides (shared by server + preview)
+export interface PriceOverride { perUnit?: number; providerUsdPerUnit?: number; enabled?: boolean }
+
+/**
+ * Rescale a quote when an admin changed a model's per-unit price (/admin/models). Fixed add-ons (voice-clone setup)
+ * are kept. Pure: the server uses it for the authoritative charge and the browser for the identical preview.
+ */
+export function applyPriceOverride(q: Quote, model: string | undefined, ov: PriceOverride | undefined): Quote {
+  const base = model ? modelBase[model] : undefined;
+  if (!base || !ov) return q;
+  const priceChanged = !!ov.perUnit && ov.perUnit !== base.perUnit;
+  const usdChanged = ov.providerUsdPerUnit !== undefined && ov.providerUsdPerUnit !== base.providerUsdPerUnit;
+  if (!priceChanged && !usdChanged) return q;
+  const fixed = q.tool === 'audio.clone' ? multipliers.voiceCloneSetup : 0;
+  const perUnit = ov.perUnit ?? base.perUnit;
+  const total = Math.max(1, Math.ceil(((q.total - fixed) * perUnit) / base.perUnit - 1e-9)) + fixed;
+  const usd = ov.providerUsdPerUnit ?? base.providerUsdPerUnit;
+  const providerUsd = base.providerUsdPerUnit ? +((q.providerUsd * usd) / base.providerUsdPerUnit).toFixed(4) : q.providerUsd;
+  return { ...q, total, providerUsd, lines: q.lines.map((l) => (l.key === 'base' ? { ...l, value: `✦ ${perUnit}/${base.unit}` } : l)) };
+}
