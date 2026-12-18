@@ -7,6 +7,7 @@ import { Toaster } from 'sonner';
 import { TooltipProvider } from '@/components/ui/menu';
 import { GlobalModals } from '@/components/credits/global-modals';
 import { DevUserSwitcher } from '@/components/layout/dev-user-switcher';
+import { RealtimeBridge } from './realtime-bridge';
 
 export const DemoModeContext = React.createContext(false);
 
@@ -21,7 +22,7 @@ export function Providers({ children, locale, reduceMotion, demoMode }: { childr
             <TooltipProvider delayDuration={250}>
               {children}
               <GlobalModals />
-              {demoMode ? <DevUserSwitcher /> : null}
+              {demoMode ? <DevUserSwitcher /> : <RealtimeBridge />}
               <Toaster
                 position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}
                 dir={dir}

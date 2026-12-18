@@ -52,7 +52,9 @@ export function integrations() {
   return {
     supabase: Boolean(pub.url && pub.key && (read('SUPABASE_SECRET_KEY') || read('SUPABASE_SERVICE_ROLE_KEY'))),
     resend: Boolean(read('RESEND_API_KEY') && read('EMAIL_FROM')),
+    replicate: Boolean(read('REPLICATE_API_TOKEN')),
     fal: Boolean(read('FAL_KEY')),
+    elevenlabs: Boolean(read('ELEVENLABS_API_KEY')),
     stripe: Boolean(read('STRIPE_SECRET_KEY') && read('STRIPE_WEBHOOK_SECRET')),
     stripeLive: (read('STRIPE_SECRET_KEY') ?? '').startsWith('sk_live_'),
     anthropic: Boolean(read('ANTHROPIC_API_KEY')),
@@ -67,7 +69,7 @@ export class NotConfiguredError extends Error {
 }
 
 /** Server-only secret getter: throws NotConfiguredError (never the value) when missing. */
-export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'SEND_EMAIL_HOOK_SECRET' | 'FAL_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
+export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'SEND_EMAIL_HOOK_SECRET' | 'FAL_KEY' | 'REPLICATE_API_TOKEN' | 'ELEVENLABS_API_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
   if (typeof window !== 'undefined') throw new Error('server_only_secret');
   const v = read(name) ?? (name === 'SUPABASE_SECRET_KEY' ? read('SUPABASE_SERVICE_ROLE_KEY') : undefined);
   if (!v) throw new NotConfiguredError(integration);

@@ -1,0 +1,379 @@
+import 'server-only';
+import { after } from 'next/server';
+import { createServiceClient } from '@/lib/supabase/admin';
+import { siteUrl } from '@/lib/env';
+import { quote, PricingError, toolSchemas, type ToolId } from '@/config/pricing';
+import { getPlan } from '@/config/plans';
+import { EDIT_TOOL_MODEL, getModel } from '@/lib/catalog/models';
+import { createGenerationBody } from '@/lib/server/jobs';
+import { findClientPriceKey } from '@/lib/server/http';
+import { rateLimit } from '@/lib/server/rate-limit';
+import type { Generation, MediaOutput, User } from '@/lib/types';
+import type { Database, Json } from '@/lib/supabase/types';
+import { liveCatalog } from './catalog';
+import { maxImagesFor, NEEDS_IMAGE } from './inputs';
+import { moderatePrompt } from './agents';
+import { routesFor, submitWithFallback, cooldown } from './router';
+import * as replicate from './replicate';
+import * as fal from './fal';
+import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
+import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
+
+/**
+ * Real generation pipeline (step 2.4).
+ *
+ *   POST → validate → moderation → server quote (live prices) → start_generation (ONE transaction:
+ *   pause switch, plan concurrency, balance, daily provider cap, credit hold) → provider (router + fallback)
+ *   → webhook / poll → copy outputs to Storage (magic bytes) → finish_generation (capture or refund, once).
+ *
+ * Every failure after the hold refunds automatically: provider error, invalid output, timeout, user cancel.
+ */
+type GenRow = Database['public']['Tables']['generations']['Row'];
+
+/** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'edit.image']);
+const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
+
+const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
+export const toolsOfKind = (kind: string) => Object.keys(toolSchemas).filter((t) => kindOfTool(t) === kind);
+
+export type StartResult =
+  | { ok: true; generation: Generation }
+  | { ok: false; status: number; code: string; message: string; needed?: number; balance?: number };
+
+const failRes = (status: number, code: string, message = code): StartResult => ({ ok: false, status, code, message });
+
+const webhookBase = () => {
+  const s = siteUrl();
+  return s.startsWith('https://') ? s : null; // providers cannot reach localhost
+};
+
+// ---------------------------------------------------------------- row → API shape
+type StoredOutput = { id?: string; kind: MediaKind; path: string; mime?: string; width?: number; height?: number; durationSec?: number };
+
+export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
+  const paths = rows.flatMap((r) => ((r.outputs as StoredOutput[] | null) ?? []).map((o) => o.path));
+  const signed = await signPaths(GEN_BUCKET, paths);
+  return rows.map((r) => {
+    const outs = ((r.outputs as StoredOutput[] | null) ?? []).filter((o) => o && o.path);
+    const outputs: MediaOutput[] = outs
+      .map((o, i) => ({ id: o.id ?? `${r.id}-${i}`, kind: o.kind, url: signed.get(o.path) ?? '', thumbUrl: o.kind === 'image' ? signed.get(o.path) : undefined, width: o.width, height: o.height, durationSec: o.durationSec }))
+      .filter((o) => o.url);
+    return {
+      id: r.id,
+      userId: r.user_id,
+      tool: r.tool,
+      model: r.model_slug ?? r.tool,
+      prompt: r.prompt,
+      negativePrompt: r.negative_prompt ?? undefined,
+      params: (r.params as Record<string, unknown>) ?? {},
+      cost: r.cost,
+      status: r.status,
+      progress: r.progress,
+      provider: r.provider_id ?? '',
+      outputs,
+      error: r.error ?? undefined,
+      refunded: r.refunded || r.status === 'failed' || r.status === 'canceled',
+      favorite: r.favorite,
+      published: r.published,
+      projectId: r.project_id ?? undefined,
+      inputs: [],
+      createdAt: r.created_at,
+      startedAt: r.started_at ?? undefined,
+      finishedAt: r.finished_at ?? undefined,
+      deletedAt: r.deleted_at ?? undefined,
+    } satisfies Generation;
+  });
+}
+
+// ---------------------------------------------------------------- inputs (user's own uploads only)
+async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: string }[]) {
+  const ids = inputs.map((i) => (i.url.startsWith('asset:') ? i.url.slice(6) : null));
+  if (ids.some((x) => !x)) return null; // only references to the user's own library are accepted
+  const sb = createServiceClient();
+  const { data } = await sb.from('assets').select('id, user_id, kind, source, storage_path, trashed_at').in('id', ids as string[]).eq('user_id', userId);
+  const byId = new Map((data ?? []).filter((a) => !a.trashed_at).map((a) => [a.id, a]));
+  const out: { kind: MediaKind; url: string; ref: string }[] = [];
+  for (const id of ids as string[]) {
+    const a = byId.get(id);
+    if (!a) return null;
+    const bucket = a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET;
+    const { data: s } = await sb.storage.from(bucket).createSignedUrl(a.storage_path, 2 * 3600);
+    if (!s?.signedUrl) return null;
+    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${id}` });
+  }
+  return out;
+}
+
+async function canFileInto(userId: string, projectId: string) {
+  const sb = createServiceClient();
+  const { data: p } = await sb.from('projects').select('id, user_id').eq('id', projectId).maybeSingle();
+  if (!p) return false;
+  if (p.user_id === userId) return true;
+  const { data: m } = await sb.from('project_members').select('role, accepted').eq('project_id', projectId).eq('user_id', userId).maybeSingle();
+  return !!m && m.accepted && (m.role === 'owner' || m.role === 'edit');
+}
+
+// ---------------------------------------------------------------- start
+export async function startGeneration(user: User, rawBody: unknown): Promise<StartResult> {
+  const priceKey = findClientPriceKey(rawBody);
+  if (priceKey) return failRes(400, 'client_cost_forbidden', `Field "${priceKey}" is not allowed: cost is computed by the server.`);
+  const parsed = createGenerationBody.safeParse(rawBody);
+  if (!parsed.success) return failRes(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid body');
+  const body = parsed.data;
+  const tool = body.tool as ToolId;
+  if (!REAL_TOOLS.has(tool) || (tool === 'edit.image' && !EDIT_IMAGE_REAL.has(String(body.params.tool)))) return failRes(503, 'coming_soon', 'Coming soon');
+
+  if (!(await rateLimit('gen:user', user.id)) || !(await rateLimit('gen:user:day', user.id))) return failRes(429, 'rate_limited', 'Too many requests. Wait a moment and try again.');
+
+  // server-owned params: never trust the client for anything that changes the price
+  const params: Record<string, unknown> = { ...body.params };
+  const prompt = body.prompt.trim();
+  if (tool === 'audio.tts') {
+    if (!prompt) return failRes(400, 'prompt_required', 'Write the text to speak.');
+    params.chars = prompt.length; // billed on the real text, not on what the browser says
+  }
+  if (tool !== 'edit.image' && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
+  const schema = toolSchemas[tool];
+  const sp = schema.safeParse(params);
+  if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
+  const p = sp.data as Record<string, unknown>;
+  const model = tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : String(p.model);
+  params.model = model;
+  const def = getModel(model);
+  const live = await liveCatalog();
+  const lm = live.models[model];
+  if (!def || !lm || !lm.enabled || lm.comingSoon) return failRes(400, 'model_unavailable', 'This model is not available yet.');
+  const kind = def.kind;
+
+  // per-model limits
+  if (tool === 'image.create' && Number(p.numImages ?? 1) > maxImagesFor(model)) return failRes(400, 'invalid_params', `This model makes ${maxImagesFor(model)} image per request.`);
+  if (kind === 'video' && def.durations && !def.durations.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${def.durations.join(' or ')} seconds.`);
+  if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
+
+  // inputs: the caller's own library items only, signed for the provider
+  const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url }))) : [];
+  if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
+  if (NEEDS_IMAGE.has(model) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
+  if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
+
+  if (body.projectId && !(await canFileInto(user.id, body.projectId))) return failRes(404, 'not_found', 'Project not found.');
+
+  // moderation before any paid call
+  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}`);
+  if (!mod.allowed) return failRes(422, 'prompt_blocked', 'This prompt is not allowed by our usage policy.');
+
+  // authoritative price (live table)
+  const sb = createServiceClient();
+  const { data: sub } = await sb.from('subscriptions').select('plan_id').eq('user_id', user.id).maybeSingle();
+  const plan = getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+  let q;
+  try {
+    q = quote(tool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
+  } catch (e) {
+    if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' ? 402 : 400, e.code, e.message);
+    throw e;
+  }
+
+  const routes = await routesFor(model);
+  if (!routes.length) return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
+
+  const { data: started, error: startErr } = await sb.rpc('start_generation', {
+    p_user: user.id,
+    p_tool: tool,
+    p_model: model,
+    p_prompt: prompt,
+    p_negative: body.negativePrompt ?? '',
+    p_params: params as Json,
+    p_inputs: inputs.map((i) => ({ kind: i.kind, ref: i.ref })) as Json,
+    p_project: body.projectId ?? (null as unknown as string),
+    p_cost: q.total,
+    p_usd: q.providerUsd,
+    p_provider: routes[0].provider,
+    p_concurrency: plan.concurrency,
+    p_timeout_sec: TIMEOUT_SEC[kind],
+    p_description: `Generation · ${def.name}`,
+    p_published: false,
+  });
+  if (startErr) throw startErr;
+  const s = started?.[0];
+  switch (s?.code) {
+    case 'ok':
+      break;
+    case 'paused':
+      return failRes(503, 'generation_paused', 'Generation is paused for maintenance. Please try again later.');
+    case 'concurrency':
+      return failRes(429, 'concurrency_limit', `Your plan allows ${plan.concurrency} generation(s) at a time.`);
+    case 'spend_cap':
+      return failRes(503, 'capacity_reached', 'We have reached today’s generation capacity. Please try again tomorrow.');
+    case 'insufficient': {
+      const { data: w } = await sb.from('wallets').select('balance').eq('user_id', user.id).maybeSingle();
+      return { ok: false, status: 402, code: 'insufficient_credits', message: 'Not enough credits.', needed: q.total, balance: w?.balance ?? 0 };
+    }
+    default:
+      throw new Error('start_generation returned nothing');
+  }
+  const genId = s.generation_id as string;
+
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url }) => ({ kind: k, url })) };
+  const sync = routes[0].provider === 'elevenlabs';
+  if (sync) {
+    // ElevenLabs answers with the audio itself: reply now, run after the response is sent
+    await sb.rpc('update_generation_progress', { p_gen: genId, p_status: 'running', p_progress: 10 });
+    after(() => runSubmission(user.id, req, routes));
+  } else {
+    await runSubmission(user.id, req, routes);
+  }
+  const { data: row } = await sb.from('generations').select('*').eq('id', genId).single();
+  const [gen] = await toGenerations([row as GenRow]);
+  return { ok: true, generation: gen };
+}
+
+async function runSubmission(userId: string, req: GenRequest, routes: Awaited<ReturnType<typeof routesFor>>) {
+  const sb = createServiceClient();
+  try {
+    const { route, result, attempts } = await submitWithFallback(routes, req, webhookBase());
+    const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
+    await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
+    if (result.mode === 'sync') {
+      await completeWithFiles(userId, req.generationId, req.kind, result.files.map((f) => f.bytes), estimateUsd(req.generationId));
+    }
+  } catch (e) {
+    const err = e as ProviderError & { attempts?: unknown };
+    console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
+    await finishFailed(req.generationId, userMessage(err));
+  }
+}
+
+const estimateUsd = (_genId: string): number | null => null; // null → finish_generation books the reserved estimate
+
+function userMessage(e: ProviderError | Error): string {
+  if (e instanceof ProviderError) {
+    if (e.kind === 'content_refused') return 'The model’s safety filter refused this request. Your credits were refunded.';
+    if (e.kind === 'invalid_input') return 'The model could not use these settings. Your credits were refunded.';
+  }
+  return 'The model is unavailable right now. Your credits were refunded.';
+}
+
+async function finishFailed(genId: string, message: string, status: 'failed' | 'canceled' = 'failed') {
+  await createServiceClient().rpc('finish_generation', { p_gen: genId, p_status: status, p_outputs: [] as Json, p_error: message, p_actual_usd: 0, p_assets: [] as Json });
+}
+
+/** Store checked files and finish the generation (capture). Any bad output → refund instead. */
+async function completeWithFiles(userId: string, genId: string, kind: MediaKind, files: Uint8Array[], actualUsd: number | null) {
+  const sb = createServiceClient();
+  let stored: StoredAsset[];
+  try {
+    stored = [];
+    for (let i = 0; i < files.length; i++) stored.push(await storeFile(userId, genId, i, files[i], kind));
+  } catch (e) {
+    console.error('[gen] output rejected', genId, (e as Error).message);
+    await finishFailed(genId, 'The result could not be saved. Your credits were refunded.');
+    return;
+  }
+  const outputs = stored.map((a, i) => ({ id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec }));
+  await sb.rpc('finish_generation', {
+    p_gen: genId,
+    p_status: 'succeeded',
+    p_outputs: outputs as Json,
+    p_error: '',
+    p_actual_usd: actualUsd as number,
+    p_assets: stored as unknown as Json,
+  });
+}
+
+/** Apply a provider status to a generation (from a webhook or a poll). Idempotent. */
+export async function applyPoll(row: GenRow, r: PollResult) {
+  const sb = createServiceClient();
+  if (r.status === 'queued' || r.status === 'running') {
+    await sb.rpc('update_generation_progress', { p_gen: row.id, p_status: r.status, p_progress: r.progress ?? row.progress });
+    return;
+  }
+  if (r.status === 'succeeded') {
+    const { data: claimed } = await sb.rpc('claim_generation_finish', { p_gen: row.id });
+    if (claimed !== true) return; // another worker is finishing it
+    const kind = (getModel(row.model_slug ?? '')?.kind ?? kindOfTool(row.tool)) as MediaKind;
+    try {
+      const files: Uint8Array[] = [];
+      for (const url of (r.outputs ?? []).slice(0, 8)) files.push(await download(url, kind));
+      await completeWithFiles(row.user_id, row.id, kind, files, r.actualUsd ?? null);
+    } catch (e) {
+      console.error('[gen] output download failed', row.id, (e as Error).message);
+      await finishFailed(row.id, 'The result could not be saved. Your credits were refunded.');
+    }
+    return;
+  }
+  await finishFailed(row.id, r.status === 'canceled' ? 'Canceled.' : `The model could not finish: ${(r.error ?? 'unknown error').slice(0, 200)}. Your credits were refunded.`, r.status === 'canceled' ? 'canceled' : 'failed');
+}
+
+async function pollProvider(row: GenRow): Promise<PollResult | null> {
+  if (!row.external_id || !row.provider_id) return null;
+  const meta = (row.provider_meta as Record<string, unknown>) ?? {};
+  switch (row.provider_id as ProviderId) {
+    case 'replicate':
+      return replicate.poll(row.external_id);
+    case 'fal':
+      return fal.poll(meta);
+    default:
+      return null; // ElevenLabs is synchronous
+  }
+}
+
+/** Bring one active generation up to date: timeout → refund; otherwise ask the provider. */
+export async function refreshRow(row: GenRow) {
+  if (row.status !== 'queued' && row.status !== 'running') return;
+  if (row.deadline_at && Date.parse(row.deadline_at) < Date.now()) {
+    await cancelAtProvider(row);
+    await finishFailed(row.id, 'The model took too long. Your credits were refunded.');
+    return;
+  }
+  if (row.last_polled_at && Date.now() - Date.parse(row.last_polled_at) < 15_000) return;
+  try {
+    const r = await pollProvider(row);
+    if (r) await applyPoll(row, r);
+    else if (!row.external_id && Date.now() - Date.parse(row.created_at) > 5 * 60_000) await finishFailed(row.id, 'The model is unavailable right now. Your credits were refunded.');
+  } catch (e) {
+    if (e instanceof ProviderError && e.fallback) await cooldown(e.provider, Math.min(e.cooldownSec, 120), `poll ${e.kind}: ${e.message}`).catch(() => undefined);
+    console.warn('[gen] poll failed', row.id, (e as Error).message?.slice(0, 160));
+  }
+}
+
+async function cancelAtProvider(row: GenRow) {
+  try {
+    if (row.provider_id === 'replicate' && row.external_id) await replicate.cancel(row.external_id);
+    if (row.provider_id === 'fal') await fal.cancel((row.provider_meta as Record<string, unknown>) ?? {});
+  } catch {
+    /* best effort */
+  }
+}
+
+/** Refresh the caller's active generations (polling fallback when a webhook is late). */
+export async function refreshActiveFor(userId: string) {
+  const { data } = await createServiceClient().from('generations').select('*').eq('user_id', userId).in('status', ['queued', 'running']).limit(6);
+  await Promise.all((data ?? []).map((r) => refreshRow(r)));
+}
+
+/** Cron sweep: every active generation (late webhooks, timeouts). */
+export async function sweepActive(limit = 50) {
+  const { data } = await createServiceClient().from('generations').select('*').in('status', ['queued', 'running']).order('created_at').limit(limit);
+  for (const r of data ?? []) await refreshRow(r);
+  return data?.length ?? 0;
+}
+
+export async function cancelGeneration(userId: string, id: string): Promise<GenRow | null> {
+  const sb = createServiceClient();
+  const { data: row } = await sb.from('generations').select('*').eq('id', id).eq('user_id', userId).maybeSingle();
+  if (!row) return null;
+  if (row.status === 'queued' || row.status === 'running') {
+    await cancelAtProvider(row);
+    await finishFailed(row.id, 'Canceled.', 'canceled');
+  }
+  const { data: fresh } = await sb.from('generations').select('*').eq('id', id).single();
+  return fresh as GenRow;
+}
+
+/** Find a generation by its provider job id (webhooks). */
+export async function rowByExternal(provider: ProviderId, externalId: string): Promise<GenRow | null> {
+  const { data } = await createServiceClient().from('generations').select('*').eq('provider_id', provider).eq('external_id', externalId).maybeSingle();
+  return (data as GenRow) ?? null;
+}

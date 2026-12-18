@@ -46,6 +46,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const [speed, setSpeed] = React.useState(1);
   const [pitch, setPitch] = React.useState(0);
   const [stability, setStability] = React.useState(50);
+  const [ttsModel, setTtsModel] = React.useState<'eleven-flash-v2-5' | 'eleven-v3'>('eleven-flash-v2-5');
   // ---- Clone
   const [sample, setSample] = React.useState<RefItem | null>(null);
   const [voiceName, setVoiceName] = React.useState('');
@@ -76,7 +77,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const cfg = React.useMemo(() => {
     switch (tab) {
       case 'tts':
-        return { params: { model: 'eleven-flash-v2-5', chars: Math.max(1, script.length), voice: voice.id, language: lang, speed, pitch, stability }, prompt: script, requirePrompt: true, extraValid: true, inputs: [] };
+        return { params: { model: ttsModel, chars: Math.max(1, script.length), voice: voice.id, language: lang, speed, pitch, stability }, prompt: script, requirePrompt: true, extraValid: true, inputs: [] };
       case 'clone':
         return {
           params: { model: 'eleven-flash-v2-5', chars: Math.max(1, cloneScript.length), voiceName: voiceName.trim(), consent, sampleSec: Math.round(sample?.durationSec ?? 0) },
@@ -92,7 +93,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
           prompt: `${t('dub.title')}: ${langLabel(srcLang)} → ${langLabel(dstLang)}`, requirePrompt: false, extraValid: srcLang !== dstLang, inputs: dubMedia ? [toInput(dubMedia, 'dub-source')] : [],
         };
     }
-  }, [tab, script, voice, lang, speed, pitch, stability, cloneScript, voiceName, consent, sample, musicDur, genre, mood, instrumental, musicPrompt, sfxDur, variations, sfxPrompt, dubDuration, srcLang, dstLang, dubKind, lipSync, keepBg, dubMedia]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, ttsModel, script, voice, lang, speed, pitch, stability, cloneScript, voiceName, consent, sample, musicDur, genre, mood, instrumental, musicPrompt, sfxDur, variations, sfxPrompt, dubDuration, srcLang, dstLang, dubKind, lipSync, keepBg, dubMedia]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const g = useStudioGenerate({ tool: toolOf[tab], params: cfg.params, prompt: cfg.prompt, requirePrompt: cfg.requirePrompt, extraValid: cfg.extraValid, inputs: cfg.inputs, requireInputs: tab === 'clone' || tab === 'dub' ? 1 : 0 });
 
@@ -119,6 +120,18 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
             <button type="button" className="hover:text-text" onClick={() => setScript(t('tts.sampleScript'))}>{t('tts.useSample')}</button>
             <span className="font-mono tabular-nums" dir="ltr" data-testid="tts-chars">{script.length}/5000</span>
           </div>
+        </SettingGroup>
+        <SettingGroup label={t('tts.model')}>
+          <Segmented
+            ariaLabel={t('tts.model')}
+            value={ttsModel}
+            onChange={setTtsModel}
+            options={[
+              { value: 'eleven-flash-v2-5', label: t('tts.modelFlash'), title: t('tts.modelFlashHint') },
+              { value: 'eleven-v3', label: t('tts.modelV3'), title: t('tts.modelV3Hint') },
+            ]}
+            data-testid="tts-model"
+          />
         </SettingGroup>
         <SettingGroup label={t('tts.voice')}>
           <VoiceLibrary value={voice.id} onChange={(v) => { setVoice(v); setLang(dialectLang[v.dialect]); }} />

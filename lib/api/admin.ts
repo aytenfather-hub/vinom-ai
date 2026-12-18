@@ -35,6 +35,17 @@ export interface UserDetail {
 export type AdminModel = {
   slug: string; name: string; kind: 'image' | 'video' | 'audio'; provider: string; unit: string; perUnit: number; providerUsdPerUnit: number;
   defaultPerUnit: number; margin: number; enabled: boolean; comingSoon: boolean; tags: string[]; order: number; overridden: boolean;
+  /** real mode only */
+  res?: Record<string, { perUnit: number; providerUsdPerUnit: number }> | null;
+  routes?: { provider: string; model: string; priority: number; enabled: boolean }[];
+};
+export type ProviderHealth = {
+  id: string; name: string; enabled: boolean; coolingDown: boolean; unavailableUntil: string | null;
+  lastError: string | null; lastErrorAt: string | null; spentUsd: number; calls: number;
+};
+export type AdminModelsData = {
+  items: AdminModel[]; creditUsd: number; real?: boolean;
+  providers?: ProviderHealth[]; spend?: { day: string; usd: number; capUsd: number; alertPct: number };
 };
 export type AdminPreset = {
   id: string; category: string; kind: 'video' | 'image'; seed: string; popularity: number; isNew: boolean; name: { en: string; ar: string };

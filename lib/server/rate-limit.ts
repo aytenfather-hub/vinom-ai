@@ -15,6 +15,10 @@ export const LIMITS = {
   'mfa:user': { limit: 10, windowSec: 15 * 60 },
   'account:delete': { limit: 5, windowSec: 60 * 60 },
   'email:change': { limit: 5, windowSec: 60 * 60 },
+  'gen:user': { limit: 12, windowSec: 60 },
+  'gen:user:day': { limit: 400, windowSec: 24 * 60 * 60 },
+  'enhance:user': { limit: 30, windowSec: 24 * 60 * 60 },
+  'upload:user': { limit: 40, windowSec: 10 * 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

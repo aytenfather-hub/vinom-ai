@@ -2,6 +2,8 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+
+const KNOWN_CODES = new Set(['coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params']);
 import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
 import { qk, useCostPreview, useCreateGeneration, useMe, type CreateGenerationInput } from '@/lib/api/hooks';
@@ -72,6 +74,7 @@ export function useStudioGenerate({
         if (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'concurrency_limit') {
           if (e.code === 'concurrency_limit') toast.warning(t('toast.concurrency'));
         } else if (e.code === 'prompt_blocked') toast.error(t('toast.blocked'));
+        else if (KNOWN_CODES.has(e.code)) toast.error(t(`toast.codes.${e.code}`));
         else toast.error(e.message);
       } else toast.error(t('toast.error'));
       return null;

@@ -1,10 +1,13 @@
 'use client';
 
+import * as React from 'react';
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import { api, ApiClientError, qs } from './client';
 import type { Asset, ExploreItem, Generation, LedgerEntry, Me, Notification } from '@/lib/types';
 import { quote, applyPriceOverride, PricingError, type PriceOverride, type Quote } from '@/config/pricing';
 import { useUi } from '@/lib/stores/ui';
+import { useCatalog } from './catalog';
+import { DemoModeContext } from '@/components/providers/providers';
 
 /** Query keys — use these so invalidation stays consistent across features. */
 export const qk = {
@@ -43,6 +46,8 @@ export type GenerationFilters = { kind?: string; tool?: string; toolPrefix?: str
 /** List generations; automatically polls every 1s while any item is queued/running. */
 export function useGenerations(filters: GenerationFilters = {}) {
   const qc = useQueryClient();
+  // real mode: Realtime pushes changes; the poll is a slower fallback (and nudges late provider webhooks)
+  const every = React.useContext(DemoModeContext) ? 1000 : 3000;
   return useQuery({
     queryKey: qk.generations(filters),
     queryFn: async () => {
@@ -52,7 +57,7 @@ export function useGenerations(filters: GenerationFilters = {}) {
     refetchInterval: (q) => {
       const items = q.state.data?.items ?? [];
       const active = items.some((g) => g.status === 'queued' || g.status === 'running');
-      return active ? 1000 : false;
+      return active ? every : false;
     },
     select: (d) => d,
     structuralSharing: true,
@@ -64,16 +69,21 @@ export function useGenerations(filters: GenerationFilters = {}) {
 export function useCostPreview(tool: string, params: Record<string, unknown>): { quote: Quote | null; error: PricingError | null } {
   const me = useMe();
   const plan = me.data?.plan;
+  const catalog = useCatalog();
   const ov = useQuery({
     queryKey: ['pricing-overrides'],
     queryFn: () => api<{ overrides: Record<string, PriceOverride> }>('/api/pricing/overrides'),
     staleTime: 60_000,
+    retry: false,
   });
   try {
     const model = typeof params.model === 'string' ? params.model : undefined;
+    if (model && catalog.data && catalog.data.models[model]?.enabled === false) throw new PricingError('unknown_model', 'Model is disabled');
     const o = model ? ov.data?.overrides[model] : undefined;
     if (o?.enabled === false) throw new PricingError('unknown_model', 'Model is disabled');
-    const q = applyPriceOverride(quote(tool, params, { planId: plan?.id ?? 'free', planMaxResolution: plan?.maxResolution ?? '720p', planBoostIncluded: plan?.boostSpeed ?? false }), model, o);
+    const ctx = { planId: plan?.id ?? 'free', planMaxResolution: plan?.maxResolution ?? '720p', planBoostIncluded: plan?.boostSpeed ?? false } as const;
+    // live prices (same table the server charges from); demo overrides only apply in the demo
+    const q = applyPriceOverride(quote(tool, params, ctx, catalog.data?.table), model, catalog.data ? undefined : o);
     return { quote: q, error: null };
   } catch (e) {
     return { quote: null, error: e instanceof PricingError ? e : new PricingError('invalid_params', String(e)) };

@@ -61,6 +61,7 @@ export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration |
     success: (r) => t('retried', { cost: r.generation.cost }),
   });
   const refund = useAdminAction<string>((reason) => ({ path: `generations/${gen!.id}`, body: { action: 'refund', reason } }), { success: t('refunded') });
+  const cancel = useAdminAction<void>(() => ({ path: `generations/${gen!.id}`, body: { action: 'cancel' } }), { success: t('canceled') });
   const o = g?.outputs[0];
   return (
     <Dialog open={!!gen} onOpenChange={onOpenChange}>
@@ -110,6 +111,9 @@ export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration |
             <DialogFooter>
               {g.status === 'failed' || g.status === 'canceled' ? (
                 <Button variant="secondary" disabled={retry.isPending} onClick={() => retry.mutate(undefined, { onSuccess: () => onOpenChange(false) })} data-testid="admin-retry"><RotateCcw />{retry.isPending ? tc('saving') : t('retry')}</Button>
+              ) : null}
+              {g.status === 'queued' || g.status === 'running' ? (
+                <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(undefined, { onSuccess: () => onOpenChange(false) })} data-testid="admin-cancel-gen"><Undo2 />{t('cancel')}</Button>
               ) : null}
               {g.status === 'succeeded' && !g.refunded ? (
                 <Button variant="secondary" onClick={() => setRefundOpen(true)} data-testid="admin-refund-gen"><Undo2 />{t('refund')}</Button>

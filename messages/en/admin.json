@@ -314,7 +314,9 @@
     "refunded": "Refunded — the user's ledger shows the credit",
     "refundTitle": "Refund this generation?",
     "refundDescription": "✦ {cost} will be returned to {name}. A generation can only be refunded once.",
-    "refundConfirm": "Refund ✦ {cost}"
+    "refundConfirm": "Refund ✦ {cost}",
+    "cancel": "Stop job",
+    "canceled": "Job stopped — credits returned"
   },
   "moderation": {
     "title": "Moderation",
@@ -419,7 +421,21 @@
     "disabledToast": "Model disabled — new generations are blocked",
     "savedToast": "Pricing saved",
     "resetToast": "Reset to catalog defaults",
-    "footnote": "Server quotes honour these overrides. Disabled models are rejected by the API."
+    "footnote": "Server quotes honour these overrides. Disabled models are rejected by the API.",
+    "health": {
+      "title": "Providers and spend today",
+      "spend": "Spent today {spent} of {cap} cap",
+      "spendHint": "Alert at {pct}%. At 100% new generations stop until midnight UTC or until you raise the cap.",
+      "ready": "Ready",
+      "off": "Off",
+      "cooling": "Paused until {time}",
+      "calls": "{n} calls · {usd}",
+      "lastError": "Last error",
+      "clear": "Resume now"
+    },
+    "resPrices": "Price per resolution",
+    "routes": "Providers in order",
+    "clearedToast": "Provider resumed"
   },
   "presets": {
     "title": "Presets",

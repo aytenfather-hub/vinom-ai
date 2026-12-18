@@ -2,11 +2,14 @@ import { ok, latency, withAdmin } from '@/lib/server/http';
 import { getDb } from '@/lib/server/db';
 import { refreshGeneration } from '@/lib/server/jobs';
 import { adminGeneration, profileName } from '@/lib/server/admin';
+import { isRealData } from '@/lib/env';
+import { adminListGenerations } from '@/lib/server/gen/admin';
 
 /** GET /api/admin/generations?status=&model=&user=&kind=&from=&to=&q=&page=&pageSize= */
 export const GET = withAdmin(async (_admin, req) => {
-  await latency();
   const sp = new URL(req.url).searchParams;
+  if (isRealData()) return ok(await adminListGenerations(sp));
+  await latency();
   const status = sp.get('status');
   const model = sp.get('model');
   const userQ = (sp.get('user') ?? '').trim().toLowerCase();
@@ -30,4 +33,4 @@ export const GET = withAdmin(async (_admin, req) => {
   if (kind) mapped = mapped.filter((g) => g.kind === kind);
   const models = [...new Set([...db.generations.values()].map((g) => g.model))].sort();
   return ok({ items: mapped.slice((page - 1) * pageSize, page * pageSize), total: mapped.length, page, pageSize, models });
-});
+}, { real: true });

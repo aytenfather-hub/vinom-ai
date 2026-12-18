@@ -9,17 +9,18 @@ import { Segmented } from '@/components/ui/controls';
 import { GenArt } from '@/components/media/gen-art';
 import { models as allModels, type ModelDef } from '@/lib/catalog/models';
 import { modelBase } from '@/config/pricing';
+import { useCatalog } from '@/lib/api/catalog';
 import { cn, l10n } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
 
 const tagVariant = { new: 'new', fast: 'neutral', '4k': 'pro', pro: 'pro', sound: 'neutral', arabic: 'neutral' } as const;
 
-export function ModelTags({ m }: { m: ModelDef }) {
+export function ModelTags({ m, soon }: { m: ModelDef; soon?: boolean }) {
   const t = useTranslations('studio');
   return (
     <span className="flex flex-wrap gap-1">
       {m.tags.map((tag) => <Badge key={tag} variant={tagVariant[tag]}>{t(`tags.${tag}`)}</Badge>)}
-      {m.comingSoon && <Badge variant="outline">{t('tags.soon')}</Badge>}
+      {(soon ?? m.comingSoon) && <Badge variant="outline">{t('tags.soon')}</Badge>}
     </span>
   );
 }
@@ -30,7 +31,10 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
   const locale = useLocale();
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState('');
-  const list = allModels.filter((m) => m.kind === kind && (!filter || filter(m))).sort((a, b) => a.order - b.order);
+  const catalog = useCatalog();
+  /** off until the admin switches it on (live, from the database) */
+  const isSoon = (m: ModelDef) => !!m.comingSoon || (catalog.data ? catalog.data.models[m.slug]?.enabled !== true : !m.enabled);
+  const list = allModels.filter((m) => m.kind === kind && !m.utility && (!filter || filter(m))).sort((a, b) => Number(isSoon(a)) - Number(isSoon(b)) || a.order - b.order);
   const current = allModels.find((m) => m.slug === value);
   const shown = list.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase()) || l10n(m.description, locale).toLowerCase().includes(q.toLowerCase()));
   return (
@@ -55,13 +59,14 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
           <DialogBody>
             <div className="grid gap-3 sm:grid-cols-2">
               {shown.map((m) => {
-                const base = modelBase[m.slug];
+                const base = catalog.data?.table.modelBase[m.slug] ?? modelBase[m.slug];
                 const selected = m.slug === value;
+                const soon = isSoon(m);
                 return (
                   <button
                     key={m.slug}
                     type="button"
-                    disabled={m.comingSoon}
+                    disabled={soon}
                     onClick={() => { onChange(m.slug); setOpen(false); }}
                     className={cn('group relative flex gap-3 rounded-md border p-2.5 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-55', selected ? 'border-text bg-surface-2' : 'border-line hover:bg-surface-2')}
                     data-testid={`model-option-${m.slug}`}
@@ -71,7 +76,7 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
                       <span className="flex items-center gap-2 t-label text-text">{m.name}{selected && <Check className="size-4" />}</span>
                       <span className="line-clamp-2 t-caption text-text-muted">{l10n(m.description, locale)}</span>
                       <span className="mt-auto flex items-center justify-between gap-2">
-                        <ModelTags m={m} />
+                        <ModelTags m={m} soon={soon} />
                         {base ? <Credits value={`${base.perUnit}/${t(`units.${base.unit}`)}`} className="text-[12px] text-ember-ink" /> : null}
                       </span>
                     </span>

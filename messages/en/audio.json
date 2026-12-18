@@ -41,6 +41,11 @@
   },
   "tts": {
     "script": "Script",
+    "model": "Voice model",
+    "modelFlash": "Flash v2.5 · fast",
+    "modelFlashHint": "Fast and natural, lowest cost",
+    "modelV3": "v3 · expressive",
+    "modelV3Hint": "Most expressive emotion and tone",
     "placeholder": "Write what the voice should say…",
     "useSample": "Use a sample script",
     "sampleScript": "أهلاً بكم في VINOM. خلّي فكرتك تتحرك — صورة، فيديو، وصوت بلمسة واحدة.",

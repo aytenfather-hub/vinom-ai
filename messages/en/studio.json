@@ -5,6 +5,8 @@
   "promptPlaceholder": "Describe what you want to create…",
   "enhance": "Enhance",
   "enhanced": "Prompt enhanced",
+  "enhanceLimit": "You have used today's prompt improvements.",
+  "enhanceUnavailable": "Prompt improvement is unavailable right now.",
   "mention": "Type @ to add a character or element",
   "clearPrompt": "Clear prompt",
   "mentionKind": {
@@ -50,6 +52,17 @@
   "needPrompt": "Write a prompt first",
   "needInput": "Add the required media first",
   "toast": {
+    "codes": {
+      "coming_soon": "This tool is coming soon.",
+      "generation_paused": "Generation is paused for maintenance. Please try again later.",
+      "capacity_reached": "We've reached today's generation capacity. Please try again tomorrow.",
+      "provider_unavailable": "This model is busy right now. Try again in a few minutes.",
+      "model_unavailable": "This model isn't available yet.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "image_required": "Add an image first.",
+      "prompt_required": "Write a prompt first.",
+      "invalid_params": "These settings aren't available for this model."
+    },
     "done": "Your generation is ready",
     "failed": "Generation failed — ✦ {n} refunded",
     "concurrency": "Your plan's parallel limit is reached. Wait for a job to finish or add slots.",

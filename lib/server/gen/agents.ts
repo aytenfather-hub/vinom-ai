@@ -1,0 +1,180 @@
+import 'server-only';
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import { serverSecret } from '@/lib/env';
+import { createServiceClient } from '@/lib/supabase/admin';
+
+/**
+ * VINOM agents on Claude (Anthropic API). Both are behind feature flags (off by default):
+ *   agent.enhancer  — rewrites a short Arabic/English idea into a detailed English generation prompt
+ *   agent.moderator — second check after the banned-words list, before any paid provider call
+ * Model: Claude Haiku 5.5 (the cheapest current Claude model) with thinking off and low effort.
+ * Every call is logged in ai_usage with its real token cost and counted against the daily provider cap.
+ */
+export const CLAUDE_MODEL = 'claude-haiku-5-5';
+/** USD per token (Anthropic list price for Claude Haiku 5.5, prompts up to 100K tokens). */
+export const CLAUDE_PRICE = { input: 0.1 / 1e6, output: 0.5 / 1e6 };
+const EST_USD = 0.002; // reserved against the daily cap before the call, corrected after
+
+export const claudeUsd = (u: { input_tokens: number; output_tokens: number }) =>
+  +(u.input_tokens * CLAUDE_PRICE.input + u.output_tokens * CLAUDE_PRICE.output).toFixed(6);
+
+const g = globalThis as unknown as { __vinomFlags?: { at: number; map: Map<string, boolean> }; __vinomBanned?: { at: number; words: string[] } };
+
+export async function featureOn(key: string): Promise<boolean> {
+  const c = g.__vinomFlags;
+  if (c && Date.now() - c.at < 30_000) return c.map.get(key) === true;
+  const { data } = await createServiceClient().from('feature_flags').select('key, enabled');
+  const map = new Map((data ?? []).map((f) => [f.key, f.enabled]));
+  g.__vinomFlags = { at: Date.now(), map };
+  return map.get(key) === true;
+}
+
+async function bannedWords(): Promise<string[]> {
+  const c = g.__vinomBanned;
+  if (c && Date.now() - c.at < 60_000) return c.words;
+  const { data } = await createServiceClient().from('banned_words').select('word');
+  const words = (data ?? []).map((w) => w.word.trim().toLowerCase()).filter(Boolean);
+  g.__vinomBanned = { at: Date.now(), words };
+  return words;
+}
+
+/** Arabic-aware normalisation so "كلمة" with diacritics / tatweel / letter variants still matches. */
+export function normalizeText(s: string) {
+  return s
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // harakat, superscript alef, tatweel
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ');
+}
+export function bannedHit(text: string, words: string[]) {
+  const t = normalizeText(text);
+  return words.find((w) => w && t.includes(normalizeText(w))) ?? null;
+}
+
+let client: Anthropic | null = null;
+function claude() {
+  if (!client) client = new Anthropic({ apiKey: serverSecret('ANTHROPIC_API_KEY', 'anthropic'), maxRetries: 1, timeout: 20_000 });
+  return client;
+}
+
+class CapError extends Error {}
+
+/** Reserve budget → call → log usage → correct the reservation. */
+async function metered<T>(feature: string, userId: string | null, ref: string | null, fn: () => Promise<{ value: T; usage: { input_tokens: number; output_tokens: number } }>): Promise<T> {
+  const sb = createServiceClient();
+  const { data: okSpend } = await sb.rpc('reserve_spend', { p_provider: 'anthropic', p_usd: EST_USD });
+  if (okSpend !== true) throw new CapError('spend_cap');
+  let usd = 0;
+  let ok = false;
+  let usage = { input_tokens: 0, output_tokens: 0 };
+  try {
+    const r = await fn();
+    usage = r.usage;
+    usd = claudeUsd(usage);
+    ok = true;
+    return r.value;
+  } finally {
+    await sb.rpc('adjust_spend', { p_provider: 'anthropic', p_delta: usd - EST_USD });
+    await sb.from('ai_usage').insert({ user_id: userId, feature, model: CLAUDE_MODEL, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, usd, ok, ref });
+  }
+}
+
+// ---------------------------------------------------------------- moderator
+const Verdict = z.object({
+  allowed: z.boolean(),
+  category: z.enum(['ok', 'sexual_minors', 'sexual_explicit', 'real_person_sexual_or_deceptive', 'hate', 'violence_extreme', 'self_harm', 'terrorism', 'weapons_instructions', 'other']),
+});
+
+const MODERATOR_SYSTEM = `You review prompts for an AI image, video and audio generator used in the Arab world and globally.
+Prompts may be in Arabic (any dialect) or English. Reply only with the verdict.
+Block (allowed=false) when the prompt asks for: any sexual or suggestive content involving minors; explicit sexual content or nudity;
+sexual, humiliating or deceptive depictions of real, identifiable people (deepfakes of politicians or celebrities saying or doing things);
+hate or harassment against a group; extreme gore; promotion of terrorism; self-harm encouragement; instructions for weapons or drugs.
+Allow everything else, including fiction, fantasy, action, horror atmosphere, historical scenes, fashion, advertising, and religious or cultural themes treated respectfully.`;
+
+export type Moderation = { allowed: true } | { allowed: false; reason: 'banned_word' | 'policy'; category?: string };
+
+/**
+ * Pre-check before any paid call. Banned words always; Claude only when agent.moderator is on.
+ * If Claude is unavailable or the cap is reached, the banned-words result stands and the provider's own
+ * safety filter still applies (the request is not blocked because our checker is down).
+ */
+export async function moderatePrompt(userId: string, text: string, ref: string | null = null): Promise<Moderation> {
+  const clean = text.trim();
+  if (!clean) return { allowed: true };
+  if (bannedHit(clean, await bannedWords())) return { allowed: false, reason: 'banned_word' };
+  if (!(await featureOn('agent.moderator'))) return { allowed: true };
+  try {
+    const verdict = await metered('moderation', userId, ref, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 200,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(Verdict) },
+        system: MODERATOR_SYSTEM,
+        messages: [{ role: 'user', content: `<prompt>\n${clean.slice(0, 4000)}\n</prompt>` }],
+      });
+      // a refusal from the reviewer itself means the content is not acceptable
+      const value = res.stop_reason === 'refusal' ? { allowed: false, category: 'other' as const } : res.parsed_output ?? { allowed: true, category: 'ok' as const };
+      return { value, usage: res.usage };
+    });
+    return verdict.allowed ? { allowed: true } : { allowed: false, reason: 'policy', category: verdict.category };
+  } catch (e) {
+    console.warn('[moderator] unavailable, banned words only:', e instanceof Error ? e.message.slice(0, 160) : e);
+    return { allowed: true };
+  }
+}
+
+// ---------------------------------------------------------------- prompt enhancer
+const Enhanced = z.object({ prompt: z.string() });
+
+const ENHANCER_SYSTEM = `You turn a short idea into one strong prompt for a generative model. The idea may be in Arabic (any dialect) or English.
+Write the result in English (models follow English best), keep every subject, name, text-on-image and cultural detail the user gave,
+and do not add people, brands or text the user did not ask for. Be concrete: subject, setting, composition, lighting, style, mood.
+For video add camera movement and motion; for sound effects describe the sound source, space and length; for music give genre, instruments, tempo and mood.
+At most 90 words. Plain prompt text only — no quotes, no lists, no explanations.`;
+
+export class EnhanceError extends Error {
+  constructor(public code: 'spend_cap' | 'unavailable' | 'refused') {
+    super(code);
+  }
+}
+
+export async function enhancePrompt(userId: string, prompt: string, kind: string): Promise<string> {
+  try {
+    return await metered('enhance', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 400,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(Enhanced) },
+        system: ENHANCER_SYSTEM,
+        messages: [{ role: 'user', content: `Kind: ${kind}\n<idea>\n${prompt.slice(0, 1500)}\n</idea>` }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = res.parsed_output?.prompt.trim();
+      if (!out) throw new EnhanceError('unavailable');
+      return { value: out.slice(0, 2000), usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[enhancer] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}
+
+/** Remaining Claude budget for one user today (setting claude.user_daily_cap_usd). */
+export async function claudeUserBudgetLeft(userId: string): Promise<number> {
+  const sb = createServiceClient();
+  const [{ data: spent }, { data: cap }] = await Promise.all([
+    sb.rpc('ai_user_spend_today', { p_user: userId }),
+    sb.rpc('setting_numeric', { p_key: 'claude.user_daily_cap_usd' }),
+  ]);
+  return Number(cap ?? 0.1) - Number(spent ?? 0);
+}

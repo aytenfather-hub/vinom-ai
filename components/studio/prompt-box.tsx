@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, AtSign, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { ApiClientError } from '@/lib/api/client';
 import { useEnhancePrompt } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
 
@@ -71,8 +72,12 @@ export function PromptBox({
       const next = await enhance.mutateAsync({ prompt: value, kind });
       onChange(next.slice(0, maxLength));
       toast.success(t('enhanced'));
-    } catch {
-      toast.error(t('toast.error'));
+    } catch (e) {
+      const code = e instanceof ApiClientError ? e.code : '';
+      if (code === 'enhance_limit') toast.warning(t('enhanceLimit'));
+      else if (code === 'prompt_blocked') toast.error(t('toast.blocked'));
+      else if (code === 'coming_soon') toast.message(t('toast.codes.coming_soon'));
+      else toast.error(t('enhanceUnavailable'));
     }
   };
 

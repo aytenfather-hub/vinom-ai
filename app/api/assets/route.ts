@@ -3,13 +3,17 @@ import { fail, latency, ok, readJson, withUser } from '@/lib/server/http';
 import { getDb, newId, nowIso } from '@/lib/server/db';
 import type { Asset } from '@/lib/types';
 import { ensureLibraryDemo } from '@/lib/server/library';
+import { isRealData } from '@/lib/env';
+import { rateLimit } from '@/lib/server/rate-limit';
+import { listAssets, uploadAsset } from '@/lib/server/gen/assets';
 
 /**
  * GET /api/assets?kind=image|video|audio&source=upload|generation&folderId=..|unfiled=1&favorite=1&trash=1&q=..
  *   &since=7d|30d|90d&sort=newest|oldest|name|size&limit=..
  * Trash shows items trashed within 30 days (older ones are purged). Also returns per-tab `counts` for the caller.
  */
-export const GET = withUser((user, req) => {
+export const GET = withUser(async (user, req) => {
+  if (isRealData()) return ok(await listAssets(user.id, new URL(req.url).searchParams));
   ensureLibraryDemo();
   const sp = new URL(req.url).searchParams;
   const db = getDb();
@@ -49,7 +53,7 @@ export const GET = withUser((user, req) => {
   else rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const limit = Math.min(500, Math.max(1, Number(sp.get('limit') ?? 200) || 200));
   return ok({ items: rows.slice(0, limit), total: rows.length, counts });
-});
+}, { real: true });
 
 const upload = z.object({
   name: z.string().min(1).max(160),
@@ -64,10 +68,16 @@ const upload = z.object({
 
 /** POST /api/assets — upload (max ~6 MB in the demo) */
 export const POST = withUser(async (user, req) => {
-  await latency(300, 700);
   const parsed = upload.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_upload', parsed.error.issues[0]?.message ?? 'Invalid upload');
   const d = parsed.data;
+  if (isRealData()) {
+    // real mode: bytes checked by magic numbers, stored in the private `uploads` bucket
+    if (!(await rateLimit('upload:user', user.id))) return fail(429, 'rate_limited', 'Too many uploads. Wait a moment.');
+    const r = await uploadAsset(user.id, d);
+    return r.ok ? ok({ asset: r.asset }, { status: 201 }) : fail(r.status, r.code, r.message);
+  }
+  await latency(300, 700);
   const db = getDb();
   if (d.folderId && db.folders.get(d.folderId)?.userId !== user.id) return fail(404, 'folder_not_found');
   const asset: Asset = {
@@ -77,7 +87,7 @@ export const POST = withUser(async (user, req) => {
   };
   db.assets.set(asset.id, asset);
   return ok({ asset }, { status: 201 });
-});
+}, { real: true });
 
 const bulk = z.object({
   ids: z.array(z.string().max(80)).min(1).max(500),

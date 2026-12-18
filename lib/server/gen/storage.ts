@@ -1,0 +1,86 @@
+import 'server-only';
+import { createServiceClient } from '@/lib/supabase/admin';
+import { sniff, type Sniffed } from '@/lib/server/media/sniff';
+import type { MediaKind } from './types';
+
+/**
+ * Provider results → our private `generations` bucket at `{user_id}/{generation_id}/{n}.{ext}`.
+ * Provider links expire (Replicate: 1 hour), so every output is copied once, checked by magic bytes,
+ * and from then on served only through short-lived signed URLs.
+ */
+export const GEN_BUCKET = 'generations';
+export const UPLOAD_BUCKET = 'uploads';
+
+/** Hosts providers deliver results from. Anything else is refused (no fetching arbitrary URLs). */
+const OUTPUT_HOSTS = ['replicate.delivery', 'replicate.com', 'fal.media', 'fal.run', 'fal.ai', 'storage.googleapis.com'];
+export function allowedOutputUrl(u: string) {
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' && OUTPUT_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+/** Supabase Free plan: 50 MB per file (bucket limit) — a 10 s 1080p clip is well under it. */
+const MAX_BYTES: Record<MediaKind, number> = { image: 40 * 1024 * 1024, video: 50 * 1024 * 1024, audio: 50 * 1024 * 1024 };
+
+export async function download(url: string, kind: MediaKind): Promise<Uint8Array> {
+  if (!allowedOutputUrl(url)) throw new Error('output_host_not_allowed');
+  const res = await fetch(url, { signal: AbortSignal.timeout(120_000), cache: 'no-store', redirect: 'follow' });
+  if (!res.ok || !res.body) throw new Error(`output_download_${res.status}`);
+  if (res.url && !allowedOutputUrl(res.url)) throw new Error('output_redirect_not_allowed');
+  const max = MAX_BYTES[kind];
+  const declared = Number(res.headers.get('content-length') ?? 0);
+  if (declared > max) throw new Error('output_too_large');
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new Error('output_too_large');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
+}
+
+export interface StoredAsset {
+  kind: MediaKind;
+  path: string;
+  mime: string;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+  sizeBytes: number;
+}
+
+/** Check + upload one file. Throws when the bytes are not the media kind we expect. */
+export async function storeFile(userId: string, genId: string, index: number, bytes: Uint8Array, expect: MediaKind, durationSec?: number): Promise<StoredAsset> {
+  const s: Sniffed | null = sniff(bytes);
+  if (!s || s.kind !== expect) throw new Error(`output_type_mismatch:${s?.mime ?? 'unknown'}`);
+  const path = `${userId}/${genId}/${index}.${s.ext}`;
+  const { error } = await createServiceClient().storage.from(GEN_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: true });
+  if (error) throw new Error(`storage_upload: ${error.message}`);
+  return { kind: s.kind, path, mime: s.mime, width: s.width, height: s.height, durationSec, sizeBytes: bytes.byteLength };
+}
+
+/** Signed URLs for many paths in one call (missing ones are left out). */
+export async function signPaths(bucket: string, paths: string[], ttlSec = 3600): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const uniq = [...new Set(paths.filter(Boolean))];
+  if (!uniq.length) return out;
+  const { data } = await createServiceClient().storage.from(bucket).createSignedUrls(uniq, ttlSec);
+  for (const r of data ?? []) if (r.path && r.signedUrl) out.set(r.path, r.signedUrl);
+  return out;
+}

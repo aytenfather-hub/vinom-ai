@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { Switch } from '@/components/ui/controls';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useAdmin, useAdminAction, type AdminModel } from '@/lib/api/admin';
+import { useAdmin, useAdminAction, type AdminModel, type AdminModelsData, type ProviderHealth } from '@/lib/api/admin';
 import { cn } from '@/lib/utils';
 import { DataTable, ErrorState, FilterSelect, Mono, PageHeader, SearchInput, Toolbar, usd, type Column } from './kit';
 
@@ -24,7 +24,7 @@ export function ModelsPage() {
   const t = useTranslations('admin.models');
   const tc = useTranslations('admin.common');
   const locale = useLocale();
-  const q = useAdmin<{ items: AdminModel[]; creditUsd: number }>('models');
+  const q = useAdmin<AdminModelsData>('models', {}, { poll: () => 30_000 });
   const [kind, setKind] = React.useState('');
   const [search, setSearch] = React.useState('');
   const [edit, setEdit] = React.useState<AdminModel | null>(null);
@@ -61,6 +61,7 @@ export function ModelsPage() {
   return (
     <div>
       <PageHeader title={t('title')} description={t('subtitle', { usd: usd(creditUsd, locale, 4) })} />
+      {q.data?.spend && q.data.providers ? <HealthPanel spend={q.data.spend} providers={q.data.providers} /> : null}
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} />
         <FilterSelect label={t('col.kind')} value={kind} onChange={setKind} options={(['image', 'video', 'audio'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
@@ -80,13 +81,17 @@ function ModelDialog({ model, creditUsd, onClose }: { model: AdminModel | null; 
   const [usdV, setUsd] = React.useState('');
   const [tags, setTags] = React.useState('');
   const [order, setOrder] = React.useState('');
+  const [res, setRes] = React.useState<Record<string, { perUnit: string; usd: string }>>({});
   React.useEffect(() => {
     if (!model) return;
     setPerUnit(String(model.perUnit)); setUsd(String(model.providerUsdPerUnit)); setTags(model.tags.join(', ')); setOrder(String(model.order));
+    setRes(Object.fromEntries(Object.entries(model.res ?? {}).map(([k, v]) => [k, { perUnit: String(v.perUnit), usd: String(v.providerUsdPerUnit) }])));
   }, [model]);
+  const resOut = Object.fromEntries(Object.entries(res).map(([k, v]) => [k, { perUnit: Math.floor(Number(v.perUnit)), providerUsdPerUnit: Number(v.usd) }]));
+  const resValid = Object.values(resOut).every((v) => v.perUnit >= 1 && v.perUnit <= 1000 && Number.isFinite(v.providerUsdPerUnit) && v.providerUsdPerUnit >= 0 && v.providerUsdPerUnit <= 100);
   const save = useAdminAction<Record<string, unknown>>((b) => ({ path: `models/${model!.slug}`, method: 'PATCH', body: b }), { success: t('savedToast') });
   const p = Math.floor(Number(perUnit)), u = Number(usdV), o = Math.floor(Number(order));
-  const valid = p >= 1 && p <= 1000 && Number.isFinite(u) && u >= 0 && u <= 100 && o >= 0 && o <= 999;
+  const valid = p >= 1 && p <= 1000 && Number.isFinite(u) && u >= 0 && u <= 100 && o >= 0 && o <= 999 && resValid;
   const margin = valid ? marginOf(p, u, creditUsd) : 0;
   return (
     <Dialog open={!!model} onOpenChange={(v) => !v && onClose()}>
@@ -95,7 +100,7 @@ function ModelDialog({ model, creditUsd, onClose }: { model: AdminModel | null; 
           <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            save.mutate({ perUnit: p, providerUsdPerUnit: u, order: o, tags: tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8) }, { onSuccess: onClose });
+            save.mutate({ perUnit: p, providerUsdPerUnit: u, order: o, tags: tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8), ...(Object.keys(resOut).length ? { res: resOut } : {}) }, { onSuccess: onClose });
           }}>
             <DialogHeader>
               <DialogTitle>{t('editModel', { name: model.name })}</DialogTitle>
@@ -114,6 +119,25 @@ function ModelDialog({ model, creditUsd, onClose }: { model: AdminModel | null; 
                 <span className="text-text-muted">{t('marginPreview', { revenue: usd(valid ? p * creditUsd : 0, locale, 3) })}</span>
                 <MarginBadge value={margin} />
               </div>
+              {Object.keys(res).length ? (
+                <div className="grid gap-2" data-testid="model-res">
+                  <span className="t-label text-text-muted">{t('resPrices')}</span>
+                  {Object.entries(res).map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[56px_1fr_1fr_auto] items-center gap-2">
+                      <Mono>{k}</Mono>
+                      <Input type="number" min={1} max={1000} step={1} value={v.perUnit} aria-label={`${k} ✦`} onChange={(e) => setRes((r) => ({ ...r, [k]: { ...r[k], perUnit: e.target.value } }))} className="font-mono" />
+                      <Input type="number" min={0} max={100} step={0.001} value={v.usd} aria-label={`${k} USD`} onChange={(e) => setRes((r) => ({ ...r, [k]: { ...r[k], usd: e.target.value } }))} className="font-mono" />
+                      <MarginBadge value={marginOf(Math.floor(Number(v.perUnit)), Number(v.usd), creditUsd)} />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {model.routes?.length ? (
+                <div className="grid gap-1">
+                  <span className="t-label text-text-muted">{t('routes')}</span>
+                  {model.routes.map((r) => <Mono key={`${r.provider}-${r.priority}`} className={cn(!r.enabled && 'line-through')}>{r.priority}. {r.provider} · {r.model}</Mono>)}
+                </div>
+              ) : null}
               <Field label={t('col.tags')} hint={t('tagsHint')}><Input value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} /></Field>
               <Field label={t('col.order')}><Input type="number" min={0} max={999} value={order} onChange={(e) => setOrder(e.target.value)} className="font-mono" /></Field>
             </DialogBody>
@@ -125,5 +149,43 @@ function ModelDialog({ model, creditUsd, onClose }: { model: AdminModel | null; 
         ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function HealthPanel({ spend, providers }: { spend: NonNullable<AdminModelsData['spend']>; providers: ProviderHealth[] }) {
+  const t = useTranslations('admin.models.health');
+  const tm = useTranslations('admin.models');
+  const locale = useLocale();
+  const clear = useAdminAction<string>((id) => ({ path: `providers/${id}`, body: { action: 'clear_cooldown' } }), { success: tm('clearedToast') });
+  const pct = spend.capUsd > 0 ? Math.min(100, (spend.usd / spend.capUsd) * 100) : 0;
+  const tone = pct >= 100 ? 'bg-danger' : pct >= spend.alertPct ? 'bg-warning' : 'bg-success';
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  return (
+    <section className="mb-4 rounded-lg border border-border bg-surface p-4" data-testid="admin-provider-health">
+      <h2 className="t-label text-text">{t('title')}</h2>
+      <div className="mt-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 t-caption">
+          <span className="font-mono text-text" dir="ltr">{t('spend', { spent: usd(spend.usd, locale, 3), cap: usd(spend.capUsd, locale, 2) })}</span>
+          <span className="font-mono text-text-muted">{pct.toFixed(0)}%</span>
+        </div>
+        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 t-caption text-text-muted">{t('spendHint', { pct: spend.alertPct })}</p>
+      </div>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {providers.map((p) => (
+          <li key={p.id} className="rounded-md bg-surface-2 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="t-label text-text">{p.name}</span>
+              {!p.enabled ? <Badge variant="outline">{t('off')}</Badge> : p.coolingDown && p.unavailableUntil ? <Badge variant="outline" className="text-warning">{t('cooling', { time: time(p.unavailableUntil) })}</Badge> : <Badge variant="outline" className="text-success">{t('ready')}</Badge>}
+            </div>
+            <p className="mt-1 font-mono text-[12px] text-text-muted" dir="ltr">{t('calls', { n: p.calls, usd: usd(p.spentUsd, locale, 3) })}</p>
+            {p.lastError ? <p className="mt-1 line-clamp-2 t-caption text-text-muted" lang="en" dir="ltr" title={p.lastError}>{t('lastError')}: {p.lastError}</p> : null}
+            {p.coolingDown ? <Button size="sm" variant="ghost" className="mt-1" disabled={clear.isPending} onClick={() => clear.mutate(p.id)}>{t('clear')}</Button> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
