@@ -46,6 +46,17 @@ declare n int;
 begin
   execute stmt; get diagnostics n = row_count; return n;
 end $$;
+-- passes when the statement changes nothing: 0 rows, or refused outright (e.g. Storage blocks direct deletes)
+create function tests.no_effect(stmt text, label text) returns void language plpgsql as $$
+declare n int;
+begin
+  begin
+    execute stmt; get diagnostics n = row_count;
+  exception when others then
+    n := 0;
+  end;
+  perform tests.ok(n = 0, label);
+end $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------ fixtures (Supabase Auth + server)
@@ -90,6 +101,8 @@ select tests.throws($$insert into public.generations (user_id, tool, cost) value
 select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-00000000000a', gen_random_uuid(), 1, 'x')$$, 'permission denied', 'anon: cannot call reserve_credits');
 select tests.throws('select * from public.app_settings', 'permission denied', 'anon: no settings');
 select tests.ok((select count(*) from storage.objects) = 0, 'anon: no storage objects');
+select tests.throws('select public.is_admin()', 'does not exist', 'anon: role helpers are not in the public API');
+select tests.ok((select count(*) from pg_policies where schemaname = 'public' and qual ~ 'auth\.uid\(\)' and qual !~ 'SELECT auth\.uid\(\)') = 0, 'policies evaluate auth.uid() once per query');
 reset role;
 
 -- =====================================================================================
@@ -145,7 +158,7 @@ select tests.throws($$insert into storage.objects (bucket_id, name) values ('upl
 select tests.throws($$insert into storage.objects (bucket_id, name) values ('generations', '00000000-0000-4000-8000-00000000000a/fake.png')$$, 'row-level security', 'alice: cannot write the generations bucket');
 select tests.ok((select count(*) from storage.objects where bucket_id = 'generations') = 1, 'alice: reads only her generation files');
 select tests.ok((select count(*) from storage.objects where bucket_id = 'uploads') = 1, 'alice: reads only her uploads');
-select tests.ok(tests.affected($$delete from storage.objects where name like '00000000-0000-4000-8000-00000000000b/%'$$) = 0, 'alice: cannot delete bob''s files');
+select tests.no_effect($$delete from storage.objects where name like '00000000-0000-4000-8000-00000000000b/%'$$, 'alice: cannot delete bob''s files');
 reset role;
 
 -- =====================================================================================

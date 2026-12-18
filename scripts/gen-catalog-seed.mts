@@ -2,7 +2,7 @@
  * Generates the catalog seed migration from the app's config, so the database and the code
  * start from the same plans / presets. Catalog only — no users, no fake numbers.
  *
- *   node scripts/gen-catalog-seed.mts            (writes supabase/migrations/20261218000500_catalog_seed.sql)
+ *   node scripts/gen-catalog-seed.mts            (writes supabase/migrations/20261218142628_catalog_seed.sql)
  *
  * Models + pricing_rules are seeded later (step 2.4) with the real fal.ai endpoints and their real USD cost.
  * Never re-run this into an already-applied migration file: create a new migration instead.
@@ -10,9 +10,9 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { plans } from '../config/plans.ts';
-import { presetCategories, presets } from '../lib/catalog/presets.ts';
+import { presetBases, presetCategories, presets, presetVariants } from '../lib/catalog/presets.ts';
 
-const OUT = fileURLToPath(new URL('../supabase/migrations/20261218000500_catalog_seed.sql', import.meta.url));
+const OUT = fileURLToPath(new URL('../supabase/migrations/20261218142628_catalog_seed.sql', import.meta.url));
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const j = (v: unknown) => `${q(JSON.stringify(v))}::jsonb`;
@@ -45,11 +45,31 @@ const lines: string[] = [
   presetCategories.map((c, i) => `  (${q(c.id)}, ${j(c.name)}, ${i})`).join(',\n'),
   'on conflict (id) do update set name = excluded.name, sort = excluded.sort;',
   '',
-  '-- popularity starts at 0 (real usage fills it); models = {} means "every model of this kind".',
-  'insert into public.presets (slug, category_id, kind, name, description, hidden_prompt, models, is_new, sort) values',
-  presets
-    .map((p, i) => `  (${q(p.id)}, ${q(p.category)}, ${q(p.kind)}, ${j(p.name)}, ${j(p.description)}, ${q(p.hiddenPrompt)}, '{}', false, ${i})`)
+  '-- Presets = every base × every variant (same rule as lib/catalog/presets.ts, expanded here to keep',
+  '-- this file small). popularity starts at 0 (real usage fills it); models = {} means "every model of this kind".',
+  'insert into public.presets (slug, category_id, kind, name, description, hidden_prompt, models, is_new, sort)',
+  'select p.slug, p.cat, case when p.slug = any (array[',
+  presets.filter((p) => p.kind === 'image').map((p) => `    ${q(p.id)}`).join(',\n'),
+  "  ]) then 'image' else 'video' end::public.media_kind,",
+  '  p.name, p.description, p.hidden_prompt, \'{}\', false, p.sort',
+  'from (',
+  "  select regexp_replace(lower(b.cat || '-' || b.en || '-' || coalesce(nullif(v.ven, ''), 'base')), '[^a-z0-9]+', '-', 'g') as slug,",
+  '         b.cat,',
+  "         jsonb_build_object('en', case when v.ven = '' then b.en else b.en || ' · ' || v.ven end,",
+  "                            'ar', case when v.var = '' then b.ar else b.ar || ' · ' || v.var end) as name,",
+  "         jsonb_build_object('en', b.den, 'ar', b.dar) as description,",
+  "         lower(b.en) || case when v.ven = '' then '' else ', ' || lower(v.ven) end || ', high quality, coherent motion' as hidden_prompt,",
+  '         (row_number() over (order by b.ord, v.ord) - 1)::int as sort',
+  '  from (values',
+  Object.entries(presetBases)
+    .flatMap(([cat, list]) => list.map((b) => ({ cat, b })))
+    .map(({ cat, b }, i) => `    (${q(cat)}, ${q(b[0])}, ${q(b[1])}, ${q(b[2])}, ${q(b[3])}, ${i})`)
     .join(',\n'),
+  '  ) as b (cat, en, ar, den, dar, ord)',
+  '  cross join (values',
+  presetVariants.map(([en, ar], i) => `    (${q(en)}, ${q(ar)}, ${i})`).join(',\n'),
+  '  ) as v (ven, var, ord)',
+  ') p',
   'on conflict (slug) do nothing;',
   '',
   '-- Every agent / risky feature starts OFF (step 2.11 turns them on one by one from admin).',

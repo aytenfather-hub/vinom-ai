@@ -33,7 +33,7 @@ export const presetCategories: { id: PresetCategory; name: L10n }[] = [
 ];
 
 type Base = [en: string, ar: string, den: string, dar: string];
-const bases: Record<PresetCategory, Base[]> = {
+export const presetBases: Record<PresetCategory, Base[]> = {
   camera: [
     ['Dolly In', 'دخول دولي', 'Smooth push toward the subject.', 'اقتراب ناعم نحو الهدف.'],
     ['Dolly Out', 'خروج دولي', 'Pull back to reveal the scene.', 'ابتعاد يكشف المشهد.'],
@@ -109,7 +109,7 @@ const bases: Record<PresetCategory, Base[]> = {
   ],
 };
 
-const variants: [en: string, ar: string][] = [
+export const presetVariants: [en: string, ar: string][] = [
   ['', ''],
   ['Slow', 'بطيء'],
   ['Fast', 'سريع'],
@@ -126,9 +126,9 @@ function hash(s: string) {
 
 export const presets: PresetDef[] = (() => {
   const out: PresetDef[] = [];
-  for (const cat of Object.keys(bases) as PresetCategory[]) {
-    for (const [en, ar, den, dar] of bases[cat]) {
-      for (const [ven, var_] of variants) {
+  for (const cat of Object.keys(presetBases) as PresetCategory[]) {
+    for (const [en, ar, den, dar] of presetBases[cat]) {
+      for (const [ven, var_] of presetVariants) {
         const id = `${cat}-${en}-${ven || 'base'}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const h = hash(id);
         out.push({
