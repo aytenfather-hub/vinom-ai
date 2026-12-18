@@ -115,3 +115,27 @@ describe('reserve → capture / refund', () => {
     expect(wallet(DEMO_USERS.pro).balance).toBe(before - 5);
   });
 });
+
+describe('input safety', () => {
+  it('voice cloning is refused without explicit consent (server-side)', async () => {
+    const body = { tool: 'audio.clone', prompt: 'hello', params: { model: 'voxa', chars: 5 } };
+    const r = await createGeneration(user(DEMO_USERS.pro), body);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('consent_required');
+    const ok = await createGeneration(user(DEMO_USERS.pro), { ...body, params: { ...body.params, consent: true } });
+    expect(ok.ok).toBe(true);
+  });
+
+  it("asset:<id> inputs resolve only to the caller's own assets", async () => {
+    const db = getDb();
+    const mine = [...db.assets.values()].find((a) => a.userId === DEMO_USERS.pro && !a.trashedAt)!;
+    const foreign = { ...mine, id: 'ast_foreign', userId: DEMO_USERS.free };
+    db.assets.set(foreign.id, foreign);
+    const base = { tool: 'edit.image', prompt: '', params: { tool: 'upscale-image', scale: 2 } };
+    const bad = await createGeneration(user(DEMO_USERS.pro), { ...base, inputs: [{ kind: 'image', url: `asset:${foreign.id}` }] });
+    expect(bad.ok).toBe(false);
+    const good = await createGeneration(user(DEMO_USERS.pro), { ...base, inputs: [{ kind: 'image', url: `asset:${mine.id}` }] });
+    if (!good.ok) throw new Error(good.code + ' ' + good.message);
+    expect(good.generation.inputs?.[0].url).toBe(mine.url);
+  });
+});

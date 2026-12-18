@@ -31,6 +31,21 @@ export async function createGeneration(user: User, rawBody: unknown): Promise<Cr
   const body = parsed.data;
   const db = getDb();
 
+  // consent is mandatory for voice cloning (enforced on the server, not only in the UI)
+  if (body.tool === 'audio.clone' && body.params.consent !== true) {
+    return { ok: false, status: 400, code: 'consent_required', message: 'Voice cloning requires explicit consent.' };
+  }
+
+  // inputs may reference the user's own uploads as `asset:<id>` — resolve them, ownership-checked
+  if (body.inputs) {
+    for (const inp of body.inputs) {
+      if (!inp.url.startsWith('asset:')) continue;
+      const a = db.assets.get(inp.url.slice(6));
+      if (!a || a.userId !== user.id || a.trashedAt) return { ok: false, status: 400, code: 'invalid_input', message: 'Input media not found.' };
+      inp.url = a.url;
+    }
+  }
+
   // moderation (pre-submit): banned words
   const lower = `${body.prompt} ${body.negativePrompt ?? ''}`.toLowerCase();
   const hit = db.bannedWords.find((w) => w && lower.includes(w.toLowerCase()));

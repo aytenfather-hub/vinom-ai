@@ -26,7 +26,8 @@ export const audioActions: ResultAction[] = ['favorite', 'copy', 'download', 're
 /** "Ember Motion 2 · 8s · 16:9 · 1080p" */
 export function genCaption(g: Generation) {
   const p = g.params as Record<string, unknown>;
-  const parts = [getModel(g.model)?.name ?? g.model];
+  const label = getModel(g.model)?.name ?? (typeof p.app === 'string' ? p.app : typeof p.tool === 'string' ? p.tool : typeof p.op === 'string' ? p.op : g.tool);
+  const parts = [label.replace(/-/g, ' ')];
   if (p.duration) parts.push(`${p.duration}s`);
   if (p.aspectRatio) parts.push(String(p.aspectRatio));
   if (p.resolution) parts.push(String(p.resolution));
