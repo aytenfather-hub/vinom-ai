@@ -13,13 +13,20 @@ import { PasswordStrength } from './password-strength';
 import { fieldErrors, resetSchema } from './schemas';
 import { BackToLogin } from './forgot-form';
 
-export function ResetForm() {
+/**
+ * Demo: the reset token travels in ?token=.
+ * Real mode (`session`): the emailed link already signed the user into a short recovery session on
+ * the server, so there is no token here; `sessionOk` says whether that session exists.
+ */
+export function ResetForm({ session }: { session?: { ok: boolean } }) {
   const t = useTranslations('auth');
   const tv = useTranslations('auth.validation');
-  const token = useSearchParams().get('token');
+  const sp = useSearchParams();
+  const token = sp.get('token');
+  const usable = session ? session.ok && sp.get('error') !== 'expired' : !!token;
   const [values, setValues] = React.useState({ password: '', confirm: '' });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [state, setState] = React.useState<'form' | 'busy' | 'done' | 'expired'>(token ? 'form' : 'expired');
+  const [state, setState] = React.useState<'form' | 'busy' | 'done' | 'expired'>(usable ? 'form' : 'expired');
   const [formError, setFormError] = React.useState<string | null>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
 
@@ -41,7 +48,9 @@ export function ResetForm() {
       await api('/api/auth/reset', { body: { token, password: parsed.data.password } });
       setState('done');
     } catch (err) {
-      if (err instanceof ApiClientError && err.code === 'token_expired') setState('expired');
+      const code = err instanceof ApiClientError ? err.code : '';
+      if (code === 'token_expired') setState('expired');
+      else if (code === 'same_password' || code === 'weak_password') { setErrors({ password: t(code === 'same_password' ? 'reset.samePassword' : 'reset.weakPassword') }); setState('form'); }
       else { setFormError(t('common.error')); setState('form'); }
     }
   };
@@ -55,7 +64,7 @@ export function ResetForm() {
         </span>
         <header className="flex flex-col gap-2">
           <h1 ref={headingRef} tabIndex={-1} className="t-display-m outline-none">{done ? t('reset.doneTitle') : t('reset.expiredTitle')}</h1>
-          <p className="t-body text-text-muted">{done ? t('reset.doneBody') : token ? t('reset.expired') : t('reset.missingToken')}</p>
+          <p className="t-body text-text-muted">{done ? t('reset.doneBody') : token || session ? t('reset.expired') : t('reset.missingToken')}</p>
         </header>
         {done ? (
           <Button asChild variant="primary" size="lg" className="w-full"><Link href="/login">{t('reset.toLogin')}</Link></Button>

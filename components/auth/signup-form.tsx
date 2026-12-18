@@ -45,14 +45,22 @@ export function SignupForm() {
     setErrors({});
     setBusy(true);
     try {
-      await api('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password } });
+      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale } });
+      if (res.needsConfirmation) {
+        window.location.assign(`${prefix}/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+        return;
+      }
       toast.success(t('signup.success'));
       window.location.assign(onboardingUrl);
     } catch (err) {
-      if (err instanceof ApiClientError && err.code === 'email_taken') {
+      const code = err instanceof ApiClientError ? err.code : '';
+      if (code === 'email_taken') {
         setErrors({ email: t('signup.emailTaken') });
         document.getElementById('signup-email')?.focus();
-      } else setFormError(t('signup.error'));
+      } else if (code === 'weak_password') {
+        setErrors({ password: t('signup.weakPassword') });
+        document.getElementById('signup-password')?.focus();
+      } else setFormError(t(code === 'rate_limited' ? 'signup.rateLimited' : 'signup.error'));
       setBusy(false);
     }
   };

@@ -1,22 +1,64 @@
 import createMiddleware from 'next-intl/middleware';
+import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './i18n/routing';
 import { SESSION_COOKIE } from './lib/server/session-constants';
+import { isRealData, supabasePublic } from './lib/env';
 
 const intl = createMiddleware(routing);
 
 // Optimistic auth gate only. Real checks (ownership, role) happen in route handlers and server layouts.
 const PROTECTED = /^\/(?:ar\/)?(app|admin)(\/|$)/;
+const hasSupabaseSession = (req: NextRequest) => req.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
 
-export default function proxy(req: NextRequest) {
+function toLogin(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (PROTECTED.test(pathname) && !req.cookies.get(SESSION_COOKIE)?.value) {
-    const isAr = pathname.startsWith('/ar/') || pathname === '/ar';
-    const url = req.nextUrl.clone();
-    url.pathname = isAr ? '/ar/login' : '/login';
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
+  const isAr = pathname.startsWith('/ar/') || pathname === '/ar';
+  const url = req.nextUrl.clone();
+  url.pathname = isAr ? '/ar/login' : '/login';
+  url.search = `?next=${encodeURIComponent(pathname + search)}`;
+  return NextResponse.redirect(url);
+}
+
+/**
+ * Real-data mode: when Supabase auth cookies are present, validate the access token and refresh it
+ * if it expired (the refreshed cookies are written on whatever response we return), so Server
+ * Components, which cannot set cookies, always see a fresh session.
+ */
+async function realSession(req: NextRequest) {
+  const pending: { name: string; value: string; options: Record<string, unknown> }[] = [];
+  let signedIn = false;
+  const { url, key } = supabasePublic();
+  if (url && key && hasSupabaseSession(req)) {
+    const sb = createServerClient(url, key, {
+      cookies: {
+        getAll: () => req.cookies.getAll(),
+        setAll: (list) => {
+          for (const c of list) {
+            req.cookies.set(c.name, c.value);
+            pending.push(c);
+          }
+        },
+      },
+    });
+    try {
+      const { data } = await sb.auth.getClaims();
+      signedIn = Boolean(data?.claims?.sub);
+    } catch {
+      signedIn = false;
+    }
   }
+  return { signedIn, apply: (res: NextResponse) => { for (const c of pending) res.cookies.set(c.name, c.value, c.options); return res; } };
+}
+
+export default async function proxy(req: NextRequest) {
+  const isProtected = PROTECTED.test(req.nextUrl.pathname);
+  if (isRealData()) {
+    const s = await realSession(req);
+    if (isProtected && !s.signedIn) return s.apply(toLogin(req));
+    return s.apply(intl(req));
+  }
+  if (isProtected && !req.cookies.get(SESSION_COOKIE)?.value) return toLogin(req);
   return intl(req);
 }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSessionUser } from '@/lib/server/session';
-import { getDb } from '@/lib/server/db';
+import { getViewerProfile } from '@/lib/server/identity';
 import { AppHome } from '@/components/library/app-home';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -15,9 +15,8 @@ export default async function AppHomePage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   setRequestLocale(locale);
   const user = await getSessionUser();
-  const db = getDb();
-  const prof = user ? db.profiles.get(user.id) : undefined;
-  const tz = (user && db.preferences.get(user.id)?.timeZone) || 'Asia/Riyadh';
+  const prof = user ? await getViewerProfile(user.id) : null;
+  const tz = prof?.timeZone || 'Asia/Riyadh';
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date()));
   const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
   const firstName = (prof?.displayName ?? '').split(/[\s(]/)[0] || prof?.username || '';

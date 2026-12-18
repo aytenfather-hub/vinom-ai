@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { getSessionUser } from '@/lib/server/session';
-import { getDb } from '@/lib/server/db';
+import { getViewerProfile } from '@/lib/server/identity';
 import { AdminShell } from '@/components/admin/admin-shell';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +20,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const locale = await getLocale();
   if (!user) redirect(`${locale === 'ar' ? '/ar' : ''}/login?next=${encodeURIComponent(`${locale === 'ar' ? '/ar' : ''}/admin`)}`);
   if (user.role !== 'admin') notFound();
-  const p = getDb().profiles.get(user.id);
+  const p = await getViewerProfile(user.id);
   return <ScopedMessages group="admin"><AdminShell admin={{ name: p?.displayName ?? user.email, seed: p?.avatarSeed ?? user.id, email: user.email }}>{children}</AdminShell></ScopedMessages>;
 }

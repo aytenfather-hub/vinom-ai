@@ -1,0 +1,58 @@
+import 'server-only';
+import { headers } from 'next/headers';
+import { isRealData, NotConfiguredError } from '@/lib/env';
+import { createServiceClient } from '@/lib/supabase/admin';
+
+/** Limits per action: `limit` hits per `windowSec`. Keys are hashed server-side state, never shown. */
+export const LIMITS = {
+  'login:ip': { limit: 20, windowSec: 15 * 60 },
+  'login:email': { limit: 8, windowSec: 15 * 60 },
+  'signup:ip': { limit: 5, windowSec: 60 * 60 },
+  'forgot:ip': { limit: 5, windowSec: 60 * 60 },
+  'forgot:email': { limit: 3, windowSec: 60 * 60 },
+  'verify:email': { limit: 1, windowSec: 60 },
+  'verify:ip': { limit: 10, windowSec: 60 * 60 },
+} as const;
+export type LimitName = keyof typeof LIMITS;
+
+/** Client IP as seen by the hosting proxy (first hop of x-forwarded-for). */
+export async function clientIp(): Promise<string> {
+  const h = await headers();
+  return (h.get('x-forwarded-for')?.split(',')[0] ?? h.get('x-real-ip') ?? 'unknown').trim().slice(0, 64);
+}
+
+const g = globalThis as unknown as { __vinomRate?: Map<string, { start: number; hits: number }> };
+const mem = (g.__vinomRate ??= new Map());
+
+/**
+ * Counts one hit and returns true while the caller is under the limit.
+ * Real mode: Postgres `rate_limit_hit` (shared by every server process). Without the service key a
+ * production server refuses (fails closed); local development falls back to process memory.
+ */
+export async function rateLimit(name: LimitName, subject: string): Promise<boolean> {
+  const { limit, windowSec } = LIMITS[name];
+  const key = `${name}:${subject.toLowerCase()}`;
+  if (isRealData()) {
+    try {
+      const { data, error } = await createServiceClient().rpc('rate_limit_hit', { p_key: key, p_limit: limit, p_window_sec: windowSec });
+      if (error) throw error;
+      return data === true;
+    } catch (e) {
+      if (e instanceof NotConfiguredError && process.env.NODE_ENV !== 'production') return memoryHit(key, limit, windowSec);
+      console.error('[rate-limit] unavailable', e instanceof Error ? e.message : e);
+      return false;
+    }
+  }
+  return memoryHit(key, limit, windowSec);
+}
+
+function memoryHit(key: string, limit: number, windowSec: number) {
+  const now = Date.now();
+  const cur = mem.get(key);
+  if (!cur || now - cur.start >= windowSec * 1000) {
+    mem.set(key, { start: now, hits: 1 });
+    return true;
+  }
+  cur.hits++;
+  return cur.hits <= limit;
+}

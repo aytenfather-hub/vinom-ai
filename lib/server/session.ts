@@ -4,10 +4,14 @@ import { cookies } from 'next/headers';
 import { SESSION_COOKIE } from './session-constants';
 import { getDb } from './db';
 import type { User } from '@/lib/types';
+import { isRealData } from '@/lib/env';
+import { getRealSessionUser } from './auth/real';
 
 /**
- * Phase-1 demo session: an HMAC-signed cookie holding the user id (+ optional impersonator).
- * Phase 2 replaces this with Supabase Auth (same getSessionUser() contract).
+ * Sessions.
+ * - Real data (staging/production): Supabase Auth cookies, validated with Supabase on every request.
+ * - Demo data (preview/dev): an HMAC-signed cookie holding the user id (+ optional impersonator).
+ * Both sit behind the same getSessionUser() contract.
  */
 // Production without SESSION_SECRET: use a random per-process secret (sessions reset on restart) — never a known default.
 // Shared via globalThis so API routes and page renders (separate bundles, same process) use the same secret.
@@ -45,6 +49,7 @@ export async function getSession() {
 
 /** Current user or null. Suspended/banned users are treated as signed out. */
 export async function getSessionUser(): Promise<(User & { impersonator?: string }) | null> {
+  if (isRealData()) return getRealSessionUser();
   const s = await getSession();
   if (!s) return null;
   const user = getDb().users.get(s.userId);

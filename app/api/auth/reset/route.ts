@@ -1,16 +1,47 @@
 import { z } from 'zod';
 import { fail, latency, ok, readJson } from '@/lib/server/http';
+import { isRealData } from '@/lib/env';
+import { createUserClient } from '@/lib/supabase/server';
 
-const body = z.object({ token: z.string().min(1).max(500), password: z.string().min(8).max(200) });
+const body = z.object({ token: z.string().max(500).nullish(), password: z.string().min(8).max(200) });
+
+/** A recovery session must come from a reset link opened in the last hour. */
+const RECOVERY_MAX_AGE_SEC = 60 * 60;
 
 /**
- * Mock password reset. Any token works except the literal "expired" (to demo the error state).
- * Phase 2: Supabase Auth verifyOtp + updateUser.
+ * Set a new password.
+ * - Real mode: only inside a recovery session (the user arrived from the emailed reset link).
+ *   A normal signed-in session cannot use this route to skip "current password" checks.
+ *   Afterwards every session of the account is signed out, so the user logs in with the new password.
+ * - Demo: any token works except the literal "expired" (to demo the error state).
  */
 export async function POST(req: Request) {
-  await latency(500, 900);
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_reset', parsed.error.issues[0]?.message ?? 'Invalid');
-  if (parsed.data.token === 'expired') return fail(410, 'token_expired', 'This reset link has expired');
-  return ok({ ok: true });
+  if (!isRealData()) {
+    await latency(500, 900);
+    if (!parsed.data.token) return fail(410, 'token_expired', 'This reset link is incomplete');
+    if (parsed.data.token === 'expired') return fail(410, 'token_expired', 'This reset link has expired');
+    return ok({ ok: true });
+  }
+  try {
+    const sb = await createUserClient();
+    const { data } = await sb.auth.getClaims();
+    const amr = (data?.claims.amr ?? []) as unknown[];
+    const now = Math.floor(Date.now() / 1000);
+    const recovery = amr.some((m) => typeof m === 'object' && m !== null && (m as { method?: string }).method === 'recovery' && now - Number((m as { timestamp?: number }).timestamp ?? 0) < RECOVERY_MAX_AGE_SEC);
+    if (!recovery) return fail(410, 'token_expired', 'This reset link has expired');
+    const { error } = await sb.auth.updateUser({ password: parsed.data.password });
+    if (error) {
+      if (error.code === 'same_password') return fail(400, 'same_password', 'Choose a password you have not used here before');
+      if (error.code === 'weak_password') return fail(400, 'weak_password', 'Choose a stronger password');
+      console.error('[auth/reset]', error.code, error.message);
+      return fail(400, 'reset_failed', 'Could not update the password');
+    }
+    await sb.auth.signOut({ scope: 'global' });
+    return ok({ ok: true });
+  } catch (e) {
+    console.error('[auth/reset]', e instanceof Error ? e.message : e);
+    return fail(500, 'internal', 'Something went wrong');
+  }
 }

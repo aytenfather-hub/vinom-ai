@@ -1,0 +1,150 @@
+import 'server-only';
+import { cache } from 'react';
+import type { User as AuthUser } from '@supabase/supabase-js';
+import { NotConfiguredError } from '@/lib/env';
+import { createUserClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/admin';
+import type { Database } from '@/lib/supabase/types';
+import { getPlan } from '@/config/plans';
+import { defaultPrefs } from '@/lib/server/seed';
+import type { Me, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
+
+type ProfileRow = Database['public']['Tables']['profiles']['Row'];
+type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]; useCase?: string };
+
+/**
+ * The signed-in Supabase user and their profile, once per request.
+ * `auth.getUser()` asks Supabase Auth to validate the token (never trust the cookie alone).
+ */
+export const getRealAuth = cache(async () => {
+  try {
+    const sb = await createUserClient();
+    const { data, error } = await sb.auth.getUser();
+    if (error || !data.user) return null;
+    const { data: profile } = await sb.from('profiles').select('*').eq('user_id', data.user.id).maybeSingle();
+    return { sb, user: data.user, profile: profile ?? null };
+  } catch (e) {
+    if (!(e instanceof NotConfiguredError)) console.error('[auth] session lookup failed', e instanceof Error ? e.message : e);
+    return null;
+  }
+});
+
+export function toUser(u: AuthUser, p: ProfileRow): User {
+  const providers = (u.identities ?? []).map((i) => i.provider).filter((x): x is 'google' | 'apple' => x === 'google' || x === 'apple');
+  return {
+    id: u.id,
+    email: u.email ?? '',
+    role: p.role,
+    status: p.status === 'deleted' ? 'banned' : p.status,
+    createdAt: u.created_at,
+    lastSeenAt: u.last_sign_in_at ?? u.created_at,
+    emailVerified: Boolean(u.email_confirmed_at),
+    identities: [...new Set(providers)],
+    twoFactorEnabled: (u.factors ?? []).some((f) => f.status === 'verified'),
+  };
+}
+
+/** Real-mode equivalent of getSessionUser(): null when signed out, suspended or banned. */
+export async function getRealSessionUser(): Promise<User | null> {
+  const a = await getRealAuth();
+  if (!a?.profile || a.profile.status !== 'active') return null;
+  return toUser(a.user, a.profile);
+}
+
+const stored = (p: ProfileRow): StoredPrefs => (p.preferences && typeof p.preferences === 'object' && !Array.isArray(p.preferences) ? (p.preferences as StoredPrefs) : {});
+
+export function toProfile(p: ProfileRow, counts: { followers: number; following: number; likes: number }): Profile {
+  const s = stored(p);
+  return {
+    userId: p.user_id,
+    username: p.username,
+    displayName: p.display_name,
+    avatarSeed: p.username,
+    bio: p.bio,
+    links: Array.isArray(p.links) ? (p.links as Profile['links']) : [],
+    interests: s.interests ?? [],
+    ...counts,
+    onboarded: Boolean(p.onboarded_at),
+    useCase: s.useCase,
+    publicProfile: p.is_public,
+  };
+}
+
+export function toPreferences(p: ProfileRow): Preferences {
+  const locale = p.locale === 'ar' ? 'ar' : 'en';
+  const base = defaultPrefs(p.user_id, locale);
+  const s = stored(p);
+  return {
+    ...base,
+    ...s,
+    userId: p.user_id,
+    locale,
+    defaults: { ...base.defaults, ...(s.defaults ?? {}) },
+    notifications: { ...base.notifications, ...(s.notifications ?? {}) },
+  };
+}
+
+/** What a page needs to greet the viewer (both modes go through getViewerProfile in identity.ts). */
+export async function getRealViewer() {
+  const a = await getRealAuth();
+  if (!a?.profile) return null;
+  return { displayName: a.profile.display_name, username: a.profile.username, avatarSeed: a.profile.username, timeZone: toPreferences(a.profile).timeZone };
+}
+
+/** /api/me from the database, read under RLS as the user. */
+export async function buildRealMe(user: User): Promise<Me | null> {
+  const a = await getRealAuth();
+  if (!a?.profile) return null;
+  const { sb } = a;
+  const id = user.id;
+
+  // Free-plan daily credits: once per UTC day, granted by the database (service role only).
+  try {
+    await createServiceClient().rpc('grant_daily_credits', { p_user: id });
+  } catch (e) {
+    if (!(e instanceof NotConfiguredError)) console.error('[me] daily grant failed', e instanceof Error ? e.message : e);
+  }
+
+  const [wallet, sub, unread, active, followers, following, likes] = await Promise.all([
+    sb.from('wallets').select('*').eq('user_id', id).single(),
+    sb.from('subscriptions').select('*').eq('user_id', id).single(),
+    sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('read', false),
+    sb.from('generations').select('id', { count: 'exact', head: true }).eq('user_id', id).in('status', ['queued', 'running']),
+    sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', id),
+    sb.from('follows').select('followee_id', { count: 'exact', head: true }).eq('follower_id', id),
+    sb.from('generations').select('likes_count').eq('user_id', id).gt('likes_count', 0).limit(1000),
+  ]);
+  if (wallet.error || sub.error || !wallet.data || !sub.data) {
+    console.error('[me] wallet/subscription missing', wallet.error?.message ?? sub.error?.message);
+    return null;
+  }
+  const w: Wallet = {
+    userId: id,
+    balance: wallet.data.balance,
+    held: wallet.data.held,
+    lifetimeSpent: wallet.data.lifetime_spent,
+    lastDailyGrant: wallet.data.last_daily_grant ?? undefined,
+  };
+  const s: Subscription = {
+    id: sub.data.id,
+    userId: id,
+    planId: sub.data.plan_id,
+    interval: sub.data.interval === 'year' ? 'yearly' : 'monthly',
+    status: sub.data.status,
+    currentPeriodEnd: sub.data.current_period_end,
+    cancelAtPeriodEnd: sub.data.cancel_at_period_end,
+    createdAt: sub.data.created_at,
+  };
+  const likeTotal = (likes.data ?? []).reduce((n, r) => n + (r.likes_count ?? 0), 0);
+  return {
+    user,
+    profile: toProfile(a.profile, { followers: followers.count ?? 0, following: following.count ?? 0, likes: likeTotal }),
+    preferences: toPreferences(a.profile),
+    wallet: w,
+    subscription: s,
+    plan: getPlan(s.planId),
+    unreadNotifications: unread.count ?? 0,
+    activeJobs: active.count ?? 0,
+    promo: null,
+  };
+}

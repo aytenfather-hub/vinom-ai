@@ -1,4 +1,5 @@
 import 'server-only';
+import { isRealData } from '@/lib/env';
 import { getDb } from './db';
 import type { ExploreItem, Generation } from '@/lib/types';
 
@@ -19,7 +20,9 @@ export function toExploreItem(g: Generation, viewerId?: string): ExploreItem | n
   };
 }
 
+/** Real-data mode: the public gallery moves to the database in step 2.8; until then it is empty, never demo content. */
 export function publishedGenerations() {
+  if (isRealData()) return [];
   const db = getDb();
   return [...db.generations.values()].filter((g) => g.published && g.status === 'succeeded' && !g.deletedAt && db.users.get(g.userId)?.status === 'active');
 }

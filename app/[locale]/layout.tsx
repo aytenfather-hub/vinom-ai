@@ -1,3 +1,4 @@
+import { dataMode } from '@/lib/env';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -45,7 +46,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const themePref = jar.get('vinom_theme')?.value ?? 'dark';
   const theme = themePref === 'light' ? 'light' : 'dark';
   const reduceMotion = jar.get('vinom_rm')?.value === '1';
-  const demoMode = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+  const demoMode = dataMode() === 'demo';
   return (
     <html lang={locale} dir={dirOf(locale)} data-theme={theme} data-theme-pref={themePref} data-reduce-motion={reduceMotion ? 'true' : undefined} className={fontVars} suppressHydrationWarning>
       <head>

@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/button';
 
 const COOLDOWN = 60;
 
-export function VerifyEmail({ email, signedIn }: { email?: string; signedIn: boolean }) {
+/**
+ * "Check your inbox". Demo: a button stands in for clicking the link.
+ * Real mode: the link in the email confirms the account and signs the user in; this page only resends.
+ */
+export function VerifyEmail({ email, signedIn, real = false }: { email?: string; signedIn: boolean; real?: boolean }) {
   const t = useTranslations('auth.verify');
   const tc = useTranslations('auth.common');
   const locale = useLocale();
@@ -25,7 +29,7 @@ export function VerifyEmail({ email, signedIn }: { email?: string; signedIn: boo
   const resend = async () => {
     setBusy('resend');
     try {
-      await api('/api/auth/verify', { body: { action: 'resend' } });
+      await api('/api/auth/verify', { body: { action: 'resend', email, locale } });
       toast.success(t('resent'));
       setLeft(COOLDOWN);
     } catch (e) {
@@ -61,14 +65,16 @@ export function VerifyEmail({ email, signedIn }: { email?: string; signedIn: boo
         </p>
       </header>
       <div className="flex flex-col gap-2">
-        {signedIn ? (
+        {real ? (
+          <Button asChild variant="primary" size="lg" className="w-full"><Link href="/login" data-testid="verify-login">{t('haveConfirmed')}</Link></Button>
+        ) : signedIn ? (
           <Button variant="primary" size="lg" className="w-full" onClick={confirm} disabled={!!busy} data-testid="verify-confirm">
             {busy === 'confirm' ? <Loader2 className="animate-spin" /> : null}{t('verified')}
           </Button>
         ) : (
           <Button asChild variant="primary" size="lg" className="w-full"><Link href={{ pathname: '/login', query: { next: `${locale === 'ar' ? '/ar' : ''}/verify-email` } }}>{t('needLogin')}</Link></Button>
         )}
-        <Button variant="secondary" size="lg" className="w-full" onClick={resend} disabled={!!busy || left > 0} aria-live="polite" data-testid="verify-resend">
+        <Button variant="secondary" size="lg" className="w-full" onClick={resend} disabled={!!busy || left > 0 || (real && !email)} aria-live="polite" data-testid="verify-resend">
           {busy === 'resend' ? <Loader2 className="animate-spin" /> : null}
           {left > 0 ? t('resendIn', { s: left }) : t('resend')}
         </Button>

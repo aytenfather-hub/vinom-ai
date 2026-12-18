@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowRight, FlaskConical, Loader2 } from 'lucide-react';
-import { api } from '@/lib/api/client';
+import { api, ApiClientError } from '@/lib/api/client';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,15 +19,26 @@ const DEMO = [
   { as: 'admin', email: 'admin.demo@vinomai.com' },
 ] as const;
 
+/** Server error code → message key (anything else: the generic login error). */
+const LOGIN_ERRORS: Record<string, string> = {
+  email_not_confirmed: 'login.unconfirmed',
+  rate_limited: 'login.rateLimited',
+  account_disabled: 'login.disabled',
+  not_configured: 'login.notConfigured',
+  unavailable: 'login.notConfigured',
+};
+
 export function LoginForm() {
   const t = useTranslations('auth');
   const tv = useTranslations('auth.validation');
   const locale = useLocale();
   const demoMode = React.useContext(DemoModeContext);
-  const next = useSearchParams().get('next');
+  const sp = useSearchParams();
+  const next = sp.get('next');
   const [values, setValues] = React.useState({ email: '', password: '' });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [formError, setFormError] = React.useState<string | null>(null);
+  const [formError, setFormError] = React.useState<string | null>(sp.get('error') === 'link_invalid' ? t('login.linkInvalid') : null);
+  const [unconfirmed, setUnconfirmed] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
 
   const done = () => window.location.assign(safeNext(next, locale));
@@ -35,6 +46,7 @@ export function LoginForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setUnconfirmed(null);
     const parsed = loginSchema(tv).safeParse(values);
     if (!parsed.success) {
       const errs = fieldErrors(parsed.error);
@@ -48,8 +60,10 @@ export function LoginForm() {
       await api('/api/auth/login', { body: parsed.data });
       toast.success(t('login.success'));
       done();
-    } catch {
-      setFormError(t('login.error'));
+    } catch (err) {
+      const code = err instanceof ApiClientError ? err.code : '';
+      if (code === 'email_not_confirmed') setUnconfirmed(parsed.data.email);
+      setFormError(t(LOGIN_ERRORS[code] ?? 'login.error'));
       setBusy(null);
     }
   };
@@ -88,7 +102,14 @@ export function LoginForm() {
         >
           {(aria) => <PasswordInput {...aria} autoComplete="current-password" value={values.password} onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))} />}
         </FormField>
-        {formError ? <p id="login-form-error" role="alert" className="rounded-md border border-line bg-surface-2 px-3 py-2 t-caption text-danger">{formError}</p> : null}
+        {formError ? (
+          <div id="login-form-error" role="alert" className="flex flex-col gap-1 rounded-md border border-line bg-surface-2 px-3 py-2 t-caption text-danger">
+            <p>{formError}</p>
+            {unconfirmed ? (
+              <Link href={{ pathname: '/verify-email', query: { email: unconfirmed } }} className="font-semibold text-text underline underline-offset-4" data-testid="login-resend-confirm">{t('login.resendLink')}</Link>
+            ) : null}
+          </div>
+        ) : null}
         <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" disabled={!!busy} data-testid="login-submit">
           {busy === 'form' ? <><Loader2 className="animate-spin" />{t('login.submitting')}</> : t('login.submit')}
         </Button>

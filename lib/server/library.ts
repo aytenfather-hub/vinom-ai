@@ -1,4 +1,5 @@
 import 'server-only';
+import { isRealData } from '@/lib/env';
 import { getDb, newId, nowIso } from './db';
 import { publicGeneration } from './jobs';
 import type { Asset, Generation, Profile, Project, ProjectMember, User } from '@/lib/types';
@@ -141,6 +142,7 @@ export function getShare(token: string) {
 
 // ------------------------------------------------------------------ profiles & follows
 export function profileByUsername(username: string) {
+  if (isRealData()) return null; // public profiles move to the database in step 2.8
   const db = getDb();
   const prof = [...db.profiles.values()].find((p) => p.username.toLowerCase() === username.toLowerCase());
   if (!prof) return null;

@@ -2,21 +2,28 @@ import { z } from 'zod';
 import { fail, latency, ok, readJson } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb } from '@/lib/server/db';
+import { isRealData } from '@/lib/env';
+import { createUserClient } from '@/lib/supabase/server';
+import { clientIp, rateLimit } from '@/lib/server/rate-limit';
+import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
 
-const body = z.object({ action: z.enum(['resend', 'confirm']) });
+const body = z.object({ action: z.enum(['resend', 'confirm']), email: z.string().trim().email().max(200).optional(), locale: localeField });
 const COOLDOWN_MS = 60_000;
 const g = globalThis as unknown as { __vinomVerifySent?: Map<string, number> };
 const sent = (g.__vinomVerifySent ??= new Map());
 
 /**
- * Mock email verification.
- * - resend: rate-limited to once per 60 s per user (or per anonymous browser bucket).
- * - confirm: marks the signed-in user's email as verified (stands in for clicking the link).
+ * Email verification.
+ * - resend: once per 60 s per address (and a per-IP cap). Same answer whether or not the address
+ *   has an unconfirmed account.
+ * - confirm: demo only (stands in for clicking the link). Real accounts confirm through the emailed link.
  */
 export async function POST(req: Request) {
-  await latency(300, 700);
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_action');
+  if (isRealData()) return realVerify(parsed.data);
+
+  await latency(300, 700);
   const user = await getSessionUser();
   if (parsed.data.action === 'resend') {
     const key = user?.id ?? 'anon';
@@ -30,4 +37,21 @@ export async function POST(req: Request) {
   const row = getDb().users.get(user.id);
   if (row) row.emailVerified = true;
   return ok({ ok: true, emailVerified: true });
+}
+
+async function realVerify(d: z.infer<typeof body>) {
+  if (d.action === 'confirm') return fail(400, 'use_email_link', 'Open the link in your email to confirm');
+  const user = await getSessionUser();
+  const email = (user?.email ?? d.email)?.toLowerCase();
+  if (!email) return fail(400, 'invalid_email', 'Enter your email');
+  if (!(await rateLimit('verify:ip', await clientIp()))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
+  if (!(await rateLimit('verify:email', email))) return fail(429, 'cooldown', `Try again in ${COOLDOWN_MS / 1000}s`);
+  try {
+    const sb = await createUserClient();
+    const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`) } });
+    if (error) console.error('[auth/verify]', error.code, error.message);
+  } catch (e) {
+    console.error('[auth/verify]', e instanceof Error ? e.message : e);
+  }
+  return ok({ ok: true, cooldownSeconds: COOLDOWN_MS / 1000 });
 }

@@ -1,12 +1,13 @@
 'use client';
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader2, MailCheck } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DemoModeContext } from '@/components/providers/providers';
 import { fadeUp } from '@/lib/motion';
 import { FormField } from './form-field';
 import { fieldErrors, forgotSchema } from './schemas';
@@ -14,6 +15,8 @@ import { fieldErrors, forgotSchema } from './schemas';
 export function ForgotForm() {
   const t = useTranslations('auth');
   const tv = useTranslations('auth.validation');
+  const locale = useLocale();
+  const demoMode = React.useContext(DemoModeContext);
   const [email, setEmail] = React.useState('');
   const [error, setError] = React.useState<string>();
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -35,7 +38,7 @@ export function ForgotForm() {
     setError(undefined);
     setBusy(true);
     try {
-      await api('/api/auth/forgot', { body: parsed.data });
+      await api('/api/auth/forgot', { body: { ...parsed.data, locale } });
       setSent(parsed.data.email);
     } catch {
       setFormError(t('common.error'));
@@ -53,9 +56,11 @@ export function ForgotForm() {
           <p className="t-body text-text-muted">{t.rich('forgot.sentBody', { email: sent, b: (c) => <strong className="font-semibold text-text" dir="ltr">{c}</strong> })}</p>
         </header>
         <div className="flex flex-col gap-2">
-          <Button asChild variant="secondary" size="lg" className="w-full">
-            <Link href={{ pathname: '/reset-password', query: { token: 'demo-reset-token' } }} data-testid="forgot-demo-link">{t('forgot.demoLink')}</Link>
-          </Button>
+          {demoMode ? (
+            <Button asChild variant="secondary" size="lg" className="w-full">
+              <Link href={{ pathname: '/reset-password', query: { token: 'demo-reset-token' } }} data-testid="forgot-demo-link">{t('forgot.demoLink')}</Link>
+            </Button>
+          ) : null}
           <Button variant="ghost" size="lg" className="w-full" onClick={() => { setSent(null); setEmail(''); }}>{t('forgot.tryAgain')}</Button>
         </div>
         <BackToLogin />

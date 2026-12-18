@@ -1,6 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { getSessionUser } from './session';
+import { isRealData, NotConfiguredError } from '@/lib/env';
 import type { User } from '@/lib/types';
 import { FORBIDDEN_CLIENT_PRICE_KEYS } from '@/config/pricing';
 
@@ -16,14 +17,26 @@ export const latency = (min = 120, max = 380) =>
 
 type AuthedHandler<C> = (user: User & { impersonator?: string }, req: Request, ctx: C) => Promise<Response> | Response;
 
+type RouteOpts = {
+  /**
+   * true once the route reads and writes Supabase. Until then, in real-data mode it answers
+   * 503 `coming_soon` instead of touching the demo store with a real user's id.
+   */
+  real?: boolean;
+};
+
+export const comingSoon = () => fail(503, 'coming_soon', 'Coming soon');
+
 /** Wrap a route handler: requires a signed-in user. */
-export function withUser<C = unknown>(handler: AuthedHandler<C>) {
+export function withUser<C = unknown>(handler: AuthedHandler<C>, opts: RouteOpts = {}) {
   return async (req: Request, ctx: C) => {
     const user = await getSessionUser();
     if (!user) return fail(401, 'unauthorized', 'Sign in required');
+    if (isRealData() && !opts.real) return comingSoon();
     try {
       return await handler(user, req, ctx);
     } catch (e) {
+      if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'This feature is not set up yet');
       console.error('[api]', e);
       return fail(500, 'internal', 'Something went wrong');
     }
@@ -31,8 +44,8 @@ export function withUser<C = unknown>(handler: AuthedHandler<C>) {
 }
 
 /** Wrap a route handler: requires role=admin. Every admin mutation must also call audit(). */
-export function withAdmin<C = unknown>(handler: AuthedHandler<C>) {
-  return withUser<C>((user, req, ctx) => (user.role === 'admin' ? handler(user, req, ctx) : fail(403, 'forbidden', 'Admins only')));
+export function withAdmin<C = unknown>(handler: AuthedHandler<C>, opts: RouteOpts = {}) {
+  return withUser<C>((user, req, ctx) => (user.role === 'admin' ? handler(user, req, ctx) : fail(403, 'forbidden', 'Admins only')), opts);
 }
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {

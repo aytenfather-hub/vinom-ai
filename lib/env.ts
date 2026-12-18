@@ -27,6 +27,25 @@ export const supabasePublic = () => ({
   key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || undefined,
 });
 
+/**
+ * Where user data lives.
+ * - `demo`: Phase-1 in-memory mock (preview site, local dev and tests without Supabase settings).
+ * - `supabase`: real accounts and data (staging, production).
+ * A production build that is not explicitly in demo mode is always `supabase`: missing keys then
+ * surface as "not configured" errors instead of silently showing mock data on a real site.
+ */
+export type DataMode = 'demo' | 'supabase';
+export const dataMode = (): DataMode => {
+  if (isDemoMode()) return 'demo';
+  const p = supabasePublic();
+  if (p.url && p.key) return 'supabase';
+  return process.env.NODE_ENV === 'production' ? 'supabase' : 'demo';
+};
+export const isRealData = () => dataMode() === 'supabase';
+
+/** Public origin of this deployment, used for auth email links (no trailing slash). */
+export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
 /** Which integrations have their keys set (server-side; booleans only). */
 export function integrations() {
   const pub = supabasePublic();

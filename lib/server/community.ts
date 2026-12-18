@@ -1,4 +1,5 @@
 import 'server-only';
+import { isRealData } from '@/lib/env';
 import { getDb } from './db';
 import { publishedGenerations, toExploreItem } from './explore';
 import type { ExploreItem } from '@/lib/types';
@@ -30,6 +31,7 @@ export function relatedExplore(item: ExploreItem, viewerId?: string, limit = 8) 
 
 /** Public creator cards (seeded community users) for /creators. */
 export function featuredCreators(limit = 6) {
+  if (isRealData()) return [];
   const db = getDb();
   const counts = new Map<string, number>();
   const covers = new Map<string, { url: string; kind: string }>();

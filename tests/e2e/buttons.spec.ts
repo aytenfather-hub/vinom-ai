@@ -64,6 +64,9 @@ for (const r of routes) {
       const res = await probe(page, i);
       if (res && !res.effect) dead.push(res.label || `#${i}`);
     }
+    // clicking every button really changes the shared demo store (admin disables a model, "Generate"
+    // adds history items); restore the seed so tests running later or in parallel see known data
+    if (r.auth !== 'public') await page.request.post('/api/dev/reset');
     fs.mkdirSync('.e2e-cache/dead', { recursive: true });
     fs.writeFileSync(`.e2e-cache/dead/${r.path.replace(/\//g, '_') || '_root'}.json`, JSON.stringify(dead));
     expect(dead, `buttons with no effect on ${r.path}`).toEqual([]);

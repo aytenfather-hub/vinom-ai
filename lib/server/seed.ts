@@ -62,7 +62,7 @@ const VIDEO_MODELS = ['ember-motion-2', 'drift-cinema', 'pulse-fast', 'atlas-4k'
 const RATIOS_IMG = ['1:1', '4:5', '9:16', '16:9', '21:9'];
 const RATIOS_VID = ['16:9', '9:16', '1:1'];
 
-function defaultPrefs(userId: string, locale: 'en' | 'ar' = 'en'): Preferences {
+export function defaultPrefs(userId: string, locale: 'en' | 'ar' = 'en'): Preferences {
   const kinds: NotificationKind[] = ['generation_done', 'generation_failed', 'low_credits', 'invoice', 'comment_reply', 'product_update', 'follow'];
   return {
     userId,

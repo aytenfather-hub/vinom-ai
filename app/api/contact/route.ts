@@ -1,5 +1,6 @@
+import { isRealData } from '@/lib/env';
 import { z } from 'zod';
-import { fail, latency, ok, readJson } from '@/lib/server/http';
+import { fail, latency, ok, readJson, comingSoon } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb, newId, nowIso } from '@/lib/server/db';
 
@@ -16,6 +17,7 @@ const body = z.object({
 
 /** Public contact / contact-sales form → stored as a SupportTicket (visible in /admin/support). */
 export async function POST(req: Request) {
+  if (isRealData()) return comingSoon(); // support tickets move to the database in step 2.8 — never accept and drop a message
   await latency(400, 900);
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_contact', parsed.error.issues[0]?.message ?? 'Invalid');

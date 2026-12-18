@@ -1,5 +1,6 @@
+import { isRealData } from '@/lib/env';
 import { z } from 'zod';
-import { fail, latency, ok, readJson } from '@/lib/server/http';
+import { fail, latency, ok, readJson, comingSoon } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb } from '@/lib/server/db';
 import type { SupportTicket } from '@/lib/types';
@@ -15,6 +16,7 @@ const Body = z.object({
 
 /** POST /api/creators/apply — creator program application → support ticket in the 'creators' queue. Public (signed-out allowed). */
 export async function POST(req: Request) {
+  if (isRealData()) return comingSoon(); // support tickets move to the database in step 2.8 — never accept and drop a message
   await latency();
   const parsed = Body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid application');
