@@ -92,7 +92,7 @@ export function ResultActions({ g, output, actions, onExpand, onRerun, className
 
   const rerun = () => {
     if (onRerun) return onRerun(g);
-    create.mutate({ tool: g.tool, prompt: g.prompt, negativePrompt: g.negativePrompt, params: g.params, inputs: g.inputs }, { onSuccess: () => toast.success(t('toast.rerun')) });
+    create.mutate({ tool: g.tool, prompt: g.prompt, negativePrompt: g.negativePrompt, params: getModel(g.model) ? { model: g.model, ...g.params } : g.params, inputs: g.inputs }, { onSuccess: () => toast.success(t('toast.rerun')) });
   };
   const download = () => {
     if (!url) return;

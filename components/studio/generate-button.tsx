@@ -20,7 +20,7 @@ export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' |
  * - not enough credits → surface-2 + ember-ink text "Get credits" (opens Top-up).
  */
 export function GenerateButton({
-  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn',
+  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn', strikeCost,
 }: {
   quote: Quote | null;
   state: GenerateState;
@@ -34,6 +34,8 @@ export function GenerateButton({
   className?: string;
   disabledReason?: string;
   testId?: string;
+  /** Display-only "was" price shown struck through next to the real cost (promos). The charge is always the server quote. */
+  strikeCost?: number | null;
 }) {
   const t = useTranslations('credits');
   const reduce = useReducedMotion();
@@ -103,6 +105,7 @@ export function GenerateButton({
           </span>
         ) : (
           <span className="t-credits inline-flex items-center gap-1" dir="ltr" aria-label={`${cost} credits`}>
+            {strikeCost && strikeCost > cost ? <s className="me-1 opacity-60" data-testid="strike-cost">{strikeCost}</s> : null}
             <Spark className="size-3.5" />
             <NumberRoll value={cost} durationMs={300} />
           </span>

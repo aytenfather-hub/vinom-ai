@@ -1,1 +1,122 @@
-{}
+{
+  "meta": {
+    "title": "Video studio",
+    "description": "Create, edit and animate video with VINOM models — presets, start and end frames, sound, motion control."
+  },
+  "title": "Video studio",
+  "model": "Model",
+  "auto": "Auto",
+  "aspectRatio": "Aspect ratio",
+  "resolution": "Resolution",
+  "resLockedHint": "Higher resolutions are included in higher plans.",
+  "emptyTitle": "Your first clip starts here",
+  "tabs": {
+    "create": "Create",
+    "edit": "Edit",
+    "motion": "Motion Control"
+  },
+  "preset": {
+    "label": "Preset",
+    "general": "General motion",
+    "generalBody": "No preset — follow the prompt",
+    "change": "Change",
+    "clear": "Remove preset",
+    "galleryTitle": "Choose a preset",
+    "allModels": "All models",
+    "allCategories": "All",
+    "categories": "Categories",
+    "search": "Search presets",
+    "empty": "No presets match your filters",
+    "new": "New",
+    "showMore": "Show more ({n})",
+    "modelSwitched": "Switched to {model} — it supports this preset"
+  },
+  "create": {
+    "frames": "Frames",
+    "startFrame": "Start frame",
+    "endFrame": "End frame",
+    "endUnsupported": "{model} doesn't support an end frame.",
+    "multiShot": "Multi-shot",
+    "multiShotHint": "Cut between several shots in one clip",
+    "unsupported": "Not available on {model}",
+    "placeholder": "A falconer on a dune at sunrise, slow dolly in… Type @ to add a character",
+    "sound": "Sound",
+    "soundHint": "Native ambience, effects and music",
+    "elements": "Elements",
+    "elementsHint": "Up to 3 objects or props to place in the scene. Mention them as @element1…",
+    "elementN": "Element {n}",
+    "duration": "Duration",
+    "bitrate": "Bitrate",
+    "bitrateStandard": "Standard",
+    "bitrateHigh": "High",
+    "bitrateHint": "Higher bitrate keeps fine detail and gradients cleaner."
+  },
+  "edit": {
+    "clip": "Source clip",
+    "clipHint": "Video 1–10 seconds long.",
+    "upload": "Upload or pick a clip",
+    "uploadHint": "MP4 or WebM · 1–10 s",
+    "clipOk": "Ready to edit",
+    "clipTooLong": "Clips must be 1–10 seconds long",
+    "needClip": "Add a clip to edit",
+    "needReplace": "Say what to replace and what to put in its place",
+    "needBackground": "Describe the new background or add an image",
+    "needScript": "Write the line the person should say",
+    "operation": "What to do",
+    "details": "Details",
+    "extendBy": "Extend by",
+    "nextLabel": "What happens next",
+    "nextPlaceholder": "What happens next? (optional)",
+    "target": "Replace",
+    "targetPlaceholder": "e.g. the red car",
+    "replacement": "With",
+    "replacementPlaceholder": "e.g. a vintage motorbike",
+    "bgPrompt": "New background",
+    "bgPlaceholder": "e.g. a night market in Jeddah with warm lights",
+    "bgImage": "Background image",
+    "language": "Language",
+    "script": "Script",
+    "scriptPlaceholder": "The line the person should say…",
+    "voice": "Voice",
+    "targetFps": "Target frame rate",
+    "targetRes": "Target resolution"
+  },
+  "ops": {
+    "extend": { "label": "Extend", "body": "Continue the clip naturally for a few more seconds." },
+    "replace": { "label": "Replace object", "body": "Swap one object for another while keeping motion and lighting." },
+    "background": { "label": "Background", "body": "Keep the subject and change everything behind it." },
+    "lipsync": { "label": "Lip-sync", "body": "Make the person say a new line, matched to their lips." },
+    "voice": { "label": "Change voice", "body": "Keep the words and timing, change the voice." },
+    "fps": { "label": "Frame rate", "body": "Smooth the clip to a higher frame rate." },
+    "resolution": { "label": "Resolution", "body": "Upscale the clip to a sharper resolution." }
+  },
+  "lang": {
+    "ar": "Arabic",
+    "en": "English"
+  },
+  "motion": {
+    "inputs": "Character and motion",
+    "inputsHint": "Your character copies the movement of the reference clip (3–10 s).",
+    "character": "Character image",
+    "reference": "Motion clip",
+    "placeholder": "Optional: describe outfit, setting or camera…",
+    "durationFromClip": "Reference clip is {s}s long."
+  },
+  "how": {
+    "create": {
+      "1": { "title": "Pick a preset or write a prompt", "body": "Start from a preset, a start frame, or just describe the shot. Type @ to bring in a character." },
+      "2": { "title": "Set length and look", "body": "Choose the model, 3–15 seconds, aspect ratio, resolution and sound. The cost updates as you go." },
+      "3": { "title": "Generate and iterate", "body": "Watch progress live, then extend, upscale, change the voice or share the result." }
+    },
+    "edit": {
+      "1": { "title": "Add a clip", "body": "Upload a video of 1–10 seconds or pick one of your generations." },
+      "2": { "title": "Choose an edit", "body": "Extend, replace an object, change the background, lip-sync, voice, frame rate or resolution." },
+      "3": { "title": "Generate", "body": "The edited clip appears in your history. Failed edits are refunded automatically." }
+    },
+    "motion": {
+      "1": { "title": "Add your character", "body": "One clear, full-body image works best." },
+      "2": { "title": "Add a motion clip", "body": "A 3–10 second video of the movement you want — a dance, a walk, a gesture." },
+      "3": { "title": "Generate", "body": "Your character performs the same motion, ready to download or share." }
+    }
+  }
+}

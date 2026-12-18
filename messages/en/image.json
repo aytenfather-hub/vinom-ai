@@ -1,1 +1,37 @@
-{}
+{
+  "meta": {
+    "title": "Image studio",
+    "description": "Create images from text and references with VINOM models — styles, aspect ratios, up to 4K."
+  },
+  "title": "Image studio",
+  "placeholder": "A ceramic teapot on a sunlit windowsill, soft morning haze, film grain…",
+  "references": "References",
+  "needsRef": "{model} edits images — add at least one reference.",
+  "style": "Style",
+  "styleNone": "None",
+  "moreStyles": "More",
+  "allStyles": "All styles",
+  "searchStyles": "Search styles",
+  "allCategories": "All",
+  "noStyles": "No styles match your search",
+  "new": "New",
+  "aspectRatio": "Aspect ratio",
+  "resolution": "Resolution",
+  "res4kHint": "4K is included in Ultimate and Business plans.",
+  "count": "Number of images",
+  "advanced": "Advanced",
+  "seed": "Seed",
+  "seedRandom": "New random seed",
+  "seedLock": "Lock seed",
+  "seedUnlock": "Unlock seed",
+  "seedRandomHint": "A new seed is used for every generation.",
+  "seedLockedHint": "Locked: the same seed and settings give repeatable results.",
+  "negative": "Negative prompt",
+  "negativePlaceholder": "What to avoid: blur, extra fingers, watermark…",
+  "emptyTitle": "Your first image starts here",
+  "how": {
+    "1": { "title": "Describe it", "body": "Write what you want to see, or add up to 4 reference images to guide the look." },
+    "2": { "title": "Tune the look", "body": "Pick a model, a style, the aspect ratio and resolution. The cost updates before you press Generate." },
+    "3": { "title": "Generate and refine", "body": "Get up to 4 results. Upscale, edit, animate into video or share them with the community." }
+  }
+}

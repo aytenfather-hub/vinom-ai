@@ -129,7 +129,7 @@ export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', la
           </MediaPickerPopover>
         )}
       </div>
-      {!compact && <p className="mt-2 t-caption text-text-muted">{t('refHint')}</p>}
+      {!compact && <p className="mt-2 t-caption text-text-muted">{t('refHint', { n: max })}</p>}
     </div>
   );
 }

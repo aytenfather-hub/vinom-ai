@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { cn, hashStr } from '@/lib/utils';
 
 /**
@@ -21,7 +22,9 @@ export function GenArt({ seed, className, rounded = true, label, children }: { s
   const h = hashStr(seed);
   const p = PALETTES[h % PALETTES.length];
   const r = (n: number) => ((h >>> n) % 1000) / 1000;
-  const id = `g${h.toString(36)}`;
+  // unique per instance: the same seed can render twice (e.g. hidden desktop panel + mobile sheet), and gradients
+  // referenced from a display:none SVG don't paint
+  const id = `g${h.toString(36)}${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const angle = Math.round(r(3) * 360);
   const blobs = [0, 1, 2].map((k) => ({ cx: 15 + r(k * 5 + 1) * 70, cy: 15 + r(k * 5 + 2) * 70, rr: 30 + r(k * 5 + 3) * 35, c: p[1 + k] }));
   const variant = h % 3;

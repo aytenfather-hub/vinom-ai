@@ -167,7 +167,8 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
 /** Pending/failed generations render as one tile; succeeded render one tile per output. */
 function tilesOf(g: Generation): (Generation['outputs'][number] | null)[] {
   if (g.status !== 'succeeded' || g.outputs.length === 0) {
-    const n = Math.max(1, Math.min(4, Number((g.params as Record<string, unknown>).count ?? 1)));
+    const p = g.params as Record<string, unknown>;
+    const n = Math.max(1, Math.min(4, Number(p.count ?? p.numImages ?? p.outputs ?? 1)));
     return g.status === 'succeeded' ? [null] : Array.from({ length: g.status === 'failed' || g.status === 'canceled' ? 1 : n }, () => null);
   }
   return g.outputs;

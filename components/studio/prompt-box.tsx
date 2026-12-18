@@ -14,10 +14,12 @@ export interface MentionItem { handle: string; label: string; thumb?: string; ki
  * and @ mentions (characters / elements / assets) with a keyboard-navigable popover.
  */
 export function PromptBox({
-  value, onChange, kind = 'image', placeholder, maxLength = 2000, mentions = [], minRows = 4, autoFocus, toolbar, className, id = 'prompt', ariaLabel,
+  value, onChange, kind = 'image', placeholder, maxLength = 2000, mentions = [], minRows = 4, autoFocus, toolbar, className, id = 'prompt', ariaLabel, mentionsAbove = false,
 }: {
   value: string; onChange: (v: string) => void; kind?: 'image' | 'video' | 'audio'; placeholder?: string; maxLength?: number; mentions?: MentionItem[];
   minRows?: number; autoFocus?: boolean; toolbar?: React.ReactNode; className?: string; id?: string; ariaLabel?: string;
+  /** open the @-mention list above the box (e.g. when the box sits at the bottom of the screen) */
+  mentionsAbove?: boolean;
 }) {
   const t = useTranslations('studio');
   const ref = React.useRef<HTMLTextAreaElement>(null);
@@ -110,7 +112,7 @@ export function PromptBox({
       </div>
       <AnimatePresence>
         {filtered.length > 0 && (
-          <motion.ul initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} role="listbox" className="absolute inset-x-2 top-full z-30 mt-1 overflow-hidden rounded-md border border-line bg-surface-3 p-1 shadow-pop">
+          <motion.ul initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} role="listbox" className={cn('absolute inset-x-2 z-30 overflow-hidden', mentionsAbove ? 'bottom-full mb-1' : 'top-full mt-1', 'rounded-md border border-line bg-surface-3 p-1 shadow-pop')}>
             {filtered.map((m, i) => (
               <li key={m.handle} role="option" aria-selected={i === mi}>
                 <button type="button" onMouseDown={(e) => { e.preventDefault(); insertMention(m); }} className={cn('flex h-10 w-full items-center gap-2.5 rounded-sm px-2 text-start t-label', i === mi && 'bg-surface-2')}>

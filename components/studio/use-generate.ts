@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
@@ -34,6 +34,7 @@ export function useStudioGenerate({
   const { quote, error } = useCostPreview(tool, params);
   const create = useCreateGeneration();
   const openModal = useUi((s) => s.openModal);
+  const qc = useQueryClient();
   const [trackId, setTrackId] = React.useState<string | null>(null);
 
   const tracked = useQuery({
@@ -47,7 +48,9 @@ export function useStudioGenerate({
     if (!g) return;
     if (g.status === 'succeeded') { toast.success(t('toast.done')); setTrackId(null); }
     if (g.status === 'failed') { toast.error(t('toast.failed', { n: g.cost })); setTrackId(null); }
-  }, [tracked.data, t]);
+    // balance changed (capture or refund) → refresh header credits + ledger
+    if (!['queued', 'running'].includes(g.status)) { qc.invalidateQueries({ queryKey: qk.me }); qc.invalidateQueries({ queryKey: ['ledger'] }); }
+  }, [tracked.data, t, qc]);
 
   const valid = extraValid && (!requirePrompt || prompt.trim().length > 0) && (inputs?.length ?? 0) >= requireInputs;
   let state: GenerateState = 'ready';

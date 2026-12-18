@@ -176,12 +176,13 @@ export function seed(): DB {
     const duration = isVideo ? pick([5, 8, 10]) : undefined;
     const cost = isAudio ? 3 : isVideo ? (duration ?? 5) * 6 : 2 * Math.max(1, outputs.length);
     return {
-      id, userId, tool, model, prompt,
+      id, userId, model, prompt,
       params: { aspectRatio: ratio, resolution: isVideo ? pick(['720p', '1080p']) : pick(['1K', '2K']), duration, sound: isVideo ? rnd() > 0.5 : undefined, ...(opts.params ?? {}) },
       cost, status, progress: status === 'succeeded' ? 100 : status === 'failed' ? 60 : 0, provider: 'mock', externalId: `mock_${id}`,
       outputs, error: status === 'failed' ? 'Provider timeout (demo failure)' : undefined, refunded: status === 'failed',
       favorite: rnd() > 0.8, published: opts.published ?? false, createdAt: created, startedAt: created, finishedAt: created, demo: true,
       ...opts,
+      tool, // opts.tool may be undefined — keep the derived tool
       ...(opts.outputs ? {} : { outputs }),
     } as Generation;
   };
