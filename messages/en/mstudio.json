@@ -1,1 +1,340 @@
-{}
+{
+  "meta": {
+    "home": "Marketing Studio",
+    "generations": "All ad generations",
+    "favorites": "Favourite ads",
+    "urlToAd": "URL to Ad",
+    "adReference": "Ad Reference"
+  },
+  "demo": "Demo",
+  "shell": {
+    "title": "Marketing Studio",
+    "nav": "Marketing Studio navigation",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "created": "Project created"
+  },
+  "nav": {
+    "home": "Home",
+    "generations": "All generations",
+    "favorites": "My favourites",
+    "tools": "Tools",
+    "urlToAd": "URL to Ad",
+    "adReference": "Ad Reference",
+    "projects": "Projects",
+    "newProject": "New project"
+  },
+  "hero": {
+    "kicker": "Marketing Studio",
+    "title": "Ads that sell, in minutes",
+    "body": "Describe your product, pick a format and a presenter, and get a scroll-stopping video ad in Arabic or English — priced up front.",
+    "fromUrl": "Start from a product URL",
+    "fromReference": "Copy the structure of an ad you love"
+  },
+  "editor": {
+    "title": "Ad editor",
+    "mode": "What are you advertising?",
+    "product": "Product",
+    "app": "App",
+    "productName": "Name",
+    "productNamePh": "Product name, e.g. Saffron Cold Brew",
+    "appNamePh": "App name, e.g. Wadi Delivery",
+    "description": "Ad description",
+    "descriptionPh": "What is it, who is it for, and the one thing viewers should remember…",
+    "descriptionAppPh": "What does the app do, who is it for, and the moment it saves the day…",
+    "adType": "Ad type",
+    "hook": "Hook",
+    "customHook": "Custom",
+    "customHookPh": "Write your own opening line",
+    "setting": "Setting",
+    "slots": "Product & avatar",
+    "productImage": "Product image",
+    "appScreen": "App screenshot",
+    "avatar": "Avatar",
+    "choosePresenter": "Choose a presenter",
+    "presenterNote": "AI presenters generated for demos. They are not real people.",
+    "removeAvatar": "Remove avatar",
+    "removeImage": "Remove image",
+    "duration": "Duration",
+    "aspect": "Aspect ratio",
+    "resolution": "Resolution",
+    "language": "Voiceover language",
+    "needDescription": "Describe your ad first",
+    "openAsProject": "Open as project",
+    "theProduct": "the product",
+    "theApp": "the app"
+  },
+  "adTypes": {
+    "tv-spot": "TV Spot",
+    "ugc": "UGC",
+    "unboxing": "Unboxing",
+    "hyper-motion": "Hyper Motion",
+    "commercial": "Commercial"
+  },
+  "hooks": {
+    "problem": "Problem → fix",
+    "claim": "Bold claim",
+    "question": "Question",
+    "beforeAfter": "Before / after",
+    "reveal": "Product reveal",
+    "testimonial": "Testimonial"
+  },
+  "settings": {
+    "studio": "Studio",
+    "kitchen": "Kitchen",
+    "street": "Street",
+    "desert": "Desert",
+    "office": "Office",
+    "beach": "Beach",
+    "majlis": "Majlis",
+    "gym": "Gym"
+  },
+  "languages": {
+    "en": "English",
+    "ar": "Arabic voiceover",
+    "fr": "French",
+    "es": "Spanish",
+    "tr": "Turkish",
+    "hi": "Hindi"
+  },
+  "presenterStyles": {
+    "warm": "Warm",
+    "energetic": "Energetic",
+    "calm": "Calm",
+    "expert": "Expert",
+    "playful": "Playful",
+    "luxury": "Luxury"
+  },
+  "beats": {
+    "hook": "Hook",
+    "problem": "Problem",
+    "demo": "Demo",
+    "benefit": "Benefit",
+    "proof": "Proof",
+    "cta": "Call to action",
+    "custom": "Extra shot"
+  },
+  "promo": {
+    "badge": "−{n}% launch offer",
+    "ends": "Ends {date}"
+  },
+  "home": {
+    "recent": "Your latest ads",
+    "seeAll": "See all"
+  },
+  "gallery": {
+    "title": "Generate across formats",
+    "body": "Start from a proven structure. Try one to load its settings into the editor.",
+    "filters": {
+      "all": "All",
+      "tiktok": "TikTok",
+      "ugc": "UGC",
+      "commercial": "Commercial"
+    },
+    "try": "Try",
+    "prefilled": "Loaded into the editor — add your product and generate",
+    "items": {
+      "g1": {
+        "title": "One-second reveal for a new drop",
+        "brief": "A fast product reveal for short-form feeds: the product spins into frame on the beat, a single bold line of text, ends on the logo."
+      },
+      "g2": {
+        "title": "Honest kitchen review",
+        "brief": "A friendly creator tries the product at home, reacts on camera and explains why it replaced their old one."
+      },
+      "g3": {
+        "title": "Golden-hour desert commercial",
+        "brief": "A cinematic commercial in the dunes at sunset: slow push-ins, warm light, the product as the hero of the final shot."
+      },
+      "g4": {
+        "title": "Majlis unboxing",
+        "brief": "Unboxing in a cosy majlis: hands open the box, close-ups of the details, a surprised reaction and the price at the end."
+      },
+      "g5": {
+        "title": "City before / after spot",
+        "brief": "A TV spot that shows life before and after the product in a busy street, with a clear voiceover and a strong closing line."
+      },
+      "g6": {
+        "title": "Desk-side problem solver",
+        "brief": "A short UGC clip at the office: the problem in three seconds, the product fixes it, a direct call to action."
+      },
+      "g7": {
+        "title": "Five-second gym claim",
+        "brief": "A punchy five-second claim filmed at the gym, one big number on screen, ends on the product."
+      },
+      "g8": {
+        "title": "Beach lifestyle commercial",
+        "brief": "A bright lifestyle commercial on the beach with friends, slow-motion moments and the product in every scene."
+      }
+    }
+  },
+  "generations": {
+    "body": "Every ad you generated in Marketing Studio.",
+    "favBody": "Ads you marked with a heart.",
+    "search": "Search by prompt",
+    "status": "Status",
+    "statuses": {
+      "all": "All",
+      "succeeded": "Ready",
+      "running": "In progress",
+      "failed": "Failed"
+    },
+    "view": "View",
+    "grid": "Grid",
+    "list": "List",
+    "empty": "No ads yet",
+    "emptyBody": "Generate your first ad from the studio home.",
+    "favEmpty": "No favourites yet",
+    "favEmptyBody": "Tap the heart on any ad to keep it here.",
+    "createAd": "Create an ad"
+  },
+  "url": {
+    "body": "Paste a product page. We read the name, price, images and key benefits, then turn them into ad variants you can generate in one go.",
+    "label": "Product page URL",
+    "placeholder": "https://yourstore.com/products/…",
+    "fetch": "Read page",
+    "invalid": "That doesn't look like a product link. Check the URL and try again.",
+    "steps": {
+      "open": "Opening the page",
+      "details": "Reading the product details",
+      "images": "Collecting product images",
+      "benefits": "Finding the key benefits"
+    },
+    "product": "Product",
+    "cover": "Main",
+    "useImage": "Use image {n} as the main image",
+    "name": "Name",
+    "price": "Price",
+    "benefits": "Key benefits",
+    "benefitN": "Benefit {n}",
+    "removeBenefit": "Remove benefit",
+    "addBenefit": "Add",
+    "addBenefitPh": "Add a benefit",
+    "variants": "Ad variants",
+    "costNote": "{n, plural, =0 {Pick at least one format} one {One ad, priced by the server before you start} other {# ads, priced by the server before you start}}",
+    "generate": "{n, plural, one {Generate ad} other {Generate # ads}}",
+    "started": "{n, plural, one {Ad started} other {# ads started}}",
+    "concurrency": "Started {n}. Your plan's parallel limit is reached — try the rest when a job finishes.",
+    "results": "Your variants",
+    "startOver": "Start over"
+  },
+  "ref": {
+    "body": "Upload an ad you admire. We break down its structure, hook and pacing so you can make yours the same way — with your product.",
+    "uploadTitle": "Upload a reference ad",
+    "uploadBody": "MP4 or MOV, up to 6 MB in this preview.",
+    "upload": "Upload or pick a video",
+    "trySample": "Try with a sample",
+    "another": "Use another ad",
+    "analyzing": "Analysing the ad…",
+    "analyzingBody": "Detecting cuts, the opening hook and the story beats.",
+    "result": "Breakdown",
+    "length": "Length",
+    "hook": "Hook",
+    "pacing": "Pacing",
+    "format": "Format",
+    "pace": {
+      "fast": "Fast",
+      "medium": "Medium",
+      "slow": "Slow"
+    },
+    "structure": "Structure",
+    "scoreBody": "Hook strength score (demo): how quickly the ad earns attention in the first two seconds.",
+    "makeMine": "Make mine like this"
+  },
+  "workspace": {
+    "back": "Back to Marketing Studio",
+    "name": "Project name",
+    "rename": "Rename project",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveError": "Couldn't save",
+    "delete": "Delete project",
+    "deleteTitle": "Delete this project?",
+    "deleteBody": "The scene list, text elements and exports are removed. Generated ads stay in your assets.",
+    "deleted": "Project deleted",
+    "cancel": "Cancel",
+    "preview": "Preview",
+    "source": "Preview source",
+    "draft": "Storyboard",
+    "render": "Latest render",
+    "scenes": "{n, plural, one {# scene} other {# scenes}}",
+    "addScene": "Add scene",
+    "playScene": "Play scene {n}",
+    "emptyPrompt": "No description yet",
+    "shorter": "Shorter",
+    "longer": "Longer",
+    "editScene": "Edit scene",
+    "removeScene": "Remove scene",
+    "sceneTitle": "Scene title",
+    "scenePrompt": "Scene description",
+    "apply": "Apply",
+    "renderAd": "Render ad",
+    "renderNote": "Renders the whole scene list as one video. The price comes from the server."
+  },
+  "chat": {
+    "title": "Director",
+    "placeholder": "Ask the director…",
+    "send": "Send",
+    "typing": "Director is typing",
+    "suggestions": {
+      "shorter": "Make it shorter",
+      "hook": "Stronger hook",
+      "proof": "Add a reviews scene",
+      "arabic": "Arabic voiceover",
+      "mood": "Warmer, golden-hour mood"
+    },
+    "replies": {
+      "welcome": "Hi! I'm your director. Ask me to tighten the pacing, add or remove scenes, sharpen the hook or change the mood — I'll update the scene list for you.",
+      "shorter": "Done — every scene is a beat shorter. The ad now runs {total}s.",
+      "longer": "I gave every scene a bit more room. The ad now runs {total}s.",
+      "removed": "Removed the last scene. You have {n} left.",
+      "cantRemove": "An ad needs at least one scene, so I kept it.",
+      "added": "Added a new scene before the call to action. That's {n} scenes now.",
+      "tooMany": "That's the maximum of 12 scenes. Remove one first.",
+      "reordered": "I swapped the middle scenes so the demo lands sooner.",
+      "hook": "New opening: a macro shot cut on the beat in the first second. Hooks under two seconds keep more viewers.",
+      "cta": "Updated the call to action to “{cta}” and made sure it's visible.",
+      "arabic": "Switched the voiceover to Arabic. Your text elements stay as you wrote them.",
+      "price": "The price tag ({price}) is now shown on screen.",
+      "restyled": "Got it — I applied that direction to all {n} scenes."
+    }
+  },
+  "details": {
+    "title": "Details",
+    "body": "Text elements are drawn over the video. Changes show on the preview instantly and save automatically.",
+    "headline": "Headline",
+    "cta": "Call to action",
+    "price": "Price tag",
+    "show": "Show {item}",
+    "format": "Format"
+  },
+  "queue": {
+    "title": "Render queue",
+    "empty": "Renders and exports for this project appear here.",
+    "exports": "Exports",
+    "renders": "Renders",
+    "queued": "Queued",
+    "ready": "Ready",
+    "download": "Download"
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export ad",
+    "body": "Choose a file format, resolution and captions. The export renders in the queue.",
+    "format": "Format",
+    "resolution": "Resolution",
+    "captionsLabel": "Captions",
+    "captions": {
+      "off": "Off",
+      "burned": "Burned in",
+      "srt": "SRT file"
+    },
+    "free": "Exports are included in your plan — no credits.",
+    "submit": "Start export",
+    "started": "Export started — follow it in the render queue"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "This project doesn't exist or you don't have access."
+  }
+}

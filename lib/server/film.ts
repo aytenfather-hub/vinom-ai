@@ -1,0 +1,104 @@
+import 'server-only';
+import { z } from 'zod';
+import { getDb, newId, nowIso } from './db';
+import { owned } from './http';
+import { pickImage } from '@/lib/samples';
+import type { Project } from '@/lib/types';
+import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, type FilmData, type FilmExport, type FilmProject, type Scene } from '@/components/film/types';
+
+type Loc = 'en' | 'ar';
+export const locOf = (v: unknown): Loc => (v === 'ar' ? 'ar' : 'en');
+
+const STARTER: Record<Loc, { scenes: { title: string; shots: { prompt: string; camera: (typeof CAMERA_MOVES)[number][]; duration: number }[] }[] }> = {
+  en: {
+    scenes: [
+      { title: 'Opening — the desert at dawn', shots: [
+        { prompt: 'Extreme wide shot of endless golden dunes at dawn, a lone figure on the ridge, haze in the air', camera: ['crane'], duration: 5 },
+        { prompt: 'Close-up of a weathered hand letting sand slip through the fingers, warm backlight', camera: ['dolly-in'], duration: 4 },
+      ] },
+      { title: 'The journey', shots: [
+        { prompt: 'Tracking shot beside a rider crossing the dunes, long shadow, dust trailing behind', camera: ['tracking'], duration: 6 },
+        { prompt: 'Low angle of the rider stopping at the top of a dune, wind pulling the scarf', camera: ['orbit'], duration: 5 },
+      ] },
+    ],
+  },
+  ar: {
+    scenes: [
+      { title: 'الافتتاحية — الصحراء عند الفجر', shots: [
+        { prompt: 'لقطة واسعة جداً لكثبان ذهبية لا نهاية لها عند الفجر، وشخص وحيد على القمة، وضباب خفيف في الهواء', camera: ['crane'], duration: 5 },
+        { prompt: 'لقطة قريبة ليد متعبة تترك الرمل ينساب بين الأصابع، إضاءة خلفية دافئة', camera: ['dolly-in'], duration: 4 },
+      ] },
+      { title: 'الرحلة', shots: [
+        { prompt: 'لقطة تتبّع بجانب فارس يعبر الكثبان، ظل طويل وغبار يتطاير خلفه', camera: ['tracking'], duration: 6 },
+        { prompt: 'زاوية منخفضة للفارس يتوقف أعلى الكثيب، والريح تشد وشاحه', camera: ['orbit'], duration: 5 },
+      ] },
+    ],
+  },
+};
+
+export function starterFilm(locale: Loc, empty = false): FilmData {
+  const scenes: Scene[] = empty
+    ? [{ id: newId('scn'), title: locale === 'ar' ? 'المشهد 1' : 'Scene 1', shots: [{ id: newId('sht'), prompt: '', keyframe: null, camera: ['static'], duration: 5, characters: [] }] }]
+    : STARTER[locale].scenes.map((sc) => ({
+        id: newId('scn'), title: sc.title,
+        shots: sc.shots.map((s) => { const id = newId('sht'); return { id, prompt: s.prompt, keyframe: pickImage('21:9', id).file, camera: s.camera, duration: s.duration, characters: [] }; }),
+      }));
+  return { scenes, settings: { model: 'drift-cinema', resolution: '720p', aspectRatio: '21:9' }, export: null };
+}
+
+export function ensureFilm(p: Project, locale: Loc): FilmData {
+  if (!p.data || !Array.isArray((p.data as Partial<FilmData>).scenes)) p.data = starterFilm(locale) as unknown as Record<string, unknown>;
+  return p.data as unknown as FilmData;
+}
+
+export function refreshFilmExport(e: FilmExport | null | undefined) {
+  if (!e || e.status === 'done') return;
+  const p = Math.min(1, (Date.now() - Date.parse(e.createdAt)) / e.durationMs);
+  if (p >= 1) { e.status = 'done'; e.progress = 100; } else e.progress = Math.round(p * 99);
+}
+
+export function toFilmProject(p: Project, locale: Loc): FilmProject {
+  const data = ensureFilm(p, locale);
+  refreshFilmExport(data.export);
+  return { id: p.id, name: p.name, kind: 'film', coverUrl: p.coverUrl, updatedAt: p.updatedAt, createdAt: p.createdAt, demo: p.demo, data };
+}
+
+export async function loadFilm(user: { id: string }, params: Promise<{ id: string }>): Promise<Project | null> {
+  const { id } = await params;
+  const p = getDb().projects.get(id);
+  return owned(p, user) && p.kind === 'film' ? p : null;
+}
+
+// ------------------------------------------------------------------ validation
+const shotSchema = z.object({
+  id: z.string().max(64),
+  prompt: z.string().max(1500),
+  keyframe: z.string().max(2048).nullable(),
+  keyframeGenId: z.string().max(64).nullable().optional(),
+  camera: z.array(z.enum(CAMERA_MOVES)).max(4),
+  duration: z.number().int().min(3).max(15),
+  characters: z.array(z.string().max(64)).max(6),
+  genId: z.string().max(64).nullable().optional(),
+});
+export const filmPatchSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  scenes: z.array(z.object({ id: z.string().max(64), title: z.string().max(120), shots: z.array(shotSchema).max(30) })).min(1).max(20).optional(),
+  settings: z.object({ model: z.string().max(40), resolution: z.enum(FILM_RESOLUTIONS), aspectRatio: z.enum(FILM_ASPECTS) }).optional(),
+});
+export const filmCreateSchema = z.object({ name: z.string().trim().max(80).optional(), starter: z.boolean().optional(), locale: z.enum(['en', 'ar']).optional() });
+
+/** Mock "combine shots" render: uses the caller's own succeeded film.shot generations, in storyboard order. */
+export function startFilmExport(userId: string, d: FilmData): FilmExport | { error: string } {
+  const db = getDb();
+  const clips: FilmExport['clips'] = [];
+  for (const sc of d.scenes) for (const s of sc.shots) {
+    const g = s.genId ? db.generations.get(s.genId) : undefined;
+    if (!g || g.userId !== userId || g.status !== 'succeeded' || !g.outputs[0]) continue;
+    clips.push({ url: g.outputs[0].url, poster: g.outputs[0].thumbUrl, duration: s.duration });
+  }
+  if (!clips.length) return { error: 'no_shots' };
+  const totalSec = clips.reduce((n, c) => n + c.duration, 0);
+  const e: FilmExport = { id: newId('fex'), createdAt: nowIso(), durationMs: 4000 + clips.length * 900, status: 'rendering', progress: 0, clips, totalSec };
+  d.export = e;
+  return e;
+}
