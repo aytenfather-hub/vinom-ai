@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signWebhook, verifyWebhook, WebhookVerifyError } from '@/lib/server/email/webhook';
 import { nextFromRedirect, planAuthEmails, sendEmailPayload } from '@/lib/server/email/auth-hook';
 import { adminAlertContent, escapeHtml, renderLayout } from '@/lib/server/email/templates';
-import { sendEmail } from '@/lib/server/email/resend';
+import { addressOf, replyToAddress, sendEmail } from '@/lib/server/email/resend';
 import { NotConfiguredError } from '@/lib/env';
 
 afterEach(() => {
@@ -172,7 +172,15 @@ describe('Resend client', () => {
     expect(h.authorization).toBe('Bearer re_test_dummy');
     expect(h['idempotency-key']).toBe('k1');
     const sent = JSON.parse(String(init.body));
-    expect(sent).toMatchObject({ from: 'VINOM AI <hello@send.example>', to: ['a@example.com'], tags: [{ name: 'kind', value: 'sign_up' }] });
+    expect(sent).toMatchObject({ from: 'VINOM AI <hello@send.example>', to: ['a@example.com'], reply_to: 'hello@send.example', tags: [{ name: 'kind', value: 'sign_up' }] });
+  });
+
+  it('replies go to EMAIL_REPLY_TO when set, else to the sender', () => {
+    expect(addressOf('VINOM AI <info@vinomai.com>')).toBe('info@vinomai.com');
+    expect(addressOf('info@vinomai.com')).toBe('info@vinomai.com');
+    expect(replyToAddress('VINOM AI <info@vinomai.com>')).toBe('info@vinomai.com');
+    vi.stubEnv('EMAIL_REPLY_TO', 'support@example.com');
+    expect(replyToAddress('VINOM AI <info@vinomai.com>')).toBe('support@example.com');
   });
 
   it('turns a Resend refusal into an error', async () => {

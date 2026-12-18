@@ -19,6 +19,12 @@ export class EmailSendError extends Error {
 
 const RESEND_URL = 'https://api.resend.com/emails';
 
+/** "VINOM AI <info@vinomai.com>" → "info@vinomai.com" (or the input itself when it is a bare address). */
+export const addressOf = (from: string) => (from.match(/<([^<>\s]+@[^<>\s]+)>/)?.[1] ?? from).trim();
+
+/** Where replies go: EMAIL_REPLY_TO when set, otherwise the sender's own address. */
+export const replyToAddress = (from: string) => process.env.EMAIL_REPLY_TO?.trim() || addressOf(from);
+
 /**
  * Sends one email through Resend's REST API. Throws NotConfiguredError when RESEND_API_KEY or
  * EMAIL_FROM is missing, EmailSendError when Resend refuses. Never logs the key or the body.
@@ -32,7 +38,7 @@ export async function sendEmail(mail: OutgoingEmail, timeoutMs = 4000): Promise<
   const res = await fetch(RESEND_URL, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text, ...(tags.length ? { tags } : {}) }),
+    body: JSON.stringify({ from, to: [mail.to], reply_to: replyToAddress(from), subject: mail.subject, html: mail.html, text: mail.text, ...(tags.length ? { tags } : {}) }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
