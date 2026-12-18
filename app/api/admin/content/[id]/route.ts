@@ -6,7 +6,7 @@ import { audit, extra } from '@/lib/server/admin';
 type Ctx = { params: Promise<{ id: string }> };
 
 const href = z.string().trim().max(200).regex(/^\/[^\s]*$|^https:\/\/[^\s]+$/, 'Link must start with / or https://');
-const postBody = z.object({ title: z.string().trim().min(2).max(140).optional(), summary: z.string().trim().max(300).optional(), published: z.boolean().optional() });
+const postBody = z.object({ title: z.string().trim().min(2).max(140).optional(), summary: z.string().trim().max(300).optional(), published: z.boolean().optional(), locale: z.enum(['en', 'ar']).optional() });
 const bannerBody = z.object({ title: z.string().trim().min(2).max(120).optional(), href: href.optional(), active: z.boolean().optional() });
 const annBody = z.object({ text: z.string().trim().min(2).max(200).optional(), active: z.boolean().optional() });
 
@@ -23,7 +23,12 @@ export const PATCH = withAdmin<Ctx>(async (admin, req, { params }) => {
     if (!post) return fail(404, 'not_found');
     const p = postBody.safeParse(raw);
     if (!p.success) return fail(400, 'invalid_body', p.error.issues[0]?.message);
-    Object.assign(post, Object.fromEntries(Object.entries(p.data).filter(([, v]) => v !== undefined)));
+    const { locale, ...fields } = p.data;
+    if (locale === 'ar') {
+      if (fields.title !== undefined) post.titleAr = fields.title;
+      if (fields.summary !== undefined) post.summaryAr = fields.summary;
+      if (fields.published !== undefined) post.published = fields.published;
+    } else Object.assign(post, Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)));
     audit(admin, `content.${post.kind}.update`, id, changed(p.data));
     return ok({ item: post });
   }

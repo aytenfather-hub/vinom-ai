@@ -317,6 +317,19 @@ function Editor() {
             ['--xy-attribution-background-color' as string]: 'transparent', ['--xy-edge-stroke-width' as string]: '1.5',
           }}>
             <ReactFlow<CanvasNode, CanvasEdge>
+              ariaLabelConfig={{
+                'node.a11yDescription.default': t('a11y.node'),
+                'node.a11yDescription.keyboardDisabled': t('a11y.nodeNoKeys'),
+                'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }: { direction: string; x: number; y: number }) => t('a11y.moved', { direction, x: Math.round(x), y: Math.round(y) }),
+                'edge.a11yDescription.default': t('a11y.edge'),
+                'controls.ariaLabel': t('a11y.controls'),
+                'controls.zoomIn.ariaLabel': t('a11y.zoomIn'),
+                'controls.zoomOut.ariaLabel': t('a11y.zoomOut'),
+                'controls.fitView.ariaLabel': t('a11y.fitView'),
+                'controls.interactive.ariaLabel': t('a11y.interactive'),
+                'minimap.ariaLabel': t('a11y.minimap'),
+                'handle.ariaLabel': t('a11y.handle'),
+              }}
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}

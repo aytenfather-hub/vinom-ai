@@ -18,6 +18,7 @@ import { COUNTRIES, billingAddressSchema, cardBrand, cardSchema, type BillingAdd
 import { invoicePdf } from './invoice-pdf';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingsCard, downloadBlob, useErrorText, useSaver, useSettingsForm, useToastError, useUnsavedGuard } from './kit';
 import { cn, fmtDate, fmtMoney, l10n } from '@/lib/utils';
+import { useSystemText } from '@/lib/i18n/system-text';
 
 const BRAND_LABEL: Record<PaymentMethod['brand'], string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', mada: 'mada', applepay: 'Apple Pay' };
 
@@ -207,6 +208,7 @@ function AddressCard({ source, email }: { source: BillingAddressForm; email: str
 
 export function BillingSection() {
   const t = useTranslations('settings');
+  const sys = useSystemText();
   const locale = useLocale();
   const toastError = useToastError();
   const { data: me } = useMe();
@@ -320,7 +322,7 @@ export function BillingSection() {
                   <tr key={inv.id} className="border-b border-line last:border-b-0 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:px-4 max-sm:py-3">
                     <td className="px-4 py-3 text-text-muted md:ps-6 max-sm:order-2 max-sm:p-0 max-sm:t-caption">{fmtDate(inv.createdAt, locale)}</td>
                     <td className="px-2 py-3 font-mono text-[13px] text-text-muted max-sm:hidden" dir="ltr">{inv.number}</td>
-                    <td className="px-2 py-3 text-text max-sm:order-1 max-sm:p-0">{inv.description}</td>
+                    <td className="px-2 py-3 text-text max-sm:order-1 max-sm:p-0">{sys(inv.description)}</td>
                     <td className="px-2 py-3 text-end font-mono text-text max-sm:order-1 max-sm:row-start-1 max-sm:col-start-2 max-sm:p-0" dir="ltr">{fmtMoney(inv.amountUsd, locale)}</td>
                     <td className="px-2 py-3 max-sm:order-3 max-sm:p-0">
                       <Badge variant={inv.status === 'paid' ? 'success' : inv.status === 'refunded' ? 'warning' : inv.status === 'disputed' ? 'danger' : 'neutral'}>

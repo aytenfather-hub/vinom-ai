@@ -209,7 +209,7 @@ export function seed(): DB {
   for (let i = 0; i < 6; i++) { const gen = mkGen(DEMO_USERS.free, i, { tool: 'image.create' }); db.generations.set(gen.id, gen); }
   for (let i = 0; i < 8; i++) { const gen = mkGen(DEMO_USERS.admin, i); db.generations.set(gen.id, gen); }
   db.ledger.push({ id: 'led_free_daily', userId: DEMO_USERS.free, kind: 'daily_grant', amount: 10, balanceAfter: 24, status: 'settled', description: 'Daily free credits', createdAt: ago(60 * 3) });
-  db.ledger.push({ id: 'led_admin_adj', userId: DEMO_USERS.admin, kind: 'admin_adjust', amount: 500, balanceAfter: 3800, status: 'settled', description: 'Admin adjustment · testing budget', createdAt: ago(60 * 24 * 2) });
+  db.ledger.push({ id: 'led_admin_adj', userId: DEMO_USERS.admin, kind: 'admin_adjust', amount: 500, balanceAfter: 3800, status: 'settled', description: 'Admin adjustment · QA', createdAt: ago(60 * 24 * 2) });
 
   // Community published work for Explore (≈ 90 items)
   COMMUNITY.forEach((_, ci) => {
@@ -273,14 +273,15 @@ export function seed(): DB {
   });
 
   // ------------------------------------------------------------------ notifications
+  // title === kind → the UI renders the localized title/body template with `body` as the value.
   const notes: [NotificationKind, string, string, string?][] = [
-    ['generation_done', 'Your video is ready', 'Ember Motion 2 · 8s · 16:9', '/app/history'],
-    ['low_credits', 'Credits running low', 'You have 229 credits left. Top up to keep creating.', '/app/settings/credits'],
-    ['invoice', 'Invoice paid', 'Pro plan — $29.00', '/app/settings/billing'],
-    ['comment_reply', 'Noura replied to your post', '“The lighting on this is unreal 🔥”', '/explore'],
-    ['product_update', 'New: Motion Control', 'Transfer moves from any clip to your character.', '/changelog'],
-    ['generation_failed', 'Generation failed — refunded', '✦ 30 returned to your balance.', '/app/history'],
-    ['follow', 'Khalid VFX followed you', 'Say hi and check their work.', '/u/khalid.vfx'],
+    ['generation_done', 'generation_done', 'Ember Motion 2 · 8s · 16:9', '/app/history'],
+    ['low_credits', 'low_credits', '229', '/app/settings/credits'],
+    ['invoice', 'invoice', '$29.00', '/app/settings/billing'],
+    ['comment_reply', 'comment_reply', '“The lighting on this is unreal 🔥”', '/explore'],
+    ['product_update', 'product_update', 'v2-14', '/changelog'],
+    ['generation_failed', 'generation_failed', '30', '/app/history'],
+    ['follow', 'follow', 'Khalid VFX', '/u/khalid.vfx'],
   ];
   for (const uid of [DEMO_USERS.pro, DEMO_USERS.free, DEMO_USERS.admin]) {
     notes.forEach(([kind, title, body, href], i) => {
@@ -329,13 +330,13 @@ export function seed(): DB {
   ].forEach(([key, description, enabled, rolloutPercent]) =>
     db.flags.set(key as string, { key: key as string, description: description as string, enabled: enabled as boolean, rolloutPercent: rolloutPercent as number, updatedAt: ago(60 * 24) }));
   db.audit.push(
-    { id: 'aud_1', adminId: DEMO_USERS.admin, action: 'credits.adjust', target: 'u_admin', details: '+500 · testing budget', createdAt: ago(60 * 24 * 2) },
+    { id: 'aud_1', adminId: DEMO_USERS.admin, action: 'credits.adjust', target: 'u_admin', details: '+500 · QA', createdAt: ago(60 * 24 * 2) },
     { id: 'aud_2', adminId: DEMO_USERS.admin, action: 'model.update', target: 'atlas-4k', details: 'perUnit 12 → 14', createdAt: ago(60 * 24 * 3) },
     { id: 'aud_3', adminId: DEMO_USERS.admin, action: 'coupon.create', target: 'YEARLY50', createdAt: ago(60 * 24 * 4) },
   );
   const communityGens = [...db.generations.values()].filter((x) => x.published && x.userId.startsWith('u_c'));
   communityGens.slice(0, 6).forEach((gen, i) => {
-    db.reports.set(`rpt_${i}`, { id: `rpt_${i}`, generationId: gen.id, reporterId: i % 2 ? DEMO_USERS.pro : undefined, reason: (['nsfw', 'copyright', 'spam', 'auto_flag', 'violence', 'other'] as const)[i], note: i === 3 ? 'Prompt matched watch-list term' : undefined, status: 'pending', createdAt: ago(i * 60 + 30) });
+    db.reports.set(`rpt_${i}`, { id: `rpt_${i}`, generationId: gen.id, reporterId: i % 2 ? DEMO_USERS.pro : undefined, reason: (['nsfw', 'copyright', 'spam', 'auto_flag', 'violence', 'other'] as const)[i], status: 'pending', createdAt: ago(i * 60 + 30) });
   });
   communityGens.slice(0, 12).forEach((gen, i) => {
     db.comments.push({ id: `cmt_${i}`, generationId: gen.id, userId: `u_c${(i + 3) % COMMUNITY.length}`, body: ['Love the color grade!', 'What preset is this?', 'مذهل 🔥', 'The motion is so smooth', 'Prompt please 🙏', 'رائع جداً'][i % 6], createdAt: ago(i * 30 + 5) });

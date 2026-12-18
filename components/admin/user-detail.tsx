@@ -19,6 +19,7 @@ import type { LedgerEntry, PlanId } from '@/lib/types';
 import { DataTable, ErrorState, Mono, PageHeader, ReasonDialog, Section, StatusBadge, When, usd } from './kit';
 import { PlanName } from './users';
 import { GenerationDialog, generationColumns } from './generations';
+import { useSystemText } from '@/lib/i18n/system-text';
 
 type Tab = 'overview' | 'ledger' | 'generations' | 'billing' | 'audit';
 
@@ -26,6 +27,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const t = useTranslations('admin.users');
   const tc = useTranslations('admin.common');
   const tg = useTranslations('admin.generations');
+  const sys = useSystemText();
   const locale = useLocale();
   const q = useAdmin<UserDetail>(`users/${id}`);
   const [tab, setTab] = React.useState<Tab>('overview');
@@ -51,7 +53,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const ledgerCols = [
     { key: 'date', header: tc('date'), cell: (l: LedgerEntry) => <When iso={l.createdAt} /> },
     { key: 'kind', header: t('ledger.kind'), cell: (l: LedgerEntry) => <Badge variant={l.kind === 'admin_adjust' ? 'pro' : l.kind === 'refund' ? 'success' : 'neutral'}>{t(`ledger.kinds.${l.kind}`)}</Badge> },
-    { key: 'desc', header: t('ledger.description'), cell: (l: LedgerEntry) => <span className="line-clamp-1 max-w-[360px]">{l.description}</span> },
+    { key: 'desc', header: t('ledger.description'), cell: (l: LedgerEntry) => <span className="line-clamp-1 max-w-[360px]">{sys(l.description)}</span> },
     { key: 'amount', header: t('ledger.amount'), cell: (l: LedgerEntry) => <span className={l.amount > 0 ? 'inline-flex items-center gap-0.5 font-mono text-success' : 'inline-flex items-center gap-0.5 font-mono text-text'} dir="ltr">{l.amount > 0 ? '+' : '−'}<Credits value={Math.abs(l.amount)} /></span> },
     { key: 'after', header: t('ledger.balanceAfter'), cell: (l: LedgerEntry) => <Credits value={l.balanceAfter} className="text-text-muted" /> },
     { key: 'status', header: tc('status'), cell: (l: LedgerEntry) => <StatusBadge status={l.status} /> },
@@ -152,7 +154,7 @@ export function UserDetailPage({ id }: { id: string }) {
             <ul className="divide-y divide-line">
               {d.invoices.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-2 py-2 t-caption">
-                  <span className="min-w-0"><Mono className="text-text">{i.number}</Mono> <span className="text-text-muted">· {i.description}</span></span>
+                  <span className="min-w-0"><Mono className="text-text">{i.number}</Mono> <span className="text-text-muted">· {sys(i.description)}</span></span>
                   <span className="flex shrink-0 items-center gap-2"><span className="font-mono">{usd(i.amountUsd, locale)}</span><StatusBadge status={i.status} /></span>
                 </li>
               ))}

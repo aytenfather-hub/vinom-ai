@@ -1,9 +1,24 @@
 {
-  "meta": { "title": "اللوحة" },
+  "meta": {
+    "title": "اللوحة"
+  },
   "title": "اللوحة",
   "palette": "أضف عقدة",
-  "nodes": { "prompt": "وصف نصي", "image": "صورة", "video": "فيديو", "upscale": "رفع الدقة" },
-  "status": { "idle": "خامل", "queued": "في الطابور", "running": "قيد التنفيذ", "succeeded": "تم", "failed": "فشل", "canceled": "أُلغي", "skipped": "تم التخطي" },
+  "nodes": {
+    "prompt": "وصف نصي",
+    "image": "صورة",
+    "video": "فيديو",
+    "upscale": "رفع الدقة"
+  },
+  "status": {
+    "idle": "خامل",
+    "queued": "في الطابور",
+    "running": "قيد التنفيذ",
+    "succeeded": "تم",
+    "failed": "فشل",
+    "canceled": "أُلغي",
+    "skipped": "تم التخطي"
+  },
   "settings": {
     "open": "إعدادات العقدة",
     "title": "الإعدادات",
@@ -16,13 +31,20 @@
     "toVideo": "فيديو",
     "connectInput": "اربط صورة أو فيديو"
   },
-  "handles": { "in": "مدخل", "out": "مخرج" },
+  "handles": {
+    "in": "مدخل",
+    "out": "مخرج"
+  },
   "issues": {
     "needsPrompt": "اربط وصفًا نصيًا",
     "needsInput": "اربط مدخلًا",
     "emptyPrompt": "اكتب وصفًا (3 أحرف على الأقل)"
   },
-  "view": { "label": "طريقة العرض", "canvas": "اللوحة", "list": "قائمة" },
+  "view": {
+    "label": "طريقة العرض",
+    "canvas": "اللوحة",
+    "list": "قائمة"
+  },
   "menu": {
     "more": "خيارات اللوحة",
     "save": "احفظ اللوحة",
@@ -58,5 +80,18 @@
   "cancel": "إلغاء",
   "mobileReadOnly": "عرض وتشغيل · التعديل من القائمة",
   "emptyList": "اللوحة فارغة.",
-  "fromStep": "من الخطوة {n}"
+  "fromStep": "من الخطوة {n}",
+  "a11y": {
+    "node": "اضغط Enter أو المسافة لتحديد العقدة، ثم استخدم الأسهم لتحريكها. اضغط Delete لحذفها وEscape للإلغاء.",
+    "nodeNoKeys": "اضغط Enter أو المسافة لتحديد العقدة. اضغط Delete لحذفها وEscape للإلغاء.",
+    "moved": "نُقلت العقدة المحددة {direction}. الموضع الجديد x {x}، y {y}",
+    "edge": "اضغط Enter أو المسافة لتحديد الوصلة، ثم Delete لحذفها أو Escape للإلغاء.",
+    "controls": "أدوات اللوحة",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "fitView": "ملاءمة الشاشة",
+    "interactive": "تفعيل التعديل",
+    "minimap": "خريطة مصغّرة",
+    "handle": "نقطة توصيل"
+  }
 }

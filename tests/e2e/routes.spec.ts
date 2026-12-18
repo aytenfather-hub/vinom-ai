@@ -14,34 +14,45 @@ async function signIn(page: Page, as: 'pro' | 'admin') {
   expect(r.ok()).toBeTruthy();
 }
 
-/** User-generated content (prompts, titles, creator names, bios) is shown as written — not a translation gap. */
-let ugc: string[] | null = null;
-async function userContent(page: Page): Promise<string[]> {
-  if (ugc) return ugc;
+/** User-generated content (prompts, titles, names, bios, tickets) is shown as written — not a translation gap. */
+const UGC_ENDPOINTS = [
+  '/api/explore?limit=200', '/api/users/layla.creates', '/api/projects', '/api/projects/prj_1', '/api/folders', '/api/characters',
+  '/api/film/projects', '/api/film/projects/prj_2', '/api/mstudio/projects', '/api/mstudio/projects/prj_1', '/api/agent',
+  '/api/settings/api-keys', '/api/admin/tickets',
+];
+const ugcCache = new Map<string, string[]>();
+async function userContent(page: Page, who: string): Promise<string[]> {
+  const hit = ugcCache.get(who);
+  if (hit) return hit;
   const out = new Set<string>();
-  const feed = await (await page.request.get('/api/explore?limit=200')).json().catch(() => ({ items: [] }));
-  for (const it of feed.items ?? []) {
-    for (const v of [it.title, it.prompt, it.author?.displayName, it.author?.username]) if (v) out.add(String(v).trim().slice(0, 40));
+  const walk = (v: unknown, key = ''): void => {
+    if (typeof v === 'string') {
+      // free text only: skip ids, urls, dates, enums
+      if (v.length > 3 && /\s/.test(v.trim()) && !/^(id|url|href|src|cover|createdAt|updatedAt)$/i.test(key)) out.add(v.trim().slice(0, 40));
+    } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  for (const e of UGC_ENDPOINTS) {
+    const r = await page.request.get(e).catch(() => null);
+    if (r?.ok()) walk(await r.json().catch(() => null));
   }
-  const me = await (await page.request.get('/api/users/layla.creates')).json().catch(() => null);
-  const prof = me?.profile ?? me;
-  if (prof?.bio) out.add(String(prof.bio).slice(0, 40));
-  ugc = [...out].filter((x) => x.length > 3);
-  return ugc;
+  const list = [...out];
+  ugcCache.set(who, list);
+  return list;
 }
 
-async function untranslated(page: Page): Promise<string[]> {
-  const content = await userContent(page);
+async function untranslated(page: Page, who: string): Promise<string[]> {
+  const content = await userContent(page, who);
   return page.evaluate(({ allowSrc, content }) => {
     const allow = new RegExp(allowSrc, 'i');
     const isUgc = (t: string) => content.some((c) => t.startsWith(c) || c.startsWith(t.slice(0, 40)));
-    const technical = /^(\S+@\S+\.\S+|https?:\/\/\S+|@?[\w.-]+\.[\w.-]+|\d{3} [A-Z][\w ]+)$/;
+    const technical = /^(·\s*)?(\S+@\S+\.\S+|https?:\/\/\S+|@?[\w.-]+\.[\w.-]+|[a-z0-9]+(_[a-z0-9]+)+|\d{3} [A-Z][\w ]+)$/;
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n: Node | null;
     while ((n = walker.nextNode())) {
       const el = n.parentElement;
-      if (!el || el.closest('script,style,code,pre,kbd,[data-i18n-ignore],[translate="no"],[lang="en"],input,textarea,[aria-hidden="true"]')) continue;
+      if (!el || el.closest('script,style,code,pre,kbd,[data-i18n-ignore],[translate="no"],[lang="en"],.react-flow__attribution,[data-ugc],input,textarea,[aria-hidden="true"]')) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const text = (n.textContent ?? '').trim();
@@ -65,6 +76,7 @@ for (const r of routes) {
       if (r.auth !== 'public') await signIn(page, r.auth === 'admin' ? 'admin' : 'pro');
       const res = await page.goto(url, { waitUntil: 'networkidle' });
       expect(res?.status(), 'HTTP status').toBeLessThan(400);
+      if (r.auth !== 'public') expect(new URL(page.url()).pathname, 'signed-in page must not bounce to login').not.toMatch(/\/login$/);
       await page.waitForTimeout(600);
       // no horizontal overflow
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -74,11 +86,11 @@ for (const r of routes) {
       // direction + translation
       const dir = await page.getAttribute('html', 'dir');
       expect(dir).toBe(loc === '/ar' ? 'rtl' : 'ltr');
-      if (loc === '/ar') expect(await untranslated(page), 'untranslated text on Arabic page').toEqual([]);
+      if (loc === '/ar') expect(await untranslated(page, r.auth), 'untranslated text on Arabic page').toEqual([]);
       // collect internal links for the link checker
       const links = await page.$$eval('a[href^="/"]', (as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href')!));
-      fs.mkdirSync('test-results/links', { recursive: true });
-      fs.writeFileSync(`test-results/links/${info.project.name}${url.replace(/\//g, '_') || '_root'}.json`, JSON.stringify(links));
+      fs.mkdirSync('.e2e-cache/links', { recursive: true });
+      fs.writeFileSync(`.e2e-cache/links/${info.project.name}${url.replace(/\//g, '_') || '_root'}.json`, JSON.stringify(links));
       // screenshot for docs/screenshots
       if (process.env.SCREENSHOTS) {
         const dirOut = `docs/screenshots/${info.project.name}`;

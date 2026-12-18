@@ -40,7 +40,7 @@ export default async function SitemapPage({ params }: { params: Promise<{ locale
                 {g.items.map((r) => (
                   <li key={r.path} className="border-t border-line first:border-t-0">
                     <Link href={r.path} className="flex items-center justify-between gap-3 py-2 t-body text-text hover:text-ember-ink" dir="ltr">
-                      <span className="truncate font-mono text-[13px]">{r.path}</span>
+                      <span translate="no" className="truncate font-mono text-[13px]">{r.path}</span>
                       {r.dynamic ? <span className="shrink-0 t-caption text-text-muted">{t('sample')}</span> : null}
                     </Link>
                   </li>

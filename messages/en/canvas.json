@@ -1,9 +1,24 @@
 {
-  "meta": { "title": "Canvas" },
+  "meta": {
+    "title": "Canvas"
+  },
   "title": "Canvas",
   "palette": "Add node",
-  "nodes": { "prompt": "Text prompt", "image": "Image", "video": "Video", "upscale": "Upscale" },
-  "status": { "idle": "Idle", "queued": "Queued", "running": "Running", "succeeded": "Done", "failed": "Failed", "canceled": "Canceled", "skipped": "Skipped" },
+  "nodes": {
+    "prompt": "Text prompt",
+    "image": "Image",
+    "video": "Video",
+    "upscale": "Upscale"
+  },
+  "status": {
+    "idle": "Idle",
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Done",
+    "failed": "Failed",
+    "canceled": "Canceled",
+    "skipped": "Skipped"
+  },
   "settings": {
     "open": "Node settings",
     "title": "Settings",
@@ -16,13 +31,20 @@
     "toVideo": "Video",
     "connectInput": "Connect an image or video"
   },
-  "handles": { "in": "Input", "out": "Output" },
+  "handles": {
+    "in": "Input",
+    "out": "Output"
+  },
   "issues": {
     "needsPrompt": "Connect a text prompt",
     "needsInput": "Connect an input",
     "emptyPrompt": "Write a prompt (3+ characters)"
   },
-  "view": { "label": "View", "canvas": "Canvas", "list": "List" },
+  "view": {
+    "label": "View",
+    "canvas": "Canvas",
+    "list": "List"
+  },
   "menu": {
     "more": "Canvas options",
     "save": "Save canvas",
@@ -58,5 +80,18 @@
   "cancel": "Cancel",
   "mobileReadOnly": "View & run · edit in List",
   "emptyList": "The canvas is empty.",
-  "fromStep": "from step {n}"
+  "fromStep": "from step {n}",
+  "a11y": {
+    "node": "Press Enter or Space to select a node, then use the arrow keys to move it. Press Delete to remove it and Escape to cancel.",
+    "nodeNoKeys": "Press Enter or Space to select a node. Press Delete to remove it and Escape to cancel.",
+    "moved": "Moved the selected node {direction}. New position x {x}, y {y}",
+    "edge": "Press Enter or Space to select a connection, then Delete to remove it or Escape to cancel.",
+    "controls": "Canvas controls",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fitView": "Fit to screen",
+    "interactive": "Toggle editing",
+    "minimap": "Mini map",
+    "handle": "Connection point"
+  }
 }

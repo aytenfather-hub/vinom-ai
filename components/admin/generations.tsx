@@ -13,6 +13,7 @@ import type { LedgerEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { DataTable, DateInput, ErrorState, FilterSelect, Mono, PageHeader, Pagination, ReasonDialog, SearchInput, StatusBadge, Toolbar, When, usd, type Column } from './kit';
 import { UserCell } from './users';
+import { useSystemText } from '@/lib/i18n/system-text';
 
 type T = ReturnType<typeof useTranslations>;
 
@@ -50,6 +51,7 @@ export function generationColumns(t: T, locale: string, showUser = true): Column
 
 export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration | null; onOpenChange: (v: boolean) => void }) {
   const t = useTranslations('admin.generations');
+  const sys = useSystemText();
   const tc = useTranslations('admin.common');
   const locale = useLocale();
   const detail = useAdmin<{ generation: AdminGeneration; ledger: LedgerEntry[] }>(`generations/${gen?.id ?? ''}`, {}, { enabled: !!gen });
@@ -74,7 +76,7 @@ export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration |
                 {o?.kind === 'video' ? <video src={o.url} poster={o.thumbUrl} controls muted playsInline className="aspect-video w-full object-contain" />
                   : o?.kind === 'audio' ? <div className="p-4"><audio src={o.url} controls className="w-full" /></div>
                   : o ? <img src={o.url} alt="" className="max-h-[360px] w-full object-contain" />
-                  : <GenArt seed={g.id} className="aspect-video w-full" rounded={false}><span className="absolute inset-0 grid place-items-center t-label text-text">{g.error ?? t('noOutput')}</span></GenArt>}
+                  : <GenArt seed={g.id} className="aspect-video w-full" rounded={false}><span className="absolute inset-0 grid place-items-center t-label text-text" lang={g.error ? 'en' : undefined} dir={g.error ? 'ltr' : undefined}>{g.error ?? t('noOutput')}</span></GenArt>}
               </div>
               <dl className="grid content-start gap-2 t-caption">
                 <Row k={t('col.user')} v={<Link href={`/admin/users/${g.userId}`} className="hover:underline">{g.author.displayName}</Link>} />
@@ -84,7 +86,7 @@ export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration |
                 <Row k={t('col.providerCost')} v={<span className="font-mono">{usd(g.providerUsd, locale, 3)}</span>} />
                 <Row k={t('provider')} v={g.provider} />
                 <Row k={t('col.created')} v={<When iso={g.createdAt} />} />
-                {g.error ? <Row k={t('error')} v={<span className="text-danger">{g.error}</span>} /> : null}
+                {g.error ? <Row k={t('error')} v={<span className="text-danger" lang="en" dir="ltr">{g.error}</span>} /> : null}
                 <div className="mt-1">
                   <dt className="mb-1 text-text-muted">{t('prompt')}</dt>
                   <dd className="rounded-sm bg-surface-2 p-2 t-body">{g.prompt || '—'}</dd>
@@ -98,7 +100,7 @@ export function GenerationDialog({ gen, onOpenChange }: { gen: AdminGeneration |
                     <dt className="mb-1 text-text-muted">{t('ledger')}</dt>
                     <dd className="flex flex-col gap-1">
                       {detail.data.ledger.map((l) => (
-                        <span key={l.id} className="flex justify-between gap-2"><span className="truncate">{l.description}</span><span className={cn('inline-flex items-center gap-0.5 font-mono', l.amount > 0 && 'text-success')} dir="ltr">{l.amount > 0 ? '+' : '−'}<Credits value={Math.abs(l.amount)} /></span></span>
+                        <span key={l.id} className="flex justify-between gap-2"><span className="truncate">{sys(l.description)}</span><span className={cn('inline-flex items-center gap-0.5 font-mono', l.amount > 0 && 'text-success')} dir="ltr">{l.amount > 0 ? '+' : '−'}<Credits value={Math.abs(l.amount)} /></span></span>
                       ))}
                     </dd>
                   </div>

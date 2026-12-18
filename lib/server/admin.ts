@@ -1,4 +1,6 @@
 import 'server-only';
+import { blogPosts } from '@/lib/content/blog';
+import { changelog } from '@/lib/content/changelog';
 import { getDb, newId, nowIso } from './db';
 import { modelBase, toolBase, CREDIT_USD } from '@/config/pricing';
 import { getPlan, plans } from '@/config/plans';
@@ -24,7 +26,7 @@ export function audit(actor: { id: string; impersonator?: string }, action: stri
 // Tables that are not (yet) in the shared DB interface live here, keyed to the DB boot so a demo reset resets them too.
 export type DisputeStatus = 'needs_response' | 'under_review' | 'won' | 'lost';
 export interface Dispute { invoiceId: string; status: DisputeStatus; reason: string; openedAt: string; updatedAt: string }
-export interface ContentPost { id: string; kind: 'blog' | 'changelog'; title: string; summary: string; date: string; published: boolean; demo: true }
+export interface ContentPost { id: string; kind: 'blog' | 'changelog'; title: string; summary: string; titleAr: string; summaryAr: string; date: string; published: boolean; demo: true }
 interface Extra {
   bootedAt: number;
   disputes: Map<string, Dispute>;
@@ -46,12 +48,8 @@ export function extra(): Extra {
       disputes,
       ticketAssignee: new Map([['tkt_2', 'u_admin']]),
       posts: [
-        { id: 'post_1', kind: 'blog', title: 'How to write prompts that move', summary: 'Camera language, lighting words and pacing for better video.', date: day(3), published: true, demo: true },
-        { id: 'post_2', kind: 'blog', title: 'Arabic-first: building VINOM for the region', summary: 'Why RTL, Gulf voices and Arabic typography are first-class.', date: day(12), published: true, demo: true },
-        { id: 'post_3', kind: 'blog', title: 'From product photo to ad in 60 seconds', summary: 'A walkthrough of Marketing Studio.', date: day(20), published: false, demo: true },
-        { id: 'post_4', kind: 'changelog', title: 'Ember Motion 2 with native sound', summary: 'Generate video and matching audio in one pass.', date: day(1), published: true, demo: true },
-        { id: 'post_5', kind: 'changelog', title: 'Motion Control', summary: 'Transfer movement from any clip to your character.', date: day(9), published: true, demo: true },
-        { id: 'post_6', kind: 'changelog', title: 'Gulf Arabic voices in Voxa', summary: 'Five new natural voices.', date: day(16), published: true, demo: true },
+        ...blogPosts.slice(0, 3).map((b, i) => ({ id: `post_${i + 1}`, kind: 'blog' as const, title: b.title.en, summary: b.excerpt.en, titleAr: b.title.ar, summaryAr: b.excerpt.ar, date: day(3 + i * 8), published: i < 2, demo: true as const })),
+        ...changelog.slice(0, 3).map((c, i) => ({ id: `post_${i + 4}`, kind: 'changelog' as const, title: c.title.en, summary: c.summary.en, titleAr: c.title.ar, summaryAr: c.summary.ar, date: day(1 + i * 7), published: true, demo: true as const })),
       ],
     };
   }

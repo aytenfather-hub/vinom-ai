@@ -12,3 +12,4 @@ next-env.d.ts
 .vercel
 .DS_Store
 tsconfig.tsbuildinfo
+.e2e-cache/

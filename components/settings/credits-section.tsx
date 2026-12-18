@@ -17,6 +17,7 @@ import type { LedgerEntry } from '@/lib/types';
 import { z } from 'zod';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingRow, SettingsCard, useErrorText, useSaver, useSettingsForm, useUnsavedGuard } from './kit';
 import { cn, fmtDate, fmtNumber } from '@/lib/utils';
+import { useSystemText } from '@/lib/i18n/system-text';
 
 const alertSchema = z.object({
   lowCreditAlert: z.boolean(),
@@ -105,6 +106,7 @@ const KIND_FILTERS = ['all', 'spend', 'refund', 'purchase', 'subscription'] as c
 export function CreditsSection() {
   const t = useTranslations('settings');
   const tc = useTranslations('credits');
+  const sys = useSystemText();
   const locale = useLocale();
   const openModal = useUi((s) => s.openModal);
   const { data: me } = useMe();
@@ -196,7 +198,7 @@ export function CreditsSection() {
                 <span className="t-caption text-text-muted md:order-none max-md:col-span-2">{fmtDate(l.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Badge variant={l.kind === 'spend' ? 'neutral' : l.kind === 'refund' ? 'success' : 'pro'}>{tc(`ledger.${l.kind}`)}</Badge>
-                  <span className="min-w-0 truncate t-body text-text" dir="auto">{l.description}</span>
+                  <span className="min-w-0 truncate t-body text-text" dir="auto">{sys(l.description)}</span>
                 </div>
                 <div className="max-md:col-start-1 max-md:row-start-3">{statusBadge(l)}</div>
                 <span className={cn('justify-self-end font-mono text-[14px] tabular-nums max-md:col-start-2 max-md:row-start-2', l.amount > 0 ? 'text-success' : 'text-text', l.status === 'reversed' && 'line-through opacity-60')} dir="ltr">

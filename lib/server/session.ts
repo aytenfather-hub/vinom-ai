@@ -10,7 +10,11 @@ import type { User } from '@/lib/types';
  * Phase 2 replaces this with Supabase Auth (same getSessionUser() contract).
  */
 // Production without SESSION_SECRET: use a random per-process secret (sessions reset on restart) — never a known default.
-const fallbackSecret = process.env.NODE_ENV === 'production' ? randomBytes(32).toString('hex') : 'vinom-dev-secret-change-me';
+// Shared via globalThis so API routes and page renders (separate bundles, same process) use the same secret.
+const g = globalThis as unknown as { __vinomSessionSecret?: string };
+const fallbackSecret = process.env.NODE_ENV === 'production'
+  ? (g.__vinomSessionSecret ??= randomBytes(32).toString('hex'))
+  : 'vinom-dev-secret-change-me';
 const secret = () => process.env.SESSION_SECRET || fallbackSecret;
 const sign = (v: string) => createHmac('sha256', secret()).update(v).digest('base64url');
 

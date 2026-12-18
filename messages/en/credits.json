@@ -10,12 +10,32 @@
   "costTitle": "Cost breakdown",
   "costNote": "Final cost is calculated on our servers. Failed generations are refunded automatically.",
   "breakdown": {
-    "base": "Base price", "images": "Images", "resolution": "Resolution", "duration": "Duration", "sound": "Sound",
-    "multiShot": "Multi-shot", "bitrate": "High bitrate", "operation": "Operation", "characters": "Characters",
-    "variations": "Variations", "scale": "Upscale 4×", "adType": "Ad format", "outputs": "Outputs", "boost": "Boost speed",
-    "cloneSetup": "Voice setup", "total": "Total"
+    "base": "Base price",
+    "images": "Images",
+    "resolution": "Resolution",
+    "duration": "Duration",
+    "sound": "Sound",
+    "multiShot": "Multi-shot",
+    "bitrate": "High bitrate",
+    "operation": "Operation",
+    "characters": "Characters",
+    "variations": "Variations",
+    "scale": "Upscale 4×",
+    "adType": "Ad format",
+    "outputs": "Outputs",
+    "boost": "Boost speed",
+    "cloneSetup": "Voice setup",
+    "total": "Total"
   },
-  "status": { "queued": "In queue", "running": "Generating", "succeeded": "Done", "failed": "Failed", "canceled": "Canceled", "refunded": "Refunded ✦ {n}" },
+  "status": {
+    "queued": "In queue",
+    "running": "Generating",
+    "succeeded": "Done",
+    "failed": "Failed",
+    "canceled": "Canceled",
+    "refunded": "Refunded ✦ {n}",
+    "failedReason": "The model couldn't finish this one. Your credits are back — try again."
+  },
   "topup": {
     "title": "Top up credits",
     "subtitle": "You have ✦ {balance}. Credits never expire while your account is active.",
@@ -41,10 +61,50 @@
       "low_credits": "You're running low on credits."
     }
   },
-  "boost": { "title": "Boost speed", "included": "Your plan includes priority queue: your jobs skip the line automatically.", "payPerUse": "Turn on Boost in any studio to skip the queue for ×{x} credits, or upgrade to Pro for unlimited priority.", "cta": "See plans" },
-  "concurrency": { "title": "Concurrent generations", "current": "Your plan runs {n} generation(s) at the same time. Add more slots:", "addon": "+{n} concurrent slots", "perMonth": "/mo", "added": "+{n} slots added (demo)" },
+  "boost": {
+    "title": "Boost speed",
+    "included": "Your plan includes priority queue: your jobs skip the line automatically.",
+    "payPerUse": "Turn on Boost in any studio to skip the queue for ×{x} credits, or upgrade to Pro for unlimited priority.",
+    "cta": "See plans"
+  },
+  "concurrency": {
+    "title": "Concurrent generations",
+    "current": "Your plan runs {n} generation(s) at the same time. Add more slots:",
+    "addon": "+{n} concurrent slots",
+    "perMonth": "/mo",
+    "added": "+{n} slots added (demo)"
+  },
   "ledger": {
-    "purchase": "Purchase", "subscription": "Subscription", "spend": "Generation", "refund": "Refunded", "referral": "Referral bonus",
-    "admin_adjust": "Admin adjustment", "bonus": "Bonus", "daily_grant": "Daily credits", "pending": "Pending", "settled": "Settled", "reversed": "Reversed"
+    "purchase": "Purchase",
+    "subscription": "Subscription",
+    "spend": "Generation",
+    "refund": "Refunded",
+    "referral": "Referral bonus",
+    "admin_adjust": "Admin adjustment",
+    "bonus": "Bonus",
+    "daily_grant": "Daily credits",
+    "pending": "Pending",
+    "settled": "Settled",
+    "reversed": "Reversed"
+  },
+  "desc": {
+    "generation": "Generation · {name}",
+    "refunded": "Refunded · {reason}",
+    "topup": "Top-up · {n} credits",
+    "topupBonus": "Top-up · {n} + {bonus} bonus credits",
+    "plan": "{plan} plan · {interval}",
+    "planCredits": "{plan} plan — monthly credits",
+    "adjust": "Admin adjustment · {reason}",
+    "reversed": "Refund {number} · purchased credits reversed",
+    "daily": "Daily free credits",
+    "welcome": "Welcome gift",
+    "interval": {
+      "monthly": "monthly",
+      "yearly": "yearly"
+    },
+    "reason": {
+      "failed": "generation failed",
+      "canceled": "canceled"
+    }
   }
 }

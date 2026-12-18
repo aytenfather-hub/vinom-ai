@@ -9,6 +9,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { useAdmin, useAdminAction, type AdminDispute, type AdminInvoice, type DisputeStatus } from '@/lib/api/admin';
 import { DataTable, ErrorState, FilterSelect, KpiCard, Mono, PageHeader, ReasonDialog, SearchInput, StatusBadge, Toolbar, When, usd, type Column } from './kit';
 import { UserCell } from './users';
+import { useSystemText } from '@/lib/i18n/system-text';
 
 type Data = { invoices: AdminInvoice[]; disputes: AdminDispute[]; totals: { paid: number; refunded: number; disputed: number } };
 const DISPUTE: DisputeStatus[] = ['needs_response', 'under_review', 'won', 'lost'];
@@ -16,6 +17,7 @@ const DISPUTE: DisputeStatus[] = ['needs_response', 'under_review', 'won', 'lost
 export function PaymentsPage() {
   const t = useTranslations('admin.payments');
   const tc = useTranslations('admin.common');
+  const sys = useSystemText();
   const locale = useLocale();
   const [tab, setTab] = React.useState<'payments' | 'disputes'>('payments');
   const [status, setStatus] = React.useState('');
@@ -31,7 +33,7 @@ export function PaymentsPage() {
   const cols: Column<AdminInvoice>[] = [
     { key: 'num', header: t('col.number'), cell: (i) => <Mono className="text-text">{i.number}</Mono> },
     { key: 'customer', header: t('col.customer'), cell: (i) => <Link href={`/admin/users/${i.userId}`} onClick={(e) => e.stopPropagation()}><UserCell name={i.customer.displayName} sub={i.email} seed={i.customer.avatarSeed} /></Link> },
-    { key: 'desc', header: t('col.description'), cell: (i) => <span className="line-clamp-1 max-w-[240px]">{i.description}</span> },
+    { key: 'desc', header: t('col.description'), cell: (i) => <span className="line-clamp-1 max-w-[240px]">{sys(i.description)}</span> },
     { key: 'amount', header: t('col.amount'), cell: (i) => <span className="font-mono text-[13px]">{usd(i.amountUsd, locale)}</span> },
     { key: 'status', header: tc('status'), cell: (i) => <StatusBadge status={i.status} /> },
     { key: 'date', header: tc('date'), cell: (i) => <When iso={i.createdAt} /> },

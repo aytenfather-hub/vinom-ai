@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea, Field } from '@/components/ui/input';
@@ -22,6 +22,7 @@ type Editing =
 
 export function ContentPage() {
   const t = useTranslations('admin.content');
+  const ar = useLocale() === 'ar';
   const tc = useTranslations('admin.common');
   const q = useAdmin<Data>('content');
   const [tab, setTab] = React.useState<Tab>('blog');
@@ -32,9 +33,9 @@ export function ContentPage() {
   const d = q.data;
 
   const postCols: Column<ContentPost>[] = [
-    { key: 'title', header: t('col.title'), cell: (p) => <span className="block min-w-0"><span className="flex items-center gap-1.5 t-label">{p.title}<DemoNote /></span><span className="line-clamp-1 t-caption text-text-muted">{p.summary}</span></span> },
+    { key: 'title', header: t('col.title'), cell: (p) => <span className="block min-w-0"><span className="flex items-center gap-1.5 t-label">{ar ? p.titleAr : p.title}<DemoNote /></span><span className="line-clamp-1 t-caption text-text-muted">{ar ? p.summaryAr : p.summary}</span></span> },
     { key: 'date', header: tc('date'), cell: (p) => <When iso={p.date} /> },
-    { key: 'pub', header: t('col.published'), cell: (p) => <Switch checked={p.published} onCheckedChange={(v) => patch.mutate({ id: p.id, body: { published: v } })} aria-label={t('togglePublished', { title: p.title })} /> },
+    { key: 'pub', header: t('col.published'), cell: (p) => <Switch checked={p.published} onCheckedChange={(v) => patch.mutate({ id: p.id, body: { published: v } })} aria-label={t('togglePublished', { title: ar ? p.titleAr : p.title })} /> },
     { key: 'edit', header: <span className="sr-only">{tc('actions')}</span>, cell: (p) => <Button size="icon-sm" variant="ghost" onClick={() => setEditing({ type: 'post', item: p })} aria-label={tc('edit')}><Pencil /></Button> },
   ];
 
@@ -107,22 +108,23 @@ export function ContentPage() {
 
 function ContentDialog({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const t = useTranslations('admin.content');
+  const ar = useLocale() === 'ar';
   const tc = useTranslations('admin.common');
   const [a, setA] = React.useState('');
   const [b, setB] = React.useState('');
   const [active, setActive] = React.useState(true);
   React.useEffect(() => {
     if (!editing) return;
-    if (editing.type === 'post') { setA(editing.item.title); setB(editing.item.summary); }
+    if (editing.type === 'post') { setA(ar ? editing.item.titleAr : editing.item.title); setB(ar ? editing.item.summaryAr : editing.item.summary); }
     else if (editing.type === 'banner') { setA(editing.item?.title ?? ''); setB(editing.item?.href ?? '/'); setActive(editing.item?.active ?? true); }
     else { setA(editing.item?.text ?? ''); setActive(editing.item?.active ?? true); }
-  }, [editing]);
+  }, [editing, ar]);
   const save = useAdminAction<{ path: string; method: 'POST' | 'PATCH'; body: Record<string, unknown> }>((v) => v);
   const hrefOk = /^\/\S*$|^https:\/\/\S+$/.test(b.trim());
   const valid = a.trim().length >= 2 && (editing?.type !== 'banner' || hrefOk);
   const submit = () => {
     if (!editing || !valid) return;
-    if (editing.type === 'post') return save.mutate({ path: `content/${editing.item.id}`, method: 'PATCH', body: { title: a.trim(), summary: b.trim() } }, { onSuccess: onClose });
+    if (editing.type === 'post') return save.mutate({ path: `content/${editing.item.id}`, method: 'PATCH', body: { title: a.trim(), summary: b.trim(), locale: ar ? 'ar' : 'en' } }, { onSuccess: onClose });
     if (editing.type === 'banner') {
       const body = { title: a.trim(), href: b.trim(), active };
       return save.mutate(editing.item ? { path: `content/${editing.item.id}`, method: 'PATCH', body } : { path: 'content', method: 'POST', body: { type: 'banner', ...body } }, { onSuccess: onClose });
