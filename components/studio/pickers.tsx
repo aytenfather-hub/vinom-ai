@@ -15,12 +15,12 @@ import type { MediaKind } from '@/lib/types';
 
 const tagVariant = { new: 'new', fast: 'neutral', '4k': 'pro', pro: 'pro', sound: 'neutral', arabic: 'neutral' } as const;
 
-export function ModelTags({ m, soon }: { m: ModelDef; soon?: boolean }) {
+export function ModelTags({ m, soon, paused }: { m: ModelDef; soon?: boolean; paused?: boolean }) {
   const t = useTranslations('studio');
   return (
     <span className="flex flex-wrap gap-1">
       {m.tags.map((tag) => <Badge key={tag} variant={tagVariant[tag]}>{t(`tags.${tag}`)}</Badge>)}
-      {(soon ?? m.comingSoon) && <Badge variant="outline">{t('tags.soon')}</Badge>}
+      {paused ? <Badge variant="outline">{t('tags.paused')}</Badge> : (soon ?? m.comingSoon) && <Badge variant="outline">{t('tags.soon')}</Badge>}
     </span>
   );
 }
@@ -76,7 +76,7 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
                       <span className="flex items-center gap-2 t-label text-text">{m.name}{selected && <Check className="size-4" />}</span>
                       <span className="line-clamp-2 t-caption text-text-muted">{l10n(m.description, locale)}</span>
                       <span className="mt-auto flex items-center justify-between gap-2">
-                        <ModelTags m={m} soon={soon} />
+                        <ModelTags m={m} soon={soon} paused={catalog.data?.models[m.slug]?.paused} />
                         {base ? <Credits value={`${base.perUnit}/${t(`units.${base.unit}`)}`} className="text-[12px] text-ember-ink" /> : null}
                       </span>
                     </span>

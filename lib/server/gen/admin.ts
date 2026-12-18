@@ -6,6 +6,7 @@ import { getModel } from '@/lib/catalog/models';
 import type { Generation, User } from '@/lib/types';
 import type { Database, Json } from '@/lib/supabase/types';
 import { invalidateCatalog } from './catalog';
+import { audioPaused, getElevenQuota } from './quota';
 import { cancelGeneration, startGeneration, toGenerations } from './engine';
 
 /**
@@ -28,7 +29,7 @@ export async function auditReal(actor: Actor, action: string, targetType: string
 // ---------------------------------------------------------------- models & pricing
 export async function adminModels() {
   const sb = createServiceClient();
-  const [models, rules, routes, providers, spend, cap, alertPct] = await Promise.all([
+  const [models, rules, routes, providers, spend, cap, alertPct, quota, quotaPct] = await Promise.all([
     sb.from('models').select('*').order('sort'),
     sb.from('pricing_rules').select('*').eq('tool', 'model'),
     sb.from('model_routes').select('model_slug, provider_id, provider_model, priority, enabled').order('priority'),
@@ -36,6 +37,8 @@ export async function adminModels() {
     sb.from('spend_daily').select('provider, usd, calls').eq('day', today()),
     sb.rpc('setting_numeric', { p_key: 'spend.daily_cap_usd' }),
     sb.rpc('setting_numeric', { p_key: 'spend.alert_pct' }),
+    getElevenQuota(60_000), // free ElevenLabs call, at most once a minute
+    sb.rpc('setting_numeric', { p_key: 'elevenlabs.alert_pct' }),
   ]);
   for (const r of [models, rules, routes, providers, spend]) if (r.error) throw r.error;
   const ruleBy = new Map((rules.data ?? []).map((r) => [r.model_slug, r]));
@@ -80,6 +83,11 @@ export async function adminModels() {
       spentUsd: spentByProvider[p.id]?.usd ?? 0, calls: spentByProvider[p.id]?.calls ?? 0,
     })),
     spend: { day: today(), usd: +spentUsd.toFixed(4), capUsd: Number(cap.data ?? 5), alertPct: Number(alertPct.data ?? 80) },
+    quota: {
+      elevenlabs: quota
+        ? { used: quota.used, limit: quota.limit, remaining: quota.remaining, pct: quota.pct, resetAt: quota.resetAt, tier: quota.tier, checkedAt: quota.checkedAt, error: quota.error ?? null, paused: audioPaused(quota), alertPct: Number(quotaPct.data ?? 80) }
+        : null,
+    },
   };
 }
 

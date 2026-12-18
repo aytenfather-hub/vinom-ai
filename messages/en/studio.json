@@ -24,7 +24,8 @@
     "pro": "Pro",
     "sound": "Sound",
     "arabic": "Arabic",
-    "soon": "Coming soon"
+    "soon": "Coming soon",
+    "paused": "Short break"
   },
   "units": {
     "image": "image",
@@ -51,6 +52,11 @@
   "refHint": "Drop, paste or pick up to {n} images",
   "needPrompt": "Write a prompt first",
   "needInput": "Add the required media first",
+  "audioPaused": {
+    "title": "Audio is taking a short break",
+    "body": "Our voice credits for this month are used up. Audio models come back by themselves when they renew. Nothing will be charged.",
+    "bodyDate": "Our voice credits for this month are used up. Audio models come back by themselves on {date}. Nothing will be charged."
+  },
   "toast": {
     "codes": {
       "coming_soon": "This tool is coming soon.",
@@ -61,7 +67,8 @@
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "image_required": "Add an image first.",
       "prompt_required": "Write a prompt first.",
-      "invalid_params": "These settings aren't available for this model."
+      "invalid_params": "These settings aren't available for this model.",
+      "audio_unavailable": "Audio is taking a short break until our voice credits renew. No credits were used."
     },
     "done": "Your generation is ready",
     "failed": "Generation failed — ✦ {n} refunded",

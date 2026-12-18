@@ -14,6 +14,7 @@ import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE } from './inputs';
 import { moderatePrompt } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
+import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
 import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
@@ -175,6 +176,14 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
     throw e;
   }
 
+  // ElevenLabs monthly credits: refuse up front (no hold, no charge) when the plan cannot cover this job
+  if (def.provider === 'elevenlabs') {
+    const quota = await getElevenQuota();
+    if (audioPaused(quota) || (quota?.remaining != null && quota.remaining < estimateElevenCredits(tool, model, params, prompt))) {
+      return failRes(503, 'audio_unavailable', 'Audio is taking a short break until our voice credits renew. No credits were used.');
+    }
+  }
+
   const routes = await routesFor(model);
   if (!routes.length) return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
 
@@ -238,10 +247,13 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     if (result.mode === 'sync') {
       await completeWithFiles(userId, req.generationId, req.kind, result.files.map((f) => f.bytes), await actualUsd(route.provider, result.credits));
     }
+    if (route.provider === 'elevenlabs') await refreshElevenQuota(); // free; keeps the admin counter and the 80% alert current
   } catch (e) {
     const err = e as ProviderError & { attempts?: unknown };
     console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
-    await finishFailed(req.generationId, userMessage(err));
+    const outOfVoiceCredits = err instanceof ProviderError && err.provider === 'elevenlabs' && err.kind === 'no_balance';
+    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err));
+    if (outOfVoiceCredits) await markElevenExhausted(err.message).catch((x) => console.error('[quota] mark failed', (x as Error).message));
   }
 }
 

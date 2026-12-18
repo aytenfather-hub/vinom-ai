@@ -3,6 +3,7 @@ import { isRealData } from '@/lib/env';
 import { defaultPriceTable } from '@/config/price-table';
 import { models } from '@/lib/catalog/models';
 import { liveCatalog } from '@/lib/server/gen/catalog';
+import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 
 /**
  * GET /api/catalog — live model switches + prices, so the studio's cost preview uses exactly the numbers
@@ -15,11 +16,20 @@ export async function GET() {
       models: Object.fromEntries(models.map((m) => [m.slug, { enabled: m.enabled && !m.comingSoon, comingSoon: !!m.comingSoon }])),
     });
   }
-  const live = await liveCatalog();
+  const [live, quota] = await Promise.all([liveCatalog(), getElevenQuota(5 * 60_000)]);
+  // ElevenLabs credits used up → its models pause by themselves until the plan renews
+  const paused = audioPaused(quota);
+  const eleven = new Set(models.filter((m) => m.provider === 'elevenlabs').map((m) => m.slug));
   return NextResponse.json(
     {
       table: live.table,
-      models: Object.fromEntries(Object.values(live.models).map((m) => [m.slug, { enabled: m.enabled && !m.comingSoon, comingSoon: m.comingSoon }])),
+      models: Object.fromEntries(
+        Object.values(live.models).map((m) => {
+          const p = paused && eleven.has(m.slug);
+          return [m.slug, { enabled: m.enabled && !m.comingSoon && !p, comingSoon: m.comingSoon, ...(p ? { paused: true } : {}) }];
+        }),
+      ),
+      notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
     },
     { headers: { 'Cache-Control': 'public, max-age=30' } },
   );

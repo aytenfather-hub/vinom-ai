@@ -431,7 +431,18 @@
       "cooling": "Paused until {time}",
       "calls": "{n} calls · {usd}",
       "lastError": "Last error",
-      "clear": "Resume now"
+      "clear": "Resume now",
+      "eleven": {
+        "title": "ElevenLabs credits this month",
+        "used": "ElevenLabs credits {used} of {limit}",
+        "left": "{n} left",
+        "renews": "renews {date}",
+        "hint": "alert at {pct}%; when they run out audio pauses by itself and users are not charged",
+        "paused": "Audio paused",
+        "none": "Not read yet (ElevenLabs key not set on this server).",
+        "permission": "Cannot read the balance: give the ElevenLabs API key the \"User → Read\" permission. Audio keeps working meanwhile.",
+        "error": "Could not reach ElevenLabs just now; it will try again in 5 minutes."
+      }
     },
     "resPrices": "Price per resolution",
     "routes": "Providers in order",

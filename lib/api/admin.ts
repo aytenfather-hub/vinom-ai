@@ -46,6 +46,12 @@ export type ProviderHealth = {
 export type AdminModelsData = {
   items: AdminModel[]; creditUsd: number; real?: boolean;
   providers?: ProviderHealth[]; spend?: { day: string; usd: number; capUsd: number; alertPct: number };
+  quota?: { elevenlabs: ElevenQuotaView | null };
+};
+/** ElevenLabs monthly credits (Starter 30,000), read free from their API. */
+export type ElevenQuotaView = {
+  used: number | null; limit: number | null; remaining: number | null; pct: number | null; resetAt: string | null;
+  tier: string | null; checkedAt: string | null; error: string | null; paused: boolean; alertPct: number;
 };
 export type AdminPreset = {
   id: string; category: string; kind: 'video' | 'image'; seed: string; popularity: number; isNew: boolean; name: { en: string; ar: string };

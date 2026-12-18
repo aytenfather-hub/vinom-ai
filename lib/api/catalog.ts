@@ -6,7 +6,9 @@ import type { PriceTable } from '@/config/price-table';
 /** Live model switches + prices (/api/catalog). The server recomputes every charge; this only drives previews and pickers. */
 export interface CatalogData {
   table: PriceTable;
-  models: Record<string, { enabled: boolean; comingSoon: boolean }>;
+  models: Record<string, { enabled: boolean; comingSoon: boolean; paused?: boolean }>;
+  /** audio.paused: the voice provider's monthly credits ran out; audio models come back when they renew */
+  notices?: { audio?: { paused: boolean; resetAt: string | null } };
 }
 
 export function useCatalog() {

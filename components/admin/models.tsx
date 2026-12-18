@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { Switch } from '@/components/ui/controls';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useAdmin, useAdminAction, type AdminModel, type AdminModelsData, type ProviderHealth } from '@/lib/api/admin';
+import { useAdmin, useAdminAction, type AdminModel, type AdminModelsData, type ElevenQuotaView, type ProviderHealth } from '@/lib/api/admin';
 import { cn } from '@/lib/utils';
 import { DataTable, ErrorState, FilterSelect, Mono, PageHeader, SearchInput, Toolbar, usd, type Column } from './kit';
 
@@ -61,7 +61,7 @@ export function ModelsPage() {
   return (
     <div>
       <PageHeader title={t('title')} description={t('subtitle', { usd: usd(creditUsd, locale, 4) })} />
-      {q.data?.spend && q.data.providers ? <HealthPanel spend={q.data.spend} providers={q.data.providers} /> : null}
+      {q.data?.spend && q.data.providers ? <HealthPanel spend={q.data.spend} providers={q.data.providers} quota={q.data.quota?.elevenlabs} /> : null}
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} />
         <FilterSelect label={t('col.kind')} value={kind} onChange={setKind} options={(['image', 'video', 'audio'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
@@ -152,7 +152,47 @@ function ModelDialog({ model, creditUsd, onClose }: { model: AdminModel | null; 
   );
 }
 
-function HealthPanel({ spend, providers }: { spend: NonNullable<AdminModelsData['spend']>; providers: ProviderHealth[] }) {
+/** ElevenLabs monthly credits, next to the daily spend bar: used / limit, % and renewal date. */
+function ElevenQuotaMeter({ quota }: { quota: ElevenQuotaView | null }) {
+  const t = useTranslations('admin.models.health.eleven');
+  const locale = useLocale();
+  const num = (n: number) => n.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  const known = !!quota && quota.used !== null && quota.limit !== null && quota.pct !== null;
+  const pct = known ? Math.min(100, quota.pct as number) : 0;
+  const tone = quota?.paused || pct >= 100 ? 'bg-danger' : pct >= (quota?.alertPct ?? 80) ? 'bg-warning' : 'bg-success';
+  return (
+    <div data-testid="admin-eleven-quota">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 t-caption">
+        <span className="font-mono text-text" dir="ltr">
+          {known ? t('used', { used: num(quota.used as number), limit: num(quota.limit as number) }) : t('title')}
+        </span>
+        <span className="flex items-center gap-2">
+          {quota?.paused ? <Badge variant="outline" className="text-danger">{t('paused')}</Badge> : null}
+          {known ? <span className="font-mono text-text-muted">{pct.toFixed(0)}%</span> : null}
+        </span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t('title')} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+        <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-1.5 t-caption text-text-muted">
+        {!quota
+          ? t('none')
+          : quota.error === 'missing_permission'
+            ? t('permission')
+            : quota.error && !known
+              ? t('error')
+              : [
+                  t('left', { n: num(quota.remaining ?? 0) }),
+                  quota.resetAt ? t('renews', { date: day(quota.resetAt) }) : null,
+                  t('hint', { pct: quota.alertPct }),
+                ].filter(Boolean).join(' · ')}
+      </p>
+    </div>
+  );
+}
+
+function HealthPanel({ spend, providers, quota }: { spend: NonNullable<AdminModelsData['spend']>; providers: ProviderHealth[]; quota?: ElevenQuotaView | null }) {
   const t = useTranslations('admin.models.health');
   const tm = useTranslations('admin.models');
   const locale = useLocale();
@@ -163,15 +203,18 @@ function HealthPanel({ spend, providers }: { spend: NonNullable<AdminModelsData[
   return (
     <section className="mb-4 rounded-lg border border-border bg-surface p-4" data-testid="admin-provider-health">
       <h2 className="t-label text-text">{t('title')}</h2>
-      <div className="mt-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 t-caption">
-          <span className="font-mono text-text" dir="ltr">{t('spend', { spent: usd(spend.usd, locale, 3), cap: usd(spend.capUsd, locale, 2) })}</span>
-          <span className="font-mono text-text-muted">{pct.toFixed(0)}%</span>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 t-caption">
+            <span className="font-mono text-text" dir="ltr">{t('spend', { spent: usd(spend.usd, locale, 3), cap: usd(spend.capUsd, locale, 2) })}</span>
+            <span className="font-mono text-text-muted">{pct.toFixed(0)}%</span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t('title')} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+            <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1.5 t-caption text-text-muted">{t('spendHint', { pct: spend.alertPct })}</p>
         </div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-          <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
-        </div>
-        <p className="mt-1.5 t-caption text-text-muted">{t('spendHint', { pct: spend.alertPct })}</p>
+        <ElevenQuotaMeter quota={quota ?? null} />
       </div>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {providers.map((p) => (

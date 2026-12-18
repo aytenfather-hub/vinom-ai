@@ -17,6 +17,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import { useGenerations } from '@/lib/api/hooks';
+import { useCatalog } from '@/lib/api/catalog';
 import { cn, fmtDuration, fmtRelative, l10n } from '@/lib/utils';
 import { pickAudio } from '@/lib/samples';
 import type { Generation } from '@/lib/types';
@@ -96,6 +97,12 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   }, [tab, ttsModel, script, voice, lang, speed, pitch, stability, cloneScript, voiceName, consent, sample, musicDur, genre, mood, instrumental, musicPrompt, sfxDur, variations, sfxPrompt, dubDuration, srcLang, dstLang, dubKind, lipSync, keepBg, dubMedia]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const g = useStudioGenerate({ tool: toolOf[tab], params: cfg.params, prompt: cfg.prompt, requirePrompt: cfg.requirePrompt, extraValid: cfg.extraValid, inputs: cfg.inputs, requireInputs: tab === 'clone' || tab === 'dub' ? 1 : 0 });
+
+  // ElevenLabs monthly credits used up: audio models pause by themselves (the server also refuses, no ✦ held)
+  const tStudio = useTranslations('studio');
+  const audioNotice = useCatalog().data?.notices?.audio;
+  const audioPausedNow = !!audioNotice?.paused && (tab === 'tts' || tab === 'music' || tab === 'sfx');
+  const pausedDate = audioNotice?.resetAt ? new Date(audioNotice.resetAt).toLocaleDateString(locale, { day: 'numeric', month: 'long' }) : null;
 
   // explain why Generate is disabled (clone consent is the important one)
   let blocker: string | null = null;
@@ -249,7 +256,12 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
       panel={<div key={tab} className="[&>*+*]:mt-3">{panels[tab]}</div>}
       footer={
         <div className="space-y-2">
-          {blocker ? <p className="text-center t-caption text-text-muted" data-testid="audio-blocker">{blocker}</p> : null}
+          {audioPausedNow ? (
+            <div role="status" className="rounded-md border border-line bg-surface-2 p-3 text-center" data-testid="audio-paused">
+              <p className="t-label text-text">{tStudio('audioPaused.title')}</p>
+              <p className="mt-1 t-caption text-text-muted">{pausedDate ? tStudio('audioPaused.bodyDate', { date: pausedDate }) : tStudio('audioPaused.body')}</p>
+            </div>
+          ) : blocker ? <p className="text-center t-caption text-text-muted" data-testid="audio-blocker">{blocker}</p> : null}
           <GenerateButton {...g.buttonProps} testId="audio-generate" />
         </div>
       }
