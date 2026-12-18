@@ -1,0 +1,127 @@
+'use client';
+import * as React from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { Check, Minus } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Segmented } from '@/components/ui/controls';
+import { Credits } from '@/components/ui/spark';
+import { plans } from '@/config/plans';
+import { useMe, useSubscribe } from '@/lib/api/hooks';
+import type { BillingInterval, Plan } from '@/lib/types';
+import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
+
+function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <li className={cn('flex items-start gap-2', !ok && 'text-text-muted/70')}>
+      {ok ? <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <Minus className="mt-0.5 size-4 shrink-0" aria-hidden />}
+      <span>{children}</span>
+    </li>
+  );
+}
+
+/** Plan cards with the monthly/yearly toggle. Signed-out → /signup?plan=…; signed-in → mock subscribe + toast. */
+export function PlanCards() {
+  const t = useTranslations('pricing');
+  const locale = useLocale();
+  const { data: me } = useMe();
+  const sub = useSubscribe();
+  const [interval, setInterval] = React.useState<BillingInterval>('yearly');
+  const [pending, setPending] = React.useState<string | null>(null);
+
+  const choose = async (p: Plan) => {
+    setPending(p.id);
+    try {
+      await sub.mutateAsync({ planId: p.id, interval });
+      toast.success(t('subscribed', { plan: l10n(p.name, locale) }));
+    } catch {
+      toast.error(t('subscribeError'));
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-8">
+      <Segmented
+        value={interval}
+        onChange={setInterval}
+        ariaLabel={t('interval')}
+        layoutId="pricing-interval"
+        options={[
+          { value: 'monthly', label: <span data-testid="interval-monthly">{t('monthly')}</span> },
+          { value: 'yearly', label: <span data-testid="interval-yearly" className="inline-flex items-center gap-1.5">{t('yearly')} <Badge variant="new">{t('save')}</Badge></span> },
+        ]}
+      />
+      <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {plans.map((p) => {
+          const price = interval === 'yearly' ? p.priceYearly : p.priceMonthly;
+          const current = me?.plan.id === p.id;
+          const name = l10n(p.name, locale);
+          return (
+            <div
+              key={p.id}
+              data-testid={`plan-${p.id}`}
+              className={cn('relative flex flex-col gap-5 rounded-lg border bg-surface-1 p-5', p.popular ? 'border-ember shadow-ember' : 'border-line')}
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[18px] font-semibold">{name}</h2>
+                  {p.popular ? <Badge variant="new">{t('popular')}</Badge> : null}
+                </div>
+                <p className="min-h-10 t-caption text-text-muted">{l10n(p.tagline, locale)}</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-baseline gap-1">
+                  <span className="font-mono text-[36px] font-semibold leading-none" data-testid={`price-${p.id}`}>{fmtMoney(price, locale)}</span>
+                  {p.priceMonthly ? <span className="t-caption text-text-muted">{t('perMonth')}</span> : null}
+                </div>
+                <span className="min-h-5 t-caption text-text-muted">
+                  {!p.priceMonthly ? t('freeForever') : interval === 'yearly' ? t('billedYearly', { total: fmtMoney(p.priceYearly * 12, locale) }) : t('billedMonthly')}
+                </span>
+              </div>
+              <div className="rounded-md bg-surface-2 px-3 py-2.5 t-label">
+                {p.monthlyCredits ? (
+                  <span className="inline-flex flex-wrap items-center gap-1.5"><Credits value={fmtNumber(p.monthlyCredits, locale)} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsMo')}</span></span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5"><Credits value={p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
+                )}
+              </div>
+              <ul className="flex flex-col gap-2 t-caption text-text">
+                <Feature ok>{t('feat.concurrency', { n: p.concurrency })}</Feature>
+                <Feature ok>{t('feat.resolution', { r: p.maxResolution })}</Feature>
+                <Feature ok={p.boostSpeed}>{t('feat.boost')}</Feature>
+                <Feature ok={!p.watermark}>{p.watermark ? t('featWatermark') : t('feat.noWatermark')}</Feature>
+                <Feature ok={p.commercialUse}>{t('featCommercial')}</Feature>
+                <Feature ok={['pro', 'ultimate', 'business'].includes(p.id)}>{t('featFilm')}</Feature>
+                <Feature ok={['ultimate', 'business'].includes(p.id)}>{t('featApi')}</Feature>
+                {p.teamSeats > 1 ? <Feature ok>{t('featSeats', { n: p.teamSeats })}</Feature> : null}
+              </ul>
+              <div className="mt-auto pt-1">
+                {!me ? (
+                  <Button asChild variant={p.popular ? 'primary' : 'secondary'} size="lg" className="w-full" data-testid={`plan-cta-${p.id}`}>
+                    <Link href={p.id === 'free' ? '/signup' : `/signup?plan=${p.id}&interval=${interval}`}>{p.id === 'free' ? t('startFree') : t('getPlan', { plan: name })}</Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant={p.popular && !current ? 'primary' : 'secondary'}
+                    size="lg"
+                    className="w-full"
+                    disabled={current || sub.isPending}
+                    onClick={() => choose(p)}
+                    data-testid={`plan-cta-${p.id}`}
+                  >
+                    {current ? t('current') : pending === p.id ? t('switching') : t('choose', { plan: name })}
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="t-caption text-text-muted">{t('mockNotice')}</p>
+    </div>
+  );
+}

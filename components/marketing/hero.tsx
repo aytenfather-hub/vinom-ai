@@ -1,0 +1,26 @@
+import { useTranslations } from 'next-intl';
+import { LogoIntro } from '@/components/brand/logo-intro';
+import { EmberField } from '@/components/motion/ember-field';
+import { CursorGlow } from '@/components/motion/cursor-glow';
+import { SplitReveal } from '@/components/motion/reveal';
+import { QuickPrompt } from './quick-prompt';
+
+export function HomeHero() {
+  const t = useTranslations('home.hero');
+  return (
+    <section className="relative isolate -mt-16 overflow-hidden pt-16" aria-labelledby="hero-title">
+      <EmberField />
+      <CursorGlow />
+      <div className="container-page relative flex min-h-[min(92svh,900px)] flex-col items-center justify-center gap-6 py-14 text-center md:gap-7">
+        <LogoIntro size={52} />
+        <span className="t-label uppercase tracking-[.16em] text-text-muted">{t('eyebrow')}</span>
+        <SplitReveal as="h1" id="hero-title" trigger="load" delay={0.15} className="t-display-xl max-w-4xl text-balance">
+          {t('title')}
+        </SplitReveal>
+        <p className="max-w-xl t-body-l text-text-muted">{t('subtitle')}</p>
+        <QuickPrompt className="mt-2" />
+        <p className="t-caption text-text-muted">{t('trust')}</p>
+      </div>
+    </section>
+  );
+}

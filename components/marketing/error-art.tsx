@@ -1,10 +1,11 @@
 'use client';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { SPARK_PATH } from '@/components/brand/logo';
 
 /** Animated "404" art: a spark that drifts and blinks out of a dashed frame. */
 export function NotFoundArt({ code = '404' }: { code?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   return (
     <div className="relative grid place-items-center" aria-hidden>
       <span className="font-[family-name:var(--font-display)] text-[clamp(96px,22vw,200px)] font-extrabold leading-none text-surface-3">{code}</span>

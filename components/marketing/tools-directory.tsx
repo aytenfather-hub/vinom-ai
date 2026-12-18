@@ -1,0 +1,70 @@
+import { useTranslations } from 'next-intl';
+import { ArrowRight } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
+import { ToolCard } from '@/components/marketing/tool-card';
+import { Reveal } from '@/components/motion/reveal';
+import { toolsByCategory, tools } from '@/lib/catalog/tools';
+import type { ToolCategory } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+export const TOOL_CATEGORIES: ToolCategory[] = ['video', 'image', 'audio', 'edit'];
+
+/** Category chips (links). Active = surface-3 chip + ember underline. */
+export function ToolCategoryNav({ active }: { active: ToolCategory | 'all' }) {
+  const t = useTranslations('tools');
+  const items: { key: ToolCategory | 'all'; href: string; label: string; n: number }[] = [
+    { key: 'all', href: '/tools', label: t('all'), n: tools.length },
+    ...TOOL_CATEGORIES.map((c) => ({ key: c, href: `/tools/${c}`, label: t(`cat.${c}`), n: toolsByCategory(c).length })),
+  ];
+  return (
+    <nav aria-label={t('nav')} className="no-scrollbar -mx-4 mb-10 flex gap-1 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">
+      {items.map((it) => {
+        const on = it.key === active;
+        return (
+          <Link
+            key={it.key}
+            href={it.href}
+            aria-current={on ? 'page' : undefined}
+            data-testid={`tools-cat-${it.key}`}
+            className={cn('relative flex h-11 shrink-0 items-center gap-1.5 px-3 t-label transition-colors', on ? 'text-text' : 'text-text-muted hover:text-text')}
+          >
+            {it.label}
+            <span className="rounded-full bg-surface-3 px-1.5 py-0.5 font-mono text-[10px] text-text-muted">{it.n}</span>
+            {on ? <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ember" /> : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function ToolGrid({ category }: { category: ToolCategory }) {
+  return (
+    <Reveal className="grid gap-4 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" stagger={0.05}>
+      {toolsByCategory(category).map((tool) => <ToolCard key={tool.slug} tool={tool} />)}
+    </Reveal>
+  );
+}
+
+export function ToolCategorySection({ category, withLink = true }: { category: ToolCategory; withLink?: boolean }) {
+  const t = useTranslations('tools');
+  const cat = t(`cat.${category}`);
+  return (
+    <section aria-labelledby={`cat-${category}`} className="scroll-mt-24" id={category}>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h2 id={`cat-${category}`} className="t-display-m">
+            {cat} <span className="align-middle font-mono text-[14px] font-medium text-text-muted">{t('count', { n: toolsByCategory(category).length })}</span>
+          </h2>
+          <p className="t-body text-text-muted">{t(`catIntro.${category}`)}</p>
+        </div>
+        {withLink ? (
+          <Link href={`/tools/${category}`} className="inline-flex h-10 items-center gap-1.5 rounded-md px-2 t-label text-text-muted hover:text-text">
+            {t('seeCategory', { category: cat })}<ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+      <ToolGrid category={category} />
+    </section>
+  );
+}

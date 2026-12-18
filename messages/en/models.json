@@ -1,1 +1,92 @@
-{}
+{
+  "meta": {
+    "title": "AI models",
+    "description": "Every image, video and audio model on VINOM with capabilities, tags and the credit price per unit.",
+    "detailDescription": "{name} on VINOM: {description} See capabilities, pricing examples and samples."
+  },
+  "eyebrow": "Models",
+  "title": "Models",
+  "subtitle": "Every model, what it's best at and what it costs per unit. Prices are in credits (✦) and shown again on the Generate button.",
+  "filterLabel": "Filter by type",
+  "kind": {
+    "all": "All",
+    "image": "Image",
+    "video": "Video",
+    "audio": "Audio"
+  },
+  "count": "{n, plural, one {# model} other {# models}}",
+  "comingSoon": "Coming soon",
+  "comingSoonNote": "Third-party models arrive with provider integrations. No logos are used.",
+  "demo": "Demo model",
+  "tags": {
+    "new": "New",
+    "fast": "Fast",
+    "4k": "4K",
+    "pro": "Pro",
+    "sound": "Sound",
+    "arabic": "Arabic"
+  },
+  "caps": {
+    "text-to-image": "Text to image",
+    "image-to-image": "Image to image",
+    "text-to-video": "Text to video",
+    "image-to-video": "Image to video",
+    "start-end-frame": "Start & end frame",
+    "multi-shot": "Multi-shot",
+    "sound": "Native sound",
+    "motion-transfer": "Motion transfer",
+    "video-edit": "Video edit",
+    "tts": "Text to speech",
+    "voice-clone": "Voice clone",
+    "music": "Music",
+    "sfx": "Sound effects",
+    "upscale": "Upscale"
+  },
+  "unit": {
+    "image": "per image",
+    "second": "per second",
+    "100chars": "per 100 characters",
+    "10seconds": "per 10 seconds",
+    "clip": "per clip"
+  },
+  "unitNote": {
+    "image": "at 1K resolution",
+    "second": "at 720p",
+    "100chars": "of text",
+    "10seconds": "of music",
+    "clip": "per variation"
+  },
+  "detail": {
+    "back": "All models",
+    "tryNow": "Try {name}",
+    "capabilities": "Capabilities",
+    "specs": "Specs",
+    "resolutions": "Resolutions",
+    "ratios": "Aspect ratios",
+    "durations": "Durations",
+    "maxImages": "Images per run",
+    "speed": "Typical speed",
+    "speedValue": "~{s}s",
+    "pricing": "Pricing examples",
+    "pricingNote": "Exact cost is calculated on our server from the same price table and shown on the Generate button before you press it.",
+    "samples": "Samples",
+    "samplesNote": "Sample media for this preview.",
+    "related": "More {kind} models",
+    "unavailable": "This model isn't available yet. We'll show its price before you generate as soon as it launches."
+  },
+  "example": {
+    "image1": "1 image · 1K",
+    "image4": "4 images · 2K",
+    "video5": "5 s · 720p",
+    "video8": "8 s · 1080p · sound",
+    "motion5": "5 s · 720p",
+    "motion10": "10 s · 1080p",
+    "tts": "500 characters",
+    "tts2": "2,000 characters",
+    "music30": "30 s track",
+    "music120": "2 min track",
+    "sfx1": "1 sound · 5 s",
+    "sfx4": "4 variations",
+    "video8ns": "8 s · 1080p"
+  }
+}

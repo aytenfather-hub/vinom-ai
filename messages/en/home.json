@@ -1,1 +1,183 @@
-{}
+{
+  "meta": {
+    "title": "AI image, video and sound studio",
+    "description": "VINOM turns one idea into images, video and sound. Arabic-first, with the credit cost shown before you press Generate."
+  },
+  "hero": {
+    "eyebrow": "Images · Video · Sound",
+    "title": "Make it move",
+    "subtitle": "Turn one idea into images, video and sound. Pick a model, see the cost in credits, then press Generate.",
+    "trust": "10 free credits every day · No card needed"
+  },
+  "prompt": {
+    "label": "Describe what you want to create",
+    "tabsLabel": "What do you want to create?",
+    "image": "Image",
+    "video": "Video",
+    "placeholderImage": "A night market lit by lanterns, rain on the street, 35mm film look…",
+    "placeholderVideo": "Slow push-in on a coffee cup, steam rising, soft morning light…",
+    "submit": "Create",
+    "hint": "Opens the {studio} studio with your prompt",
+    "try": "Try:",
+    "ideas": {
+      "image": [
+        "Desert palace at golden hour",
+        "Perfume bottle on wet stone",
+        "Calligraphy poster, ember tones"
+      ],
+      "video": [
+        "Drone over sand dunes at dawn",
+        "Sneaker spinning on a pedestal",
+        "Rain on a neon street, slow motion"
+      ]
+    },
+    "studioImage": "Image",
+    "studioVideo": "Video"
+  },
+  "models": {
+    "eyebrow": "Models",
+    "title": "A model for every shot",
+    "subtitle": "Fast drafts, photoreal stills, cinematic motion and natural Arabic voices — all priced per unit, in the open.",
+    "all": "All models"
+  },
+  "tools": {
+    "eyebrow": "Tools",
+    "title": "Top tools",
+    "subtitle": "One-click tools for the jobs creators do every day.",
+    "all": "All 29 tools"
+  },
+  "community": {
+    "eyebrow": "Community",
+    "title": "Made with VINOM",
+    "subtitle": "Sample creations from the community feed. Hover a video to play it.",
+    "cta": "Explore the gallery",
+    "by": "by {name}",
+    "items": [
+      "Golden-hour desert palace, wide shot",
+      "Neon alley in the rain, slow motion",
+      "Ceramic vase on linen, soft shadows",
+      "Portrait in ember light, film grain",
+      "Ocean waves at dusk, aerial loop",
+      "Minimal product shot on sandstone",
+      "Old city rooftops, morning haze",
+      "Abstract ink in water, macro",
+      "Mountain road at night, long exposure",
+      "Floating lanterns over a lake",
+      "Studio sneaker, hard light",
+      "Palm shadows on a white wall"
+    ]
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "Three steps, no surprises",
+    "steps": [
+      {
+        "title": "Describe it",
+        "body": "Write a prompt in Arabic or English, or drop in a reference image."
+      },
+      {
+        "title": "Pick a model, see the cost",
+        "body": "Choose a model and settings. The Generate button shows the exact cost in ✦ before you press it."
+      },
+      {
+        "title": "Generate and share",
+        "body": "Get results in seconds, refine with one click, then download or share to the community."
+      }
+    ]
+  },
+  "pricing": {
+    "eyebrow": "Pricing",
+    "title": "Simple credit pricing",
+    "subtitle": "Start free with daily credits. Upgrade when you need more speed, 4K or commercial use.",
+    "cta": "Compare all plans",
+    "see": "See {plan}",
+    "free": "Free forever",
+    "daily": "{n} credits every day"
+  },
+  "testimonials": {
+    "eyebrow": "Creators",
+    "title": "What creators say",
+    "subtitle": "Example quotes written for this preview — not real customers.",
+    "example": "Example",
+    "items": [
+      {
+        "quote": "I storyboard a whole ad in an afternoon. Seeing the cost before each render changed how I plan.",
+        "name": "Reem A.",
+        "role": "Content creator"
+      },
+      {
+        "quote": "The Arabic voices finally sound like people, not robots. Our dubbing time dropped by half.",
+        "name": "Khaled M.",
+        "role": "Video producer"
+      },
+      {
+        "quote": "Product shots from one phone photo. My store looks like we hired a studio.",
+        "name": "Noura S.",
+        "role": "Online shop owner"
+      },
+      {
+        "quote": "Start and end frames give me real control over the shot. It feels like directing, not guessing.",
+        "name": "Faisal T.",
+        "role": "Filmmaker"
+      },
+      {
+        "quote": "Our team shares one credit pool and one invoice. Finance is happy, designers are faster.",
+        "name": "Dana H.",
+        "role": "Brand lead"
+      },
+      {
+        "quote": "I switch between English and Arabic prompts mid-project and nothing breaks.",
+        "name": "Omar K.",
+        "role": "Motion designer"
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions, answered",
+    "items": [
+      {
+        "q": "What can I create with VINOM?",
+        "a": "Images, videos and audio: text to image, image editing, text or image to video, lip sync, voice-over, music, sound effects, upscaling and more — 29 tools in one place."
+      },
+      {
+        "q": "How do credits work?",
+        "a": "Every generation costs credits (✦). The exact cost is shown on the Generate button before you press it, and it depends on the model, length and resolution."
+      },
+      {
+        "q": "What happens if a generation fails?",
+        "a": "Credits are reserved when you start and refunded automatically if the job fails. You'll see “Refunded” in your credit history."
+      },
+      {
+        "q": "Can I use the results commercially?",
+        "a": "Yes, on any paid plan. Free plan results carry a watermark and are for personal use."
+      },
+      {
+        "q": "Does it work in Arabic?",
+        "a": "Fully. The interface, prompts and voices support Arabic, with right-to-left layout everywhere."
+      },
+      {
+        "q": "Is this the final product?",
+        "a": "This is a Phase 1 preview: generation and payments are simulated with sample media so you can try every flow."
+      }
+    ]
+  },
+  "marquee": [
+    "Text to image",
+    "Image to video",
+    "Lip sync",
+    "Voice clone",
+    "Upscale to 4K",
+    "Arabic voices",
+    "Product ads",
+    "Motion control",
+    "Music",
+    "Remove background"
+  ],
+  "cta": {
+    "title": "Your next idea is one prompt away",
+    "subtitle": "Start with free daily credits. No card, no setup.",
+    "primary": "Start free",
+    "secondary": "Explore the gallery"
+  }
+}

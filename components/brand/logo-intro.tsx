@@ -9,7 +9,11 @@ import { SPARK_PATH } from './logo';
  *  1) the V is drawn with two strokes, 2) the spark flashes and turns a quarter, 3) the word types in letter by letter.
  */
 export function LogoIntro({ className, size = 96, word = 'VINOM', onDone, showWord = true }: { className?: string; size?: number; word?: string; onDone?: () => void; showWord?: boolean }) {
-  const reduce = useReducedMotion();
+  // read reduced-motion only after mount so SSR and the first client render match (no hydration mismatch)
+  const reduceMq = useReducedMotion();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const reduce = mounted && !!reduceMq;
   const letters = [...word];
   React.useEffect(() => {
     const t = setTimeout(() => onDone?.(), reduce ? 50 : 1500);

@@ -1,0 +1,62 @@
+import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { ArrowRight, Building2 } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
+import { Button } from '@/components/ui/button';
+import { Section, SectionHeader } from '@/components/marketing/section';
+import { PlanCards } from '@/components/marketing/pricing/plan-cards';
+import { ComparisonTable } from '@/components/marketing/pricing/comparison-table';
+import { TopUpPacks } from '@/components/marketing/pricing/topup-packs';
+import { Faq } from '@/components/marketing/faq';
+import { Reveal } from '@/components/motion/reveal';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'pricing.meta' });
+  return { title: t('title'), description: t('description'), alternates: { canonical: locale === 'ar' ? '/ar/pricing' : '/pricing', languages: { en: '/pricing', ar: '/ar/pricing' } } };
+}
+
+export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations('pricing');
+  const faq = t.raw('faq.items') as { q: string; a: string }[];
+  return (
+    <>
+      <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
+        <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
+        <PlanCards />
+      </Section>
+
+      <Section labelledBy="compare-title" className="py-12 md:py-16">
+        <SectionHeader id="compare-title" title={t('compare.title')} subtitle={t('compare.subtitle')} />
+        <ComparisonTable />
+      </Section>
+
+      <Section labelledBy="topup-title" className="py-12 md:py-16">
+        <SectionHeader id="topup-title" title={t('topup.title')} subtitle={t('topup.subtitle')} />
+        <Reveal><TopUpPacks /></Reveal>
+      </Section>
+
+      <Section labelledBy="billing-faq-title" className="max-w-4xl py-12 md:py-16">
+        <SectionHeader id="billing-faq-title" title={t('faq.title')} align="center" />
+        <Faq items={faq} idPrefix="billing-faq" />
+      </Section>
+
+      <Section className="pt-4">
+        <div className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface-1 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex items-start gap-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-md bg-surface-2"><Building2 className="size-5" aria-hidden /></span>
+            <div className="flex flex-col gap-1">
+              <h2 className="t-display-m">{t('enterprise.title')}</h2>
+              <p className="t-body text-text-muted">{t('enterprise.body')}</p>
+            </div>
+          </div>
+          <Button asChild variant="secondary" size="lg" className="shrink-0">
+            <Link href="/enterprise">{t('enterprise.cta')}<ArrowRight className="rtl:-scale-x-100" /></Link>
+          </Button>
+        </div>
+      </Section>
+    </>
+  );
+}

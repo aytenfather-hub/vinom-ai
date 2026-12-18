@@ -1,1 +1,26 @@
-{}
+{
+  "meta": {
+    "title": "AI tools",
+    "description": "29 AI tools for video, image, audio and editing — each with a clear credit price.",
+    "categoryTitle": "{category} tools",
+    "categoryDescription": "AI {category} tools on VINOM with clear credit pricing."
+  },
+  "eyebrow": "Tools",
+  "title": "Tools",
+  "subtitle": "Everything you can make on VINOM, grouped by what you're working on. Each card shows the starting price in credits.",
+  "nav": "Tool categories",
+  "all": "All",
+  "count": "{n, plural, one {# tool} other {# tools}}",
+  "from": "from",
+  "open": "Open {tool}",
+  "seeCategory": "See all {category} tools",
+  "cat": { "video": "Video", "image": "Image", "audio": "Audio", "edit": "Edit" },
+  "catIntro": {
+    "video": "Create, animate and edit video — from a single prompt to a full ad or short film.",
+    "image": "Generate and edit images, product shots and portraits in any style.",
+    "audio": "Voices (including Arabic dialects), music, sound effects and dubbing.",
+    "edit": "Upscale, clean up, relight and reframe what you already have."
+  },
+  "tags": { "new": "New", "popular": "Popular", "pro": "Pro" },
+  "costNote": "“From” prices are the minimum for the cheapest settings. The exact cost is shown on the Generate button."
+}

@@ -1,2 +1,106 @@
-{ "monthly": "Monthly", "yearly": "Yearly", "save": "Save 20%", "interval": "Billing interval", "popular": "Most popular", "perMonth": "/mo", "creditsMo": "credits / mo", "current": "Current plan", "choose": "Choose {plan}",
-  "feat": { "concurrency": "{n} concurrent generations", "resolution": "Up to {r}", "boost": "Priority queue (Boost)", "noWatermark": "No watermark" } }
+{
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "save": "Save 20%",
+  "interval": "Billing interval",
+  "popular": "Most popular",
+  "perMonth": "/mo",
+  "creditsMo": "credits / mo",
+  "creditsDay": "credits / day",
+  "current": "Current plan",
+  "choose": "Choose {plan}",
+  "feat": {
+    "concurrency": "{n, plural, one {# concurrent generation} other {# concurrent generations}}",
+    "resolution": "Up to {r}",
+    "boost": "Priority queue (Boost)",
+    "noWatermark": "No watermark"
+  },
+  "meta": {
+    "title": "Pricing",
+    "description": "Free daily credits, then simple monthly or yearly plans. Compare every feature and top up credits any time."
+  },
+  "eyebrow": "Pricing",
+  "title": "Pay for what you make",
+  "subtitle": "Every plan includes monthly credits (✦). The cost of each generation is shown before you press Generate.",
+  "billedYearly": "{total} billed yearly",
+  "billedMonthly": "Billed monthly",
+  "freeForever": "Free forever",
+  "dailyCredits": "{n} credits every day",
+  "startFree": "Start free",
+  "getPlan": "Get {plan}",
+  "switching": "Updating…",
+  "subscribed": "You're on {plan} now. Credits added to your balance.",
+  "subscribeError": "Couldn't change your plan. Please try again.",
+  "featWatermark": "Watermark on results",
+  "featCommercial": "Commercial use",
+  "featSeats": "{n} team seats",
+  "featFilm": "Film Studio",
+  "featApi": "API access",
+  "mockNotice": "Phase 1 preview: checkout is simulated and no card is charged.",
+  "compare": {
+    "title": "Compare plans",
+    "subtitle": "Everything included in each plan.",
+    "feature": "Feature",
+    "yes": "Included",
+    "no": "Not included",
+    "rows": {
+      "monthlyCredits": "Monthly credits",
+      "dailyFreeCredits": "Free daily credits",
+      "concurrency": "Concurrent generations",
+      "boostSpeed": "Priority queue (Boost)",
+      "maxResolution": "Max resolution",
+      "watermark": "No watermark",
+      "commercialUse": "Commercial use",
+      "teamSeats": "Team seats",
+      "allModels": "All models",
+      "marketingStudio": "Marketing Studio",
+      "filmStudio": "Film Studio",
+      "characters": "Saved characters",
+      "apiAccess": "API access",
+      "prioritySupport": "Priority support"
+    }
+  },
+  "topup": {
+    "title": "Need more credits?",
+    "subtitle": "Top up any time. Credit packs never expire while your account is active.",
+    "bonus": "+{n} bonus",
+    "buy": "Buy credits",
+    "login": "Log in to buy",
+    "best": "Best value",
+    "perCredit": "{price} per 100 ✦"
+  },
+  "faq": {
+    "title": "Billing questions",
+    "items": [
+      {
+        "q": "Can I change or cancel my plan at any time?",
+        "a": "Yes. Upgrades apply immediately and add the new plan's credits. Cancelling keeps your plan until the end of the billing period."
+      },
+      {
+        "q": "Do unused credits roll over?",
+        "a": "Monthly plan credits refresh each billing cycle. Credits from top-up packs stay in your balance while your account is active."
+      },
+      {
+        "q": "What happens if a generation fails?",
+        "a": "Credits are reserved when a job starts and refunded automatically if it fails — you'll see it marked “Refunded” in your history."
+      },
+      {
+        "q": "What does yearly billing save?",
+        "a": "About 20%. You pay for 12 months up front at the lower monthly rate shown on each plan."
+      },
+      {
+        "q": "Do you offer invoices and VAT details?",
+        "a": "Yes. Add your company name, address and VAT number in Settings → Billing and they appear on every invoice."
+      },
+      {
+        "q": "Which payment methods do you accept?",
+        "a": "Major cards and local methods will be supported at launch. In this preview, checkout is simulated."
+      }
+    ]
+  },
+  "enterprise": {
+    "title": "Need custom volume or SSO?",
+    "body": "Enterprise plans include custom credit volume, invoicing and dedicated support.",
+    "cta": "Talk to sales"
+  }
+}
