@@ -376,6 +376,17 @@ update public.app_settings set value = '5' where key = 'spend.daily_cap_usd';
 delete from public.spend_daily;
 delete from auth.users where id = :dave;
 
+-- N. scheduled jobs: only the database itself calls the site; no secret → nothing is sent
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', false);
+select tests.throws($$select private.call_site_cron('/api/cron/generations')$$, 'permission denied', 'users cannot trigger site cron calls');
+set role anon;
+select tests.throws($$select private.call_site_cron('/api/cron/generations')$$, 'permission denied', 'anon cannot trigger site cron calls');
+reset role;
+select tests.throws($$select private.call_site_cron('/api/admin/users')$$, 'path_not_allowed', 'cron calls are limited to the three cron routes');
+select tests.ok(private.call_site_cron('/api/cron/generations') is null, 'without a Vault secret the cron call is skipped');
+select tests.ok((select value #>> '{}' from public.app_settings where key = 'cron.base_url') like 'https://%', 'cron target is an https URL setting');
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1
