@@ -2,7 +2,7 @@
   "name": "vinom-ai",
   "version": "2.0.0-phase1",
   "private": true,
-  "description": "VINOM AI — AI image, video and audio generation platform (Phase 1: live mock experience)",
+  "description": "VINOM AI \u2014 AI image, video and audio generation platform (Phase 1: live mock experience)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "gen:samples": "python3 -I scripts/gen_samples.py"
+    "gen:samples": "python3 -I scripts/gen_samples.py",
+    "routes": "node scripts/routes.mjs > config/routes.json",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "engines": {
     "node": ">=20"

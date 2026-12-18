@@ -1,0 +1,497 @@
+[
+ {
+  "path": "/",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/about",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/acceptable-use",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/admin",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/audit",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/content",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/flags",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/generations",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/models",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/moderation",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/payments",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/plans",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/presets",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/support",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/users",
+  "auth": "admin",
+  "dynamic": false
+ },
+ {
+  "path": "/admin/users/u_pro",
+  "auth": "admin",
+  "dynamic": true
+ },
+ {
+  "path": "/app",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/agent",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/apps",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/apps/ramadan-lantern",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/assets",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/audio",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/canvas",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/characters",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/characters/chr_1",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/characters/new",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/edit",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/edit/color",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/compress",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/inpaint",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/outpaint",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/reframe",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/relight",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/remove-bg",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/stabilize",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/upscale-image",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/edit/upscale-video",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/film",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/film/prj_2",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/history",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/image",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/marketing",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/marketing/ad-reference",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/marketing/favorites",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/marketing/generations",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/marketing/projects/prj_1",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/marketing/url-to-ad",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/notifications",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/projects",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/projects/prj_1",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/app/settings/account",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/api-keys",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/appearance",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/billing",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/credits",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/defaults",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/language",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/notifications",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/privacy",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/profile",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/referrals",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/security",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/settings/team",
+  "auth": "user",
+  "dynamic": true
+ },
+ {
+  "path": "/app/video",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/blog",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/blog/video-prompts-that-move",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/changelog",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/contact",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/creators",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/dev/motion",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/dev/sitemap",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/developers",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/enterprise",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/explore",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/explore/gen_u_pro_0",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/forgot-password",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/help",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/help/create-your-first-image",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/login",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/models",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/models/ember-motion-2",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/onboarding",
+  "auth": "user",
+  "dynamic": false
+ },
+ {
+  "path": "/presets",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/pricing",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/privacy",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/referral",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/refunds",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/reset-password",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/s/:token",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/signup",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/terms",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/tools",
+  "auth": "public",
+  "dynamic": false
+ },
+ {
+  "path": "/tools/audio",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/tools/edit",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/tools/image",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/tools/video",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/u/layla.creates",
+  "auth": "public",
+  "dynamic": true
+ },
+ {
+  "path": "/verify-email",
+  "auth": "public",
+  "dynamic": false
+ }
+]

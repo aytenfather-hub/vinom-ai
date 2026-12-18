@@ -1,23 +1,68 @@
 {
-  "demo": "Demo", "switchHint": "Switch demo user to try every role", "users": { "free": "Free", "pro": "Pro", "admin": "Admin" }, "usersHint": { "free": "✦ 24 · 1 slot", "pro": "✦ 229 · 4 slots", "admin": "Admin panel" }, "reset": "Reset demo data",
+  "demo": "Demo",
+  "switchHint": "Switch demo user to try every role",
+  "users": {
+    "free": "Free",
+    "pro": "Pro",
+    "admin": "Admin"
+  },
+  "usersHint": {
+    "free": "✦ 24 · 1 slot",
+    "pro": "✦ 229 · 4 slots",
+    "admin": "Admin panel"
+  },
+  "reset": "Reset demo data",
   "motion": {
-    "meta": { "title": "Motion system", "description": "The eight VINOM signature motions, with replay controls." },
+    "meta": {
+      "title": "Motion system",
+      "description": "The eight VINOM signature motions, with replay controls."
+    },
     "eyebrow": "Design system",
     "title": "Signature motion",
     "subtitle": "The eight motions that make VINOM feel alive. Each one respects reduced motion and only one plays at a time on a real screen.",
     "replay": "Replay",
     "reducedOn": "Reduced motion is on — animations collapse to simple fades.",
     "items": {
-      "logo": { "title": "1 · Logo intro", "body": "The V is drawn in two strokes, the spark flashes and turns, then the word types in." },
-      "generate": { "title": "2 · Generate button", "body": "Breathes while ready, bursts sparks on press, then fills with progress and an ETA." },
-      "credits": { "title": "3 · Credit roll", "body": "The balance rolls to its new value and the spark flashes once." },
-      "reveal": { "title": "4 · Result reveal", "body": "New results sharpen from blur while an ember scan line passes over them." },
-      "masonry": { "title": "5 · Masonry + hover video", "body": "Videos play on hover on desktop, and while in view on touch devices." },
-      "cursor": { "title": "6 · Cursor glow", "body": "A soft ember light follows the pointer on marketing heroes (desktop only)." },
-      "tilt": { "title": "7 · 3D tilt card", "body": "Tool and model cards lean toward the pointer with a light sheen." },
-      "transition": { "title": "8 · Page transition", "body": "Direction-aware slide and fade in under 300 ms, mirrored in Arabic." },
-      "embers": { "title": "Extra · Ember field", "body": "Raw WebGL particles that react to the mouse. Loaded after idle; off on weak devices." },
-      "split": { "title": "Extra · Split heading", "body": "GSAP SplitText — words rise out of a line mask. Arabic splits by word." }
+      "logo": {
+        "title": "1 · Logo intro",
+        "body": "The V is drawn in two strokes, the spark flashes and turns, then the word types in."
+      },
+      "generate": {
+        "title": "2 · Generate button",
+        "body": "Breathes while ready, bursts sparks on press, then fills with progress and an ETA."
+      },
+      "credits": {
+        "title": "3 · Credit roll",
+        "body": "The balance rolls to its new value and the spark flashes once."
+      },
+      "reveal": {
+        "title": "4 · Result reveal",
+        "body": "New results sharpen from blur while an ember scan line passes over them."
+      },
+      "masonry": {
+        "title": "5 · Masonry + hover video",
+        "body": "Videos play on hover on desktop, and while in view on touch devices."
+      },
+      "cursor": {
+        "title": "6 · Cursor glow",
+        "body": "A soft ember light follows the pointer on marketing heroes (desktop only)."
+      },
+      "tilt": {
+        "title": "7 · 3D tilt card",
+        "body": "Tool and model cards lean toward the pointer with a light sheen."
+      },
+      "transition": {
+        "title": "8 · Page transition",
+        "body": "Direction-aware slide and fade in under 300 ms, mirrored in Arabic."
+      },
+      "embers": {
+        "title": "Extra · Ember field",
+        "body": "Raw WebGL particles that react to the mouse. Loaded after idle; off on weak devices."
+      },
+      "split": {
+        "title": "Extra · Split heading",
+        "body": "GSAP SplitText — words rise out of a line mask. Arabic splits by word."
+      }
     },
     "spend": "Spend ✦ 30",
     "topup": "Top up ✦ 500",
@@ -30,5 +75,21 @@
     "prev": "Previous page",
     "splitSample": "Make it move",
     "embersOff": "Ember field is off on this device (reduced motion, data saver or low-power touch device)."
+  },
+  "sitemap": {
+    "eyebrow": "Demo map",
+    "title": "Every page",
+    "subtitle": "{n} pages in this Phase-1 demo. Each opens in the current language. Use the demo-user switcher (bottom corner) to see app and admin pages.",
+    "groups": {
+      "public": "Public",
+      "user": "App (signed in)",
+      "admin": "Admin"
+    },
+    "hints": {
+      "public": "Marketing, content, legal and sign-in pages.",
+      "user": "Studios, library and settings. Sign in as any demo user.",
+      "admin": "Only the Admin demo user can open these."
+    },
+    "sample": "sample"
   }
 }

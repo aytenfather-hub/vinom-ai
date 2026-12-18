@@ -49,7 +49,7 @@ export function BlogBody({ blocks, locale, labels }: { blocks: BlogBlock[]; loca
                   <span className="t-label text-text-muted">{b.label ? L(b.label) : labels.prompt}</span>
                   <CopyButton text={b.text} label={labels.copyPrompt} toastText={labels.copied} />
                 </figcaption>
-                <p dir="ltr" className="px-4 py-3 text-start font-mono text-[14px] leading-relaxed text-text">{b.text}</p>
+                <p dir="ltr" lang="en" className="px-4 py-3 text-start font-mono text-[14px] leading-relaxed text-text">{b.text}</p>
               </figure>
             );
         }

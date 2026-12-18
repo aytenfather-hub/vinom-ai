@@ -14,26 +14,45 @@ async function signIn(page: Page, as: 'pro' | 'admin') {
   expect(r.ok()).toBeTruthy();
 }
 
+/** User-generated content (prompts, titles, creator names, bios) is shown as written — not a translation gap. */
+let ugc: string[] | null = null;
+async function userContent(page: Page): Promise<string[]> {
+  if (ugc) return ugc;
+  const out = new Set<string>();
+  const feed = await (await page.request.get('/api/explore?limit=200')).json().catch(() => ({ items: [] }));
+  for (const it of feed.items ?? []) {
+    for (const v of [it.title, it.prompt, it.author?.displayName, it.author?.username]) if (v) out.add(String(v).trim().slice(0, 40));
+  }
+  const me = await (await page.request.get('/api/users/layla.creates')).json().catch(() => null);
+  const prof = me?.profile ?? me;
+  if (prof?.bio) out.add(String(prof.bio).slice(0, 40));
+  ugc = [...out].filter((x) => x.length > 3);
+  return ugc;
+}
+
 async function untranslated(page: Page): Promise<string[]> {
-  return page.evaluate((allowSrc) => {
+  const content = await userContent(page);
+  return page.evaluate(({ allowSrc, content }) => {
     const allow = new RegExp(allowSrc, 'i');
+    const isUgc = (t: string) => content.some((c) => t.startsWith(c) || c.startsWith(t.slice(0, 40)));
+    const technical = /^(\S+@\S+\.\S+|https?:\/\/\S+|@?[\w.-]+\.[\w.-]+|\d{3} [A-Z][\w ]+)$/;
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n: Node | null;
     while ((n = walker.nextNode())) {
       const el = n.parentElement;
-      if (!el || el.closest('script,style,code,pre,kbd,[data-i18n-ignore],[translate="no"],input,textarea,[aria-hidden="true"]')) continue;
+      if (!el || el.closest('script,style,code,pre,kbd,[data-i18n-ignore],[translate="no"],[lang="en"],input,textarea,[aria-hidden="true"]')) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const text = (n.textContent ?? '').trim();
-      if (!text) continue;
+      if (!text || technical.test(text) || isUgc(text)) continue;
       // a run of 2+ lowercase-containing Latin words not in the allow list = probably untranslated
       const words = text.match(/[A-Za-z][A-Za-z'’-]+/g) ?? [];
       const bad = words.filter((w) => /[a-z]/.test(w) && !allow.test(w));
       if (bad.length >= 2 && !/[\u0600-\u06FF]/.test(text)) out.push(text.slice(0, 80));
     }
     return [...new Set(out)].slice(0, 10);
-  }, LATIN_ALLOW.source);
+  }, { allowSrc: LATIN_ALLOW.source, content });
 }
 
 for (const r of routes) {

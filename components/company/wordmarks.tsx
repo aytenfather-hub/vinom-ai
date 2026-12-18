@@ -17,7 +17,7 @@ export function FictionalWordmarks({ label, demoLabel, className }: { label: str
       <p className="flex items-center gap-2 t-caption text-text-muted">{label}<DemoTag label={demoLabel} /></p>
       <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5 text-text-muted" aria-label={label}>
         {BRANDS.map((b) => (
-          <li key={b.name} dir={b.dir} className={cn('select-none opacity-80 transition-opacity hover:opacity-100', b.className)}>{b.name}</li>
+          <li key={b.name} dir={b.dir} translate="no" className={cn('select-none opacity-80 transition-opacity hover:opacity-100', b.className)}>{b.name}</li>
         ))}
       </ul>
     </div>

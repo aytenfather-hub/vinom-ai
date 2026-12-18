@@ -8,11 +8,12 @@ import path from 'node:path';
 const root = path.resolve('app/[locale]');
 /** Sample values for dynamic segments (must exist in the seed / catalogs). */
 const samples = {
-  slug: { '/models': 'ember-motion-2', '/blog': null, '/help': null, '/app/apps': null, '/app/edit': 'upscale-image' },
-  id: { '/explore': null, '/app/projects': 'prj_1', '/app/characters': 'chr_1', '/app/film': null, '/app/marketing/projects': null },
-  category: { '/tools': 'video' },
-  tool: { '/app/edit': 'upscale-image' },
+  slug: { '/models': 'ember-motion-2', '/blog': 'video-prompts-that-move', '/help': 'create-your-first-image', '/app/apps': 'ramadan-lantern', '/app/edit': 'upscale-image' },
+  id: { '/explore': 'gen_u_pro_0', '/app/projects': 'prj_1', '/app/characters': 'chr_1', '/app/film': 'prj_2', '/app/marketing/projects': 'prj_1', '/admin/users': 'u_pro' },
+  category: { '/tools': ['video', 'image', 'audio', 'edit'] },
+  tool: { '/app/edit': ['upscale-image', 'upscale-video', 'remove-bg', 'inpaint', 'outpaint', 'relight', 'stabilize', 'color', 'reframe', 'compress'] },
   username: { '/u': 'layla.creates' },
+  section: { '/app/settings': ['profile', 'account', 'security', 'billing', 'credits', 'defaults', 'notifications', 'language', 'appearance', 'api-keys', 'referrals', 'privacy', 'team'] },
 };
 const out = [];
 function walk(dir, segs) {
@@ -24,19 +25,23 @@ function walk(dir, segs) {
   if (fs.existsSync(path.join(dir, 'page.tsx'))) {
     const visible = segs.filter((s) => !(s.startsWith('(') && s.endsWith(')')));
     if (visible.some((s) => s.startsWith('[...'))) return;
-    let p = '';
+    let paths = [''];
     let dynamic = false;
     for (const s of visible) {
       const m = s.match(/^\[(.+)\]$/);
+      const prefix = paths[0];
       if (m) {
         dynamic = true;
-        const v = samples[m[1]]?.[p] ?? null;
-        p += '/' + (v ?? `:${m[1]}`);
-      } else p += '/' + s;
+        const v = samples[m[1]]?.[prefix] ?? null;
+        const vals = Array.isArray(v) ? v : [v ?? `:${m[1]}`];
+        paths = paths.flatMap((pp) => vals.map((x) => `${pp}/${x}`));
+      } else paths = paths.map((pp) => `${pp}/${s}`);
     }
-    p = p || '/';
-    const auth = p.startsWith('/admin') ? 'admin' : p.startsWith('/app') || p === '/onboarding' ? 'user' : 'public';
-    out.push({ path: p, auth, dynamic });
+    for (let p of paths) {
+      p = p || '/';
+      const auth = p.startsWith('/admin') ? 'admin' : p.startsWith('/app') || p === '/onboarding' ? 'user' : 'public';
+      out.push({ path: p, auth, dynamic });
+    }
   }
 }
 walk(root, []);
