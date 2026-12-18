@@ -49,8 +49,9 @@ export function withAdmin<C = unknown>(handler: AuthedHandler<C>, opts: RouteOpt
     if (user.role !== 'admin') return fail(403, 'forbidden', 'Admins only');
     // Real accounts: the admin works only with two-factor on (a signed-in 2FA user is always aal2).
     if (isRealData() && !user.twoFactorEnabled) return fail(403, 'mfa_required', 'Turn on two-factor authentication to use the admin');
+    if (isRealData() && !opts.real) return comingSoon();
     return handler(user, req, ctx);
-  }, opts);
+  }, { ...opts, real: true }); // role + 2FA are checked first, then "coming soon" for routes not on the database yet
 }
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {
