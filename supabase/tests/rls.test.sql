@@ -1,0 +1,231 @@
+-- =====================================================================================
+-- VINOM AI — RLS + credits tests, run as the REAL roles (anon / authenticated / service_role),
+-- never as a superuser. Any failed assertion aborts the run (psql -v ON_ERROR_STOP=1).
+-- Users: alice (free), bob (pro), carol (admin).
+-- =====================================================================================
+\pset tuples_only on
+\pset format unaligned
+\set alice '\'00000000-0000-4000-8000-00000000000a\''
+\set bob   '\'00000000-0000-4000-8000-00000000000b\''
+\set carol '\'00000000-0000-4000-8000-00000000000c\''
+\set gA    '\'10000000-0000-4000-8000-0000000000a1\''
+\set gB    '\'10000000-0000-4000-8000-0000000000b1\''
+\set gB2   '\'10000000-0000-4000-8000-0000000000b2\''
+\set pA    '\'20000000-0000-4000-8000-0000000000a1\''
+
+-- ------------------------------------------------------------------ helpers (invoker rights)
+create schema tests;
+create table tests.passed (n serial, label text);
+grant usage on schema tests to anon, authenticated, service_role;
+grant insert on tests.passed to anon, authenticated, service_role;
+grant usage on sequence tests.passed_n_seq to anon, authenticated, service_role;
+
+create function tests.ok(cond boolean, label text) returns void language plpgsql as $$
+begin
+  if cond is not true then raise exception 'FAIL: %', label; end if;
+  insert into tests.passed (label) values (label);
+end $$;
+
+create function tests.throws(stmt text, pattern text, label text) returns void language plpgsql as $$
+begin
+  begin
+    execute stmt;
+  exception when others then
+    if sqlerrm ilike '%' || pattern || '%' then
+      insert into tests.passed (label) values (label);
+      return;
+    end if;
+    raise exception 'FAIL: % (wrong error: %)', label, sqlerrm;
+  end;
+  raise exception 'FAIL: % (no error raised)', label;
+end $$;
+
+-- rows affected by a DML statement (0 = blocked by RLS)
+create function tests.affected(stmt text) returns int language plpgsql as $$
+declare n int;
+begin
+  execute stmt; get diagnostics n = row_count; return n;
+end $$;
+grant execute on all functions in schema tests to anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------ fixtures (Supabase Auth + server)
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:alice, 'alice@test.local', '{"name":"Alice","locale":"ar"}'),
+  (:bob,   'bob@test.local',   '{"full_name":"Bob"}'),
+  (:carol, 'carol@test.local', '{}');
+-- the exact promotion command the owner runs once for their own account:
+update public.profiles set role = 'admin' where user_id = (select id from auth.users where email = 'carol@test.local');
+
+set role service_role;
+select tests.ok((select count(*) from public.profiles) = 3, 'signup trigger creates profiles');
+select tests.ok((select count(*) from public.wallets where balance = 0) = 3, 'signup trigger creates empty wallets');
+select tests.ok((select locale from public.profiles where user_id = :alice) = 'ar', 'signup keeps the chosen locale');
+update public.subscriptions set plan_id = 'pro' where user_id = :bob;
+select public.grant_credits(:alice, 50, 'purchase', 'Top-up · 50 credits', 'pi_test_1');
+select public.grant_credits(:bob, 100, 'subscription', 'Pro plan — monthly credits', 'in_test_1');
+insert into public.generations (id, user_id, tool, cost, status, published) values
+  (:gA, :alice, 'image.create', 4, 'succeeded', false),
+  (:gB, :bob, 'image.create', 4, 'succeeded', true),
+  (:gB2, :bob, 'video.create', 30, 'succeeded', false);
+insert into storage.objects (bucket_id, name, owner) values
+  ('generations', :alice || '/gA.png', :alice),
+  ('generations', :bob || '/gB.png', :bob),
+  ('uploads', :bob || '/ref.png', :bob);
+insert into public.notifications (user_id, kind, title) values (:alice, 'welcome', 'welcome');
+insert into public.api_keys (user_id, name, prefix, secret_hash) values (:alice, 'ci', 'vn_test_ab12', 'sha256-secret');
+reset role;
+
+-- =====================================================================================
+-- A. anonymous visitor
+-- =====================================================================================
+set role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+select tests.ok((select count(*) from public.plans) = 5, 'anon: reads plans');
+select tests.ok((select count(*) from public.presets) > 300, 'anon: reads presets');
+select tests.throws('select hidden_prompt from public.presets limit 1', 'permission denied', 'anon: preset hidden prompts are server-only');
+select tests.ok((select count(*) from public.wallets) = 0, 'anon: sees no wallets');
+select tests.ok((select count(*) from public.credit_ledger) = 0, 'anon: sees no ledger');
+select tests.ok((select count(*) from public.generations) = 1, 'anon: sees only published generations');
+select tests.throws($$insert into public.generations (user_id, tool, cost) values ('00000000-0000-4000-8000-00000000000a', 'x', 0)$$, 'permission denied', 'anon: cannot insert generations');
+select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-00000000000a', gen_random_uuid(), 1, 'x')$$, 'permission denied', 'anon: cannot call reserve_credits');
+select tests.throws('select * from public.app_settings', 'permission denied', 'anon: no settings');
+select tests.ok((select count(*) from storage.objects) = 0, 'anon: no storage objects');
+reset role;
+
+-- =====================================================================================
+-- B. alice (free user)
+-- =====================================================================================
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.wallets) = 1 and (select balance from public.wallets) = 50, 'alice: sees only her wallet');
+select tests.ok(tests.affected('update public.wallets set balance = 999') = 0, 'alice: cannot change her balance');
+select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-00000000000a', gen_random_uuid(), 1, 'x')$$, 'permission denied', 'alice: cannot call reserve_credits');
+select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000a', 1000, 'bonus', 'free money')$$, 'permission denied', 'alice: cannot call grant_credits');
+select tests.throws($$select public.release_credits('10000000-0000-4000-8000-0000000000a1', 'x')$$, 'permission denied', 'alice: cannot call release_credits');
+select tests.throws($$insert into public.credit_ledger (user_id, kind, amount, balance_after, description) values ('00000000-0000-4000-8000-00000000000a', 'bonus', 1000, 1000, 'x')$$, 'row-level security', 'alice: cannot write the ledger');
+select tests.throws($$insert into public.generations (user_id, tool, cost) values ('00000000-0000-4000-8000-00000000000a', 'image.create', 0)$$, 'permission denied', 'alice: cannot insert a generation (client cost)');
+select tests.throws($$update public.generations set cost = 0 where id = '10000000-0000-4000-8000-0000000000a1'$$, 'permission denied', 'alice: cannot change generation cost');
+select tests.throws($$update public.generations set status = 'failed' where id = '10000000-0000-4000-8000-0000000000a1'$$, 'permission denied', 'alice: cannot change generation status');
+select tests.ok(tests.affected($$update public.generations set favorite = true, published = true where id = '10000000-0000-4000-8000-0000000000a1'$$) = 1, 'alice: can favorite/publish her generation');
+select tests.ok(tests.affected($$update public.generations set favorite = true where id = '10000000-0000-4000-8000-0000000000b1'$$) = 0, 'alice: cannot touch bob''s generation');
+select tests.ok((select count(*) from public.generations where id = '10000000-0000-4000-8000-0000000000b2') = 0, 'alice: cannot see bob''s private generation');
+select tests.throws($$update public.profiles set role = 'admin' where user_id = '00000000-0000-4000-8000-00000000000a'$$, 'permission denied', 'alice: cannot promote herself');
+select tests.throws($$update public.profiles set status = 'active' where user_id = '00000000-0000-4000-8000-00000000000a'$$, 'permission denied', 'alice: cannot unban herself');
+select tests.ok(tests.affected($$update public.profiles set display_name = 'Alice A' where user_id = '00000000-0000-4000-8000-00000000000a'$$) = 1, 'alice: edits her profile');
+select tests.ok(tests.affected($$update public.profiles set display_name = 'hacked' where user_id = '00000000-0000-4000-8000-00000000000b'$$) = 0, 'alice: cannot edit bob''s profile');
+select tests.ok((select count(*) from public.subscriptions) = 1, 'alice: sees only her subscription');
+select tests.ok(tests.affected($$update public.subscriptions set plan_id = 'business'$$) = 0, 'alice: cannot upgrade herself');
+-- projects + sharing
+insert into public.projects (id, user_id, name) values ('20000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-00000000000a', 'Launch');
+select tests.throws($$insert into public.projects (user_id, name) values ('00000000-0000-4000-8000-00000000000b', 'spoof')$$, 'row-level security', 'alice: cannot create a project as bob');
+insert into public.project_members (project_id, user_id, email, role, accepted) values ('20000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-00000000000b', 'bob@test.local', 'edit', true);
+-- notifications / api keys
+select tests.ok(tests.affected('update public.notifications set read = true') = 1, 'alice: marks notifications read');
+select tests.throws($$update public.notifications set title = 'x'$$, 'permission denied', 'alice: cannot rewrite notifications');
+select tests.throws('select secret_hash from public.api_keys', 'permission denied', 'alice: api key hashes are never readable');
+select tests.ok((select count(*) from public.api_keys) = 1, 'alice: lists her api keys');
+-- community
+insert into public.likes (user_id, generation_id) values ('00000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-0000000000b1');
+select tests.ok((select likes_count from public.generations where id = '10000000-0000-4000-8000-0000000000b1') = 1, 'likes_count follows likes');
+select tests.throws($$insert into public.likes (user_id, generation_id) values ('00000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-0000000000b2')$$, 'row-level security', 'alice: cannot like a private generation');
+select tests.throws($$insert into public.likes (user_id, generation_id) values ('00000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-0000000000b1')$$, 'row-level security', 'alice: cannot like as bob');
+select tests.throws($$insert into public.comments (user_id, generation_id, body) values ('00000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-0000000000b2', 'hi')$$, 'row-level security', 'alice: cannot comment on a private generation');
+insert into public.follows (follower_id, followee_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b');
+insert into public.reports (reporter_id, generation_id, reason) values ('00000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-0000000000b1', 'spam');
+select tests.throws($$insert into public.reports (reporter_id, generation_id, reason, status) values ('00000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-0000000000b1', 'spam', 'removed')$$, 'row-level security', 'alice: cannot file a pre-resolved report');
+select tests.throws($$insert into public.assets (user_id, kind, source, name, storage_path) values ('00000000-0000-4000-8000-00000000000a', 'image', 'upload', 'x', 'x')$$, 'permission denied', 'alice: assets are registered by the server only');
+select tests.throws($$insert into public.support_tickets (user_id, email, category, subject, body) values ('00000000-0000-4000-8000-00000000000a', 'a@b.c', 'x', 'x', 'x')$$, 'row-level security', 'alice: tickets go through the server');
+select tests.ok((select count(*) from public.app_settings) = 0 and (select count(*) from public.spend_daily) = 0 and (select count(*) from public.admin_alerts) = 0, 'alice: no admin tables');
+select tests.throws($$select public.rate_limit_hit('x', 1, 60)$$, 'permission denied', 'alice: cannot touch rate limits');
+select tests.throws($$select public.reserve_spend('fal', 0)$$, 'permission denied', 'alice: cannot touch the spend cap');
+-- storage
+insert into storage.objects (bucket_id, name, owner) values ('uploads', '00000000-0000-4000-8000-00000000000a/ref.png', '00000000-0000-4000-8000-00000000000a');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('uploads', '00000000-0000-4000-8000-00000000000b/evil.png')$$, 'row-level security', 'alice: cannot upload into bob''s folder');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('uploads', 'evil.png')$$, 'row-level security', 'alice: cannot upload outside a user folder');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('generations', '00000000-0000-4000-8000-00000000000a/fake.png')$$, 'row-level security', 'alice: cannot write the generations bucket');
+select tests.ok((select count(*) from storage.objects where bucket_id = 'generations') = 1, 'alice: reads only her generation files');
+select tests.ok((select count(*) from storage.objects where bucket_id = 'uploads') = 1, 'alice: reads only her uploads');
+select tests.ok(tests.affected($$delete from storage.objects where name like '00000000-0000-4000-8000-00000000000b/%'$$) = 0, 'alice: cannot delete bob''s files');
+reset role;
+
+-- =====================================================================================
+-- C. bob (pro, invited as editor on alice's project)
+-- =====================================================================================
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.wallets) = 1 and (select balance from public.wallets) = 100, 'bob: sees only his wallet');
+select tests.ok((select count(*) from public.projects) = 1, 'bob: sees the shared project');
+select tests.ok(tests.affected($$update public.projects set name = 'Launch v2'$$) = 1, 'bob: editor can rename');
+select tests.throws($$update public.projects set user_id = '00000000-0000-4000-8000-00000000000b'$$, 'permission denied', 'bob: editor cannot take ownership');
+select tests.ok(tests.affected('delete from public.projects') = 0, 'bob: editor cannot delete');
+select tests.ok(tests.affected($$update public.project_members set role = 'edit', email = 'x@y.z'$$) = 0, 'bob: cannot change membership');
+select tests.ok((select count(*) from storage.objects where name like '00000000-0000-4000-8000-00000000000a/%') = 0, 'bob: cannot see alice''s files');
+select tests.ok((select count(*) from public.generations where id = '10000000-0000-4000-8000-0000000000a1') = 1, 'bob: sees alice''s generation once she published it');
+reset role;
+
+-- =====================================================================================
+-- D. carol (admin)
+-- =====================================================================================
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.wallets) = 3, 'admin: sees all wallets');
+select tests.ok((select count(*) from public.app_settings) >= 4, 'admin: sees settings');
+select tests.ok(tests.affected($$update public.presets set featured = true where slug = (select slug from public.presets order by sort limit 1)$$) = 1, 'admin: edits presets');
+select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000c', 1000, 'bonus', 'x')$$, 'permission denied', 'admin: credits only change through the audited server path');
+select tests.throws($$update public.profiles set role = 'admin' where user_id = '00000000-0000-4000-8000-00000000000a'$$, 'permission denied', 'admin: role changes only through the server');
+reset role;
+
+-- =====================================================================================
+-- E. server (service role): atomic credits, capture, automatic refund
+-- =====================================================================================
+set role service_role;
+select tests.ok(public.reserve_credits(:alice, '30000000-0000-4000-8000-000000000001', 10, 'Generation · test') is not null, 'reserve ok');
+select tests.ok((select balance = 40 and held = 10 from public.wallets where user_id = :alice), 'reserve moves credits to held');
+select public.capture_credits('30000000-0000-4000-8000-000000000001');
+select public.capture_credits('30000000-0000-4000-8000-000000000001');
+select tests.ok((select balance = 40 and held = 0 and lifetime_spent = 10 from public.wallets where user_id = :alice), 'capture settles once');
+insert into public.generations (id, user_id, tool, cost, status) values ('30000000-0000-4000-8000-000000000002', :alice, 'video.create', 5, 'running');
+select public.reserve_credits(:alice, '30000000-0000-4000-8000-000000000002', 5, 'Generation · fail');
+select public.release_credits('30000000-0000-4000-8000-000000000002', 'provider_error');
+select public.release_credits('30000000-0000-4000-8000-000000000002', 'provider_error');
+select tests.ok((select balance = 40 and held = 0 from public.wallets where user_id = :alice), 'failure refunds exactly once');
+select tests.ok((select refunded from public.generations where id = '30000000-0000-4000-8000-000000000002'), 'failed generation is marked refunded');
+select tests.ok((select count(*) from public.credit_ledger where kind = 'refund' and ref = '30000000-0000-4000-8000-000000000002') = 1, 'one refund ledger row');
+select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-00000000000a', gen_random_uuid(), 1000, 'x')$$, 'insufficient_credits', 'cannot spend more than the balance');
+select tests.throws($$select public.reserve_credits('00000000-0000-4000-8000-00000000000a', gen_random_uuid(), 0, 'x')$$, 'invalid_amount', 'zero cost rejected');
+select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000a', -5, 'bonus', 'x')$$, 'only admins can deduct', 'negative grant needs an admin actor');
+select tests.throws($$select public.grant_credits('00000000-0000-4000-8000-00000000000a', 50, 'purchase', 'dup', 'pi_test_1')$$, 'duplicate key', 'a payment can credit only once');
+select tests.ok(public.grant_daily_credits(:alice) = 10 and public.grant_daily_credits(:alice) = 0, 'daily credits once per day (free plan)');
+select tests.ok(public.grant_daily_credits(:bob) = 0, 'no daily credits on paid plans');
+select public.grant_credits(:alice, -3, 'admin_adjust', 'QA', null, :carol);
+select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust') = 1, 'admin adjustments are audited');
+
+-- F. provider spend cap
+update public.app_settings set value = '1.00' where key = 'spend.daily_cap_usd';
+select tests.ok(public.reserve_spend('fal', 0.40) and public.reserve_spend('anthropic', 0.40), 'spend under the cap passes');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'spend_cap_near') = 1, 'alert at 80% of the cap');
+select tests.ok(not public.reserve_spend('fal', 0.40), 'spend over the cap is refused');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'spend_cap_reached') = 1, 'alert when the cap is reached');
+select public.adjust_spend('fal', -0.40);
+select tests.ok(public.reserve_spend('fal', 0.40), 'refunded spend frees the budget');
+
+-- G. rate limit / H. webhooks
+select tests.ok(public.rate_limit_hit('login:ip:test', 3, 60) and public.rate_limit_hit('login:ip:test', 3, 60) and public.rate_limit_hit('login:ip:test', 3, 60), 'rate limit allows up to the limit');
+select tests.ok(not public.rate_limit_hit('login:ip:test', 3, 60), 'rate limit blocks after the limit');
+select tests.ok(public.webhook_claim('stripe', 'evt_1', 'invoice.paid', '{}') = 'new', 'webhook: first delivery is handled');
+select tests.ok(public.webhook_claim('stripe', 'evt_1', 'invoice.paid', '{}') = 'duplicate', 'webhook: duplicate delivery is skipped');
+select public.webhook_finish('stripe', 'evt_1', 'failed', 'boom');
+select tests.ok(public.webhook_claim('stripe', 'evt_1', 'invoice.paid', '{}') = 'retry', 'webhook: failed event can be retried');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'webhook_failed') = 1, 'webhook failure raises an alert');
+reset role;
+
+-- account deletion removes the user's data (cascade) without breaking admin history
+delete from auth.users where id = :carol;
+select tests.ok((select count(*) from public.admin_audit_log) = 1 and (select actor_id from public.admin_audit_log limit 1) is null, 'deleting an admin keeps the audit row');
+delete from auth.users where id = :alice;
+select tests.ok((select count(*) from public.wallets where user_id = :alice) = 0
+            and (select count(*) from public.generations where user_id = :alice) = 0
+            and (select count(*) from public.projects where user_id = :alice) = 0, 'account deletion removes all of the user''s rows');
+
+select count(*) as passed from tests.passed \gset
+\echo RLS tests passed: :passed

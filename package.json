@@ -2,7 +2,7 @@
   "name": "vinom-ai",
   "version": "2.0.0-phase1",
   "private": true,
-  "description": "VINOM AI \u2014 AI image, video and audio generation platform (Phase 1: live mock experience)",
+  "description": "VINOM AI — AI image, video and audio generation platform (Phase 1: live mock experience)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -14,13 +14,17 @@
     "routes": "node scripts/routes.mjs > config/routes.json",
     "check:i18n": "node scripts/check-i18n.mjs",
     "i18n:scopes": "node scripts/client-namespaces.mjs",
-    "prebuild": "node scripts/client-namespaces.mjs"
+    "prebuild": "node scripts/client-namespaces.mjs",
+    "db:test": "bash scripts/db-test-local.sh",
+    "db:seed:gen": "node scripts/gen-catalog-seed.mts"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "@tanstack/react-query": "^5.108.8",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",

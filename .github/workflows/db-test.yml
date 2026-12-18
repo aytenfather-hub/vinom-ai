@@ -1,0 +1,18 @@
+name: database tests
+# Applies every migration to a throwaway Postgres and runs the RLS + credit-race tests.
+# Uses no secrets and never touches a real Supabase project.
+on:
+  push:
+    branches: [rebuild-v2]
+    paths: ['supabase/**', 'scripts/db-test-local.sh']
+  pull_request:
+    paths: ['supabase/**', 'scripts/db-test-local.sh']
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/db-test-local.sh
