@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { unstable_rethrow } from 'next/navigation';
 import type { User as AuthUser } from '@supabase/supabase-js';
 import { NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
@@ -30,6 +31,7 @@ export const getRealAuth = cache(async () => {
     const { data: profile } = mfaPending ? { data: null } : await sb.from('profiles').select('*').eq('user_id', data.user.id).maybeSingle();
     return { sb, user: data.user, profile: profile ?? null, aal, mfaPending };
   } catch (e) {
+    unstable_rethrow(e); // Next.js control flow (dynamic rendering, redirects) is not an auth failure
     if (!(e instanceof NotConfiguredError)) console.error('[auth] session lookup failed', e instanceof Error ? e.message : e);
     return null;
   }

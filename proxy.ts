@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './i18n/routing';
 import { SESSION_COOKIE } from './lib/server/session-constants';
 import { isRealData, supabasePublic } from './lib/env';
+import { forwardedClientHeaders } from './lib/supabase/forward';
 
 const intl = createMiddleware(routing);
 
@@ -32,6 +33,7 @@ async function realSession(req: NextRequest) {
   const { url, key } = supabasePublic();
   if (url && key && hasSupabaseSession(req)) {
     const sb = createServerClient(url, key, {
+      global: { headers: forwardedClientHeaders(req.headers) },
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {

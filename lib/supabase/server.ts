@@ -1,8 +1,9 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NotConfiguredError, supabasePublic } from '@/lib/env';
 import type { Database } from './types';
+import { forwardedClientHeaders } from './forward';
 
 /**
  * Supabase client acting AS THE SIGNED-IN USER (their JWT from the auth cookies).
@@ -12,7 +13,9 @@ export async function createUserClient() {
   const { url, key } = supabasePublic();
   if (!url || !key) throw new NotConfiguredError('supabase');
   const store = await cookies();
+  const h = await headers();
   return createServerClient<Database>(url, key, {
+    global: { headers: forwardedClientHeaders(h) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
