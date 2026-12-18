@@ -15,7 +15,7 @@ import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
 
 function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
-    <li className={cn('flex items-start gap-2', !ok && 'text-text-muted/70')}>
+    <li className={cn('flex items-start gap-2', !ok && 'text-text-muted')}>
       {ok ? <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <Minus className="mt-0.5 size-4 shrink-0" aria-hidden />}
       <span>{children}</span>
     </li>

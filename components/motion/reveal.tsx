@@ -5,7 +5,7 @@ import { loadGsap, onIdle, prefersReducedMotion } from './gsap';
 
 /**
  * Scroll reveal (GSAP ScrollTrigger, lazy). Animates `[data-reveal]` descendants (or direct children)
- * that start BELOW the fold, so nothing visible ever flashes. No-op with reduced motion.
+ * that start BELOW the fold, so nothing visible ever flashes. No-op with reduced motion and on touch devices.
  */
 export function Reveal({ children, className, stagger = 0.08, y = 28, as = 'div', id }: {
   children: React.ReactNode; className?: string; stagger?: number; y?: number; as?: 'div' | 'section' | 'ul'; id?: string;
@@ -13,7 +13,8 @@ export function Reveal({ children, className, stagger = 0.08, y = 28, as = 'div'
   const ref = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion()) return;
+    // touch devices skip scroll reveals (like Lenis): content is simply there, no GSAP on a phone CPU
+    if (!el || prefersReducedMotion() || window.matchMedia('(hover: none)').matches) return;
     let revert = () => {};
     let dead = false;
     const cancel = onIdle(() => {
@@ -54,6 +55,11 @@ export function SplitReveal({ children, as = 'h2', className, trigger = 'scroll'
     if (!el) return;
     const show = () => { el.style.animation = 'none'; el.style.opacity = '1'; };
     if (prefersReducedMotion()) { show(); return; }
+    // Phones/tablets: a plain CSS fade (no GSAP download or word splitting on a slow CPU).
+    if (window.matchMedia('(hover: none)').matches) {
+      if (trigger === 'load') el.style.animation = 'fade-in .5s ease .1s forwards';
+      return;
+    }
     if (trigger === 'scroll' && el.getBoundingClientRect().top < window.innerHeight) return;
     let revert = () => {};
     let dead = false;

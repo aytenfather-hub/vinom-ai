@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/card';
 import { DemoTag } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { Progress } from '@/components/ui/controls';
-import { toolBase } from '@/config/pricing';
+import { toolBase } from '@/config/price-table';
 import { CharacterStatus } from './parts';
 
 export function CharactersGrid() {

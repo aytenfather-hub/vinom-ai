@@ -130,8 +130,8 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
     <>
       {view === 'grid' ? (
         <div ref={parent} className={cn('grid gap-3', colsClass[zoom] ?? colsClass[3])} data-testid="results-grid">
-          {items.flatMap((g) => tilesOf(g).map((o, i) => (
-            <GridCell key={`${g.id}-${i}`} g={g} index={i} ratio={ratioOf(g)} actions={actions} onRerun={onRerun} onOpen={() => setOpen({ g, i })} />
+          {items.flatMap((g, gi) => tilesOf(g).map((o, i) => (
+            <GridCell key={`${g.id}-${i}`} g={g} index={i} ratio={ratioOf(g)} actions={actions} onRerun={onRerun} onOpen={() => setOpen({ g, i })} priority={gi < 2} />
           )))}
         </div>
       ) : (
@@ -174,7 +174,7 @@ function tilesOf(g: Generation): (Generation['outputs'][number] | null)[] {
   return g.outputs;
 }
 
-function Tile({ g, index, ratio, onOpen }: { g: Generation; index: number; ratio: string; onOpen: () => void }) {
+function Tile({ g, index, ratio, onOpen, priority }: { g: Generation; index: number; ratio: string; onOpen: () => void; priority?: boolean }) {
   const t = useTranslations('studio');
   if (g.status === 'queued' || g.status === 'running') return <PendingTile g={g} ratio={ratio} />;
   if (g.status === 'failed' || g.status === 'canceled') return <FailedTile g={g} ratio={ratio} />;
@@ -182,7 +182,7 @@ function Tile({ g, index, ratio, onOpen }: { g: Generation; index: number; ratio
   if (!o) return null;
   return (
     <button type="button" onClick={onOpen} className="block w-full text-start" aria-label={t('actions.expand')} data-testid="result-tile">
-      <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} hasAudio={o.hasAudio} reveal={isFresh(g)} />
+      <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} hasAudio={o.hasAudio} reveal={isFresh(g)} priority={priority && o.kind === 'image'} />
     </button>
   );
 }
@@ -191,11 +191,11 @@ function isFresh(g: Generation) {
   return !!g.finishedAt && Date.now() - new Date(g.finishedAt).getTime() < 15_000;
 }
 
-function GridCell({ g, index, ratio, actions, onRerun, onOpen }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: () => void }) {
+function GridCell({ g, index, ratio, actions, onRerun, onOpen, priority }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: () => void; priority?: boolean }) {
   const locale = useLocale();
   return (
     <figure className="group relative" data-testid="result-cell" data-status={g.status}>
-      <Tile g={g} index={index} ratio={ratio} onOpen={onOpen} />
+      <Tile g={g} index={index} ratio={ratio} onOpen={onOpen} priority={priority} />
       {g.status === 'succeeded' && (
         <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-end p-1.5 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           <div className="pointer-events-auto rounded-md bg-ink/80 backdrop-blur">

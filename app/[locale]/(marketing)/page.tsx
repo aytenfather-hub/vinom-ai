@@ -99,7 +99,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <li key={i} className="relative flex flex-col gap-4 rounded-lg border border-line bg-surface-1 p-6">
                 <div className="flex items-center justify-between">
                   <span className="grid size-11 place-items-center rounded-md bg-surface-2 text-text"><I className="size-5" /></span>
-                  <span className="font-mono text-[40px] font-semibold leading-none text-surface-3" dir="ltr">0{i + 1}</span>
+                  <span className="font-mono text-[40px] font-semibold leading-none text-surface-3 before:content-[attr(data-n)]" dir="ltr" aria-hidden data-n={`0${i + 1}`} />
                 </div>
                 <h3 className="t-display-m">{s.title}</h3>
                 <p className="t-body text-text-muted">{s.body}</p>

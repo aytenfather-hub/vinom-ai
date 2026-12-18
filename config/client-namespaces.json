@@ -1,0 +1,71 @@
+{
+  "base": [
+    "common",
+    "credits",
+    "dev",
+    "errors",
+    "nav",
+    "pricing",
+    "settings"
+  ],
+  "marketing": [
+    "auth",
+    "common",
+    "content",
+    "explore",
+    "help",
+    "home",
+    "marketing",
+    "models",
+    "nav",
+    "presets",
+    "pricing",
+    "profile"
+  ],
+  "auth": [
+    "auth",
+    "common",
+    "credits",
+    "dev",
+    "nav",
+    "pricing",
+    "settings"
+  ],
+  "app": [
+    "admin",
+    "agent",
+    "app",
+    "apps",
+    "assets",
+    "audio",
+    "canvas",
+    "characters",
+    "common",
+    "credits",
+    "edit",
+    "film",
+    "history",
+    "image",
+    "mstudio",
+    "nav",
+    "notifications",
+    "projects",
+    "settings",
+    "studio",
+    "video"
+  ],
+  "admin": [
+    "admin",
+    "common",
+    "credits"
+  ],
+  "dev": [
+    "common",
+    "credits",
+    "dev",
+    "home",
+    "nav",
+    "tools"
+  ],
+  "rest": []
+}

@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { pickMessages } from '@/components/providers/scoped-messages';
 import { routing, dirOf } from '@/i18n/routing';
 import { fontVars } from '../fonts';
 import { Providers } from '@/components/providers/providers';
@@ -39,7 +40,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const messages = await pickMessages('base');
   const jar = await cookies();
   const themePref = jar.get('vinom_theme')?.value ?? 'dark';
   const theme = themePref === 'light' ? 'light' : 'dark';

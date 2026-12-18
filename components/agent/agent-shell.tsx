@@ -34,6 +34,8 @@ export function AgentShell({ initialId }: { initialId?: string }) {
     const url = new URL(window.location.href);
     if (id) url.searchParams.set('c', id); else url.searchParams.delete('c');
     window.history.replaceState(window.history.state, '', url);
+    // "New" on an empty conversation: put the cursor in the composer
+    if (!id) requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-testid=agent-input]')?.focus());
   };
 
   React.useEffect(() => {

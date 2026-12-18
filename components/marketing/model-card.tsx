@@ -6,7 +6,7 @@ import { Credits } from '@/components/ui/spark';
 import { MediaTile } from '@/components/media/media-tile';
 import { GenArt } from '@/components/media/gen-art';
 import { TiltCard } from '@/components/motion/tilt-card';
-import { modelBase } from '@/config/pricing';
+import { modelBase } from '@/config/price-table';
 import type { ModelDef } from '@/lib/catalog/models';
 import { sampleImages, sampleVideos } from '@/lib/samples';
 import { cn, l10n } from '@/lib/utils';

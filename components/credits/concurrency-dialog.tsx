@@ -5,7 +5,7 @@ import { Gauge, Zap } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { concurrencyAddOns } from '@/config/plans';
-import { multipliers } from '@/config/pricing';
+import { multipliers } from '@/config/price-table';
 import { useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { fmtMoney } from '@/lib/utils';

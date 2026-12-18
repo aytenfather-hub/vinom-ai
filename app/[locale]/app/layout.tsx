@@ -1,3 +1,4 @@
+import { ScopedMessages } from '@/components/providers/scoped-messages';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { getSessionUser } from '@/lib/server/session';
@@ -10,10 +11,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const locale = await getLocale();
   if (!user) redirect(`${locale === 'ar' ? '/ar' : ''}/login`);
   return (
+    <ScopedMessages group="app">
     <div className="flex min-h-dvh flex-col">
       {user.impersonator ? <ImpersonationBar /> : null}
       <AppHeader />
       <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
+    </ScopedMessages>
   );
 }

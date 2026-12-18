@@ -16,7 +16,6 @@ export function ToolCard({ tool, className, compact }: { tool: ToolDef; classNam
     <TiltCard className={cn('h-full rounded-lg', className)}>
       <Link
         href={tool.href}
-        aria-label={t('open', { tool: name })}
         data-testid={`tool-card-${tool.slug}`}
         className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2"
       >

@@ -12,7 +12,9 @@
     "test:e2e": "playwright test --trace off",
     "gen:samples": "python3 -I scripts/gen_samples.py",
     "routes": "node scripts/routes.mjs > config/routes.json",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "i18n:scopes": "node scripts/client-namespaces.mjs",
+    "prebuild": "node scripts/client-namespaces.mjs"
   },
   "engines": {
     "node": ">=20"

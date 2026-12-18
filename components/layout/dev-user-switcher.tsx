@@ -31,9 +31,10 @@ export function DevUserSwitcher() {
   const current = me?.user.id === 'u_free' ? 'free' : me?.user.id === 'u_pro' ? 'pro' : me?.user.id === 'u_admin' ? 'admin' : null;
   return (
     <Popover>
-      <PopoverTrigger className="fixed bottom-3 start-3 z-40 inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-3/95 px-3 text-[11px] font-semibold text-text-muted shadow-pop backdrop-blur hover:text-text max-lg:bottom-[calc(env(safe-area-inset-bottom)+72px)]" data-testid="dev-switcher">
+      <PopoverTrigger className="fixed bottom-3 start-3 z-40 inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-3/95 px-3 max-md:w-8 max-md:justify-center max-md:px-0 text-[11px] font-semibold text-text-muted shadow-pop backdrop-blur hover:text-text max-lg:bottom-[calc(env(safe-area-inset-bottom)+72px)]" data-testid="dev-switcher">
         <FlaskConical className="size-3.5" />
-        {t('demo')}{current ? ` · ${t(`users.${current}`)}` : ''}
+        {/* phones: icon only, so it never covers the studio composer */}
+        <span className="max-md:sr-only">{t('demo')}{current ? ` · ${t(`users.${current}`)}` : ''}</span>
       </PopoverTrigger>
       <PopoverContent side="top" className="w-64">
         <div className="mb-2 t-caption text-text-muted">{t('switchHint')}</div>

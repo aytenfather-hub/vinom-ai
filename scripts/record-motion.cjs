@@ -1,5 +1,6 @@
 /**
  * Records short clips of each signature motion from /dev/motion into docs/motion/*.webm.
+ * Needs Playwright's ffmpeg: `npx playwright install ffmpeg` (or point PLAYWRIGHT_BROWSERS_PATH at a folder that has it).
  *   node scripts/record-motion.cjs   (server must be running on BASE_URL, default http://localhost:3000)
  */
 const { chromium } = require('playwright');
@@ -19,6 +20,8 @@ const demos = [
   { id: 'cursor', act: async (p) => { const b = await (await p.$('[data-testid=motion-cursor]')).boundingBox(); for (let i = 0; i <= 20; i++) await p.mouse.move(b.x + (b.width * i) / 20, b.y + b.height / 2 + Math.sin(i / 3) * 40); }, ms: 800 },
   { id: 'tilt', act: async (p) => { const b = await (await p.$('[data-testid=motion-tilt]')).boundingBox(); for (let i = 0; i <= 20; i++) await p.mouse.move(b.x + (b.width * i) / 20, b.y + (b.height * (20 - i)) / 20); }, ms: 800 },
   { id: 'transition', act: (p) => p.click('[data-testid=replay-transition]'), ms: 1500 },
+  { id: 'split', act: (p) => p.click('[data-testid=replay-split]'), ms: 2200 },
+  { id: 'embers', act: async () => {}, ms: 3000 },
 ];
 (async () => {
   const exe = ['/opt/pw-browsers/chromium'].find((x) => fs.existsSync(x));

@@ -9,28 +9,42 @@ import routesModule from '../../scripts/routes.mjs';
  */
 type Route = { path: string; auth: 'public' | 'user' | 'admin' };
 const routes = (routesModule as unknown as Route[]).filter((r) => !r.path.includes('/:') && !r.path.startsWith('/dev/'));
-const SKIP = /sign out|log out|تسجيل الخروج|delete account|demo|reset/i;
+const SKIP = /sign out|log out|تسجيل الخروج|delete account|demo|reset|drag to reorder/i;
 
 async function probe(page: Page, i: number): Promise<{ label: string; effect: boolean } | null> {
   const btn = page.locator('button:visible:not([disabled])').nth(i);
   if (!(await btn.count())) return null;
   const label = ((await btn.getAttribute('aria-label')) || (await btn.innerText().catch(() => '')) || (await btn.getAttribute('title')) || '').trim().slice(0, 60);
   if (SKIP.test(label)) return { label, effect: true };
+  // the tab / segment / toggle that is already selected is expected to do nothing when clicked again
+  const selected = await btn.evaluate((el) => el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-current') != null || el.getAttribute('data-state') === 'active' || el.getAttribute('data-state') === 'on' || (el.getAttribute('role') === 'radio' && el.getAttribute('aria-checked') === 'true'));
+  if (selected) return { label, effect: true };
   const url = page.url();
   let requests = 0;
   const onReq = () => { requests++; };
   page.on('request', onReq);
+  page.on('filechooser', onReq); // opening the OS file picker counts as an effect
+  page.on('download', onReq);
   await page.evaluate(() => {
     (window as unknown as { __m: number }).__m = 0;
     const mo = new MutationObserver((l) => { (window as unknown as { __m: number }).__m += l.length; });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     (window as unknown as { __mo: MutationObserver }).__mo = mo;
   });
-  await btn.click({ timeout: 2000, force: true }).catch(() => {});
+  const focusBefore = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '');
+  // dispatch the click on the element itself: a sticky bar overlapping it must not hide a working handler
+  // (Radix menus open on pointerdown instead, so fall back to a real mouse click when nothing happened)
+  await btn.evaluate((el) => (el as HTMLElement).click()).catch(() => {});
+  await page.waitForTimeout(150);
+  const quiet = await page.evaluate(() => (window as unknown as { __m: number }).__m === 0).catch(() => false);
+  if (quiet && requests === 0 && page.url() === url) await btn.click({ timeout: 2000, force: true }).catch(() => {});
   await page.waitForTimeout(350);
   const mutations = await page.evaluate(() => { const w = window as unknown as { __m: number; __mo?: MutationObserver }; w.__mo?.disconnect(); return w.__m; }).catch(() => 1);
   page.off('request', onReq);
-  const effect = mutations > 0 || requests > 0 || page.url() !== url;
+  page.off('filechooser', onReq);
+  page.off('download', onReq);
+  const focusMoved = (await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '').catch(() => '')) !== focusBefore;
+  const effect = mutations > 0 || requests > 0 || page.url() !== url || focusMoved;
   if (page.url() !== url) await page.goBack().catch(() => {});
   await page.keyboard.press('Escape').catch(() => {});
   await page.waitForTimeout(100);

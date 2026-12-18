@@ -1,3 +1,4 @@
+import { ScopedMessages } from '@/components/providers/scoped-messages';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
@@ -20,5 +21,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user) redirect(`${locale === 'ar' ? '/ar' : ''}/login?next=${encodeURIComponent(`${locale === 'ar' ? '/ar' : ''}/admin`)}`);
   if (user.role !== 'admin') notFound();
   const p = getDb().profiles.get(user.id);
-  return <AdminShell admin={{ name: p?.displayName ?? user.email, seed: p?.avatarSeed ?? user.id, email: user.email }}>{children}</AdminShell>;
+  return <ScopedMessages group="admin"><AdminShell admin={{ name: p?.displayName ?? user.email, seed: p?.avatarSeed ?? user.id, email: user.email }}>{children}</AdminShell></ScopedMessages>;
 }
