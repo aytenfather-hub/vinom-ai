@@ -15,7 +15,9 @@ for (let i = 0; i < args.length; i++) {
 }
 require('fs').mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch();
+  const fs = require('fs');
+  const exe = ['/opt/pw-browsers/chromium'].find((x) => { try { return fs.existsSync(x); } catch { return false; } });
+  const b = await chromium.launch(exe ? { executablePath: exe } : {});
   for (const mobile of [false, true]) {
     const ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
     const p = await ctx.newPage();

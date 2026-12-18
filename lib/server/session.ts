@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { SESSION_COOKIE } from './session-constants';
 import { getDb } from './db';
@@ -9,7 +9,9 @@ import type { User } from '@/lib/types';
  * Phase-1 demo session: an HMAC-signed cookie holding the user id (+ optional impersonator).
  * Phase 2 replaces this with Supabase Auth (same getSessionUser() contract).
  */
-const secret = () => process.env.SESSION_SECRET || 'vinom-dev-secret-change-me';
+// Production without SESSION_SECRET: use a random per-process secret (sessions reset on restart) — never a known default.
+const fallbackSecret = process.env.NODE_ENV === 'production' ? randomBytes(32).toString('hex') : 'vinom-dev-secret-change-me';
+const secret = () => process.env.SESSION_SECRET || fallbackSecret;
 const sign = (v: string) => createHmac('sha256', secret()).update(v).digest('base64url');
 
 export function encodeSession(userId: string, impersonator?: string) {
