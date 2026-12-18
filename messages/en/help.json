@@ -1,1 +1,40 @@
-{}
+{
+  "meta": { "title": "Help center", "description": "Answers about credits, plans, refunds, studios, characters and your VINOM account." },
+  "eyebrow": "Help center",
+  "title": "How can we help?",
+  "body": "Short, practical answers about credits, billing, the studios and keeping your account safe.",
+  "searchLabel": "Search help articles",
+  "searchPlaceholder": "Search: refunds, credits, voice clone…",
+  "clearSearch": "Clear search",
+  "resultsCount": "{n, plural, =0 {No articles found} one {# article} other {# articles}}",
+  "noResults": "Nothing matches “{q}” yet.",
+  "askUs": "Ask our team instead",
+  "trySearching": "Try:",
+  "suggest": { "0": "refund", "1": "credits", "2": "consent" },
+  "categoriesTitle": "Browse by topic",
+  "categories": {
+    "getting-started": { "name": "Getting started", "body": "Your first image, video and the studio layout." },
+    "credits": { "name": "Credits", "body": "How ✦ credits work, daily credits and pricing." },
+    "billing": { "name": "Plans & billing", "body": "Plans, top-ups, invoices and refunds." },
+    "studios": { "name": "Studios & prompts", "body": "Video settings, prompting in Arabic and pro tips." },
+    "safety": { "name": "Safety & consent", "body": "Characters, voice cloning and what's allowed." },
+    "account": { "name": "Account & API", "body": "Passwords, data, deletion and API keys." }
+  },
+  "articleCount": "{n, plural, one {# article} other {# articles}}",
+  "popularTitle": "Popular articles",
+  "allTitle": "All articles",
+  "stillNeed": { "title": "Still need help?", "body": "Our team answers within one business day.", "cta": "Contact support" },
+  "article": {
+    "breadcrumb": "Breadcrumb",
+    "updated": "Updated {date}",
+    "minutes": "{n} min read",
+    "related": "Related articles",
+    "helpful": "Was this article helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "thanksYes": "Thanks — glad it helped!",
+    "thanksNo": "Thanks for telling us. We'll improve this article.",
+    "sorry": "Sorry it didn't answer your question.",
+    "contactUs": "Contact our team"
+  }
+}

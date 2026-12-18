@@ -1,1 +1,11 @@
-{}
+{
+  "eyebrow": "Legal",
+  "updated": "Last updated {date}",
+  "draftBadge": "Draft",
+  "draftNote": "This is a working draft prepared for the Phase 1 preview. It will be reviewed and finalised by a qualified lawyer before VINOM launches publicly, and may change.",
+  "onThisPage": "On this page",
+  "questionsTitle": "Questions about this document?",
+  "questionsBody": "Email our team at <email></email> and we'll get back to you within a few business days.",
+  "contactCta": "Contact us",
+  "related": "Related documents"
+}

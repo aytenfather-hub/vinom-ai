@@ -416,4 +416,6 @@ export interface Me {
   unreadNotifications: number;
   activeJobs: number;
   impersonatedBy?: ID;
+  /** Active coupon flagged `banner` in /admin/plans → "% OFF" badge on the header Upgrade button */
+  promo?: { code: string; percentOff: number } | null;
 }
