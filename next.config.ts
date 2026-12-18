@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { formats: ['image/avif', 'image/webp'] },
+  // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
+  // child-process loader runtime (PostCSS) needs. Worker threads work everywhere.
+  experimental: { turbopackPluginRuntimeStrategy: 'workerThreads' },
   async headers() {
     return [
       {
