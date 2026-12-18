@@ -41,6 +41,12 @@ export interface Profile {
   following: number;
   likes: number;
   onboarded: boolean;
+  /** Onboarding answer: what the user mainly creates for (optional, additive) */
+  useCase?: string;
+  /** Uploaded avatar (data URL in Phase 1); falls back to the generated avatar from avatarSeed (settings, additive) */
+  avatarUrl?: string;
+  /** false = profile hidden from /u/[username] and community (settings, additive; undefined = public) */
+  publicProfile?: boolean;
 }
 
 export interface Preferences {
@@ -338,6 +344,10 @@ export interface SupportTicket {
   priority: 'low' | 'normal' | 'high';
   messages: { from: 'user' | 'staff'; author: string; body: string; at: ISODate }[];
   createdAt: ISODate;
+  /** Queue the ticket belongs to (e.g. 'support', 'creators', 'enterprise'). Optional for older rows. */
+  category?: string;
+  /** Contact email for tickets from signed-out visitors (userId = 'guest'). */
+  email?: string;
 }
 
 export interface FeatureFlag {

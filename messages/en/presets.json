@@ -1,1 +1,26 @@
-{}
+{
+  "meta": { "title": "Presets — camera moves, effects and styles", "description": "{n} ready-made presets for AI video and images: camera moves, effects, ad styles, transitions, lighting and social trends. Preview, then use in one click." },
+  "eyebrow": "Presets library",
+  "title": "Presets",
+  "lede": "{n} one-click recipes for camera moves, effects, ad formats and looks. Pick one, add your idea or a start frame, and the preset handles the direction.",
+  "openStudio": "Open video studio",
+  "browserLabel": "Browse presets",
+  "kindFilter": "Filter by output type",
+  "popular": "Popular",
+  "searchPlaceholder": "Search presets — dolly, neon, unboxing…",
+  "clearSearch": "Clear search",
+  "clearFilters": "Clear filters",
+  "count": "{count, plural, =0 {No presets} one {# preset} other {{n} presets}}",
+  "showing": "Showing {shown} of {total}",
+  "emptyTitle": "No preset matches that",
+  "emptyBody": "Try a broader word or another category.",
+  "openPreset": "Preview preset {name}",
+  "previewOf": "Preview of {name}",
+  "worksWith": "Works with",
+  "usedBy": "Used {n} times this month",
+  "usePreset": "Use preset",
+  "howTo": {
+    "video": "Write what happens or add a start frame — the preset adds the motion and pacing for you. You'll see the cost before generating.",
+    "image": "Describe your subject — the preset adds the look, light and composition. You'll see the cost before generating."
+  }
+}
