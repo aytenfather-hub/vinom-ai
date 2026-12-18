@@ -1,1 +1,134 @@
-{}
+{
+  "meta": { "title": "Edit tools", "description": "Upscale, remove backgrounds, relight, reframe and more — with a before/after view." },
+  "hub": {
+    "title": "Edit",
+    "subtitle": "Ten one-step tools for photos and clips. Drop your media, adjust, compare before and after, then apply.",
+    "image": "Image tools",
+    "video": "Video tools",
+    "imageBadge": "Image",
+    "videoBadge": "Video",
+    "from": "from"
+  },
+  "units": { "image": "image", "second": "sec", "job": "file" },
+  "switchTool": "Switch tool",
+  "sourceImage": "Source image",
+  "sourceVideo": "Source video",
+  "apply": "Apply",
+  "viewLabel": "View",
+  "processing": "Processing",
+  "hint": {
+    "needSource": "Add an image or video to start",
+    "empty": "Add the media you want to edit. You can upload, pick from your generations, or try a sample."
+  },
+  "compare": {
+    "before": "Before",
+    "after": "After",
+    "label": "Before and after divider",
+    "valueText": "{n}% before",
+    "result": "Result",
+    "preview": "Preview",
+    "short": "Compare"
+  },
+  "how": {
+    "1": { "title": "Add your media", "body": "Upload a file, pick one of your generations, or open a result here with Upscale." },
+    "2": { "title": "Tune and preview", "body": "Adjust the controls and drag the divider to compare before and after." },
+    "3": { "title": "Apply", "body": "The exact cost shows on the button. Failed jobs are refunded automatically." }
+  },
+  "upscale": {
+    "factor": "Upscale factor",
+    "face": "Face enhance",
+    "faceHint": "Restores detail in eyes and skin",
+    "target": "Target resolution",
+    "lockedHint": "4K output is available on Ultimate and Business.",
+    "denoise": "Reduce noise"
+  },
+  "removeBg": {
+    "output": "Output",
+    "transparent": "Transparent",
+    "color": "Colour",
+    "colour": "Background colour",
+    "swatch": { "white": "White", "black": "Black", "grey": "Grey", "violet": "Violet" },
+    "refine": "Refine edges",
+    "refineHint": "Keeps hair and fine detail"
+  },
+  "inpaint": {
+    "canvasLabel": "Mask canvas — paint over the area to change",
+    "needMask": "Paint over the area you want to change",
+    "brush": "Brush",
+    "coverage": "Mask covers about {n}% of the image",
+    "paintHint": "Paint over what you want to remove or replace.",
+    "size": "Brush size",
+    "mode": "Brush mode",
+    "paint": "Paint",
+    "eraser": "Eraser",
+    "undo": "Undo",
+    "clear": "Clear",
+    "editView": "Mask",
+    "promptLabel": "Replace with (optional)",
+    "promptHint": "Leave empty to remove the object and fill naturally.",
+    "promptPlaceholder": "e.g. a brass lantern on the table"
+  },
+  "outpaint": {
+    "direction": "Extend direction",
+    "dir": { "all": "All", "left": "Left", "right": "Right", "up": "Up", "down": "Down" },
+    "ratio": "New aspect ratio",
+    "amount": "Extra canvas",
+    "editView": "Extend",
+    "promptLabel": "Describe the new area (optional)",
+    "promptHint": "We continue the scene automatically if you leave it empty.",
+    "promptPlaceholder": "e.g. more desert dunes under a clear sky"
+  },
+  "relight": {
+    "direction": "Light direction",
+    "padHint": "Drag the sun or use the arrow keys.",
+    "preset": { "left": "Left", "top": "Top", "right": "Right", "front": "Front" },
+    "temperature": "Colour temperature",
+    "warm": "Warm",
+    "cool": "Cool",
+    "power": "Light strength",
+    "promptLabel": "Lighting mood (optional)",
+    "promptHint": "Add a mood on top of the direction and colour.",
+    "promptPlaceholder": "e.g. soft sunset through a window"
+  },
+  "stabilize": {
+    "strength": "Smoothing strength",
+    "mode": "Mode",
+    "smooth": "Smooth motion",
+    "tripod": "Locked tripod",
+    "crop": "Auto-crop edges",
+    "cropHint": "Hides the borders created by stabilising"
+  },
+  "color": {
+    "look": "Look",
+    "luts": {
+      "desert-gold": "Desert Gold",
+      "teal-night": "Teal Night",
+      "noir": "Noir",
+      "faded-film": "Faded Film",
+      "souk-neon": "Souk Neon",
+      "bleach": "Bleach",
+      "golden-hour": "Golden Hour",
+      "cold-steel": "Cold Steel"
+    },
+    "intensity": "Intensity",
+    "autoWb": "Auto white balance"
+  },
+  "reframe": {
+    "ratio": "Target format",
+    "focusHint": "Drag the focus point to keep your subject in frame.",
+    "tracking": "Follow the subject",
+    "trackingHint": "Moves the frame as the subject moves",
+    "center": "Reset to centre",
+    "focus": "Focus point",
+    "preview": "Reframed preview",
+    "editView": "Frame"
+  },
+  "compress": {
+    "quality": "Quality",
+    "high": "High",
+    "balanced": "Balanced",
+    "small": "Smallest",
+    "target": "Target size",
+    "format": "Format"
+  }
+}

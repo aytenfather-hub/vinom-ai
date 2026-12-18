@@ -1,1 +1,146 @@
-{}
+{
+  "meta": { "title": "Audio studio", "description": "Text to speech with Arabic dialects, voice cloning with consent, music, sound effects and dubbing." },
+  "title": "Audio",
+  "intro": {
+    "tts": "Turn a script into natural speech — Gulf, Levantine, Egyptian, MSA and English voices.",
+    "clone": "Clone your own voice from a short sample. Consent is required, always.",
+    "music": "Royalty-free tracks by genre, mood and length — from oud and maqam to lo-fi.",
+    "sfx": "Describe a sound and get several variations in seconds.",
+    "dub": "Translate the speech in a video or audio file and keep the speaker's tone."
+  },
+  "tabs": { "tts": "Speech", "clone": "Clone", "music": "Music", "sfx": "Effects", "dub": "Dubbing" },
+  "tool": { "tts": "Text to speech", "clone": "Voice clone", "music": "Music", "sfx": "Sound effect", "dub": "Dubbing" },
+  "latest": "Latest",
+  "player": { "play": "Play", "pause": "Pause", "seek": "Seek audio" },
+  "how": {
+    "tts": {
+      "1": { "title": "Write the script", "body": "Paste or type up to 5,000 characters. Cost follows the character count." },
+      "2": { "title": "Pick a voice", "body": "Preview voices, choose the dialect and tune speed, pitch and stability." },
+      "3": { "title": "Generate", "body": "Play it with the waveform player, download it or use it in a video." }
+    },
+    "clone": {
+      "1": { "title": "Record or upload", "body": "30–60 seconds of clear speech from one person, without music." },
+      "2": { "title": "Confirm consent", "body": "Only clone your own voice or one you have written permission to use." },
+      "3": { "title": "Speak any script", "body": "Your cloned voice reads the text you write, in any supported language." }
+    },
+    "music": {
+      "1": { "title": "Describe the track", "body": "Say what it is for and how it should feel." },
+      "2": { "title": "Genre, mood, length", "body": "Pick from oud, maqam, khaleeji, cinematic and more, up to 3 minutes." },
+      "3": { "title": "Generate", "body": "Tracks are royalty-free for your projects." }
+    },
+    "sfx": {
+      "1": { "title": "Describe the sound", "body": "Short and specific works best: “heavy wooden door creaks open”." },
+      "2": { "title": "Length and variations", "body": "Up to 10 seconds, up to 4 variations per run." },
+      "3": { "title": "Pick your favourite", "body": "Compare variations and download the one that fits." }
+    },
+    "dub": {
+      "1": { "title": "Add a video or audio file", "body": "The cost is based on its duration." },
+      "2": { "title": "Choose languages", "body": "Including Gulf, Levantine, Egyptian and MSA Arabic." },
+      "3": { "title": "Dub", "body": "Optionally match lip movement and keep the background sound." }
+    }
+  },
+  "tts": {
+    "script": "Script",
+    "placeholder": "Write what the voice should say…",
+    "useSample": "Use a sample script",
+    "sampleScript": "أهلاً بكم في VINOM. خلّي فكرتك تتحرك — صورة، فيديو، وصوت بلمسة واحدة.",
+    "voice": "Voice",
+    "filter": "Filter voices",
+    "all": "All",
+    "arabic": "Arabic",
+    "english": "English",
+    "new": "New",
+    "preview": "Preview {name}",
+    "stopPreview": "Stop preview of {name}",
+    "language": "Language & accent",
+    "tuning": "Delivery",
+    "speed": "Speed",
+    "pitch": "Pitch",
+    "stability": "Stability",
+    "stabilityHint": "Lower is more expressive, higher is more consistent.",
+    "needPrompt": "Write a script first"
+  },
+  "dialect": { "gulf": "Gulf", "levantine": "Levantine", "egyptian": "Egyptian", "msa": "MSA", "maghrebi": "Maghrebi", "us": "American", "uk": "British", "au": "Australian" },
+  "gender": { "female": "Female", "male": "Male" },
+  "lang": {
+    "auto": "Detect automatically",
+    "ar-gulf": "Arabic (Gulf)",
+    "ar-levantine": "Arabic (Levantine)",
+    "ar-egyptian": "Arabic (Egyptian)",
+    "ar-msa": "Arabic (MSA)",
+    "ar-maghrebi": "Arabic (Maghrebi)",
+    "en-us": "English (US)",
+    "en-gb": "English (UK)",
+    "fr": "French",
+    "es": "Spanish",
+    "de": "German",
+    "tr": "Turkish",
+    "ur": "Urdu",
+    "hi": "Hindi",
+    "id": "Indonesian"
+  },
+  "clone": {
+    "policy": "Voice cloning is only for your own voice or a voice you have written permission to use. Cloned voices are private to your account and every clip is watermarked.",
+    "sample": "Voice sample",
+    "sampleHint": "30–60 seconds of one person speaking clearly, no music.",
+    "record": "Record",
+    "stop": "Stop",
+    "or": "or",
+    "tooShort": "Record at least 3 seconds",
+    "recorded": "Sample recorded",
+    "recordingName": "Recording {d}",
+    "name": "Voice name",
+    "namePlaceholder": "e.g. My narration voice",
+    "script": "Text to speak",
+    "scriptPlaceholder": "What should your cloned voice say?",
+    "consent": "I own this voice or have written permission to clone it",
+    "consentHint": "Required. Misuse breaks our terms and leads to account removal.",
+    "needSample": "Add a voice sample",
+    "needName": "Name the voice",
+    "needConsent": "Confirm you have the right to clone this voice",
+    "needScript": "Write the text to speak",
+    "needPrompt": "Write the text to speak"
+  },
+  "music": {
+    "prompt": "Describe the track",
+    "placeholder": "e.g. a warm opening theme for a Ramadan cooking show",
+    "genre": "Genre",
+    "mood": "Mood",
+    "duration": "Duration",
+    "instrumental": "Instrumental",
+    "instrumentalOn": "No vocals",
+    "instrumentalOff": "With vocals",
+    "needPrompt": "Describe the track first"
+  },
+  "genre": { "oud": "Arabic oud", "maqam": "Maqam", "khaleeji": "Khaleeji", "cinematic": "Cinematic", "lofi": "Lo-fi", "pop": "Pop", "electronic": "Electronic", "hiphop": "Hip-hop", "ambient": "Ambient", "acoustic": "Acoustic" },
+  "mood": { "uplifting": "Uplifting", "calm": "Calm", "epic": "Epic", "romantic": "Romantic", "dark": "Dark", "playful": "Playful", "nostalgic": "Nostalgic", "festive": "Festive" },
+  "sfx": {
+    "prompt": "Describe the sound",
+    "placeholder": "e.g. footsteps on gravel at night",
+    "duration": "Duration",
+    "variations": "Variations",
+    "variationsHint": "Each variation is charged separately.",
+    "needPrompt": "Describe the sound first"
+  },
+  "sfxIdea": { "souk": "Busy souk ambience", "camel": "Camel steps on sand", "door": "Old wooden door creak", "whoosh": "Fast whoosh transition", "rain": "Rain on a tin roof", "coffee": "Arabic coffee being poured", "crowd": "Stadium crowd cheer", "notification": "Soft app notification" },
+  "dub": {
+    "title": "Dubbing",
+    "media": "Video or audio",
+    "mediaType": "Media type",
+    "video": "Video",
+    "audio": "Audio",
+    "mediaHint": "Up to 5 minutes. The cost is based on the duration.",
+    "durationHint": "Duration {d} — charged per second.",
+    "languages": "Languages",
+    "from": "From",
+    "to": "To",
+    "swap": "Swap languages",
+    "swapAuto": "Pick a source language to swap",
+    "lipSync": "Lip sync",
+    "lipSyncHint": "Matches mouth movement to the new language",
+    "keepBg": "Keep background sound",
+    "keepBgHint": "Music and effects stay, only speech changes",
+    "needMedia": "Add a video or audio file",
+    "sameLang": "Choose a different target language"
+  }
+}

@@ -93,5 +93,18 @@
   "emptyTitle": "Nothing generated yet",
   "emptyBody": "Your results will appear here. Every result is saved to Assets automatically.",
   "communityEmpty": "No community posts yet",
-  "openExplore": "Open Explore"
+  "openExplore": "Open Explore",
+  "source": {
+    "untitled": "Untitled",
+    "replace": "Replace",
+    "remove": "Remove",
+    "pick": "Upload or pick",
+    "sample": "Try a sample",
+    "nextSample": "Another sample",
+    "hint": {
+      "image": "Drop an image here",
+      "video": "Drop a video here",
+      "audio": "Drop an audio file here"
+    }
+  }
 }

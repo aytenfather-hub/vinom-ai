@@ -1,1 +1,39 @@
-{}
+{
+  "meta": { "title": "Apps", "description": "One-click mini-apps: seasonal looks, product shots, portraits, calligraphy and more." },
+  "title": "Apps",
+  "subtitle": "One-click effects for photos and short clips. Pick an app, add a photo or a few words, and run it.",
+  "search": "Search apps",
+  "clearSearch": "Clear search",
+  "categories": "Categories",
+  "all": "All",
+  "featured": "Popular right now",
+  "allApps": "All apps",
+  "noResults": "No apps match “{q}”",
+  "noResultsBody": "Try another word or browse all categories.",
+  "reset": "Show all apps",
+  "resultsCount": "{n, plural, =0 {No apps} one {# app} other {# apps}} shown",
+  "tag": { "new": "New", "popular": "Popular" },
+  "kind": { "image": "Image", "video": "Video" },
+  "input": { "image": "Photo input", "text": "Text input" },
+  "category": { "seasonal": "Seasonal", "product": "Product", "portrait": "Portrait", "art": "Art & type", "photo": "Photo", "video": "Video" },
+  "perOutput": "result",
+  "back": "All apps",
+  "more": "More apps",
+  "runner": {
+    "image": "Your photo",
+    "imageHint": "A clear, well-lit photo works best.",
+    "text": "Text",
+    "style": "Style",
+    "outputs": "Results",
+    "outputsHint": "Each result is charged separately.",
+    "videoHint": "Each clip is charged separately.",
+    "run": "Run app",
+    "needImage": "Add a photo to run this app",
+    "needText": "Write the text first"
+  },
+  "how": {
+    "1": { "title": "Add your input", "body": "Upload a photo, pick one of your generations, or type a few words." },
+    "2": { "title": "Choose a style", "body": "Each app has a few looks. Choose how many results you want." },
+    "3": { "title": "Run", "body": "The price shows on the button before you press. Failed runs are refunded automatically." }
+  }
+}
