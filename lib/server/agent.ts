@@ -1,0 +1,302 @@
+import 'server-only';
+import { z } from 'zod';
+import { getDb, newId, nowIso } from './db';
+import { serverQuote } from './credits';
+import { PricingError } from '@/config/pricing';
+import { getModel } from '@/lib/catalog/models';
+import type { L10n, User } from '@/lib/types';
+
+/**
+ * AI Director (Phase 1 = deterministic, scripted). No LLM: the same answers always give the same plan.
+ *   idea → format? → duration? → style? → shot breakdown (server-priced per shot) → edit → Run all (client posts
+ *   each shot to POST /api/generations, then records the generation ids here with PATCH { runs }).
+ * Phase 4 swaps `planShots()` for a real LLM call; the API contract stays the same.
+ */
+
+export type Group = 'format' | 'duration' | 'style';
+export const OPTIONS = {
+  format: ['vertical', 'wide', 'square'],
+  duration: ['15', '30', '60'],
+  style: ['cinematic', 'documentary', 'anime', 'commercial'],
+} as const satisfies Record<Group, readonly string[]>;
+export type Language = 'ar' | 'en' | 'none';
+
+export interface AgentShot {
+  id: string;
+  n: number;
+  title: L10n;
+  description: L10n;
+  prompt: string;
+  model: string;
+  duration: number;
+  aspectRatio: string;
+  sound: boolean;
+  /** server quote (credits) — recomputed on every change; never accepted from the client */
+  cost: number;
+  generationId?: string;
+}
+
+export interface AgentMessage {
+  id: string;
+  role: 'user' | 'director';
+  at: string;
+  /** user text (free form) or a chosen option value */
+  text?: string;
+  choice?: { group: Group; value: string };
+  /** director copy is an i18n key under agent.director.* (+ vars) so the thread is bilingual */
+  key?: 'askFormat' | 'askDuration' | 'askStyle' | 'plan' | 'clarify' | 'revised' | 'running' | 'restart';
+  vars?: Record<string, string | number>;
+  chips?: { group: Group; options: readonly string[] };
+  /** render the shot breakdown card / live run card under this message */
+  card?: 'plan' | 'run';
+}
+
+export interface Conversation {
+  id: string;
+  userId: string;
+  title: string;
+  stage: 'format' | 'duration' | 'style' | 'plan';
+  idea: string;
+  brief: { format?: string; duration?: number; style?: string; language: Language };
+  messages: AgentMessage[];
+  shots: AgentShot[];
+  totalCost: number;
+  createdAt: string;
+  updatedAt: string;
+  demo?: boolean;
+}
+
+const g = globalThis as unknown as { __vinomAgent?: Map<string, Conversation>; __vinomAgentSeeded?: Set<string> };
+const store = (g.__vinomAgent ??= new Map<string, Conversation>());
+const seeded = (g.__vinomAgentSeeded ??= new Set<string>());
+
+// ------------------------------------------------------------------ script data
+const RATIO: Record<string, string> = { vertical: '9:16', wide: '16:9', square: '1:1' };
+const STYLE: Record<string, { model: string; lead: string }> = {
+  cinematic: { model: 'drift-cinema', lead: 'Cinematic film look, anamorphic lens, shallow depth of field, rich moody contrast' },
+  documentary: { model: 'ember-motion-2', lead: 'Handheld documentary footage, natural light, authentic textures, observational framing' },
+  anime: { model: 'pulse-fast', lead: 'Hand-drawn anime style, vibrant cel shading, expressive dynamic framing' },
+  commercial: { model: 'ember-motion-2', lead: 'Polished commercial look, clean studio lighting, crisp focus, premium feel' },
+};
+const BEATS: { title: L10n; description: L10n; camera: string }[] = [
+  { title: { en: 'Establishing', ar: 'لقطة تأسيسية' }, description: { en: 'A wide opening shot that sets the place and mood.', ar: 'لقطة افتتاحية واسعة تعرّف بالمكان والأجواء.' }, camera: 'wide establishing shot, slow aerial push-in' },
+  { title: { en: 'Introduce', ar: 'التعريف' }, description: { en: 'We meet the main subject in a medium shot.', ar: 'نتعرّف على العنصر الرئيسي في لقطة متوسطة.' }, camera: 'medium shot introducing the main subject, slow dolly forward' },
+  { title: { en: 'Detail', ar: 'التفاصيل' }, description: { en: 'A close-up on the detail that makes it special.', ar: 'لقطة قريبة على التفصيلة التي تميّزه.' }, camera: 'macro close-up on a key detail, rack focus' },
+  { title: { en: 'Action', ar: 'الحركة' }, description: { en: 'The moment of movement — energy and pace.', ar: 'لحظة الحركة — طاقة وإيقاع.' }, camera: 'tracking shot following the action, dynamic motion' },
+  { title: { en: 'Emotion', ar: 'الإحساس' }, description: { en: 'A reaction or feeling that lands the message.', ar: 'ردّة فعل أو إحساس يوصل الرسالة.' }, camera: 'close-up on a human reaction, soft warm light' },
+  { title: { en: 'Closing', ar: 'الختام' }, description: { en: 'A hero shot with room for the title or logo.', ar: 'لقطة ختامية بطولية مع مساحة للعنوان أو الشعار.' }, camera: 'hero wide shot, slow pull-back, negative space for a title' },
+];
+const PLAN: Record<number, { beats: number[]; each: number }> = {
+  15: { beats: [0, 3, 5], each: 5 },
+  30: { beats: [0, 1, 2, 3, 5], each: 6 },
+  60: { beats: [0, 1, 2, 3, 4, 5], each: 10 },
+};
+const EXAMPLE_IDEA = 'A 15-second perfume ad set in old Jeddah at sunset';
+
+const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+
+function quoteShot(userId: string, s: Pick<AgentShot, 'model' | 'duration' | 'aspectRatio' | 'sound'>) {
+  try {
+    return serverQuote(userId, 'video.create', { model: s.model, duration: s.duration, resolution: '720p', aspectRatio: s.aspectRatio, sound: s.sound }).total;
+  } catch (e) {
+    if (e instanceof PricingError) return 0;
+    throw e;
+  }
+}
+
+function reprice(c: Conversation) {
+  c.shots.forEach((s, i) => {
+    s.n = i + 1;
+    s.sound = c.brief.language !== 'none';
+    s.cost = quoteShot(c.userId, s);
+  });
+  c.totalCost = c.shots.reduce((a, s) => a + s.cost, 0);
+}
+
+export function planShots(c: Conversation, note?: string): AgentShot[] {
+  const style = STYLE[c.brief.style ?? 'cinematic'];
+  const plan = PLAN[c.brief.duration ?? 15] ?? PLAN[15];
+  const ratio = RATIO[c.brief.format ?? 'wide'] ?? '16:9';
+  const vo = c.brief.language === 'none' ? '' : c.brief.language === 'ar' ? ' Arabic voiceover.' : ' English voiceover.';
+  return plan.beats.map((b, i) => {
+    const beat = BEATS[b];
+    const prompt = `${style.lead}. ${beat.camera}. ${c.idea.trim()}.${vo}${note ? ` ${note.trim()}.` : ''}`.replace(/\.\.+/g, '.');
+    return { id: `${c.id}_s${i + 1}_${Math.random().toString(36).slice(2, 6)}`, n: i + 1, title: beat.title, description: beat.description, prompt: prompt.slice(0, 1200), model: style.model, duration: plan.each, aspectRatio: ratio, sound: false, cost: 0 };
+  });
+}
+
+const msg = (m: Omit<AgentMessage, 'id' | 'at'>): AgentMessage => ({ id: newId('msg'), at: nowIso(), ...m });
+const ask = (group: Group, retry = false): AgentMessage =>
+  msg({ role: 'director', key: retry ? 'clarify' : group === 'format' ? 'askFormat' : group === 'duration' ? 'askDuration' : 'askStyle', chips: { group, options: OPTIONS[group] } });
+
+/** Understand a free-text answer to the current question (EN + AR keywords). */
+function parseAnswer(group: Group, text: string): string | undefined {
+  const s = text.toLowerCase();
+  if (group === 'format') {
+    if (/9:16|vertical|reels?\b|tiktok|shorts\b|stories|story\b|طولي|عمودي|ريلز|تيك/.test(s)) return 'vertical';
+    if (/16:9|wide|youtube|landscape|horizontal|عرضي|يوتيوب|أفقي/.test(s)) return 'wide';
+    if (/1:1|square|مربع/.test(s)) return 'square';
+  }
+  if (group === 'duration') {
+    const n = Number(s.match(/\d+/)?.[0]);
+    if (n) return n <= 20 ? '15' : n <= 45 ? '30' : '60';
+    if (/minute|دقيقة/.test(s)) return '60';
+  }
+  if (group === 'style') {
+    if (/cinem|film|سينما|سينمائي/.test(s)) return 'cinematic';
+    if (/docu|real|وثائقي|واقعي/.test(s)) return 'documentary';
+    if (/anime|cartoon|انمي|أنمي|كرتون/.test(s)) return 'anime';
+    if (/\bads?\b|commercial|product|إعلان|تجاري|منتج/.test(s)) return 'commercial';
+  }
+  return undefined;
+}
+
+function apply(c: Conversation, group: Group, value: string) {
+  if (group === 'format') { c.brief.format = value; c.stage = 'duration'; c.messages.push(ask('duration')); }
+  else if (group === 'duration') { c.brief.duration = Number(value); c.stage = 'style'; c.messages.push(ask('style')); }
+  else {
+    c.brief.style = value;
+    c.stage = 'plan';
+    c.shots = planShots(c);
+    reprice(c);
+    c.messages.push(msg({ role: 'director', key: 'plan', vars: { count: c.shots.length, duration: c.brief.duration ?? 15 }, card: 'plan' }));
+  }
+}
+
+// ------------------------------------------------------------------ public API
+export function listConversations(user: User) {
+  seedDemo(user.id);
+  return [...store.values()]
+    .filter((c) => c.userId === user.id)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((c) => ({ id: c.id, title: c.title, stage: c.stage, shotCount: c.shots.length, totalCost: c.totalCost, updatedAt: c.updatedAt, demo: c.demo }));
+}
+
+export const getConversation = (id: string) => store.get(id);
+
+export const postBody = z.object({
+  conversationId: z.string().max(64).optional(),
+  text: z.string().trim().max(1000).optional(),
+  choice: z.object({ group: z.enum(['format', 'duration', 'style']), value: z.string().max(20) }).optional(),
+});
+
+export type PostResult = { ok: true; conversation: Conversation } | { ok: false; status: number; code: string };
+
+export function converse(user: User, body: z.infer<typeof postBody>): PostResult {
+  if (!body.conversationId) {
+    const idea = body.text?.trim();
+    if (!idea || idea.length < 3) return { ok: false, status: 400, code: 'idea_required' };
+    const c: Conversation = {
+      id: newId('agc'), userId: user.id, title: idea.slice(0, 60), stage: 'format', idea,
+      brief: { language: hasArabic(idea) ? 'ar' : 'en' }, messages: [], shots: [], totalCost: 0, createdAt: nowIso(), updatedAt: nowIso(),
+    };
+    c.messages.push(msg({ role: 'user', text: idea }));
+    // skip questions the idea already answers ("vertical", "30-second" …)
+    const fmt = parseAnswer('format', idea);
+    const secs = idea.match(/(\d{1,3})\s*-?\s*(?:s\b|sec|second|ث|ثانية)/i)?.[1];
+    if (fmt) c.brief.format = fmt;
+    if (fmt && secs) { c.brief.duration = Number(parseAnswer('duration', secs)); c.stage = 'style'; c.messages.push(ask('style')); }
+    else if (fmt) { c.stage = 'duration'; c.messages.push(ask('duration')); }
+    else c.messages.push(ask('format'));
+    store.set(c.id, c);
+    return { ok: true, conversation: c };
+  }
+  const c = store.get(body.conversationId);
+  if (!c || c.userId !== user.id) return { ok: false, status: 404, code: 'not_found' };
+  c.updatedAt = nowIso();
+
+  if (body.choice) {
+    const { group, value } = body.choice;
+    if (c.stage !== group || !(OPTIONS[group] as readonly string[]).includes(value)) return { ok: false, status: 409, code: 'unexpected_choice' };
+    c.messages.push(msg({ role: 'user', choice: { group, value } }));
+    apply(c, group, value);
+    return { ok: true, conversation: c };
+  }
+
+  const text = body.text?.trim();
+  if (!text) return { ok: false, status: 400, code: 'text_required' };
+  c.messages.push(msg({ role: 'user', text }));
+  if (/^(restart|start over|reset|من جديد|ابدأ من جديد)$/i.test(text)) {
+    c.brief = { language: c.brief.language };
+    c.stage = 'format';
+    c.shots = [];
+    c.totalCost = 0;
+    c.messages.push(msg({ role: 'director', key: 'restart' }), ask('format'));
+    return { ok: true, conversation: c };
+  }
+  if (c.stage === 'plan') {
+    // free text at plan stage = a revision note applied to every shot prompt
+    const keep = new Map<number, AgentShot>(c.shots.map((s) => [s.n, s]));
+    c.shots = planShots(c, text).map((s) => ({ ...s, model: keep.get(s.n)?.model ?? s.model, duration: keep.get(s.n)?.duration ?? s.duration }));
+    reprice(c);
+    c.messages.push(msg({ role: 'director', key: 'revised', vars: { count: c.shots.length }, card: 'plan' }));
+    return { ok: true, conversation: c };
+  }
+  const value = parseAnswer(c.stage, text);
+  if (value) apply(c, c.stage, value);
+  else c.messages.push(ask(c.stage, true));
+  return { ok: true, conversation: c };
+}
+
+export const patchBody = z.object({
+  language: z.enum(['ar', 'en', 'none']).optional(),
+  shots: z.array(z.object({ id: z.string().max(80), prompt: z.string().trim().min(3).max(1200), model: z.string().max(40), duration: z.number().int().min(3).max(15) })).max(12).optional(),
+  runs: z.record(z.string().max(80), z.string().max(64)).optional(),
+});
+
+export function patchConversation(user: User, c: Conversation, body: z.infer<typeof patchBody>): { ok: true } | { ok: false; status: number; code: string } {
+  if (c.stage !== 'plan') return { ok: false, status: 409, code: 'no_plan' };
+  if (body.language) c.brief.language = body.language;
+  if (body.shots) {
+    const byId = new Map(c.shots.map((s) => [s.id, s]));
+    const next: AgentShot[] = [];
+    for (const e of body.shots) {
+      const s = byId.get(e.id);
+      if (!s) return { ok: false, status: 400, code: 'unknown_shot' };
+      const m = getModel(e.model);
+      if (!m || m.kind !== 'video' || m.comingSoon || e.model === 'mimic') return { ok: false, status: 400, code: 'invalid_model' };
+      const changed = s.prompt !== e.prompt || s.model !== e.model || s.duration !== e.duration;
+      next.push({ ...s, prompt: e.prompt, model: e.model, duration: e.duration, generationId: changed ? undefined : s.generationId });
+    }
+    c.shots = next;
+  }
+  if (body.runs) {
+    const db = getDb();
+    let added = 0;
+    for (const [shotId, genId] of Object.entries(body.runs)) {
+      const s = c.shots.find((x) => x.id === shotId);
+      const gen = db.generations.get(genId);
+      if (!s || !gen || gen.userId !== user.id || gen.tool !== 'video.create') return { ok: false, status: 400, code: 'invalid_run' };
+      if (s.generationId !== genId) added++;
+      s.generationId = genId;
+    }
+    const last = c.messages.at(-1);
+    if (added && !(last?.card === 'run')) c.messages.push(msg({ role: 'director', key: 'running', vars: { count: c.shots.length }, card: 'run' }));
+  }
+  reprice(c);
+  c.updatedAt = nowIso();
+  return { ok: true };
+}
+
+export function deleteConversation(id: string) {
+  store.delete(id);
+}
+
+/** One finished demo conversation per user so the history list isn't empty. */
+function seedDemo(userId: string) {
+  if (seeded.has(userId)) return;
+  seeded.add(userId);
+  const c: Conversation = {
+    id: `agc_demo_${userId}`, userId, title: EXAMPLE_IDEA, stage: 'format', idea: EXAMPLE_IDEA, brief: { language: 'en' },
+    messages: [], shots: [], totalCost: 0, createdAt: new Date(Date.now() - 86_400_000).toISOString(), updatedAt: new Date(Date.now() - 86_400_000).toISOString(), demo: true,
+  };
+  c.messages.push(msg({ role: 'user', text: EXAMPLE_IDEA }), ask('format'));
+  c.messages.push(msg({ role: 'user', choice: { group: 'format', value: 'vertical' } }));
+  apply(c, 'format', 'vertical');
+  c.messages.push(msg({ role: 'user', choice: { group: 'duration', value: '15' } }));
+  apply(c, 'duration', '15');
+  c.messages.push(msg({ role: 'user', choice: { group: 'style', value: 'commercial' } }));
+  apply(c, 'style', 'commercial');
+  for (const m of c.messages) m.at = c.createdAt;
+  store.set(c.id, c);
+}

@@ -1,1 +1,122 @@
-{}
+{
+  "meta": { "title": "Characters", "new": "New character" },
+  "title": "CHARACTERS",
+  "subtitle": "Train a consistent character once, then call it with @handle in any image or video prompt.",
+  "consentNote": "Only train people whose likeness you have the right to use.",
+  "create": "Create character",
+  "createHint": "5–20 photos · ready in minutes",
+  "demo": "Demo",
+  "loadError": "Couldn't load your characters.",
+  "retry": "Retry",
+  "back": "All characters",
+  "next": "Continue",
+  "prev": "Back",
+  "train": "Train character",
+  "useImage": "Use in Image",
+  "useVideo": "Use in Video",
+  "status": { "draft": "Draft", "training": "Training", "ready": "Ready", "failed": "Failed" },
+  "how": {
+    "title": "How characters work",
+    "one": { "title": "Upload 5–20 photos", "body": "Clear, well-lit shots of one person from different angles." },
+    "two": { "title": "Train once", "body": "We learn the face and style. Credits are only kept if training succeeds." },
+    "three": { "title": "Type @handle", "body": "Use the handle in any Image or Video prompt to keep the same face." }
+  },
+  "wizard": {
+    "title": "NEW CHARACTER",
+    "progress": "Progress",
+    "steps": { "photos": "Photos", "details": "Details", "review": "Consent & cost", "training": "Training" }
+  },
+  "photos": {
+    "drop": "Drop photos here or click to browse",
+    "dropHint": "PNG, JPG or WEBP · {min}–{max} photos · one person per photo",
+    "count": "{n} / {max} photos ready",
+    "checking": "Checking faces…",
+    "samples": "Add sample photos",
+    "remove": "Remove photo",
+    "removeFlagged": "Remove {n} flagged",
+    "max": "You can add up to {n} photos",
+    "wrongType": "Some files were skipped — use PNG, JPG or WEBP.",
+    "tooLarge": "A photo is larger than 15 MB and was skipped.",
+    "readError": "Couldn't read one of the photos.",
+    "fixFlagged": "Remove the flagged photos to continue.",
+    "needMore": "Add {n} more photo(s) to continue.",
+    "check": { "checking": "Checking", "ok": "Face found", "lowres": "Low resolution", "noface": "No clear face", "duplicate": "Duplicate" }
+  },
+  "tips": {
+    "title": "Tips for great results",
+    "angles": "Mix front, three-quarter and side angles.",
+    "light": "Use soft, even light — avoid harsh shadows.",
+    "solo": "One person per photo, face clearly visible.",
+    "variety": "Vary outfits, backgrounds and expressions.",
+    "nofilters": "No heavy filters, sunglasses or masks."
+  },
+  "details": {
+    "name": "Name",
+    "namePh": "e.g. Nora",
+    "handle": "Handle",
+    "handleHint": "Lowercase letters, numbers and _ — you'll type it as @handle in prompts.",
+    "handleErr": { "invalid": "Use 2–24 lowercase letters, numbers or _.", "taken": "You already have a character with this handle.", "reserved": "This handle is reserved." },
+    "checking": "Checking availability",
+    "available": "Handle available",
+    "description": "Description",
+    "descriptionHint": "Optional — helps you remember who this is.",
+    "descriptionPh": "Brand ambassador, curly hair, warm smile…"
+  },
+  "consent": {
+    "title": "I have the rights to this likeness",
+    "body": "I confirm these photos show me, or a person who has given me explicit permission to create an AI character of them. I won't use it to impersonate, deceive or harm anyone.",
+    "required": "Confirm the likeness consent to start training."
+  },
+  "review": {
+    "photos": "Photos",
+    "time": "Training time",
+    "timeValue": "About 1–2 minutes",
+    "cost": "Training cost",
+    "balance": "Your balance",
+    "refundNote": "Credits are reserved now and returned automatically if training fails."
+  },
+  "training": {
+    "title": "Training your character",
+    "phase": { "queued": "Waiting for a free trainer…", "analyzing": "Analyzing faces and angles…", "learning": "Learning the likeness…", "finishing": "Finishing up…" },
+    "eta": "about {s}s left",
+    "reserved": "Reserved",
+    "charged": "Charged",
+    "leaveNote": "You can leave this page — training continues in the background.",
+    "readyTitle": "{name} is ready",
+    "readyBody": "Type @{handle} in any Image or Video prompt to use this character.",
+    "open": "Open character",
+    "failedTitle": "Training failed",
+    "failedBody": "Something went wrong while training.",
+    "refunded": "Your ✦ {n} credits were refunded.",
+    "retry": "Try again"
+  },
+  "detail": {
+    "rename": "Rename",
+    "renameTitle": "Edit character",
+    "saved": "Character updated",
+    "deleted": "Character deleted",
+    "copied": "Handle copied",
+    "copyHandle": "Copy handle",
+    "training": "Training info",
+    "images": "Photos",
+    "created": "Created",
+    "consent": "Consent given",
+    "cost": "Training cost",
+    "refunded": "Refunded",
+    "included": "Included",
+    "howToUse": "Write @{handle} anywhere in a prompt — e.g. “@{handle} walking through a night market, cinematic”.",
+    "gallery": "Training photos",
+    "zoom": "View photo",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "The character and its training photos will be removed. Past generations stay in your library.",
+    "deleteTraining": "Training is still running — it will be canceled and your credits refunded."
+  },
+  "notFound": { "title": "Character not found", "body": "It may have been deleted, or it belongs to another account." },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "concurrency": "Your plan's parallel limit is reached. Wait for a job to finish.",
+    "consent": "Likeness consent is required.",
+    "handle": "That handle isn't available anymore — pick another.",
+    "name": "Name must be 2–40 characters."
+  }
+}

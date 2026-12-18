@@ -1,1 +1,111 @@
-{}
+{
+  "meta": {
+    "title": "AI Director"
+  },
+  "title": "AI Director",
+  "demo": "Demo",
+  "thinking": "The director is thinking",
+  "hero": {
+    "title": "AI DIRECTOR",
+    "body": "Describe your video idea. I'll ask a couple of quick questions, then break it into shots with prompts and exact costs — ready to run.",
+    "examples": {
+      "perfume": "A perfume ad in old Jeddah at sunset, golden light and mashrabiya windows",
+      "coffee": "Opening day of a specialty coffee shop in Riyadh, warm and cozy vibes",
+      "app": "A launch teaser for a fitness app — energetic, city at night, neon-free"
+    }
+  },
+  "director": {
+    "askFormat": "Love it. Where will this video live?",
+    "askDuration": "Got it. How long should the final cut be?",
+    "askStyle": "Last one — which visual style fits best?",
+    "clarify": "I didn't quite catch that — pick one of the options below, or say it another way.",
+    "plan": "Here's your shot list: {count} shots for a {duration}-second cut. Edit or remove any shot, set the voiceover, then press Run all. Every cost is calculated by our server.",
+    "revised": "Done — I rewrote all {count} shot prompts with your note. Costs are updated.",
+    "running": "Rolling! Rendering {count} shots — progress updates live below. Failed shots are refunded automatically.",
+    "restart": "Fresh start. Let's rebuild the brief."
+  },
+  "chips": {
+    "format": {
+      "label": "Format",
+      "vertical": "Vertical 9:16 · Reels / TikTok",
+      "wide": "Wide 16:9 · YouTube",
+      "square": "Square 1:1 · Feed"
+    },
+    "duration": {
+      "label": "Duration",
+      "15": "15 seconds",
+      "30": "30 seconds",
+      "60": "60 seconds"
+    },
+    "style": {
+      "label": "Style",
+      "cinematic": "Cinematic",
+      "documentary": "Documentary",
+      "anime": "Anime",
+      "commercial": "Commercial ad"
+    }
+  },
+  "plan": {
+    "title": "Shot breakdown · {count} shots",
+    "voiceover": "Voiceover",
+    "lang": {
+      "ar": "Arabic",
+      "en": "English",
+      "none": "None"
+    },
+    "total": "Total",
+    "serverPriced": "Calculated by the server · failed shots are refunded",
+    "repricing": "Updating costs",
+    "runAll": "Run all",
+    "runRest": "Run remaining",
+    "submitting": "Starting {n}/{total}…",
+    "allStarted": "All shots have started",
+    "edit": "Edit shot {n}",
+    "remove": "Remove shot {n}",
+    "keepOne": "Keep at least one shot.",
+    "prompt": "Shot prompt",
+    "model": "Model",
+    "duration": "Duration",
+    "save": "Save shot",
+    "cancel": "Cancel",
+    "superseded": "An earlier version of the plan — see the latest below.",
+    "rerunFailed": "Re-run failed"
+  },
+  "run": {
+    "progress": "Rendering · {done}/{total} ready",
+    "finished": "Finished · {done}/{total} ready",
+    "queued": "Queued",
+    "running": "Rendering",
+    "failed": "Failed",
+    "refunded": "Refunded"
+  },
+  "history": {
+    "title": "Conversations",
+    "new": "New",
+    "open": "Open conversations",
+    "empty": "No conversations yet.",
+    "shots": "{n} shots",
+    "draft": "In progress",
+    "delete": "Delete conversation",
+    "deleteTitle": "Delete this conversation?",
+    "deleteBody": "The chat and its shot list will be removed. Videos you already generated stay in your library."
+  },
+  "composer": {
+    "label": "Message the director",
+    "idea": "Describe your video idea…",
+    "format": "Or type the format, e.g. “vertical for TikTok”",
+    "duration": "Or type a length, e.g. “30 seconds”",
+    "style": "Or type a style, e.g. “cinematic”",
+    "plan": "Add a note to rewrite all shots, e.g. “add light rain” — or type “restart”",
+    "send": "Send",
+    "hint": "Enter to send · Shift+Enter for a new line"
+  },
+  "errors": {
+    "send": "Couldn't reach the director. Try again.",
+    "idea": "Tell me a bit more about your idea.",
+    "notFound": "That conversation isn't available.",
+    "save": "Couldn't save the change.",
+    "run": "Couldn't start all shots. Check your credits and try again.",
+    "blocked": "A shot prompt breaks our content rules — edit it and try again."
+  }
+}
