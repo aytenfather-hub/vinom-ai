@@ -140,7 +140,7 @@ export function useNotificationMutations() {
 
 // ------------------------------------------------------------------ public profiles
 export type PublicProfile = {
-  username: string; displayName: string; avatarSeed: string; bio: string; links: { label: string; url: string }[];
+  username: string; displayName: string; avatarSeed: string; avatarUrl?: string; bio: string; links: { label: string; url: string }[];
   followers: number; following: number; likes: number; published: number; joinedAt: string; isSelf: boolean; isFollowing: boolean; demo: boolean;
 };
 export type FollowRow = { username: string; displayName: string; avatarSeed: string; isFollowing: boolean; isSelf: boolean };

@@ -49,7 +49,7 @@ export function ProfileView({ initial, signedIn }: { initial: PublicProfile; sig
   return (
     <div className="container-page py-10 md:py-14" data-testid="profile-page">
       <header className="flex flex-col gap-6 md:flex-row md:items-start">
-        <Avatar seed={p.avatarSeed} name={p.displayName} size={112} className="ring-4 ring-surface-2" />
+        <Avatar seed={p.avatarSeed} name={p.displayName} src={p.avatarUrl} size={112} className="ring-4 ring-surface-2" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="[unicode-bidi:plaintext] rtl:text-right t-display-m break-words text-text">{p.displayName}</h1>

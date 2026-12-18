@@ -158,6 +158,7 @@ export function publicProfile(prof: Profile, user: User, viewerId?: string) {
     username: prof.username,
     displayName: prof.displayName,
     avatarSeed: prof.avatarSeed,
+    avatarUrl: prof.avatarUrl,
     bio: prof.bio,
     links: prof.links.filter((l) => /^https?:\/\//.test(l.url)),
     followers: prof.followers,

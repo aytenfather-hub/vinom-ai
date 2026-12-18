@@ -38,11 +38,11 @@ export function UserMenu() {
   return (
     <Menu>
       <MenuTrigger className="rounded-full outline-offset-2" aria-label={t('userMenu')} data-testid="user-menu">
-        <Avatar seed={me.profile.avatarSeed} name={me.profile.displayName} size={34} />
+        <Avatar seed={me.profile.avatarSeed} name={me.profile.displayName} src={me.profile.avatarUrl} size={34} />
       </MenuTrigger>
       <MenuContent className="w-72">
         <div className="flex items-center gap-3 px-2.5 py-2">
-          <Avatar seed={me.profile.avatarSeed} name={me.profile.displayName} size={40} />
+          <Avatar seed={me.profile.avatarSeed} name={me.profile.displayName} src={me.profile.avatarUrl} size={40} />
           <div className="min-w-0">
             <div className="truncate t-label text-text">{me.profile.displayName}</div>
             <div className="flex items-center gap-1.5 t-caption text-text-muted">@{me.profile.username} <Badge variant="pro">{l10n(me.plan.name, locale)}</Badge></div>

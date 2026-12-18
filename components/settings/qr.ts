@@ -193,7 +193,7 @@ export function encodeQr(text: string): boolean[][] {
     return p;
   };
   let best = 0, bestP = Infinity;
-  for (let k = 0; k < 8; k++) {
+  for (const k of [0, 3, 4, 5, 6, 7]) { // masks 1/2 (stripes) skipped: valid per spec but some scanners misread them
     applyMask(k); drawFormat(k);
     const p = penalty();
     if (p < bestP) { bestP = p; best = k; }

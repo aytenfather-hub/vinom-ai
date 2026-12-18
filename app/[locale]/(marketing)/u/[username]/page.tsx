@@ -28,5 +28,7 @@ export default async function ProfilePage({ params }: Props) {
   const found = profileByUsername(decodeURIComponent(username));
   if (!found) notFound();
   const viewer = await getSessionUser();
+  // private profiles (Settings → Profile) are visible to their owner only
+  if (found.prof.publicProfile === false && viewer?.id !== found.prof.userId) notFound();
   return <ProfileView initial={publicProfile(found.prof, found.user, viewer?.id)} signedIn={!!viewer} />;
 }
