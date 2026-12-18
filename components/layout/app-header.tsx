@@ -75,7 +75,7 @@ export function AppHeader() {
           {me && me.plan.id !== 'business' && (
             <Button variant="bone" size="sm" className="relative max-sm:hidden" onClick={() => openModal('upgrade')} data-testid="upgrade-btn">
               {t('upgrade')}
-              <Badge variant="promo" className="absolute -end-2 -top-2 rounded-full px-1.5 text-[9px]">{t('promo')}</Badge>
+              {me.promo ? <Badge variant="promo" className="absolute -end-2 -top-2 rounded-full px-1.5 text-[9px]" data-testid="upgrade-promo">{t('promoOff', { n: me.promo.percentOff })}</Badge> : null}
             </Button>
           )}
           <Link href="/app/assets" className="hidden h-9 items-center gap-1.5 rounded-md px-2.5 t-label text-text-muted hover:bg-surface-2 hover:text-text md:inline-flex">

@@ -32,6 +32,7 @@
   "cat": { "image": "Image", "video": "Video", "audio": "Audio", "edit": "Edit" },
   "upgrade": "Upgrade",
   "promo": "50% OFF",
+  "promoOff": "{n}% OFF",
   "left": "left",
   "topUp": "Top up credits",
   "boost": "Boost speed",

@@ -1,1 +1,637 @@
-{"impersonating":"You are viewing as {name} (support session)","stopImpersonating":"Stop"}
+{
+  "impersonating": "You are viewing as {name} (support session)",
+  "stopImpersonating": "Stop",
+  "title": "Admin",
+  "backToApp": "Back to app",
+  "openMenu": "Open admin menu",
+  "closeMenu": "Close menu",
+  "demo": "Demo",
+  "nav": {
+    "label": "Admin sections",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "generations": "Generations",
+    "moderation": "Moderation",
+    "models": "Models & pricing",
+    "presets": "Presets",
+    "plans": "Plans & coupons",
+    "payments": "Payments",
+    "content": "Content",
+    "flags": "Feature flags",
+    "support": "Support",
+    "audit": "Audit log"
+  },
+  "common": {
+    "search": "Search…",
+    "clear": "Clear",
+    "clearFilters": "Clear filters",
+    "all": "All",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actions": "Actions",
+    "status": "Status",
+    "date": "Date",
+    "from": "From",
+    "to": "To",
+    "yes": "Yes",
+    "no": "No",
+    "on": "On",
+    "off": "Off",
+    "never": "Never",
+    "demo": "Demo",
+    "empty": "Nothing here yet.",
+    "error": "Couldn't load this. Please try again.",
+    "retry": "Retry",
+    "total": "{count, plural, one {# result} other {# results}}",
+    "page": "Page {page} of {pages}",
+    "prev": "Previous page",
+    "next": "Next page",
+    "reasonRequired": "Written reason (required)",
+    "reasonOptional": "Note (optional)",
+    "reasonPlaceholder": "Explain why — this is saved in the audit log.",
+    "reasonError": "Please write at least {min} characters.",
+    "statusShort": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "banned": "Banned",
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "disputed": "Disputed",
+      "open": "Open",
+      "pending": "Pending",
+      "closed": "Closed"
+    }
+  },
+  "status": {
+    "active": "Active",
+    "suspended": "Suspended",
+    "banned": "Banned",
+    "admin": "Admin",
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "canceled": "Canceled",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "disputed": "Disputed",
+    "open": "Open",
+    "pending": "Pending",
+    "closed": "Closed",
+    "approved": "Approved",
+    "removed": "Removed",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "needs_response": "Needs response",
+    "under_review": "Under review",
+    "won": "Won",
+    "lost": "Lost",
+    "high": "High",
+    "normal": "Normal",
+    "low": "Low",
+    "settled": "Settled",
+    "reversed": "Reversed"
+  },
+  "errors": {
+    "forbidden": "Admins only.",
+    "not_found": "Not found — it may have been removed.",
+    "invalid_body": "Please check the fields and try again.",
+    "reason_required": "A written reason is required.",
+    "cannot_change_self": "You can't change your own account status.",
+    "cannot_impersonate_admin": "Admin accounts can't be impersonated.",
+    "cannot_impersonate_self": "You can't impersonate yourself.",
+    "user_inactive": "The user's account is not active.",
+    "not_retryable": "Only failed or canceled generations can be retried.",
+    "not_refundable": "Failed and canceled generations are refunded automatically.",
+    "already_refunded": "This was already refunded.",
+    "insufficient_credits": "The user doesn't have enough credits for this.",
+    "concurrency_limit": "The user already has the maximum number of running generations.",
+    "prompt_blocked": "The prompt now contains a banned word.",
+    "model_unavailable": "This model is disabled or unavailable.",
+    "code_taken": "This code already exists.",
+    "key_taken": "This key already exists.",
+    "inactive_banner": "Activate the coupon before showing it in the header.",
+    "cannot_ban_admin": "Admin accounts can't be banned.",
+    "cannot_ban_self": "You can't ban yourself.",
+    "invalid_amount": "Invalid amount.",
+    "not_paid": "This invoice isn't paid yet."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Revenue, costs and platform health at a glance.",
+    "range": "Date range",
+    "days": "{n} days",
+    "kpi": {
+      "revenue": "Revenue",
+      "revenueHint": "Net of refunds · last {n} days",
+      "providerCost": "Provider cost",
+      "providerCostHint": "Succeeded generations",
+      "grossMargin": "Gross margin",
+      "grossMarginHint": "(Revenue − provider cost) ÷ revenue",
+      "newUsers": "New users (7d)",
+      "newUsersHint": "{total} users in total",
+      "todayGens": "Generations today",
+      "todayGensHint": "{n} in the last {days} days",
+      "failureRate": "Failure rate",
+      "failureRateHint": "Failed ÷ all generations in range"
+    },
+    "charts": {
+      "revenueGens": "Revenue, cost & generations",
+      "revenue": "Revenue ($)",
+      "cost": "Provider cost ($)",
+      "gens": "Generations",
+      "topModels": "Top models",
+      "kindSplit": "Image / video / audio"
+    },
+    "kinds": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    },
+    "queue": {
+      "title": "Needs attention",
+      "reports": "Pending reports",
+      "tickets": "Open tickets"
+    },
+    "recentAudit": "Recent admin activity",
+    "noAudit": "No activity yet.",
+    "viewAll": "View all",
+    "footnote": "Demo data. Provider cost is estimated from each model's provider $/unit; revenue comes from paid invoices."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Search accounts, adjust credits, change plans and handle abuse.",
+    "search": "Name, @username or email",
+    "empty": "No users match these filters.",
+    "back": "All users",
+    "noAudit": "No admin actions on this user yet.",
+    "col": {
+      "user": "User",
+      "plan": "Plan",
+      "balance": "Balance",
+      "status": "Status",
+      "joined": "Joined",
+      "lastSeen": "Last seen"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "ledger": "Ledger",
+      "generations": "Generations",
+      "billing": "Billing & support",
+      "audit": "Audit"
+    },
+    "actions": {
+      "adjust": "Adjust credits",
+      "impersonate": "Impersonate",
+      "suspend": "Suspend",
+      "ban": "Ban",
+      "reactivate": "Reactivate"
+    },
+    "wallet": {
+      "title": "Wallet",
+      "held": "Reserved by running jobs",
+      "lifetime": "Lifetime spent"
+    },
+    "plan": {
+      "title": "Plan",
+      "change": "Change plan",
+      "renews": "Renews on {date}",
+      "interval": {
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      }
+    },
+    "profile": {
+      "title": "Profile",
+      "id": "User ID",
+      "joined": "Joined",
+      "lastSeen": "Last seen",
+      "verified": "Email verified",
+      "twoFactor": "Two-factor",
+      "identities": "Sign-in methods",
+      "followers": "Followers"
+    },
+    "ledger": {
+      "kind": "Type",
+      "description": "Description",
+      "amount": "Amount",
+      "balanceAfter": "Balance after",
+      "empty": "No credit activity yet.",
+      "kinds": {
+        "purchase": "Purchase",
+        "subscription": "Subscription",
+        "spend": "Spend",
+        "refund": "Refund",
+        "referral": "Referral",
+        "admin_adjust": "Admin adjust",
+        "bonus": "Bonus",
+        "daily_grant": "Daily credits"
+      }
+    },
+    "billing": {
+      "invoices": "Invoices",
+      "tickets": "Support tickets",
+      "noInvoices": "No invoices.",
+      "noTickets": "No tickets."
+    },
+    "adjust": {
+      "title": "Adjust credits",
+      "description": "{name} has ✦ {balance}. The change is written to their ledger and the audit log.",
+      "direction": "Add or remove",
+      "add": "Add",
+      "remove": "Remove",
+      "amount": "Credits",
+      "confirm": "Apply ✦ {delta}",
+      "done": "Credits updated — new balance ✦ {balance}"
+    },
+    "status": {
+      "suspended": {
+        "title": "Suspend this account?",
+        "description": "The user is signed out and can't sign in until you reactivate the account.",
+        "confirm": "Suspend"
+      },
+      "banned": {
+        "title": "Ban this account?",
+        "description": "The user is signed out immediately and permanently blocked. Their published work stays hidden.",
+        "confirm": "Ban user"
+      },
+      "active": {
+        "title": "Reactivate this account?",
+        "description": "The user can sign in and create again.",
+        "confirm": "Reactivate"
+      }
+    },
+    "impersonate": {
+      "title": "Start a support session?",
+      "description": "You'll see VINOM exactly as {name} does. Every action is recorded in the audit log. Use the bar at the top to stop.",
+      "confirm": "Impersonate"
+    }
+  },
+  "generations": {
+    "title": "Generations",
+    "subtitle": "Every job across all users. Retry failures or refund manually.",
+    "searchPrompt": "Search prompt or ID",
+    "searchUser": "User or email",
+    "kind": "Type",
+    "kinds": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    },
+    "col": {
+      "item": "Generation",
+      "user": "User",
+      "model": "Model",
+      "status": "Status",
+      "cost": "Cost",
+      "providerCost": "Provider $",
+      "created": "Created"
+    },
+    "detail": "Generation details",
+    "tool": "Tool",
+    "provider": "Provider",
+    "error": "Error",
+    "prompt": "Prompt",
+    "params": "Parameters",
+    "ledger": "Credit ledger",
+    "noOutput": "No output",
+    "retry": "Retry for user",
+    "retried": "Retry submitted — ✦ {cost} reserved from the user",
+    "refund": "Refund credits",
+    "refunded": "Refunded — the user's ledger shows the credit",
+    "refundTitle": "Refund this generation?",
+    "refundDescription": "✦ {cost} will be returned to {name}. A generation can only be refunded once.",
+    "refundConfirm": "Refund ✦ {cost}"
+  },
+  "moderation": {
+    "title": "Moderation",
+    "subtitle": "Reports from users, auto-flagged published work and the banned-words list.",
+    "tabs": {
+      "queue": "Queue",
+      "flagged": "Auto-flagged",
+      "resolved": "Resolved",
+      "words": "Banned words"
+    },
+    "view": "View generation",
+    "reportedBy": "reported by {name}",
+    "system": "system flag",
+    "matched": "Matched “{word}”",
+    "emptyQueue": "The queue is clear. Nice.",
+    "emptyFlagged": "No published work matches the banned words.",
+    "emptyResolved": "No resolved reports yet.",
+    "reasons": {
+      "nsfw": "NSFW",
+      "violence": "Violence",
+      "copyright": "Copyright",
+      "spam": "Spam",
+      "other": "Other",
+      "auto_flag": "Auto-flag"
+    },
+    "actions": {
+      "approve": "Approve",
+      "unpublish": "Unpublish",
+      "delete": "Delete",
+      "ban": "Ban author"
+    },
+    "done": {
+      "approve": "Approved — the item stays public",
+      "unpublish": "Unpublished",
+      "delete": "Deleted",
+      "ban": "Author banned and their work unpublished"
+    },
+    "confirm": {
+      "approve": {
+        "title": "Approve this item?",
+        "description": "It stays public."
+      },
+      "unpublish": {
+        "title": "Unpublish this item?",
+        "description": "It disappears from Explore. {name} keeps it in their library."
+      },
+      "delete": {
+        "title": "Delete this item?",
+        "description": "It is removed from Explore and from {name}'s library."
+      },
+      "ban": {
+        "title": "Ban {name}?",
+        "description": "The account is blocked and all of their published work is unpublished."
+      }
+    },
+    "words": {
+      "title": "Banned words",
+      "hint": "Prompts containing any of these words are blocked before generation, and published work that matches is flagged here.",
+      "placeholder": "Add words (comma separated)",
+      "add": "Add",
+      "remove": "Remove {word}",
+      "empty": "No banned words.",
+      "saved": "Banned words saved"
+    }
+  },
+  "models": {
+    "title": "Models & pricing",
+    "subtitle": "Enable models and set our credit price. Margin uses 1 credit = {usd}.",
+    "col": {
+      "model": "Model",
+      "kind": "Type",
+      "provider": "Provider",
+      "providerUsd": "Provider $/unit",
+      "price": "Credits/unit",
+      "margin": "Margin",
+      "tags": "Tags",
+      "enabled": "Enabled",
+      "order": "Order"
+    },
+    "kinds": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    },
+    "units": {
+      "image": "image",
+      "second": "sec",
+      "100chars": "100 chars",
+      "10seconds": "10 sec",
+      "clip": "clip"
+    },
+    "soon": "Soon",
+    "edited": "Edited",
+    "toggle": "Enable {name}",
+    "editModel": "Edit {name}",
+    "reset": "Reset {name} to defaults",
+    "dialogHint": "Changes apply to new generations immediately. The server always recomputes the price.",
+    "default": "default {n}",
+    "marginPreview": "Revenue per unit {revenue} → margin",
+    "tagsHint": "Comma separated, e.g. new, fast, 4k",
+    "enabledToast": "Model enabled",
+    "disabledToast": "Model disabled — new generations are blocked",
+    "savedToast": "Pricing saved",
+    "resetToast": "Reset to catalog defaults",
+    "footnote": "Server quotes honour these overrides. Disabled models are rejected by the API."
+  },
+  "presets": {
+    "title": "Presets",
+    "subtitle": "Enable, feature and rename presets.",
+    "col": {
+      "preset": "Preset",
+      "category": "Category",
+      "kind": "Type",
+      "popularity": "Uses",
+      "featured": "Featured",
+      "enabled": "Enabled"
+    },
+    "kinds": {
+      "image": "Image",
+      "video": "Video"
+    },
+    "filter": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "featured": "Featured"
+    },
+    "new": "New",
+    "edited": "Edited",
+    "feature": "Feature this preset",
+    "unfeature": "Remove from featured",
+    "toggle": "Enable {name}",
+    "editNames": "Edit names",
+    "nameEn": "Name (English)",
+    "nameAr": "Name (Arabic)",
+    "nameHint": "Leave empty to use the catalog name."
+  },
+  "plans": {
+    "title": "Plans & coupons",
+    "subtitle": "Subscription plans and discount codes, including the header offer.",
+    "plansTitle": "Plans",
+    "plansHint": "Prices and limits come from the plan config (read-only in Phase 1).",
+    "couponsTitle": "Coupons",
+    "popular": "Popular",
+    "daily": "✦ {n}/day",
+    "upgrade": "Upgrade",
+    "percentOff": "{n}% OFF",
+    "preview": "Header preview",
+    "bannerActive": "{code} is shown as the offer badge on the Upgrade button.",
+    "bannerNone": "No coupon is shown in the header. Turn on “Header offer” for an active coupon.",
+    "deleted": "Coupon deleted",
+    "col": {
+      "plan": "Plan",
+      "monthly": "Monthly",
+      "yearly": "Yearly (per month)",
+      "credits": "Credits",
+      "concurrency": "Parallel jobs",
+      "maxRes": "Max resolution",
+      "subscribers": "Subscribers"
+    },
+    "coupon": {
+      "new": "New coupon",
+      "edit": "Edit {code}",
+      "code": "Code",
+      "codeError": "3–24 letters, digits, - or _",
+      "percentOff": "% off",
+      "appliesTo": "Applies to",
+      "allPlans": "All plans",
+      "expires": "Expires",
+      "expired": "Expired",
+      "noExpiry": "No expiry",
+      "uses": "Uses",
+      "maxUses": "Max uses",
+      "maxUsesHint": "Empty = unlimited",
+      "active": "Active",
+      "banner": "Header offer",
+      "bannerHint": "Shows “% OFF” on the Upgrade button (one coupon at a time).",
+      "inHeader": "In header",
+      "toggle": "Activate {code}",
+      "bannerToggle": "Show {code} in the header",
+      "delete": "Delete {code}",
+      "deleteTitle": "Delete {code}?",
+      "deleteBody": "Customers can no longer redeem this code.",
+      "created": "Coupon created"
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "subtitle": "Invoices, refunds and disputes.",
+    "search": "Invoice number, name or email",
+    "tabs": {
+      "payments": "Payments",
+      "disputes": "Disputes"
+    },
+    "totals": {
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "disputed": "In dispute"
+    },
+    "col": {
+      "number": "Invoice",
+      "customer": "Customer",
+      "description": "Description",
+      "amount": "Amount",
+      "reason": "Reason",
+      "opened": "Opened"
+    },
+    "refund": "Refund",
+    "refundTitle": "Refund {number}?",
+    "refundBody": "{amount} will be refunded to {name}. Purchased credits are reversed from their balance.",
+    "refunded": "Refund recorded",
+    "refundedCredits": "Refund recorded — ✦ {n} reversed",
+    "disputeStatus": "Dispute status",
+    "disputeUpdated": "Dispute updated",
+    "dispute": {
+      "needs_response": "Needs response",
+      "under_review": "Under review",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "noDisputes": "No disputes.",
+    "mockNote": "Phase 1: refunds are simulated — no payment provider is called."
+  },
+  "content": {
+    "title": "Content",
+    "subtitle": "Blog, changelog, Explore banners and in-app announcements.",
+    "tabs": {
+      "blog": "Blog",
+      "changelog": "Changelog",
+      "banners": "Explore banners",
+      "announcements": "Announcements"
+    },
+    "col": {
+      "title": "Title",
+      "published": "Published"
+    },
+    "postsNote": "Posts are demo entries; edits are stored as overrides.",
+    "togglePublished": "Publish {title}",
+    "toggleActive": "Activate {title}",
+    "active": "Active",
+    "inactive": "Hidden",
+    "newBanner": "New banner",
+    "editBanner": "Edit banner",
+    "newAnnouncement": "New announcement",
+    "editAnnouncement": "Edit announcement",
+    "editPost": "Edit post",
+    "deleteTitle": "Delete this item?",
+    "deleted": "Deleted",
+    "empty": "Nothing here yet.",
+    "fields": {
+      "title": "Title",
+      "summary": "Summary",
+      "text": "Announcement text",
+      "href": "Link",
+      "hrefHint": "An app path like /app/video or a full https:// link",
+      "hrefError": "Start with / or https://"
+    }
+  },
+  "flags": {
+    "title": "Feature flags",
+    "subtitle": "Turn features on and roll them out gradually.",
+    "new": "New flag",
+    "key": "Key",
+    "keyHint": "Lowercase letters, digits and _",
+    "keyError": "2–40 characters: a–z, 0–9 or _",
+    "description": "Description",
+    "descriptionPlaceholder": "What does this flag control?",
+    "rollout": "Rollout",
+    "rolloutFor": "Rollout percentage for {key}",
+    "toggle": "Turn {key} on",
+    "updated": "Updated",
+    "offHint": "Off for everyone.",
+    "allUsers": "On for all users.",
+    "noUsers": "On, but no users are in the rollout yet.",
+    "someUsers": "On for {pct}% of users.",
+    "saved": "Flag updated",
+    "created": "Flag created (off)",
+    "deleted": "Flag deleted",
+    "deleteTitle": "Delete {key}?",
+    "deleteBody": "Code that checks this flag will treat it as off. Type the key to confirm.",
+    "empty": "No flags yet."
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "Customer tickets: reply, prioritise, assign and close.",
+    "empty": "No tickets match.",
+    "pick": "Select a ticket to read the conversation.",
+    "back": "Back to tickets",
+    "close": "Close ticket",
+    "reopen": "Reopen",
+    "priority": "Priority",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    },
+    "assignee": "Assignee",
+    "unassigned": "Unassigned",
+    "staff": "Staff",
+    "reply": "Reply",
+    "replyPlaceholder": "Write a reply to the customer…",
+    "send": "Send",
+    "sendClose": "Send & close",
+    "replied": "Reply sent — ticket set to pending",
+    "repliedClosed": "Reply sent and ticket closed",
+    "mockNote": "Demo: replies are saved but no email is sent."
+  },
+  "audit": {
+    "title": "Audit log",
+    "subtitle": "Every admin action, who did it and why.",
+    "search": "Target or details",
+    "empty": "No entries match these filters.",
+    "detail": "Audit entry",
+    "raw": "Raw entry",
+    "col": {
+      "when": "When",
+      "actor": "Admin",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    }
+  }
+}
