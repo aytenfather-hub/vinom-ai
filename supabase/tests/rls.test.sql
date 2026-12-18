@@ -103,6 +103,15 @@ select tests.throws('select * from public.app_settings', 'permission denied', 'a
 select tests.ok((select count(*) from storage.objects) = 0, 'anon: no storage objects');
 select tests.throws('select public.is_admin()', 'does not exist', 'anon: role helpers are not in the public API');
 select tests.ok((select count(*) from pg_policies where schemaname = 'public' and qual ~ 'auth\.uid\(\)' and qual !~ 'SELECT auth\.uid\(\)') = 0, 'policies evaluate auth.uid() once per query');
+select tests.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                  where n.nspname = 'public' and p.prosecdef
+                    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))) = 0,
+                'no SECURITY DEFINER function in public is callable by clients');
+select tests.ok((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                  where n.nspname = 'public' and c.relkind = 'r'
+                    and not exists (select 1 from pg_policies pp where pp.schemaname = 'public' and pp.tablename = c.relname)) = 0,
+                'every public table has an explicit policy');
+select tests.throws('select * from public.rate_limits', 'permission denied', 'anon: rate limits are server-only');
 reset role;
 
 -- =====================================================================================
