@@ -47,10 +47,13 @@ export const modelBase: Record<string, ModelPrice> = {
   },
   'wan-animate': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true },
   // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
-  'eleven-flash-v2-5': { perUnit: 1, unit: '100chars', providerUsdPerUnit: 0.004, real: true },
-  'eleven-v3': { perUnit: 2, unit: '100chars', providerUsdPerUnit: 0.008, real: true },
-  'eleven-sfx': { perUnit: 3, unit: 'clip', providerUsdPerUnit: 0.016, real: true },
-  'eleven-music': { perUnit: 4, unit: '10seconds', providerUsdPerUnit: 0.02, real: true },
+  // ElevenLabs Starter: $5 / 30,000 credits = $0.0001667 per credit. Prices ≥ 2.5× cost at the lowest
+  // price we sell a credit for (CREDIT_USD_FLOOR): Flash 0.5 credit/char → $0.00833 per 100 chars;
+  // v3 1 credit/char → $0.01667; sound effects 40 credits/s → $0.00667/s; music ≈ 900 credits/min → $0.025 per 10 s.
+  'eleven-flash-v2-5': { perUnit: 2, unit: '100chars', providerUsdPerUnit: 0.00833, real: true },
+  'eleven-v3': { perUnit: 3, unit: '100chars', providerUsdPerUnit: 0.01667, real: true },
+  'eleven-sfx': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.00667, real: true },
+  'eleven-music': { perUnit: 4, unit: '10seconds', providerUsdPerUnit: 0.025, real: true },
 };
 
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */

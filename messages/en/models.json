@@ -54,7 +54,8 @@
     "second": "at 720p",
     "100chars": "of text",
     "10seconds": "of music",
-    "clip": "per variation"
+    "clip": "per variation",
+    "audioSecond": "of audio"
   },
   "detail": {
     "back": "All models",

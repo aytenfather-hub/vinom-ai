@@ -86,10 +86,17 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
   const p = req.params;
   const files: { bytes: Uint8Array; mime: string }[] = [];
   let chars = 0;
+  let credits = 0;
+  let reported = true; // every call must report its cost, or we keep the estimate
+  const count = (r: { chars?: number }) => {
+    if (r.chars === undefined) reported = false;
+    else credits += r.chars;
+  };
   if (req.tool === 'audio.tts') {
     const voiceId = VOICE_MAP[String(p.voice ?? '')] ?? VOICE_MAP.noura;
     const r = await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
     files.push(r);
+    count(r);
     chars += r.chars ?? req.prompt.length;
   } else if (req.tool === 'audio.sfx') {
     const n = clamp(Number(p.variations ?? 1), 1, 4);
@@ -100,6 +107,7 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
         prompt_influence: 0.4,
       });
       files.push(r);
+      count(r);
     }
   } else if (req.tool === 'audio.music') {
     const extra = [p.genre, p.mood].filter((x) => typeof x === 'string' && x).join(', ');
@@ -109,8 +117,10 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
       force_instrumental: p.instrumental !== false,
     });
     files.push(r);
+    count(r);
   } else {
     throw new ProviderError('invalid_input', 'elevenlabs', `unsupported tool ${req.tool}`);
   }
-  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined }, files };
+  const used = reported && files.length ? credits : undefined;
+  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined, credits: used }, files, credits: used };
 }

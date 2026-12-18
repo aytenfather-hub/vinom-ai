@@ -47,6 +47,8 @@ export interface Completed {
   providerModel: string;
   meta: Record<string, unknown>;
   files: { bytes: Uint8Array; mime: string }[];
+  /** provider credits the call actually used, when the provider reports them (ElevenLabs `character-cost`) */
+  credits?: number;
 }
 export type SubmitResult = Submitted | Completed;
 

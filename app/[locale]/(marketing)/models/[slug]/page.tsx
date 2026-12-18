@@ -103,7 +103,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
               <div className="flex flex-wrap items-baseline gap-2 rounded-md bg-surface-1 px-4 py-3">
                 <Credits value={base.perUnit} className="text-[20px] text-ember-ink" />
                 <span className="t-body text-text">{t(`unit.${base.unit}`)}</span>
-                <span className="t-caption text-text-muted">{t(`unitNote.${base.unit}`)}</span>
+                <span className="t-caption text-text-muted">{t(`unitNote.${m.kind === 'audio' && base.unit === 'second' ? 'audioSecond' : base.unit}`)}</span>
               </div>
             ) : null}
             {soon ? (

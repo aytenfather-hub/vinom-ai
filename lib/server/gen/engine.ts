@@ -236,7 +236,7 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
     await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
     if (result.mode === 'sync') {
-      await completeWithFiles(userId, req.generationId, req.kind, result.files.map((f) => f.bytes), estimateUsd(req.generationId));
+      await completeWithFiles(userId, req.generationId, req.kind, result.files.map((f) => f.bytes), await actualUsd(route.provider, result.credits));
     }
   } catch (e) {
     const err = e as ProviderError & { attempts?: unknown };
@@ -245,7 +245,16 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
   }
 }
 
-const estimateUsd = (_genId: string): number | null => null; // null → finish_generation books the reserved estimate
+/**
+ * Real cost from the credits the provider reports (ElevenLabs: `character-cost` × app_settings
+ * elevenlabs.usd_per_credit, the plan's price per credit). null → finish_generation books the reserved estimate.
+ */
+async function actualUsd(provider: ProviderId, credits: number | undefined): Promise<number | null> {
+  if (provider !== 'elevenlabs' || credits === undefined || !Number.isFinite(credits) || credits < 0) return null;
+  const { data } = await createServiceClient().rpc('setting_numeric', { p_key: 'elevenlabs.usd_per_credit' });
+  const perCredit = Number(data);
+  return Number.isFinite(perCredit) && perCredit > 0 ? +(credits * perCredit).toFixed(6) : null;
+}
 
 function userMessage(e: ProviderError | Error): string {
   if (e instanceof ProviderError) {

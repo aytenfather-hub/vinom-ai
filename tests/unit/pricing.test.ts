@@ -52,3 +52,29 @@ describe('central price table', () => {
     for (const k of ['cost', 'credits', 'amount', 'price', 'total']) expect(FORBIDDEN_CLIENT_PRICE_KEYS).toContain(k);
   });
 });
+
+describe('audio prices (ElevenLabs Starter, ≥ 2.5× cost)', () => {
+  it('speech is billed per started 100 characters, Flash 2 ✦ and v3 3 ✦', () => {
+    expect(quote('audio.tts', { model: 'eleven-flash-v2-5', chars: 82 }, pro as never).total).toBe(2);
+    expect(quote('audio.tts', { model: 'eleven-flash-v2-5', chars: 101 }, pro as never).total).toBe(4);
+    expect(quote('audio.tts', { model: 'eleven-v3', chars: 150 }, pro as never).total).toBe(6);
+  });
+  it('sound effects are billed per second of audio, per variation', () => {
+    expect(quote('audio.sfx', { model: 'eleven-sfx', duration: 5, variations: 1 }, pro as never).total).toBe(10);
+    expect(quote('audio.sfx', { model: 'eleven-sfx', duration: 10, variations: 2 }, pro as never).total).toBe(40);
+  });
+  it('music is billed per started 10 seconds', () => {
+    expect(quote('audio.music', { model: 'eleven-music', duration: 30 }, pro as never).total).toBe(12);
+  });
+  it('every real model earns at least 2.5× what the provider charges, at the cheapest credit we sell', async () => {
+    const { modelBase, CREDIT_USD_FLOOR } = await import('@/config/price-table');
+    for (const [slug, m] of Object.entries(modelBase)) {
+      if (!m.real) continue;
+      const rows = m.res ? Object.values(m.res) : [m];
+      for (const r of rows) {
+        if (r.providerUsdPerUnit <= 0) continue;
+        expect(r.perUnit * CREDIT_USD_FLOOR / r.providerUsdPerUnit, slug).toBeGreaterThanOrEqual(2.5);
+      }
+    }
+  });
+});

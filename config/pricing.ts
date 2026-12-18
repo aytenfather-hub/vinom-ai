@@ -134,11 +134,13 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
   let mult = 1;
   /** real provider models are priced from the provider's table only (no synthetic multipliers, no boost lane) */
   let real = false;
+  let modelUnit = '';
 
   const useModel = (slug: string, resolution?: string) => {
     const m = table.modelBase[slug];
     if (!m) throw new PricingError('unknown_model', `Unknown model ${slug}`);
     real = Boolean(m.real);
+    modelUnit = m.unit;
     const r = m.res && resolution ? m.res[resolution] : undefined;
     if (m.res && resolution && !r) throw new PricingError('invalid_params', `resolution: ${resolution} is not available for this model`);
     base = r?.perUnit ?? m.perUnit;
@@ -218,8 +220,10 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
     }
     case 'audio.sfx': {
       useModel(p.model);
-      units = p.variations;
-      lines.push({ key: 'variations', value: `×${units}` });
+      // ElevenLabs bills sound effects per second of audio: price per second × duration × variations
+      units = modelUnit === 'second' ? p.variations * p.duration : p.variations;
+      if (modelUnit === 'second') lines.push({ key: 'duration', value: `${p.duration}s` });
+      lines.push({ key: 'variations', value: `×${p.variations}` });
       break;
     }
     case 'audio.dub': {
