@@ -3,7 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { Icon } from '@/components/ui/icon';
-import { GenArt } from '@/components/media/gen-art';
+import { ToolCardMedia } from '@/components/marketing/tool-card-media';
 import { TiltCard } from '@/components/motion/tilt-card';
 import type { ToolDef } from '@/lib/catalog/tools';
 import { cn, l10n } from '@/lib/utils';
@@ -20,8 +20,8 @@ export function ToolCard({ tool, className, compact }: { tool: ToolDef; classNam
         className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2"
       >
         <div className={cn('relative overflow-hidden', compact ? 'aspect-[2/1]' : 'aspect-[16/9]')}>
-          <GenArt seed={tool.seed} rounded={false} className="absolute inset-0 transition-transform duration-500 ease-[var(--ease-brand)] group-hover:scale-105" />
-          <span className="absolute inset-0 grid place-items-center">
+          <ToolCardMedia slug={tool.slug} seed={tool.seed} alt={name} />
+          <span className="pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-0">
             <span className="grid size-12 place-items-center rounded-md border border-bone/15 bg-scrim text-bone backdrop-blur-sm"><Icon name={tool.icon} className="size-5" /></span>
           </span>
           {tool.tags?.length ? (

@@ -5,6 +5,7 @@ import { routing } from './i18n/routing';
 import { SESSION_COOKIE } from './lib/server/session-constants';
 import { isRealData, supabasePublic } from './lib/env';
 import { forwardedClientHeaders } from './lib/supabase/forward';
+import { isIndexableHost } from './lib/seo/index-policy';
 
 const intl = createMiddleware(routing);
 
@@ -60,7 +61,17 @@ async function realSession(req: NextRequest) {
   return { signedIn, apply: (res: NextResponse) => { for (const c of pending) res.cookies.set(c.name, c.value, c.options); return res; } };
 }
 
+/** Staging, previews and every host but vinomai.com stay out of search results, whatever robots.txt the host serves. */
+function noindex(req: NextRequest, res: NextResponse) {
+  if (!isIndexableHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return res;
+}
+
 export default async function proxy(req: NextRequest) {
+  return noindex(req, await route(req));
+}
+
+async function route(req: NextRequest) {
   const isProtected = PROTECTED.test(req.nextUrl.pathname);
   if (isRealData()) {
     const s = await realSession(req);

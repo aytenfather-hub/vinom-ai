@@ -20,7 +20,7 @@ export function SectionHeader({ eyebrow, title, subtitle, action, as = 'h2', cla
 
 export function Section({ children, className, id, labelledBy }: { children: React.ReactNode; className?: string; id?: string; labelledBy?: string }) {
   return (
-    <section id={id} aria-labelledby={labelledBy} className={cn('container-page py-16 md:py-24', className)}>
+    <section id={id} aria-labelledby={labelledBy} className={cn('container-page py-12 md:py-16', className)}>
       {children}
     </section>
   );
