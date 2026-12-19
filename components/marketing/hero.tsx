@@ -6,11 +6,11 @@ import { SplitReveal } from '@/components/motion/reveal';
 import { QuickPrompt } from './quick-prompt';
 import { HeroWall } from './hero-wall';
 
-export function HomeHero() {
+export function HomeHero({ heroWall = false }: { heroWall?: boolean }) {
   const t = useTranslations('home.hero');
   return (
     <section className="relative isolate -mt-16 overflow-hidden pt-16" aria-labelledby="hero-title">
-      <HeroWall />
+      <HeroWall initialOn={heroWall} />
       <EmberField />
       <CursorGlow />
       <div className="container-page relative flex min-h-[min(92svh,900px)] flex-col items-center justify-center gap-6 py-14 text-center md:gap-7">

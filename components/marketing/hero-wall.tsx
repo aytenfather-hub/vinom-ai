@@ -24,9 +24,10 @@ function canPlayClips() {
  * columns, under a scrim and a moving ember glow. Light by design: posters are small WebPs; at most one short
  * muted clip per column, loaded after idle on capable devices only, paused off-screen; reduced motion = still.
  */
-export function HeroWall({ className }: { className?: string }) {
+export function HeroWall({ className, initialOn = false }: { className?: string; initialOn?: boolean }) {
   const catalog = useCatalog();
-  const on = catalog.data?.flags?.['ui.hero_wall'] === true && !!process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // the server's answer renders the wall in the first HTML; the live catalog takes over once loaded
+  const on = (catalog.data?.flags?.['ui.hero_wall'] ?? initialOn) === true && !!process.env.NEXT_PUBLIC_SUPABASE_URL;
   const reduce = useReducedMotionSafe();
   const ref = React.useRef<HTMLDivElement>(null);
   const [clips, setClips] = React.useState(false);

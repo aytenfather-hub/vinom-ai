@@ -19,6 +19,8 @@ import { Marquee } from '@/components/motion/marquee';
 import { EmberField } from '@/components/motion/ember-field';
 import { activeModels } from '@/lib/catalog/models';
 import { getTool } from '@/lib/catalog/tools';
+import { isRealData } from '@/lib/env';
+import { featureOn } from '@/lib/server/gen/agents';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -38,11 +40,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const steps = t.raw('how.steps') as { title: string; body: string }[];
   const testimonials = t.raw('testimonials.items') as { quote: string; name: string; role: string }[];
   const faq = t.raw('faq.items') as { q: string; a: string }[];
+  // read on the server so the wall is in the first HTML (its tiles are found at once, not after the catalog call)
+  const heroWall = isRealData() ? await featureOn('ui.hero_wall').catch(() => false) : false;
   const marquee = t.raw('marquee') as string[];
 
   return (
     <>
-      <HomeHero />
+      <HomeHero heroWall={heroWall} />
 
       {/* Models strip */}
       <Section labelledBy="models-title" className="pt-10 md:pt-16">
