@@ -3,12 +3,15 @@ import { serverSecret } from '@/lib/env';
 import { classifyHttp, ProviderError, type Completed, type GenRequest, type Route } from './types';
 import { groupCues, type SttWord } from '@/lib/subtitles/cues';
 import { CLONE_SAMPLE_MAX_BYTES } from '@/lib/catalog/clone';
+import { dubLangCode } from '@/lib/catalog/dub';
 
 /**
  * ElevenLabs adapter: speech (Flash v2.5 / v3), sound effects, music. These calls are synchronous —
  * the audio bytes come back in the response — so the engine runs them after the HTTP reply (next/server `after`).
  * Voice clone (flag audio.clone): the user's sample becomes a temporary instant voice for this one job, speaks the
- * text, and is deleted right after (finally) — no voice is kept at ElevenLabs. Dubbing stays closed.
+ * text, and is deleted right after (finally) — no voice is kept at ElevenLabs.
+ * Dubbing (flag audio.dub): ElevenLabs fetches the video from our short-lived signed link, we poll until it is dubbed,
+ * take the dubbed file and delete the dubbing project there (finally).
  */
 const API = 'https://api.elevenlabs.io/v1';
 const TIMEOUT_MS = 110_000;
@@ -172,8 +175,67 @@ export async function cloneAndSpeak(route: Route, req: GenRequest) {
   }
 }
 
+const DUB_MAX_OUT = 50 * 1024 * 1024;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function elevenError(res: Response, what: string): Promise<never> {
+  const text = await res.text();
+  if (/quota_exceeded|insufficient|credits/i.test(text)) throw new ProviderError('no_balance', 'elevenlabs', text.slice(0, 300), res.status);
+  if (/paid_plan_required|missing_permissions|not available on your subscription|unsupported|language/i.test(text) && res.status < 500) {
+    throw new ProviderError('invalid_input', 'elevenlabs', `${what}: ${text.slice(0, 280)}`, res.status);
+  }
+  throw classifyHttp('elevenlabs', res.status, text);
+}
+
+/** Video → dubbed video in the target language. Waits for the provider (bounded), always cleans up there. */
+export async function dubVideo(req: GenRequest): Promise<{ bytes: Uint8Array; mime: string }> {
+  const src = req.inputs.find((i) => i.kind === 'video')?.url;
+  const target = dubLangCode(req.params.targetLang);
+  const source = dubLangCode(req.params.sourceLang ?? 'auto', true);
+  if (!src || !target || !source) throw new ProviderError('invalid_input', 'elevenlabs', 'dub input');
+  const form = new FormData();
+  form.set('name', `vinom-${req.generationId.slice(0, 18)}`);
+  form.set('source_url', src);
+  form.set('source_lang', source);
+  form.set('target_lang', target);
+  form.set('num_speakers', '0');
+  form.set('watermark', 'false');
+  form.set('drop_background_audio', req.params.keepBackground === false ? 'true' : 'false');
+  const created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  if (!created.ok) await elevenError(created, 'dub');
+  const { dubbing_id: id, expected_duration_sec: expected } = (await created.json()) as { dubbing_id?: string; expected_duration_sec?: number };
+  if (!id) throw new ProviderError('unavailable', 'elevenlabs', 'no dubbing id');
+  try {
+    // bounded wait: 3× the provider's own estimate, at least 2 minutes, at most 12
+    const until = Date.now() + Math.min(12 * 60_000, Math.max(120_000, Number(expected ?? 0) * 3000));
+    for (;;) {
+      await sleep(5000);
+      const st = await elevenFetch(`/dubbing/${id}`, { method: 'GET' });
+      if (!st.ok) await elevenError(st, 'dub status');
+      const body = (await st.json()) as { status?: string; error?: string | null };
+      if (body.status === 'dubbed') break;
+      if (body.status === 'failed') throw new ProviderError('invalid_input', 'elevenlabs', `dub failed: ${String(body.error ?? '').slice(0, 200)}`);
+      if (Date.now() > until) throw new ProviderError('invalid_input', 'elevenlabs', 'dub took too long'); // refund, but no provider cooldown (TTS keeps working)
+    }
+    const out = await elevenFetch(`/dubbing/${id}/audio/${target}`, { method: 'GET' });
+    if (!out.ok) await elevenError(out, 'dub file');
+    const declared = Number(out.headers.get('content-length') ?? 0);
+    if (declared > DUB_MAX_OUT) throw new ProviderError('invalid_input', 'elevenlabs', 'dubbed file too large');
+    const bytes = new Uint8Array(await out.arrayBuffer());
+    if (!bytes.length || bytes.length > DUB_MAX_OUT) throw new ProviderError('invalid_input', 'elevenlabs', 'dubbed file size');
+    return { bytes, mime: out.headers.get('content-type')?.split(';')[0] || 'video/mp4' };
+  } finally {
+    const del = await elevenFetch(`/dubbing/${id}`, { method: 'DELETE' }).catch(() => null);
+    if (!del?.ok) console.warn('[gen] dubbing project not deleted', req.generationId, id, del?.status ?? 'network');
+  }
+}
+
 export async function run(route: Route, req: GenRequest): Promise<Completed> {
   if (req.tool === 'edit.subtitles') return transcribe(route, req);
+  if (req.tool === 'audio.dub') {
+    const f = await dubVideo(req);
+    return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { seconds: Number(req.params.duration) || undefined }, files: [f] };
+  }
   const p = req.params;
   const files: { bytes: Uint8Array; mime: string }[] = [];
   let chars = 0;

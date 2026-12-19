@@ -456,6 +456,12 @@ export const models: ModelDef[] = [
     long: { en: 'Lip-sync used by Video → Edit → Lip sync: a 2–10 s clip (720p or more) and an audio file.', ar: 'مزامنة الشفاه المستخدمة في الفيديو ← تعديل ← مزامنة الشفاه: مقطع 2–10 ثواني (720p أو أعلى) وملف صوت.' },
     capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 90, seed: 'lipsync', order: 93, enabled: true, demo: false,
   },
+  {
+    slug: 'eleven-dub', name: 'ElevenLabs Dubbing', maker: 'ElevenLabs', kind: 'video', provider: 'elevenlabs', utility: true,
+    description: { en: 'Translate the speech in a video into another language, in the same voices.', ar: 'ترجم الكلام في الفيديو للغة ثانية، بنفس الأصوات.' },
+    long: { en: 'Dubbing used by Audio → Dub & Translate: one video up to 2 minutes.', ar: 'الدبلجة المستخدمة في الصوت ← دبلجة وترجمة: فيديو واحد حتى دقيقتين.' },
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 120, seed: 'dubbing', order: 94, enabled: true, demo: false,
+  },
 ];
 
 /** Which utility model powers each edit tool (edit.image params.tool). */

@@ -51,6 +51,8 @@ export function estimateElevenCredits(tool: string, model: string, params: Recor
     const variations = Math.min(4, Math.max(1, Math.round(n(params.variations, 1))));
     return Math.ceil(40 * Math.min(22, n(params.duration, 5)) * variations);
   }
+  // dubbing: about 3,000 credits per minute of source (reserved generously; corrected by the next quota refresh)
+  if (tool === 'audio.dub') return Math.ceil(50 * Math.min(300, n(params.duration, 60)));
   if (tool === 'audio.music') return Math.ceil(15 * Math.min(180, Math.max(10, n(params.duration, 30))));
   return 0;
 }

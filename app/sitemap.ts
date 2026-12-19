@@ -15,7 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths: { path: string; lastModified?: string; priority: number }[] = [
     ...STATIC.map((path) => ({ path, priority: path === '' ? 1 : path === '/pricing' || path === '/models' || path === '/tools' ? 0.9 : 0.6 })),
     ...TOOL_CATEGORIES.map((c) => ({ path: `/tools/${c}`, priority: 0.8 })),
-    ...models.map((m) => ({ path: `/models/${m.slug}`, priority: 0.7 })),
+    // public model pages only: no internal utilities (scribe, lip-sync, dubbing…) and no retired models
+    ...models.filter((m) => !m.utility && m.enabled).map((m) => ({ path: `/models/${m.slug}`, priority: 0.7 })),
     ...blogPosts.map((p) => ({ path: `/blog/${p.slug}`, lastModified: p.date, priority: 0.6 })),
     ...helpArticles.map((a) => ({ path: `/help/${a.slug}`, priority: 0.4 })),
   ];

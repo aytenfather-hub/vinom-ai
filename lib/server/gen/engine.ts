@@ -24,6 +24,7 @@ import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollR
 import { applyWatermark } from './watermark';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
+import { DUB_MODEL, dubProblem } from '@/lib/catalog/dub';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
@@ -40,7 +41,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
@@ -192,14 +193,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[tool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
   const p = sp.data as Record<string, unknown>;
-  const model = tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : String(p.model);
+  const model = tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
   params.model = model;
   const def = getModel(model);
   const live = await liveCatalog();
@@ -239,6 +240,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const problem = lipsyncProblem(info, { bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
     if (problem) return failRes(400, 'invalid_input', problem);
     params.duration = Math.min(10, Math.max(1, Math.ceil(info.sec - 0.05)));
+  } else if (tool === 'audio.dub') {
+    if (!opts.testModelOff && !(await featureOn('audio.dub'))) return failRes(503, 'coming_soon', 'Coming soon');
+    // v1: one video of the user's own; the billed length is measured here, never taken from the browser
+    if (inputs.length !== 1 || inputs[0].kind !== 'video') return failRes(400, 'invalid_input', 'Dubbing works on one video for now.');
+    const info = await serverVideoInfo(user.id, inputs[0].ref);
+    const problem = dubProblem({ sec: info?.sec ?? 0, bytes: info?.bytes ?? 0 }, String(params.sourceLang ?? 'auto'), String(params.targetLang ?? ''));
+    if (problem) return failRes(400, 'invalid_params', problem);
+    params.duration = Math.max(1, Math.ceil((info?.sec ?? 1) - 0.05));
   } else if (tool === 'audio.clone') {
     // exactly one voice sample of the user's own, small enough to send as-is
     if (inputs.length !== 1 || inputs[0].kind !== 'audio') return failRes(400, 'invalid_input', 'Choose one voice sample.');
