@@ -216,3 +216,23 @@
    - المحتوى الحقيقي للصفحة الرئيسية (≈ $1.5).
    - الموديلات الأربعة (≈ $1.68).
    - «قارن».
+
+## 10) وين وقفت
+
+**كل الشغل اللي ما بيصرف خلص.** الباقي إما مدفوع (السقف خلص) أو محتاجك.
+
+**الـ flags الآن على Staging:**
+- **مفتوحة:** `studio.auto_pick`، `models.pages`، `brain.brand_kit`، `brain.preferences`، `brain.next_step`، `brain.library`، `agent.enhancer`، `agent.moderator`، `fonts.library`، `ui.motion`، `studio.video_editor`، `studio.brand`.
+- **مقفولة وجاهزة (تنتظر تجربة مدفوعة):** `studio.songs`، `studio.compare`، `studio.lipsync`، والترجمة التلقائية (موديل `eleven-scribe`).
+- **مقفولة عن قصد:** `gen.watermark`، `ui.real_media` (ما بدأ)، `payments.live`.
+
+**أول ما ترفع السقف لـ $8 (أو بعد 00:00 UTC)، الترتيب اللي أنصح فيه (≈ $3.7):**
+1. الموديلات الأربعة: Omni، H3، HappyWan، Wan 3 (≈ $1.68).
+2. أغنية واحدة ← أفتح `studio.songs` ($0.15).
+3. مزامنة الشفاه على مقطع فيه وجه ← أفتح `studio.lipsync` (≈ $0.06).
+4. «قارن» مرة وحدة ← أفتح `studio.compare`.
+5. المحتوى الحقيقي للصفحات (الجزء 3) ≤ $1.50.
+
+**بعد ما تضيف صلاحية Speech to Text لمفتاح ElevenLabs:** تجربة ترجمة عربية على فيديو فيه كلام، وبعدها أفتح `eleven-scribe`.
+
+**آخر commit على Staging:** `/api/version`. كل commit الليلة جزء واحد، والرجوع منه بـ `git revert` (القسم 7).
