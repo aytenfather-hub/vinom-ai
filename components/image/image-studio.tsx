@@ -5,7 +5,7 @@ import { ChevronDown, Dices, Lock, LockOpen } from 'lucide-react';
 import { StudioLayout, SettingGroup } from '@/components/studio/studio-layout';
 import { ModelPicker, AspectRatioPicker, OptionChips, ModelTags } from '@/components/studio/pickers';
 import { PromptBox } from '@/components/studio/prompt-box';
-import { ReferenceUploader, type RefItem } from '@/components/studio/reference-uploader';
+import { inputUrl, ReferenceUploader, type RefItem } from '@/components/studio/reference-uploader';
 import { useStudioGenerate } from '@/components/studio/use-generate';
 import { ResultsPanel } from '@/components/studio/results-panel';
 import { imageActions } from '@/components/studio/result-card';
@@ -25,7 +25,7 @@ const DEFAULT_MODEL = 'flux-schnell';
 const randomSeed = () => Math.floor(Math.random() * 2_147_483_647);
 
 /** Uploaded media are data URLs — send a short asset reference instead (inputs.url is capped server-side). */
-export const inputUrl = (r: RefItem) => (r.url.startsWith('data:') ? `asset:${r.id}` : r.url);
+export { inputUrl };
 
 export function ImageStudio({ init }: { init: ImageStudioInit }) {
   const t = useTranslations('image');

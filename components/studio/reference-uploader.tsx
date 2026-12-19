@@ -2,15 +2,21 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, ImagePlus, Loader2, Plus, X, AlertCircle } from 'lucide-react';
+import { CheckCircle2, ImageOff, ImagePlus, Loader2, Plus, X, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu';
 import { PillTabs } from '@/components/ui/tabs';
-import { useAssets, useGenerations, useUploadAsset } from '@/lib/api/hooks';
+import { useAssets, useUploadAsset } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
-import type { MediaKind } from '@/lib/types';
+import type { Asset, MediaKind } from '@/lib/types';
 
-export interface RefItem { id: string; url: string; kind: MediaKind; name?: string; thumbUrl?: string; width?: number; height?: number; durationSec?: number }
+export interface RefItem { id: string; url: string; kind: MediaKind; name?: string; thumbUrl?: string; width?: number; height?: number; durationSec?: number; /** library file this item is (sent as `asset:<id>`) */ assetId?: string }
+
+/** A library file as a studio input. */
+export const assetRef = (a: Asset): RefItem => ({ id: a.id, assetId: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec });
+
+/** What a studio sends for an input: the library reference when there is one (signed links expire and are not trusted). */
+export const inputUrl = (r: RefItem) => (r.assetId ? `asset:${r.assetId}` : r.url.startsWith('data:') ? `asset:${r.id}` : r.url);
 
 /**
  * Upload media popover: tabs "Uploads" / "Image generations" with a "Check eligibility" action on each item.
@@ -21,7 +27,7 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
   const [tab, setTab] = React.useState<'uploads' | 'generations'>('uploads');
   const [open, setOpen] = React.useState(false);
   const uploads = useAssets({ kind, source: 'upload', limit: 30 });
-  const gens = useGenerations({ kind, status: 'succeeded', limit: 30 });
+  const gens = useAssets({ kind, source: 'generation', limit: 30 });
   const upload = useUploadAsset();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [checked, setChecked] = React.useState<Record<string, boolean | 'checking'>>({});
@@ -31,13 +37,13 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
     setTimeout(() => setChecked((c) => ({ ...c, [r.id]: eligible(r) })), 600);
   };
   const items: RefItem[] = tab === 'uploads'
-    ? (uploads.data?.items ?? []).map((a) => ({ id: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec }))
-    : (gens.data?.items ?? []).flatMap((g) => g.outputs.map((o) => ({ id: o.id, url: o.url, kind: o.kind, thumbUrl: o.thumbUrl, width: o.width, height: o.height, durationSec: o.durationSec })));
+    ? (uploads.data?.items ?? []).map(assetRef)
+    : (gens.data?.items ?? []).map(assetRef);
   const onFile = async (f?: File) => {
     if (!f) return;
     try {
       const a = await upload.mutateAsync(f);
-      onPick({ id: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec });
+      onPick(assetRef(a));
       setOpen(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('toast.error'));
@@ -86,7 +92,7 @@ export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', la
       if (!f.type.startsWith(kind)) { toast.error(t('wrongType')); continue; }
       try {
         const a = await upload.mutateAsync(f);
-        add({ id: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec });
+        add(assetRef(a));
       } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error')); }
     }
   }, [add, kind, max, upload, value.length, t]);
@@ -114,7 +120,7 @@ export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', la
         <AnimatePresence initial={false}>
           {value.map((r) => (
             <motion.div key={r.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="group relative aspect-square overflow-hidden rounded-sm bg-surface-3">
-              {r.kind === 'video' ? <video src={r.url} poster={r.thumbUrl} muted className="size-full object-cover" /> : <img src={r.thumbUrl ?? r.url} alt={r.name ?? ''} className="size-full object-cover" />}
+              <RefPreview r={r} alt={r.name ?? ''} />
               <button type="button" onClick={() => onChange(value.filter((x) => x.id !== r.id))} className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-scrim text-bone opacity-100 backdrop-blur sm:opacity-0 sm:group-hover:opacity-100" aria-label={t('removeRef')}>
                 <X className="size-3.5" />
               </button>
@@ -134,6 +140,37 @@ export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', la
   );
 }
 
+/** Preview of a chosen input: the whole frame (contain) over a soft blurred fill, a spinner while it loads, and a clear fallback if the file cannot be shown. */
+export function RefPreview({ r, alt }: { r: RefItem; alt: string }) {
+  const t = useTranslations('studio');
+  const src = r.kind === 'video' ? r.url : r.thumbUrl || r.url;
+  const [state, setState] = React.useState<'loading' | 'ok' | 'error'>('loading');
+  React.useEffect(() => setState('loading'), [src]);
+  if (!src || state === 'error') {
+    return (
+      <div className="grid size-full place-items-center content-center gap-1 p-2 text-center t-caption text-text-muted" data-testid="ref-preview-fallback">
+        <ImageOff className="size-4" />
+        <span className="line-clamp-1 max-w-full break-all">{r.name || t('previewUnavailable')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="relative size-full" data-testid="ref-preview" data-state={state}>
+      {r.kind === 'video' ? (
+        <video src={src} poster={r.thumbUrl} muted playsInline preload="metadata" onLoadedData={() => setState('ok')} onError={() => setState('error')} className="size-full object-contain" />
+      ) : (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-40 blur-md" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} onLoad={() => setState('ok')} onError={() => setState('error')} className="relative size-full object-contain" />
+        </>
+      )}
+      {state === 'loading' && <span className="absolute inset-0 grid place-items-center"><Loader2 className="size-4 animate-spin text-text-muted" /></span>}
+    </div>
+  );
+}
+
 /** Single frame slot (Start / End frame, product image, character image…) */
 export function FrameSlot({ value, onChange, label, kind = 'image', className }: { value: RefItem | null; onChange: (v: RefItem | null) => void; label: string; kind?: MediaKind; className?: string }) {
   const t = useTranslations('studio');
@@ -141,7 +178,7 @@ export function FrameSlot({ value, onChange, label, kind = 'image', className }:
     <div className={cn('relative', className)}>
       {value ? (
         <div className="group relative aspect-video overflow-hidden rounded-md bg-surface-3">
-          {value.kind === 'video' ? <video src={value.url} poster={value.thumbUrl} muted className="size-full object-cover" /> : <img src={value.thumbUrl ?? value.url} alt={label} className="size-full object-cover" />}
+          <RefPreview r={value} alt={label} />
           <span className="absolute start-1.5 top-1.5 rounded-[6px] bg-scrim px-1.5 py-0.5 text-[10px] font-semibold text-bone">{label}</span>
           <button type="button" onClick={() => onChange(null)} className="absolute end-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-scrim text-bone" aria-label={t('removeRef')}><X className="size-3.5" /></button>
         </div>

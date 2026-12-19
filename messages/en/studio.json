@@ -47,6 +47,7 @@
   "checkEligibility": "Check eligibility",
   "wrongType": "This file type isn't supported here",
   "pasted": "Image pasted",
+  "previewUnavailable": "Preview unavailable",
   "removeRef": "Remove reference",
   "addRef": "Add reference",
   "refHint": "Drop, paste or pick up to {n} images",

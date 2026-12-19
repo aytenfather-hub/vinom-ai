@@ -47,6 +47,7 @@
   "checkEligibility": "تحقق من الملاءمة",
   "wrongType": "نوع الملف غير مدعوم هنا",
   "pasted": "تم لصق الصورة",
+  "previewUnavailable": "المعاينة غير متاحة",
   "removeRef": "إزالة المرجع",
   "addRef": "إضافة مرجع",
   "refHint": "اسحب أو الصق أو اختر حتى {n} صور",

@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { FileAudio, ImagePlus, Loader2, RefreshCw, Sparkles, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
+import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
 import { useUploadAsset } from '@/lib/api/hooks';
 import { cn, fmtDuration } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
@@ -26,7 +26,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
     if (!f.type.startsWith(kind)) { toast.error(t('wrongType')); return; }
     try {
       const a = await upload.mutateAsync(f);
-      onChange({ id: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec });
+      onChange(assetRef(a));
     } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error')); }
   };
   const trySample = () => {

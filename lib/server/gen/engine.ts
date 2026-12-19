@@ -1,7 +1,7 @@
 import 'server-only';
 import { after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/admin';
-import { siteUrl } from '@/lib/env';
+import { siteUrl, supabasePublic } from '@/lib/env';
 import { quote, PricingError, toolSchemas, type ToolId } from '@/config/pricing';
 import { getPlan } from '@/config/plans';
 import { EDIT_TOOL_MODEL, getModel } from '@/lib/catalog/models';
@@ -12,6 +12,7 @@ import type { Generation, MediaOutput, User } from '@/lib/types';
 import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE } from './inputs';
+import { parseInputRef } from './input-ref';
 import { moderatePrompt } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
@@ -89,19 +90,30 @@ export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
 
 // ---------------------------------------------------------------- inputs (user's own uploads only)
 async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: string }[]) {
-  const ids = inputs.map((i) => (i.url.startsWith('asset:') ? i.url.slice(6) : null));
-  if (ids.some((x) => !x)) return null; // only references to the user's own library are accepted
+  // `asset:<id>`, or our own signed Storage link to a file in the caller's folder (see input-ref.ts)
+  const refs = inputs.map((i) => parseInputRef(i.url, { supabaseUrl: supabasePublic().url, userId, buckets: [UPLOAD_BUCKET, GEN_BUCKET] }));
+  if (refs.some((r) => !r)) return null; // only the user's own library is accepted
+  const ids = refs.flatMap((r) => (r!.by === 'id' ? [r!.id] : []));
+  const paths = refs.flatMap((r) => (r!.by === 'path' ? [r!.path] : []));
   const sb = createServiceClient();
-  const { data } = await sb.from('assets').select('id, user_id, kind, source, storage_path, trashed_at').in('id', ids as string[]).eq('user_id', userId);
-  const byId = new Map((data ?? []).filter((a) => !a.trashed_at).map((a) => [a.id, a]));
+  const cols = 'id, user_id, kind, source, storage_path, trashed_at';
+  const [byIdQ, byPathQ] = await Promise.all([
+    ids.length ? sb.from('assets').select(cols).in('id', ids).eq('user_id', userId) : Promise.resolve({ data: [] as never[] }),
+    paths.length ? sb.from('assets').select(cols).in('storage_path', paths).eq('user_id', userId) : Promise.resolve({ data: [] as never[] }),
+  ]);
+  type Row = { id: string; user_id: string; kind: string; source: string; storage_path: string; trashed_at: string | null };
+  const live = (rows: Row[] | null) => (rows ?? []).filter((a) => !a.trashed_at);
+  const byId = new Map(live(byIdQ.data as Row[] | null).map((a) => [a.id, a]));
+  const byPath = new Map(live(byPathQ.data as Row[] | null).map((a) => [a.storage_path, a]));
   const out: { kind: MediaKind; url: string; ref: string }[] = [];
-  for (const id of ids as string[]) {
-    const a = byId.get(id);
+  for (const r of refs) {
+    const a = r!.by === 'id' ? byId.get(r!.id) : byPath.get(r!.path);
     if (!a) return null;
     const bucket = a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET;
+    if (r!.by === 'path' && r!.bucket !== bucket) return null;
     const { data: s } = await sb.storage.from(bucket).createSignedUrl(a.storage_path, 2 * 3600);
     if (!s?.signedUrl) return null;
-    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${id}` });
+    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}` });
   }
   return out;
 }

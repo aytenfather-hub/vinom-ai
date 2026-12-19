@@ -1,0 +1,53 @@
+import { fail, ok } from '@/lib/server/http';
+import { cronGuard } from '@/lib/server/cron';
+import { createServiceClient } from '@/lib/supabase/admin';
+import { toUser } from '@/lib/server/auth/real';
+import { startGeneration } from '@/lib/server/gen/engine';
+import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
+import { auditReal } from '@/lib/server/gen/admin';
+
+/**
+ * POST with `Authorization: Bearer <CRON_SECRET>` (sent only by the database, from Vault: private.call_site_cron).
+ * Runs ONE queued end-to-end self-test of a studio request, as the owner of an input file, through the normal
+ * path (price on the server, atomic charge, refund on failure). Guard rails:
+ *  - the request must be queued in app_settings `selftest.request` (service role only) less than 15 minutes ago,
+ *    and it is consumed on read: one request, one run;
+ *  - the file's owner must be an active admin (the owner pays with their own credits, like pressing Generate);
+ *  - `inputMode: 'signed'` sends the file's signed Storage link (what older screens sent), `asset` sends `asset:<id>`.
+ * Every run is written to the audit log.
+ */
+type Queued = { assetId: string; inputMode?: 'asset' | 'signed'; label?: string; tool: string; prompt?: string; params: Record<string, unknown>; requestedAt: string };
+
+export async function POST(req: Request) {
+  const denied = cronGuard(req);
+  if (denied) return denied;
+  const sb = createServiceClient();
+  const { data: rows } = await sb.from('app_settings').delete().eq('key', 'selftest.request').select('value');
+  const q = (rows?.[0]?.value ?? null) as unknown as Queued | null;
+  if (!q) return ok({ ran: false, reason: 'nothing_queued' });
+  if (!q.requestedAt || Date.now() - Date.parse(q.requestedAt) > 15 * 60_000) return fail(410, 'expired', 'Self-test request is too old');
+
+  const { data: asset } = await sb.from('assets').select('id, user_id, kind, source, storage_path, trashed_at').eq('id', q.assetId).maybeSingle();
+  if (!asset || asset.trashed_at) return fail(404, 'not_found', 'Input file not found');
+  const { data: profile } = await sb.from('profiles').select('*').eq('user_id', asset.user_id).maybeSingle();
+  if (!profile || profile.role !== 'admin' || profile.status !== 'active') return fail(403, 'forbidden', 'Self-tests run only on an admin’s own files');
+  const { data: au } = await sb.auth.admin.getUserById(asset.user_id);
+  if (!au?.user) return fail(404, 'not_found', 'Owner not found');
+  const user = toUser(au.user, profile);
+
+  let url = `asset:${asset.id}`;
+  if (q.inputMode === 'signed') {
+    const bucket = asset.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET;
+    const { data: s } = await sb.storage.from(bucket).createSignedUrl(asset.storage_path, 600);
+    if (!s?.signedUrl) return fail(500, 'sign_failed', 'Could not sign the input');
+    url = s.signedUrl;
+  }
+  const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs: [{ kind: asset.kind, url, label: q.label ?? 'start' }] };
+  const r = await startGeneration(user, body);
+  await auditReal(user, 'selftest.generation', 'generation', r.ok ? r.generation.id : q.assetId, {
+    assetId: asset.id, inputMode: q.inputMode ?? 'asset', tool: q.tool, model: q.params.model, ok: r.ok, ...(r.ok ? { cost: r.generation.cost } : { code: r.code, message: r.message }),
+  });
+  return r.ok
+    ? ok({ ran: true, generationId: r.generation.id, status: r.generation.status, cost: r.generation.cost })
+    : fail(r.status, r.code, r.message);
+}

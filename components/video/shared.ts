@@ -63,7 +63,7 @@ export const VOICES = [
 
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 /** Uploaded media are data URLs — send a short asset reference instead (inputs.url is capped server-side). */
-export const inputUrl = (r: RefItem) => (r.url.startsWith('data:') ? `asset:${r.id}` : r.url);
+export { inputUrl } from '@/components/studio/reference-uploader';
 
 /** Characters for @mentions (GET /api/characters). Tolerates a missing route / empty list. */
 export function useMentionCharacters() {

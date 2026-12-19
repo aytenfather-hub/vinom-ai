@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import type { RefItem } from '@/components/studio/reference-uploader';
+import { inputUrl, type RefItem } from '@/components/studio/reference-uploader';
 import type { MediaKind } from '@/lib/types';
 import { sampleAudio, sampleImages, sampleVideos } from '@/lib/samples';
 
@@ -30,7 +30,7 @@ export const ratioValue = (r: string) => {
  * for the request body limit — send an `asset:<id>` reference instead (the server resolves ownership in Phase 2).
  */
 export function toInput(r: RefItem, label?: string) {
-  return { kind: r.kind, url: r.url.startsWith('data:') ? `asset:${r.id}` : r.url, label };
+  return { kind: r.kind, url: inputUrl(r), label };
 }
 
 /** Fills in width/height/duration for a media item that came without metadata (e.g. ?src=). */
