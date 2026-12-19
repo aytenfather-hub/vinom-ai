@@ -4,6 +4,10 @@ import { defaultPriceTable } from '@/config/price-table';
 import { models } from '@/lib/catalog/models';
 import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
+import { featureOn } from '@/lib/server/gen/agents';
+
+/** Studio feature flags the browser may know about (on/off only). */
+export const PUBLIC_FLAGS = ['studio.auto_pick', 'studio.compare', 'models.pages'] as const;
 
 /**
  * GET /api/catalog — live model switches + prices, so the studio's cost preview uses exactly the numbers
@@ -16,7 +20,7 @@ export async function GET() {
       models: Object.fromEntries(models.map((m) => [m.slug, { enabled: m.enabled && !m.comingSoon, comingSoon: !!m.comingSoon }])),
     });
   }
-  const [live, quota] = await Promise.all([liveCatalog(), getElevenQuota(5 * 60_000)]);
+  const [live, quota, flagValues] = await Promise.all([liveCatalog(), getElevenQuota(5 * 60_000), Promise.all(PUBLIC_FLAGS.map((k) => featureOn(k)))]);
   // ElevenLabs credits used up → its models pause by themselves until the plan renews
   const paused = audioPaused(quota);
   const eleven = new Set(models.filter((m) => m.provider === 'elevenlabs').map((m) => m.slug));
@@ -30,6 +34,7 @@ export async function GET() {
         }),
       ),
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
+      flags: Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])),
     },
     { headers: { 'Cache-Control': 'public, max-age=30' } },
   );

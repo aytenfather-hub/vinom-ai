@@ -9,7 +9,7 @@ import { Segmented } from '@/components/ui/controls';
 import { GenArt } from '@/components/media/gen-art';
 import { models as allModels, type ModelDef } from '@/lib/catalog/models';
 import { modelBase } from '@/config/pricing';
-import { useCatalog } from '@/lib/api/catalog';
+import { useCatalog, modelHidden } from '@/lib/api/catalog';
 import { cn, l10n } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
 
@@ -34,7 +34,7 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
   const catalog = useCatalog();
   /** off until the admin switches it on (live, from the database) */
   const isSoon = (m: ModelDef) => !!m.comingSoon || (catalog.data ? catalog.data.models[m.slug]?.enabled !== true : !m.enabled);
-  const list = allModels.filter((m) => m.kind === kind && !m.utility && (!filter || filter(m))).sort((a, b) => Number(isSoon(a)) - Number(isSoon(b)) || a.order - b.order);
+  const list = allModels.filter((m) => m.kind === kind && !m.utility && !modelHidden(catalog.data, m) && (!filter || filter(m))).sort((a, b) => Number(isSoon(a)) - Number(isSoon(b)) || a.order - b.order);
   const current = allModels.find((m) => m.slug === value);
   const shown = list.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase()) || l10n(m.description, locale).toLowerCase().includes(q.toLowerCase()));
   return (
