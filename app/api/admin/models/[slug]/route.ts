@@ -13,7 +13,7 @@ const body = z.object({
   providerUsdPerUnit: z.number().min(0).max(100).optional(),
   tags: z.array(z.string().trim().min(1).max(20)).max(8).optional(),
   order: z.number().int().min(0).max(999).optional(),
-  res: z.record(z.enum(['480p', '720p', '1080p', '4k']), z.object({ perUnit: z.number().int().min(1).max(1000), providerUsdPerUnit: z.number().min(0).max(100) })).optional(),
+  res: z.record(z.string().regex(/^(480p|720p|768p|1080p|2K|4K|1K)(:silent)?$/), z.object({ perUnit: z.number().int().min(1).max(1000), providerUsdPerUnit: z.number().min(0).max(100) })).optional(),
 });
 
 /** PATCH /api/admin/models/:slug — stored in db.modelOverrides; serverQuote() honours enabled + perUnit. */

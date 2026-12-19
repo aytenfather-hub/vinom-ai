@@ -46,6 +46,23 @@ export const modelBase: Record<string, ModelPrice> = {
     res: { '720p': { perUnit: 23, providerUsdPerUnit: 0.15 }, '1080p': { perUnit: 23, providerUsdPerUnit: 0.15 } },
   },
   'wan-animate': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true },
+  // ---- newest generation (Replicate list prices probed 2026-12-19 from the official model pages; where a promo
+  // price was shown, the list price is used). Image models priced per image by resolution.
+  'nano-banana-3': { perUnit: 6, unit: 'image', providerUsdPerUnit: 0.0336, real: true, res: { '1K': { perUnit: 6, providerUsdPerUnit: 0.0336 }, '2K': { perUnit: 8, providerUsdPerUnit: 0.0504 }, '4K': { perUnit: 18, providerUsdPerUnit: 0.1134 } } },
+  'flux-3-1': { perUnit: 5, unit: 'image', providerUsdPerUnit: 0.03, real: true, res: { '1K': { perUnit: 5, providerUsdPerUnit: 0.03 }, '2K': { perUnit: 10, providerUsdPerUnit: 0.06 }, '4K': { perUnit: 43, providerUsdPerUnit: 0.28 } } },
+  'kling-image-4': { perUnit: 10, unit: 'image', providerUsdPerUnit: 0.063, real: true, res: { '2K': { perUnit: 10, providerUsdPerUnit: 0.063 }, '4K': { perUnit: 15, providerUsdPerUnit: 0.094 } } },
+  'ideogram-4-6': { perUnit: 10, unit: 'image', providerUsdPerUnit: 0.06, real: true, res: { '2K': { perUnit: 10, providerUsdPerUnit: 0.06 }, '4K': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
+  'gpt-image-2-6': { perUnit: 14, unit: 'image', providerUsdPerUnit: 0.09, real: true, res: { '1K': { perUnit: 14, providerUsdPerUnit: 0.09 } } },
+  // video: `res` = with sound (or the only price); `<res>:silent` = the price when sound is off (Veo 3.1)
+  'veo-3-1': { perUnit: 61, unit: 'second', providerUsdPerUnit: 0.4, real: true, res: { '720p': { perUnit: 61, providerUsdPerUnit: 0.4 }, '1080p': { perUnit: 61, providerUsdPerUnit: 0.4 }, '720p:silent': { perUnit: 31, providerUsdPerUnit: 0.2 }, '1080p:silent': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
+  'veo-3-1-fast': { perUnit: 23, unit: 'second', providerUsdPerUnit: 0.15, real: true, res: { '720p': { perUnit: 23, providerUsdPerUnit: 0.15 }, '1080p': { perUnit: 23, providerUsdPerUnit: 0.15 }, '720p:silent': { perUnit: 16, providerUsdPerUnit: 0.1 }, '1080p:silent': { perUnit: 16, providerUsdPerUnit: 0.1 } } },
+  'veo-3-1-lite': { perUnit: 10, unit: 'second', providerUsdPerUnit: 0.06, real: true, res: { '720p': { perUnit: 10, providerUsdPerUnit: 0.06 }, '1080p': { perUnit: 16, providerUsdPerUnit: 0.1 } } },
+  'kling-4-5': { perUnit: 10, unit: 'second', providerUsdPerUnit: 0.066, real: true, res: { '480p': { perUnit: 10, providerUsdPerUnit: 0.066 }, '1080p': { perUnit: 38, providerUsdPerUnit: 0.246 } } },
+  'omni-1-2': { perUnit: 16, unit: 'second', providerUsdPerUnit: 0.105, real: true, res: { '720p': { perUnit: 16, providerUsdPerUnit: 0.105 }, '1080p': { perUnit: 24, providerUsdPerUnit: 0.155 }, '4K': { perUnit: 47, providerUsdPerUnit: 0.31 } } },
+  'minimax-h3': { perUnit: 13, unit: 'second', providerUsdPerUnit: 0.08, real: true, res: { '768p': { perUnit: 13, providerUsdPerUnit: 0.08 }, '2K': { perUnit: 20, providerUsdPerUnit: 0.13 } } },
+  'minimax-h3-lite': { perUnit: 4, unit: 'second', providerUsdPerUnit: 0.025, real: true, res: { '480p': { perUnit: 4, providerUsdPerUnit: 0.025 }, '768p': { perUnit: 7, providerUsdPerUnit: 0.04 } } },
+  'happywan': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true, res: { '480p': { perUnit: 8, providerUsdPerUnit: 0.05 }, '720p': { perUnit: 16, providerUsdPerUnit: 0.1 }, '1080p': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
+  'wan-3': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true, res: { '480p': { perUnit: 8, providerUsdPerUnit: 0.05 }, '720p': { perUnit: 16, providerUsdPerUnit: 0.1 }, '1080p': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
   // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
   // ElevenLabs Starter: $5 / 30,000 credits = $0.0001667 per credit. Prices ≥ 2.5× cost at the lowest
   // price we sell a credit for (CREDIT_USD_FLOOR): Flash 0.5 credit/char → $0.00833 per 100 chars;

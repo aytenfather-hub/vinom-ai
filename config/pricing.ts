@@ -31,7 +31,7 @@ export const toolSchemas = {
   'video.create': z.object({
     model: z.string(),
     duration: z.number().int().min(3).max(15).default(5),
-    resolution: z.enum(['480p', '720p', '1080p', '4K']).default('720p'),
+    resolution: z.enum(['480p', '720p', '768p', '1080p', '2K', '4K']).default('720p'),
     aspectRatio: z.string().max(8).default('16:9'),
     sound: z.boolean().default(false),
     multiShot: z.boolean().default(false),
@@ -106,7 +106,7 @@ export class PricingError extends Error {
   }
 }
 
-const RES_RANK: Record<string, number> = { '480p': 0, '720p': 1, '1080p': 2, '4K': 3, '1K': 1, '2K': 2 };
+const RES_RANK: Record<string, number> = { '480p': 0, '720p': 1, '768p': 1, '1080p': 2, '4K': 3, '1K': 1, '2K': 2 };
 
 interface QuoteCtx {
   /** Plan of the requesting user — controls boost pricing and resolution caps */
@@ -136,12 +136,13 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
   let real = false;
   let modelUnit = '';
 
-  const useModel = (slug: string, resolution?: string) => {
+  /** `sound === false` picks the `<res>:silent` price when the model has one (Veo 3.1 bills sound separately). */
+  const useModel = (slug: string, resolution?: string, sound?: boolean) => {
     const m = table.modelBase[slug];
     if (!m) throw new PricingError('unknown_model', `Unknown model ${slug}`);
     real = Boolean(m.real);
     modelUnit = m.unit;
-    const r = m.res && resolution ? m.res[resolution] : undefined;
+    const r = m.res && resolution ? (sound === false ? m.res[`${resolution}:silent`] : undefined) ?? m.res[resolution] : undefined;
     if (m.res && resolution && !r) throw new PricingError('invalid_params', `resolution: ${resolution} is not available for this model`);
     base = r?.perUnit ?? m.perUnit;
     usd = r?.providerUsdPerUnit ?? m.providerUsdPerUnit;
@@ -168,17 +169,20 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
 
   switch (tool as ToolId) {
     case 'image.create': {
-      useModel(p.model);
+      // newest image models bill per resolution (their own `res` table); older ones use the multiplier below
+      const im = table.modelBase[p.model];
+      useModel(p.model, im?.res ? p.resolution : undefined);
       units = p.numImages;
       lines.push({ key: 'images', value: `×${units}` });
       if (p.resolution === '4K' && ctx.planMaxResolution !== '4K') throw new PricingError('resolution_locked', '4K requires Ultimate');
       const m = real ? 1 : multipliers.imageResolution[p.resolution];
+      if (real && im?.res) lines.push({ key: 'resolution', value: p.resolution });
       if (m !== 1) lines.push({ key: 'resolution', value: `${p.resolution} ×${m}` });
       mult *= m;
       break;
     }
     case 'video.create': {
-      useModel(p.model, p.resolution);
+      useModel(p.model, p.resolution, p.sound);
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
       videoRes(p.resolution);

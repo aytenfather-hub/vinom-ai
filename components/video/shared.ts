@@ -6,11 +6,11 @@ import type { RefItem } from '@/components/studio/reference-uploader';
 import type { Character } from '@/lib/types';
 
 export type VideoTab = 'create' | 'edit' | 'motion';
-export type VideoRes = '480p' | '720p' | '1080p' | '4K';
+export type VideoRes = '480p' | '720p' | '768p' | '1080p' | '2K' | '4K';
 export type EditOp = 'extend' | 'replace' | 'background' | 'lipsync' | 'voice' | 'fps' | 'resolution';
 export const EDIT_OPS: EditOp[] = ['extend', 'replace', 'background', 'lipsync', 'voice', 'fps', 'resolution'];
 export const VIDEO_RATIOS = ['auto', '16:9', '9:16', '1:1'];
-export const RES_RANK: Record<string, number> = { '480p': 0, '720p': 1, '1080p': 2, '4K': 3 };
+export const RES_RANK: Record<string, number> = { '480p': 0, '720p': 1, '768p': 1, '1080p': 2, '2K': 2, '4K': 3 };
 
 export interface CreateState {
   model: string;

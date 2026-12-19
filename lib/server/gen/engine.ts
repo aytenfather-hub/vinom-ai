@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import { siteUrl, supabasePublic } from '@/lib/env';
 import { quote, PricingError, toolSchemas, type ToolId } from '@/config/pricing';
 import { getPlan } from '@/config/plans';
-import { EDIT_TOOL_MODEL, getModel } from '@/lib/catalog/models';
+import { EDIT_TOOL_MODEL, getModel, durationsFor } from '@/lib/catalog/models';
 import { getPreset } from '@/lib/catalog/presets';
 import { createGenerationBody } from '@/lib/server/jobs';
 import { findClientPriceKey } from '@/lib/server/http';
@@ -93,7 +93,10 @@ export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
 }
 
 // ---------------------------------------------------------------- inputs (user's own uploads only)
-async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: string }[]) {
+/** Only the labels the studios send (start / end frame, @element1-9, source, background). */
+const cleanLabel = (l?: string) => (l && /^(start|end|source|background|element[1-9])$/.test(l) ? l : undefined);
+
+async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: string; label?: string }[]) {
   // `asset:<id>`, or our own signed Storage link to a file in the caller's folder (see input-ref.ts)
   const refs = inputs.map((i) => parseInputRef(i.url, { supabaseUrl: supabasePublic().url, userId, buckets: [UPLOAD_BUCKET, GEN_BUCKET] }));
   if (refs.some((r) => !r)) return null; // only the user's own library is accepted
@@ -109,15 +112,15 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
   const live = (rows: Row[] | null) => (rows ?? []).filter((a) => !a.trashed_at);
   const byId = new Map(live(byIdQ.data as Row[] | null).map((a) => [a.id, a]));
   const byPath = new Map(live(byPathQ.data as Row[] | null).map((a) => [a.storage_path, a]));
-  const out: { kind: MediaKind; url: string; ref: string }[] = [];
-  for (const r of refs) {
+  const out: { kind: MediaKind; url: string; ref: string; label?: string }[] = [];
+  for (const [idx, r] of refs.entries()) {
     const a = r!.by === 'id' ? byId.get(r!.id) : byPath.get(r!.path);
     if (!a) return null;
     const bucket = a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET;
     if (r!.by === 'path' && r!.bucket !== bucket) return null;
     const { data: s } = await sb.storage.from(bucket).createSignedUrl(a.storage_path, 2 * 3600);
     if (!s?.signedUrl) return null;
-    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}` });
+    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}`, ...(cleanLabel(inputs[idx].label) ? { label: cleanLabel(inputs[idx].label) } : {}) });
   }
   return out;
 }
@@ -132,7 +135,11 @@ async function canFileInto(userId: string, projectId: string) {
 }
 
 // ---------------------------------------------------------------- start
-export async function startGeneration(user: User, rawBody: unknown): Promise<StartResult> {
+/**
+ * `opts.testModelOff`: ONLY the cron self-test (Bearer CRON_SECRET, admin's own file) sets this, to run one real
+ * test of a model that is still switched off — that is how a new model earns being switched on. Users never can.
+ */
+export async function startGeneration(user: User, rawBody: unknown, opts: { testModelOff?: boolean } = {}): Promise<StartResult> {
   const priceKey = findClientPriceKey(rawBody);
   if (priceKey) return failRes(400, 'client_cost_forbidden', `Field "${priceKey}" is not allowed: cost is computed by the server.`);
   const parsed = createGenerationBody.safeParse(rawBody);
@@ -164,19 +171,27 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
   const def = getModel(model);
   const live = await liveCatalog();
   const lm = live.models[model];
-  if (!def || !lm || !lm.enabled || lm.comingSoon) return failRes(400, 'model_unavailable', 'This model is not available yet.');
+  if (!def || !lm || (!lm.enabled && !opts.testModelOff) || lm.comingSoon) return failRes(400, 'model_unavailable', 'This model is not available yet.');
   const kind = def.kind;
 
   // per-model limits
   if (tool === 'image.create' && Number(p.numImages ?? 1) > maxImagesFor(model)) return failRes(400, 'invalid_params', `This model makes ${maxImagesFor(model)} image per request.`);
-  if (kind === 'video' && def.durations && !def.durations.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${def.durations.join(' or ')} seconds.`);
+  if (kind === 'video' && tool === 'video.create') {
+    const allowed = durationsFor(def, String(p.resolution));
+    if (allowed.length && !allowed.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
+  }
   if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
 
   // inputs: the caller's own library items only, signed for the provider
-  const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url }))) : [];
+  const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url, label: i.label }))) : [];
   if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
   if (NEEDS_IMAGE.has(model) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
   if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
+  if (tool === 'video.create' && inputs.some((i) => i.label === 'end')) {
+    if (!def.capabilities.includes('start-end-frame')) return failRes(400, 'invalid_input', 'This model has no end frame.');
+    if (!inputs.some((i) => i.label === 'start')) return failRes(400, 'image_required', 'Add a start frame with the end frame.');
+    if (def.endFrameMaxSec && Number(p.duration) > def.endFrameMaxSec) return failRes(400, 'invalid_params', `The end frame works up to ${def.endFrameMaxSec} seconds on this model.`);
+  }
 
   if (body.projectId && !(await canFileInto(user.id, body.projectId))) return failRes(404, 'not_found', 'Project not found.');
 
@@ -217,7 +232,7 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
     p_prompt: prompt,
     p_negative: body.negativePrompt ?? '',
     p_params: params as Json,
-    p_inputs: inputs.map((i) => ({ kind: i.kind, ref: i.ref })) as Json,
+    p_inputs: inputs.map((i) => ({ kind: i.kind, ref: i.ref, ...(i.label ? { label: i.label } : {}) })) as Json,
     p_project: body.projectId ?? (null as unknown as string),
     p_cost: q.total,
     p_usd: q.providerUsd,
@@ -247,7 +262,7 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
   }
   const genId = s.generation_id as string;
 
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url }) => ({ kind: k, url })) };
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })) };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent

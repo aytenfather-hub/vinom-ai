@@ -16,7 +16,13 @@ import { auditReal } from '@/lib/server/gen/admin';
  *  - `inputMode: 'signed'` sends the file's signed Storage link (what older screens sent), `asset` sends `asset:<id>`.
  * Every run is written to the audit log.
  */
-type Queued = { assetId: string; inputMode?: 'asset' | 'signed'; label?: string; tool: string; prompt?: string; params: Record<string, unknown>; requestedAt: string };
+type Queued = {
+  assetId: string; inputMode?: 'asset' | 'signed'; label?: string; tool: string; prompt?: string; params: Record<string, unknown>; requestedAt: string;
+  /** test a model that is still off (the only way a new model gets its first real run) */
+  modelOff?: boolean;
+  /** optional second file of the same admin, sent as the end frame */
+  endAssetId?: string;
+};
 
 export async function POST(req: Request) {
   const denied = cronGuard(req);
@@ -42,10 +48,12 @@ export async function POST(req: Request) {
     if (!s?.signedUrl) return fail(500, 'sign_failed', 'Could not sign the input');
     url = s.signedUrl;
   }
-  const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs: [{ kind: asset.kind, url, label: q.label ?? 'start' }] };
-  const r = await startGeneration(user, body);
+  const inputs = [{ kind: asset.kind, url, label: q.label ?? 'start' }];
+  if (q.endAssetId) inputs.push({ kind: 'image', url: `asset:${q.endAssetId}`, label: 'end' }); // ownership checked by the engine
+  const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs };
+  const r = await startGeneration(user, body, { testModelOff: q.modelOff === true });
   await auditReal(user, 'selftest.generation', 'generation', r.ok ? r.generation.id : q.assetId, {
-    assetId: asset.id, inputMode: q.inputMode ?? 'asset', tool: q.tool, model: q.params.model, ok: r.ok, ...(r.ok ? { cost: r.generation.cost } : { code: r.code, message: r.message }),
+    assetId: asset.id, inputMode: q.inputMode ?? 'asset', tool: q.tool, model: q.params.model, modelOff: q.modelOff === true, ok: r.ok, ...(r.ok ? { cost: r.generation.cost } : { code: r.code, message: r.message }),
   });
   return r.ok
     ? ok({ ran: true, generationId: r.generation.id, status: r.generation.status, cost: r.generation.cost })

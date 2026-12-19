@@ -12,7 +12,7 @@ const str = (v: unknown, d: string) => (typeof v === 'string' && v ? v : d);
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 /** How many images one request may ask for, per model (the quote multiplies by this). */
-export const MAX_IMAGES: Record<string, number> = { 'flux-schnell': 4, 'flux-dev': 4 };
+export const MAX_IMAGES: Record<string, number> = { 'flux-schnell': 4, 'flux-dev': 4, 'kling-image-4': 4 };
 export const maxImagesFor = (model: string) => MAX_IMAGES[model] ?? 1;
 
 /** Models that need a reference image (image-to-image only). */
@@ -28,6 +28,28 @@ export function aspect(req: GenRequest, allowed: Set<string>, fallback: string) 
 
 const firstImage = (req: GenRequest) => req.inputs.find((i) => i.kind === 'image')?.url;
 const images = (req: GenRequest) => req.inputs.filter((i) => i.kind === 'image').map((i) => i.url);
+
+const isElement = (l?: string) => !!l && /^element\d$/.test(l);
+/** Video start frame: the input labelled `start`, else the first image that is not an end frame or an @element. */
+export const startFrame = (req: GenRequest) =>
+  (req.inputs.find((i) => i.kind === 'image' && i.label === 'start') ?? req.inputs.find((i) => i.kind === 'image' && i.label !== 'end' && !isElement(i.label)))?.url;
+export const endFrame = (req: GenRequest) => req.inputs.find((i) => i.kind === 'image' && i.label === 'end')?.url;
+/** @element reference images (characters, products, style) */
+export const elementImages = (req: GenRequest) => req.inputs.filter((i) => i.kind === 'image' && isElement(i.label)).map((i) => i.url);
+const opt = (k: string, v: unknown) => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? {} : { [k]: v });
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+
+const VEO_RATIOS = new Set(['16:9', '9:16']);
+const NB3_RATIOS = new Set(['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9']);
+const FLUX3_RATIOS = new Set(['21:9', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16']);
+const KLING_IMG_RATIOS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9']);
+const GPT_RATIOS = new Set(['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16']);
+/** Ideogram 4.6 takes exact sizes; these are its published sizes for each ratio at 2K and 4K. */
+const IDEO_SIZE: Record<string, Record<string, string>> = {
+  '2K': { '1:1': '2048x2048', '16:9': '2560x1440', '9:16': '1440x2560', '4:3': '2304x1728', '3:4': '1728x2304', '3:2': '2496x1664', '2:3': '1664x2496', '5:4': '2240x1792', '4:5': '1792x2240' },
+  '4K': { '1:1': '4096x4096', '16:9': '5120x2880', '9:16': '2880x5120', '4:3': '4608x3456', '3:4': '3456x4608', '3:2': '4992x3328', '2:3': '3328x4992', '5:4': '4480x3584', '4:5': '3584x4480' },
+};
+const H3_RES: Record<string, string> = { '480p': '480P', '768p': '768P', '2K': '2K' };
 
 /** Replicate: the `input` object for /predictions. */
 export function replicateInput(route: Route, req: GenRequest): Record<string, unknown> {
@@ -107,6 +129,129 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         generate_audio: true,
         ...(req.negativePrompt ? { negative_prompt: req.negativePrompt } : {}),
         ...(img ? { image: img } : {}),
+      };
+    // ---------------------------------------------------------------- newest generation (schemas probed 2026-12-19)
+    case 'nano-banana-3':
+      return {
+        prompt: req.prompt,
+        resolution: str(p.resolution, '1K'),
+        aspect_ratio: img ? 'match_input_image' : aspect(req, NB3_RATIOS, '1:1'),
+        output_format: 'png',
+        ...opt('image_input', images(req).slice(0, 10)),
+      };
+    case 'flux-3-1':
+      return {
+        prompt: req.prompt,
+        mode: 'quality',
+        resolution: str(p.resolution, '1K').toLowerCase(),
+        aspect_ratio: img ? 'match_first_image' : aspect(req, FLUX3_RATIOS, '1:1'),
+        output_format: 'webp',
+        output_quality: 95,
+        ...opt('images', images(req).slice(0, 10)),
+      };
+    case 'kling-image-4':
+      return {
+        prompt: req.prompt,
+        resolution: str(p.resolution, '2K').toLowerCase(),
+        aspect_ratio: aspect(req, KLING_IMG_RATIOS, img ? 'auto' : '1:1'),
+        result_type: 'single',
+        num_images: Math.min(4, Math.max(1, num(p.numImages, 1))),
+        ...opt('reference_images', images(req).slice(0, 10)),
+      };
+    case 'ideogram-4-6': {
+      const res = str(p.resolution, '2K') === '4K' ? '4K' : '2K';
+      const size = img ? 'source' : IDEO_SIZE[res][str(p.aspectRatio, '1:1')] ?? IDEO_SIZE[res]['1:1'];
+      return { prompt: req.prompt, quality: 'medium', size, num_images: 1, ...opt('images', images(req).slice(0, 5)) };
+    }
+    case 'gpt-image-2-6':
+      // never send an API key: Replicate runs it on its own OpenAI access (probe: openai_api_key is optional)
+      return {
+        prompt: req.prompt,
+        quality: 'medium',
+        aspect_ratio: aspect(req, GPT_RATIOS, '1:1'),
+        number_of_images: 1,
+        output_format: 'webp',
+        moderation: 'auto',
+        ...opt('input_images', images(req).slice(0, 10)),
+      };
+    case 'veo-3-1':
+    case 'veo-3-1-fast':
+    case 'veo-3-1-lite': {
+      const start = startFrame(req);
+      const end = start ? endFrame(req) : undefined;
+      const duration = [4, 6, 8].includes(num(p.duration, 8)) ? num(p.duration, 8) : 8;
+      const refs = req.model === 'veo-3-1' && duration === 8 && !end ? elementImages(req).slice(0, 3) : [];
+      return {
+        prompt: req.prompt,
+        aspect_ratio: aspect(req, VEO_RATIOS, '16:9'),
+        resolution: str(p.resolution, '720p') === '1080p' ? '1080p' : '720p',
+        duration,
+        ...(req.model === 'veo-3-1-lite' ? {} : { generate_audio: bool(p.sound, false) }),
+        ...opt('negative_prompt', req.negativePrompt),
+        ...opt('image', start),
+        ...opt('last_frame', end),
+        ...opt('reference_images', refs),
+      };
+    }
+    case 'kling-4-5': {
+      const start = startFrame(req);
+      return {
+        prompt: req.prompt,
+        duration: num(p.duration, 5),
+        resolution: str(p.resolution, '480p') === '1080p' ? '1080p' : '480p',
+        aspect_ratio: aspect(req, new Set(['16:9', '9:16', '1:1', '21:9']), '16:9'),
+        ...opt('start_image', start),
+        ...opt('end_image', start ? endFrame(req) : undefined),
+      };
+    }
+    case 'omni-1-2': {
+      const start = startFrame(req);
+      const r = str(p.resolution, '720p');
+      return {
+        prompt: req.prompt,
+        duration: num(p.duration, 5),
+        resolution: r === '4K' ? '4k' : r === '1080p' ? '1080p' : '720p',
+        aspect_ratio: aspect(req, VEO_RATIOS, '16:9'),
+        ...opt('image', start),
+        ...opt('last_frame', start && num(p.duration, 5) <= 10 ? endFrame(req) : undefined),
+        ...opt('reference_images', elementImages(req).slice(0, 6)),
+      };
+    }
+    case 'minimax-h3':
+    case 'minimax-h3-lite': {
+      const start = startFrame(req);
+      const fallback = req.model === 'minimax-h3' ? '768P' : '480P';
+      return {
+        prompt: req.prompt,
+        duration: num(p.duration, 5),
+        resolution: H3_RES[str(p.resolution, '')] ?? fallback,
+        ratio: start && req.model === 'minimax-h3' ? 'adaptive' : aspect(req, new Set(['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']), '16:9'),
+        ...opt('first_frame_image', start),
+        ...opt('last_frame_image', start ? endFrame(req) : undefined),
+        ...opt('reference_image_urls', elementImages(req).slice(0, 9)),
+      };
+    }
+    case 'happywan': {
+      const start = startFrame(req);
+      const end = start ? endFrame(req) : undefined;
+      return {
+        prompt: req.prompt,
+        duration: num(p.duration, 5),
+        resolution: str(p.resolution, '720p'),
+        aspect_ratio: start ? 'adaptive' : aspect(req, new Set(['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']), '16:9'),
+        generate_audio: bool(p.sound, false),
+        // frames and reference images cannot be combined (provider rule): frames win
+        ...(start ? { first_frame_image: start, ...opt('last_frame_image', end) } : opt('reference_images', elementImages(req).slice(0, 10))),
+      };
+    }
+    case 'wan-3':
+      return {
+        prompt: req.prompt,
+        duration: num(p.duration, 5),
+        resolution: str(p.resolution, '720p'),
+        aspect_ratio: aspect(req, new Set(['16:9', '9:16', '1:1', '4:3', '3:4']), '16:9'),
+        ...opt('negative_prompt', req.negativePrompt),
+        ...opt('image', startFrame(req)),
       };
     case 'real-esrgan':
       return { image: img, scale: num(p.scale, 2) >= 4 ? 4 : 2, face_enhance: false };

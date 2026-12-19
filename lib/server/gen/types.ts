@@ -19,7 +19,8 @@ export interface GenRequest {
   negativePrompt?: string;
   params: Record<string, unknown>;
   /** reference media, already turned into short-lived signed URLs the provider can fetch */
-  inputs: { kind: MediaKind; url: string }[];
+  /** `label`: start / end frame, element1-9 (@mentions) — what the studio set; adapters map them to provider fields */
+  inputs: { kind: MediaKind; url: string; label?: string }[];
 }
 
 /** A route row from `model_routes` (+ provider health). */

@@ -55,7 +55,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
   const resolutions = m.resolutions as Res[];
   React.useEffect(() => {
     if (!m.aspectRatios.includes(aspect)) setAspect('1:1');
-    if (!resolutions.includes(resolution)) setResolution('1K');
+    if (!resolutions.includes(resolution)) setResolution((resolutions[0] ?? '1K') as Res);
     if (count > maxImages) setCount(maxImages);
   }, [m, aspect, resolution, count, maxImages, resolutions]);
 

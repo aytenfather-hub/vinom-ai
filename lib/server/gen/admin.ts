@@ -290,7 +290,7 @@ export async function adminRetryGeneration(actor: Actor, id: string, reason?: st
   const params = { ...((row.params as Record<string, unknown>) ?? {}) };
   delete params.chars; // server-owned: recomputed from the text
   if (row.model_slug && params.model === undefined) params.model = row.model_slug;
-  const inputs = ((row.inputs as { kind: 'image' | 'video' | 'audio'; ref?: string }[] | null) ?? []).filter((i) => i.ref).map((i) => ({ kind: i.kind, url: i.ref! }));
+  const inputs = ((row.inputs as { kind: 'image' | 'video' | 'audio'; ref?: string; label?: string }[] | null) ?? []).filter((i) => i.ref).map((i) => ({ kind: i.kind, url: i.ref!, ...(i.label ? { label: i.label } : {}) }));
   const res = await startGeneration({ id: row.user_id } as User, {
     tool: row.tool, prompt: row.prompt, negativePrompt: row.negative_prompt ?? undefined, params, inputs, projectId: row.project_id ?? undefined,
   });

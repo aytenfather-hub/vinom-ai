@@ -37,7 +37,11 @@ export interface ModelDef {
   tags: ModelTag[];
   resolutions: string[];
   aspectRatios: string[];
-  durations?: number[]; // seconds (video/audio)
+  durations?: number[]; // seconds (video/audio) — the exact values the provider accepts
+  /** resolutions that only allow some durations (Veo 3.1: 1080p is 8 s only) */
+  durationsByRes?: Record<string, number[]>;
+  /** the end frame works only up to this many seconds (Omni 1.2: 10 s) */
+  endFrameMaxSec?: number;
   maxImages?: number;
   speedSec: number; // typical generation time
   seed: string; // art seed for cover
@@ -52,6 +56,11 @@ export interface ModelDef {
 
 const IMG_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '21:9'];
 const SEEDANCE_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
+const NB3_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+const KLING_IMG_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'];
+const IDEO_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4'];
+const VEO_DURS = [4, 6, 8];
+const LONG_DURS = [5, 10, 15];
 
 /**
  * Model catalog — real third-party models, shown under their real names (like Higgsfield), in VINOM's
@@ -120,6 +129,57 @@ export const models: ModelDef[] = [
     capabilities: ['text-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
     speedSec: 8, seed: 'lumen-2', order: 6, enabled: false, demo: false,
   },
+  // ---- image, newest generation (Replicate official models; probed price + schema 2026-12-19)
+  {
+    slug: 'nano-banana-3', name: 'Nano Banana 3', maker: 'Google', kind: 'image', provider: 'replicate',
+    description: { en: 'Google’s newest image model: edits, text and 4K.', ar: 'أحدث موديل صور من Google: تعديل ونصوص و4K.' },
+    long: {
+      en: 'Strong prompt following, readable text in images and precise edits from your reference images. 1K, 2K or 4K.',
+      ar: 'التزام قوي بالوصف ونصوص واضحة داخل الصورة وتعديل دقيق من صورك المرجعية. 1K أو 2K أو 4K.',
+    },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new', '4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: NB3_RATIOS, maxImages: 1,
+    speedSec: 15, seed: 'lumen-3', order: 7, enabled: false, demo: false,
+  },
+  {
+    slug: 'flux-3-1', name: 'FLUX 3.1', maker: 'Black Forest Labs', kind: 'image', provider: 'replicate',
+    description: { en: 'Sharp detail, clean typography, up to 10 references.', ar: 'تفاصيل حادة وخطوط نظيفة وحتى 10 صور مرجعية.' },
+    long: {
+      en: 'The newest FLUX in quality mode: fine detail, typography and consistent characters from up to 10 reference images. 1K, 2K or 4K.',
+      ar: 'أحدث FLUX بوضع الجودة: تفاصيل دقيقة وخطوط وشخصيات ثابتة من حتى 10 صور مرجعية. 1K أو 2K أو 4K.',
+    },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'pro', '4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: IMG_RATIOS, maxImages: 1,
+    speedSec: 12, seed: 'ember-image-3', order: 8, enabled: false, demo: false,
+  },
+  {
+    slug: 'kling-image-4', name: 'Kling Image 4.0', maker: 'Kuaishou', kind: 'image', provider: 'replicate',
+    description: { en: '2K or 4K images, consistent characters from references.', ar: 'صور 2K أو 4K وشخصيات ثابتة من المراجع.' },
+    long: {
+      en: 'Kling’s image model: realistic 2K/4K images, up to 10 references for characters, products and style.',
+      ar: 'موديل الصور من Kling: صور واقعية 2K/4K وحتى 10 مراجع للشخصيات والمنتجات والأسلوب.',
+    },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new', '4k'], resolutions: ['2K', '4K'], aspectRatios: KLING_IMG_RATIOS, maxImages: 4,
+    speedSec: 20, seed: 'drift-image', order: 9, enabled: false, demo: false,
+  },
+  {
+    slug: 'ideogram-4-6', name: 'Ideogram 4.6', maker: 'Ideogram', kind: 'image', provider: 'replicate',
+    description: { en: 'The best text inside images: posters, logos, ads.', ar: 'أفضل نصوص داخل الصور: بوسترات وشعارات وإعلانات.' },
+    long: {
+      en: 'Designed for typography: posters, logos, packaging and ads with clean lettering. 2K or 4K, edits from up to 5 images.',
+      ar: 'مصمم للخطوط: بوسترات وشعارات وتغليف وإعلانات بكتابة نظيفة. 2K أو 4K، وتعديل من حتى 5 صور.',
+    },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new'], resolutions: ['2K', '4K'], aspectRatios: IDEO_RATIOS, maxImages: 1,
+    speedSec: 20, seed: 'glyph', order: 10, enabled: false, demo: false,
+  },
+  {
+    slug: 'gpt-image-2-6', name: 'GPT Image 2.6', maker: 'OpenAI', kind: 'image', provider: 'replicate',
+    description: { en: 'OpenAI’s image model: dense text and layouts.', ar: 'موديل الصور من OpenAI: نصوص كثيفة وتصاميم.' },
+    long: {
+      en: 'Plans before it draws: dense text, infographics, menus and complex layouts. Edits from your images too.',
+      ar: 'يخطط قبل الرسم: نصوص كثيفة وإنفوجرافيك وقوائم وتصاميم معقدة. ويعدّل من صورك كمان.',
+    },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'pro'], resolutions: ['1K'], aspectRatios: ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16'], maxImages: 1,
+    speedSec: 40, seed: 'glyph-2', order: 11, enabled: false, demo: false,
+  },
   // ------------------------------------------------------------------ video
   {
     slug: 'seedance-1-lite', name: 'Seedance 1 Lite', maker: 'ByteDance', kind: 'video', provider: 'replicate',
@@ -181,6 +241,97 @@ export const models: ModelDef[] = [
     capabilities: ['motion-transfer', 'video-edit'], tags: [], resolutions: ['720p'], aspectRatios: ['16:9', '9:16', '1:1'],
     durations: [5], speedSec: 120, seed: 'mimic', order: 15, enabled: false, comingSoon: true, demo: false,
   },
+  // ---- video, newest generation (Replicate official models; probed price + schema 2026-12-19)
+  {
+    slug: 'veo-3-1', name: 'Veo 3.1', maker: 'Google', kind: 'video', provider: 'replicate',
+    description: { en: 'Google’s best video, with native sound and speech.', ar: 'أفضل فيديو من Google، بصوت وكلام مدمج.' },
+    long: {
+      en: 'Cinematic quality with dialogue, ambience and effects generated together. Start and end frames, 4/6/8 s, 720p or 1080p (1080p is 8 s).',
+      ar: 'جودة سينمائية مع حوار وأجواء ومؤثرات تتولد معاً. إطار بداية ونهاية، 4/6/8 ثوانٍ، 720p أو 1080p (1080p بـ8 ثوانٍ).',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound', 'pro'], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16'],
+    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 120, seed: 'atlas-3', order: 16, enabled: false, demo: false,
+  },
+  {
+    slug: 'veo-3-1-fast', name: 'Veo 3.1 Fast', maker: 'Google', kind: 'video', provider: 'replicate',
+    description: { en: 'Veo 3.1 quality, faster and cheaper, with sound.', ar: 'جودة Veo 3.1 أسرع وأرخص، مع الصوت.' },
+    long: {
+      en: 'The faster Veo 3.1: sound and speech, start and end frames, 4/6/8 s, 720p or 1080p (1080p is 8 s).',
+      ar: 'نسخة Veo 3.1 الأسرع: صوت وكلام، إطار بداية ونهاية، 4/6/8 ثوانٍ، 720p أو 1080p (1080p بـ8 ثوانٍ).',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound', 'fast'], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16'],
+    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 60, seed: 'atlas-4', order: 17, enabled: false, demo: false,
+  },
+  {
+    slug: 'veo-3-1-lite', name: 'Veo 3.1 Lite', maker: 'Google', kind: 'video', provider: 'replicate',
+    description: { en: 'The lowest-cost Veo, silent.', ar: 'أرخص نسخة من Veo، بدون صوت.' },
+    long: {
+      en: 'Veo 3.1 motion at the lowest price, without sound. Start and end frames, 4/6/8 s, 720p or 1080p (1080p is 8 s).',
+      ar: 'حركة Veo 3.1 بأقل سعر، بدون صوت. إطار بداية ونهاية، 4/6/8 ثوانٍ، 720p أو 1080p (1080p بـ8 ثوانٍ).',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'fast'], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16'],
+    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 60, seed: 'atlas-5', order: 18, enabled: false, demo: false,
+  },
+  {
+    slug: 'kling-4-5', name: 'Kling 4.5', maker: 'Kuaishou', kind: 'video', provider: 'replicate',
+    description: { en: 'Kling’s newest: up to 15 s, start and end frames.', ar: 'أحدث Kling: حتى 15 ثانية، إطار بداية ونهاية.' },
+    long: {
+      en: 'Film-grade motion and camera work, 5/10/15 s, 480p or 1080p, start and end frames.',
+      ar: 'حركة وكاميرا بجودة سينمائية، 5/10/15 ثانية، 480p أو 1080p، إطار بداية ونهاية.',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'pro'], resolutions: ['480p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 120, seed: 'drift-2', order: 19, enabled: false, demo: false,
+  },
+  {
+    slug: 'omni-1-2', name: 'Gemini Omni 1.2 Flash', maker: 'Google', kind: 'video', provider: 'replicate',
+    description: { en: 'Up to 4K and 15 s, image or text to video.', ar: 'حتى 4K و15 ثانية، من صورة أو نص.' },
+    long: {
+      en: 'Google’s Omni video model: 720p to 4K, 5/10/15 s, start frame plus an end frame up to 10 s.',
+      ar: 'موديل الفيديو Omni من Google: من 720p إلى 4K، 5/10/15 ثانية، إطار بداية وإطار نهاية حتى 10 ثوانٍ.',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: ['16:9', '9:16'],
+    durations: LONG_DURS, endFrameMaxSec: 10, speedSec: 90, seed: 'prism', order: 20, enabled: false, demo: false,
+  },
+  {
+    slug: 'minimax-h3', name: 'MiniMax H3', maker: 'MiniMax', kind: 'video', provider: 'replicate',
+    description: { en: 'Realistic motion and physics, 768p or 2K.', ar: 'حركة وفيزياء واقعية، 768p أو 2K.' },
+    long: {
+      en: 'The successor to Hailuo: strong human motion and physics, 5/10/15 s, 768p or 2K, start and end frames.',
+      ar: 'خليفة Hailuo: حركة بشرية وفيزياء قوية، 5/10/15 ثانية، 768p أو 2K، إطار بداية ونهاية.',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new'], resolutions: ['768p', '2K'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 120, seed: 'pulse-2', order: 21, enabled: false, demo: false,
+  },
+  {
+    slug: 'minimax-h3-lite', name: 'MiniMax H3 Lite', maker: 'MiniMax', kind: 'video', provider: 'replicate',
+    description: { en: 'Low-cost H3, 480p or 768p.', ar: 'H3 بسعر منخفض، 480p أو 768p.' },
+    long: {
+      en: 'H3 motion at a low price: 5/10/15 s, 480p or 768p, start and end frames.',
+      ar: 'حركة H3 بسعر منخفض: 5/10/15 ثانية، 480p أو 768p، إطار بداية ونهاية.',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'fast'], resolutions: ['480p', '768p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 90, seed: 'pulse-3', order: 22, enabled: false, demo: false,
+  },
+  {
+    slug: 'happywan', name: 'HappyWan', maker: 'Alibaba', kind: 'video', provider: 'replicate',
+    description: { en: 'Video with sound, up to 15 s, 1080p.', ar: 'فيديو بصوت، حتى 15 ثانية، 1080p.' },
+    long: {
+      en: 'Alibaba’s newest Wan: video and its sound together, 5/10/15 s, 480p to 1080p, start and end frames.',
+      ar: 'أحدث Wan من Alibaba: الفيديو وصوته معاً، 5/10/15 ثانية، من 480p إلى 1080p، إطار بداية ونهاية.',
+    },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 120, seed: 'mimic-2', order: 23, enabled: false, demo: false,
+  },
+  {
+    slug: 'wan-3', name: 'Wan 3.0', maker: 'Alibaba', kind: 'video', provider: 'replicate',
+    description: { en: 'Low-cost video up to 15 s, 1080p.', ar: 'فيديو بسعر منخفض حتى 15 ثانية، 1080p.' },
+    long: {
+      en: 'Wan 3.0: text or image to video, 5/10/15 s, 480p to 1080p, silent.',
+      ar: 'Wan 3.0: من نص أو صورة، 5/10/15 ثانية، من 480p إلى 1080p، بدون صوت.',
+    },
+    capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: false, demo: false,
+  },
   // ------------------------------------------------------------------ audio (ElevenLabs)
   {
     slug: 'eleven-flash-v2-5', name: 'ElevenLabs Flash v2.5', maker: 'ElevenLabs', kind: 'audio', provider: 'elevenlabs',
@@ -237,6 +388,9 @@ export const models: ModelDef[] = [
 export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover' };
 
 export const getModel = (slug: string) => models.find((m) => m.slug === slug);
+/** The exact durations a video model accepts at a resolution (the studio shows only these; the server enforces them). */
+export const durationsFor = (m: Pick<ModelDef, 'durations' | 'durationsByRes'>, resolution?: string) =>
+  (resolution && m.durationsByRes?.[resolution]) || m.durations || [];
 export const modelsByKind = (kind: MediaKind, includeSoon = false) =>
   models.filter((m) => m.kind === kind && !m.utility && (includeSoon || !m.comingSoon)).sort((a, b) => a.order - b.order);
 export const activeModels = () => models.filter((m) => !m.comingSoon && !m.utility && m.enabled);
