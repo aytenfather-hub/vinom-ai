@@ -1,51 +1,59 @@
 {
-  "ad-video": {
-    "video": "v1/tool-ad-video-s.mp4",
-    "poster": "v1/tool-ad-video-poster-s.webp"
-  },
-  "character-image": {
-    "video": "v1/tool-character-image-s.mp4",
-    "poster": "v1/tool-character-image-poster-s.webp"
-  },
   "create-image": {
     "video": "v1/tool-create-image-s.mp4",
     "poster": "v1/tool-create-image-poster-s.webp"
-  },
-  "create-video": {
-    "video": "v1/tool-create-video-s.mp4",
-    "poster": "v1/tool-create-video-poster-s.webp"
   },
   "edit-image": {
     "video": "v1/tool-edit-image-s.mp4",
     "poster": "v1/tool-edit-image-poster-s.webp"
   },
-  "edit-video": {
-    "video": "v1/tool-edit-video-s.mp4",
-    "poster": "v1/tool-edit-video-poster-s.webp"
-  },
-  "film": {
-    "video": "v1/tool-film-s.mp4",
-    "poster": "v1/tool-film-poster-s.webp"
-  },
-  "lip-sync": {
-    "video": "v1/tool-lip-sync-s.mp4",
-    "poster": "v1/tool-lip-sync-poster-s.webp"
-  },
-  "motion-control": {
-    "video": "v1/tool-motion-control-s.mp4",
-    "poster": "v1/tool-motion-control-poster-s.webp"
+  "product-shot": {
+    "video": "v1/tool-product-shot-s.mp4",
+    "poster": "v1/tool-product-shot-poster-s.webp"
   },
   "portrait": {
     "video": "v1/tool-portrait-s.mp4",
     "poster": "v1/tool-portrait-poster-s.webp"
   },
-  "product-shot": {
-    "video": "v1/tool-product-shot-s.mp4",
-    "poster": "v1/tool-product-shot-poster-s.webp"
+  "character-image": {
+    "video": "v1/tool-character-image-s.mp4",
+    "poster": "v1/tool-character-image-poster-s.webp"
+  },
+  "create-video": {
+    "video": "v1/tool-create-video-s.mp4",
+    "poster": "v1/tool-create-video-poster-s.webp"
+  },
+  "image-to-video": {
+    "video": "v1/tool-image-to-video-s.mp4",
+    "poster": "v1/tool-image-to-video-poster-s.webp"
   },
   "start-end-frame": {
     "video": "v1/tool-start-end-frame-s.mp4",
     "poster": "v1/tool-start-end-frame-poster-s.webp"
+  },
+  "edit-video": {
+    "video": "v1/tool-edit-video-s.mp4",
+    "poster": "v1/tool-edit-video-poster-s.webp"
+  },
+  "motion-control": {
+    "video": "v1/tool-motion-control-s.mp4",
+    "poster": "v1/tool-motion-control-poster-s.webp"
+  },
+  "lip-sync": {
+    "video": "v1/tool-lip-sync-s.mp4",
+    "poster": "v1/tool-lip-sync-poster-s.webp"
+  },
+  "ad-video": {
+    "video": "v1/tool-ad-video-s.mp4",
+    "poster": "v1/tool-ad-video-poster-s.webp"
+  },
+  "url-to-ad": {
+    "video": "v1/tool-url-to-ad-s.mp4",
+    "poster": "v1/tool-url-to-ad-poster-s.webp"
+  },
+  "film": {
+    "video": "v1/tool-film-s.mp4",
+    "poster": "v1/tool-film-poster-s.webp"
   },
   "tts": {
     "video": "v1/tool-tts-s.mp4",
@@ -54,5 +62,57 @@
   "voice-clone": {
     "video": "v1/tool-voice-clone-s.mp4",
     "poster": "v1/tool-voice-clone-poster-s.webp"
+  },
+  "music": {
+    "video": "v1/tool-music-s.mp4",
+    "poster": "v1/tool-music-poster-s.webp"
+  },
+  "sfx": {
+    "video": "v1/tool-sfx-s.mp4",
+    "poster": "v1/tool-sfx-poster-s.webp"
+  },
+  "dubbing": {
+    "video": "v1/tool-dubbing-s.mp4",
+    "poster": "v1/tool-dubbing-poster-s.webp"
+  },
+  "upscale-image": {
+    "video": "v1/tool-upscale-image-s.mp4",
+    "poster": "v1/tool-upscale-image-poster-s.webp"
+  },
+  "upscale-video": {
+    "video": "v1/tool-upscale-video-s.mp4",
+    "poster": "v1/tool-upscale-video-poster-s.webp"
+  },
+  "remove-bg": {
+    "video": "v1/tool-remove-bg-s.mp4",
+    "poster": "v1/tool-remove-bg-poster-s.webp"
+  },
+  "inpaint": {
+    "video": "v1/tool-inpaint-s.mp4",
+    "poster": "v1/tool-inpaint-poster-s.webp"
+  },
+  "outpaint": {
+    "video": "v1/tool-outpaint-s.mp4",
+    "poster": "v1/tool-outpaint-poster-s.webp"
+  },
+  "relight": {
+    "video": "v1/tool-relight-s.mp4",
+    "poster": "v1/tool-relight-poster-s.webp"
+  },
+  "stabilize": {
+    "video": "v1/tool-stabilize-s.mp4",
+    "poster": "v1/tool-stabilize-poster-s.webp"
+  },
+  "color": {
+    "video": "v1/tool-color-s.mp4",
+    "poster": "v1/tool-color-poster-s.webp"
+  },
+  "reframe": {
+    "video": "v1/tool-reframe-s.mp4",
+    "poster": "v1/tool-reframe-poster-s.webp"
+  },
+  "compress": {
+    "video": "v1/tool-compress-s.mp4",
+    "poster": "v1/tool-compress-poster-s.webp"
   }
 }

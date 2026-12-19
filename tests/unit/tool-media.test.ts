@@ -11,4 +11,12 @@ describe('tool card media', () => {
       if (m.video) expect(m.video).toMatch(/^v1\/tool-[a-z0-9-]+-s\.mp4$/);
     }
   });
+
+  it('gives every tool card a real clip and poster', () => {
+    const m = map as Record<string, { video?: string; poster: string }>;
+    for (const t of tools) {
+      expect(m[t.slug]?.video, t.slug).toBe(`v1/tool-${t.slug}-s.mp4`);
+      expect(m[t.slug]?.poster, t.slug).toBe(`v1/tool-${t.slug}-poster-s.webp`);
+    }
+  });
 });
