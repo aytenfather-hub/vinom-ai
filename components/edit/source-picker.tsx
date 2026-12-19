@@ -7,19 +7,39 @@ import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/
 import { useUploadAsset } from '@/lib/api/hooks';
 import { cn, fmtDuration } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
-import { sampleRefs } from './media-utils';
+import { isUnsavedSample, sampleFile, sampleRefs } from './media-utils';
 
 /**
  * Single source media input used by Edit tools, Dubbing and Voice clone:
  * drag & drop / upload / pick from assets & generations / "Try a sample".
  */
-export function SourcePicker({ value, onChange, kind, label, className, testId = 'source-picker' }: {
+export function SourcePicker({ value, onChange, kind, label, className, testId = 'source-picker', samples: own }: {
   value: RefItem | null; onChange: (r: RefItem | null) => void; kind: MediaKind; label?: string; className?: string; testId?: string;
+  /** demo sources for "Try a sample" (default: the generic samples of this kind) */
+  samples?: RefItem[];
 }) {
   const t = useTranslations('studio');
   const upload = useUploadAsset();
   const [drag, setDrag] = React.useState(false);
-  const samples = React.useMemo(() => sampleRefs(kind), [kind]);
+  const samples = React.useMemo(() => (own?.length ? own : sampleRefs(kind)), [kind, own]);
+  const [saving, setSaving] = React.useState(false);
+  const onChangeRef = React.useRef(onChange);
+  React.useEffect(() => { onChangeRef.current = onChange; });
+
+  // a sample (from "Try a sample" or a ?src= link) is copied into the user's library before it can be used:
+  // the server only accepts the caller's own files ("Input media not found" otherwise)
+  const pendingUrl = isUnsavedSample(value) ? value.url : null;
+  React.useEffect(() => {
+    if (!pendingUrl || !value) return;
+    let cancelled = false;
+    setSaving(true);
+    sampleFile(value)
+      .then((f) => upload.mutateAsync(f))
+      .then((a) => { if (!cancelled) onChangeRef.current({ ...assetRef(a), name: value.name ?? a.name, thumbUrl: a.thumbUrl ?? value.thumbUrl, sampleOf: value.url }); })
+      .catch((e) => { if (!cancelled) { toast.error(e instanceof Error && e.message && !e.message.startsWith('sample ') ? e.message : t('toast.error')); onChangeRef.current(null); } })
+      .finally(() => { if (!cancelled) setSaving(false); });
+    return () => { cancelled = true; };
+  }, [pendingUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -30,7 +50,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
     } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error')); }
   };
   const trySample = () => {
-    const cur = samples.findIndex((s) => s.url === value?.url);
+    const cur = samples.findIndex((s) => s.url === (value?.sampleOf ?? value?.url));
     onChange(samples[(cur + 1) % samples.length]);
   };
 
@@ -59,6 +79,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
           <div className="min-w-0 flex-1">
             <div className="truncate t-label text-text" dir="ltr">{value.name ?? t('source.untitled')}</div>
             {meta ? <div className="t-caption font-mono text-text-muted" dir="ltr">{meta}</div> : null}
+            {saving ? <div className="inline-flex items-center gap-1 t-caption text-text-muted" data-testid={`${testId}-saving`}><Loader2 className="size-3 animate-spin" />{t('source.saving')}</div> : null}
           </div>
           <MediaPickerPopover kind={kind} onPick={onChange} align="end">
             <button type="button" className="grid size-10 place-items-center rounded-sm text-text-muted hover:bg-surface-2 hover:text-text" aria-label={t('source.replace')}>
@@ -83,12 +104,12 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
               </button>
             </MediaPickerPopover>
             <button type="button" onClick={trySample} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md t-label text-text-muted hover:bg-surface-3 hover:text-text" data-testid={`${testId}-sample`}>
-              <Sparkles className="size-4" />{t('source.sample')}
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}{t('source.sample')}
             </button>
           </div>
         </div>
       )}
-      {value && samples.some((s) => s.url === value.url) ? (
+      {value && samples.length > 1 && samples.some((s) => s.url === (value.sampleOf ?? value.url)) ? (
         <button type="button" onClick={trySample} className="mt-1.5 inline-flex h-8 items-center gap-1 t-caption text-text-muted hover:text-text">
           <Sparkles className="size-3.5" />{t('source.nextSample')}
         </button>

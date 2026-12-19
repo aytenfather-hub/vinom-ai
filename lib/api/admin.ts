@@ -101,6 +101,7 @@ export function useAdminAction<V = unknown, R = unknown>(build: (v: V) => { path
       qc.invalidateQueries({ queryKey: ['admin'] });
       qc.invalidateQueries({ queryKey: ['me'] });
       qc.invalidateQueries({ queryKey: ['ledger'] });
+      qc.invalidateQueries({ queryKey: ['catalog'] }); // flags and model switches show at once in this tab
       if (opts.silent) return;
       const msg = typeof opts.success === 'function' ? opts.success(r, v) : opts.success ?? t('common.saved');
       if (msg) toast.success(msg);

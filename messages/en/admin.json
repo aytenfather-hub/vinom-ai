@@ -211,6 +211,7 @@
       "title": "Plan",
       "change": "Change plan",
       "renews": "Renews on {date}",
+      "noEndDate": "No end date",
       "interval": {
         "monthly": "Monthly",
         "yearly": "Yearly"

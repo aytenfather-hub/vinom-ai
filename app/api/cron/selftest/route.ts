@@ -46,7 +46,7 @@ type Queued = {
 };
 
 const SITE_BUCKET = 'site-media';
-const SITE_MIME: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
+const SITE_MIME: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' };
 
 export async function POST(req: Request) {
   const denied = cronGuard(req);

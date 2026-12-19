@@ -14,7 +14,7 @@ export interface CatalogData {
 }
 
 export function useCatalog() {
-  return useQuery({ queryKey: ['catalog'], queryFn: () => api<CatalogData>('/api/catalog'), staleTime: 30_000 });
+  return useQuery({ queryKey: ['catalog'], queryFn: () => api<CatalogData>('/api/catalog'), staleTime: 10_000, refetchInterval: 60_000 });
 }
 
 /** A model the user can pick right now (unknown while loading → the code catalog decides). */

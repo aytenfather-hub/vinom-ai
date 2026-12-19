@@ -239,6 +239,7 @@
     "monthly": "Monthly",
     "yearly": "Yearly",
     "renewsOn": "renews {date}",
+    "noEndDate": "no end date",
     "endsOn": "ends {date}",
     "upgrade": "Upgrade plan",
     "changePlan": "Change plan",

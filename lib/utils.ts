@@ -32,3 +32,6 @@ export function hashStr(s: string) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
+
+/** The free plan (and admin-set plans) are stored as ending ~100 years ahead: show "no end date", not a year like 2126. */
+export const isOpenEnded = (iso?: string | null) => !!iso && Date.parse(iso) - Date.now() > 5 * 365 * 864e5;

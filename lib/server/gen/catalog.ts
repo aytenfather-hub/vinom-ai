@@ -18,7 +18,7 @@ export interface LiveCatalog {
   at: number;
 }
 
-const TTL_MS = 30_000;
+const TTL_MS = 10_000; // the process that saves a change clears it at once; others catch up within seconds
 const g = globalThis as unknown as { __vinomCatalog?: LiveCatalog };
 
 export function invalidateCatalog() {

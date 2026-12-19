@@ -211,6 +211,7 @@
       "title": "الخطة",
       "change": "تغيير الخطة",
       "renews": "تتجدد في {date}",
+      "noEndDate": "بدون تاريخ انتهاء",
       "interval": {
         "monthly": "شهرية",
         "yearly": "سنوية"

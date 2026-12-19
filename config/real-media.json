@@ -40,5 +40,8 @@
   "/samples/videos/vid-07.jpg": "v1/vid-07-poster-s.webp",
   "/samples/videos/vid-07.mp4": "v1/vid-07-s.mp4",
   "/samples/videos/vid-08.jpg": "v1/vid-08-poster-s.webp",
-  "/samples/videos/vid-08.mp4": "v1/vid-08-s.mp4"
+  "/samples/videos/vid-08.mp4": "v1/vid-08-s.mp4",
+  "/samples/audio/voice-sample.mp3": "v1/sample-voice-ar.mp3",
+  "/samples/videos/talk-01.mp4": "v1/sample-talk-01.mp4",
+  "/samples/videos/talk-01.jpg": "v1/sample-talk-01.webp"
 }

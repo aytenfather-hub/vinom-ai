@@ -40,6 +40,6 @@ export async function GET() {
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
       flags: Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])),
     },
-    { headers: { 'Cache-Control': 'public, max-age=30' } },
+    { headers: { 'Cache-Control': 'private, no-cache' } }, // switches must show within seconds; no shared/CDN copy
   );
 }

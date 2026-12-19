@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/card';
 import { Tabs } from '@/components/ui/tabs';
 import { plans } from '@/config/plans';
 import { useAdmin, useAdminAction, type AdminGeneration, type UserDetail } from '@/lib/api/admin';
-import { fmtNumber, l10n } from '@/lib/utils';
+import { fmtNumber, isOpenEnded, l10n } from '@/lib/utils';
 import type { LedgerEntry, PlanId } from '@/lib/types';
 import { DataTable, ErrorState, Mono, PageHeader, ReasonDialog, Section, StatusBadge, When, usd } from './kit';
 import { PlanName } from './users';
@@ -125,7 +125,7 @@ export function UserDetailPage({ id }: { id: string }) {
           </Section>
           <Section title={t('plan.title')}>
             <div className="flex items-baseline gap-2"><span className="text-[20px] font-semibold"><PlanName id={d.plan.id} /></span><span className="t-caption text-text-muted">{d.subscription ? t(`plan.interval.${d.subscription.interval}`) : ''}</span></div>
-            <p className="mt-1 t-caption text-text-muted">{d.subscription ? t('plan.renews', { date: new Date(d.subscription.currentPeriodEnd).toLocaleDateString(locale === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-US') }) : ''}</p>
+            <p className="mt-1 t-caption text-text-muted">{d.subscription && isOpenEnded(d.subscription.currentPeriodEnd) ? t('plan.noEndDate') : d.subscription ? t('plan.renews', { date: new Date(d.subscription.currentPeriodEnd).toLocaleDateString(locale === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-US') }) : ''}</p>
             <div className="mt-4 flex items-end gap-2">
               <Field label={t('plan.change')} className="flex-1">
                 <Select ariaLabel={t('plan.change')} value={plan || d.plan.id} onValueChange={(v) => setPlan(v as PlanId)} options={plans.map((p) => ({ value: p.id, label: l10n(p.name, locale) }))} />

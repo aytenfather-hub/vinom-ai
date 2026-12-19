@@ -75,3 +75,9 @@ export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'E
   if (!v) throw new NotConfiguredError(integration);
   return v;
 }
+
+/**
+ * Dev-only tools (demo-user switcher, demo data reset, /dev pages): only in a local `next dev` with mock data.
+ * Closed in every production build, whatever NEXT_PUBLIC_DEMO_MODE says, and whenever real data is on.
+ */
+export const devToolsAllowed = () => process.env.NODE_ENV !== 'production' && !isRealData();

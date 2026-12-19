@@ -155,6 +155,7 @@
     "pick": "Upload or pick",
     "sample": "Try a sample",
     "nextSample": "Another sample",
+    "saving": "Adding to your library…",
     "hint": {
       "image": "Drop an image here",
       "video": "Drop a video here",

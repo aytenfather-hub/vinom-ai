@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
+import { flagMap, invalidateFlags } from './flags';
 import { siteUrl } from '@/lib/env';
 import { getPlan, plans } from '@/config/plans';
 import type { Database } from '@/lib/supabase/types';
@@ -174,20 +175,8 @@ export async function deleteFlag(actor: Actor, key: string) {
   return true;
 }
 
-// ---------------------------------------------------------------- flag reads (server, cached 30 s)
-const g = globalThis as unknown as { __vinomFlags?: { at: number; map: Map<string, { enabled: boolean; pct: number }> } };
-export function invalidateFlags() {
-  g.__vinomFlags = undefined;
-}
-
-async function flagMap() {
-  const hit = g.__vinomFlags;
-  if (hit && Date.now() - hit.at < 30_000) return hit.map;
-  const { data } = await createServiceClient().from('feature_flags').select('key, enabled, rollout_pct');
-  const map = new Map((data ?? []).map((f) => [f.key, { enabled: f.enabled, pct: f.rollout_pct }]));
-  g.__vinomFlags = { at: Date.now(), map };
-  return map;
-}
+// ---------------------------------------------------------------- flag reads (shared cache: lib/server/flags.ts)
+export { invalidateFlags } from './flags';
 
 /**
  * Is a flag on for this user? Off when missing. enabled=true → on for everyone; otherwise on for

@@ -1,4 +1,5 @@
 'use client';
+import { localizeServerMessage } from '@/lib/api/server-messages';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
@@ -78,7 +79,7 @@ export function FailedTile({ g, ratio }: { g: Generation; ratio: string }) {
       <AlertTriangle className="size-6 text-danger" />
       <span className="t-label text-danger">{g.status === 'canceled' ? t('status.canceled') : t('status.failed')}</span>
       <span className="t-caption text-text-muted">{t('status.refunded', { n: g.cost })}</span>
-      {g.error ? <span className="line-clamp-2 t-caption text-text-muted" title={g.error}>{g.status === 'canceled' ? null : t('status.failedReason')}</span> : null}
+      {g.error ? <span className="line-clamp-2 t-caption text-text-muted" title={localizeServerMessage(g.error)}>{g.status === 'canceled' ? null : t('status.failedReason')}</span> : null}
     </div>
   );
 }

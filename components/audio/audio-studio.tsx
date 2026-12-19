@@ -15,6 +15,7 @@ import { PillTabs } from '@/components/ui/tabs';
 import { Checkbox, Progress, Segmented, Select, Slider, Switch } from '@/components/ui/controls';
 import { Input, Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
+import { talkingSamples } from '@/components/edit/media-utils';
 import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import { useGenerations } from '@/lib/api/hooks';
 import { useCatalog, useFeature } from '@/lib/api/catalog';
@@ -223,7 +224,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
         <SettingGroup label={t('dub.media')} hint={dubMedia?.durationSec ? t('dub.durationHint', { d: fmtClock(dubDuration) }) : t('dub.mediaHint')}>
           <Segmented size="sm" value={dubKind} onChange={(v) => { setDubKind(v); setDubMedia(null); }} ariaLabel={t('dub.mediaType')} className="mb-2.5 flex w-full [&>button]:flex-1"
             options={[{ value: 'video', label: t('dub.video') }, { value: 'audio', label: t('dub.audio') }]} />
-          <SourcePicker value={dubMedia} onChange={setDubMedia} kind={dubKind} testId="dub-source" />
+          <SourcePicker value={dubMedia} onChange={setDubMedia} kind={dubKind} testId="dub-source" samples={dubKind === 'video' ? talkingSamples() : undefined} />
         </SettingGroup>
         <SettingGroup label={t('dub.languages')}>
           <div className="flex items-end gap-2">

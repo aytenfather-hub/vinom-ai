@@ -1,11 +1,11 @@
 import { fail, ok, readJson } from '@/lib/server/http';
 import { setSession } from '@/lib/server/session';
 import { DEMO_USERS } from '@/lib/server/seed';
-import { isRealData } from '@/lib/env';
+import { devToolsAllowed } from '@/lib/env';
 
-/** Demo-user switcher (Free / Pro / Admin). Enabled in dev or when NEXT_PUBLIC_DEMO_MODE=true. */
+/** Demo-user switcher (Free / Pro / Admin). Local `next dev` with mock data only. */
 export async function POST(req: Request) {
-  if (isRealData() || (process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_DEMO_MODE !== 'true')) return fail(404, 'not_found');
+  if (!devToolsAllowed()) return fail(404, 'not_found'); // closed in production, always
   const { as } = await readJson<{ as?: string }>(req);
   const id = DEMO_USERS[as as keyof typeof DEMO_USERS];
   if (!id) return fail(400, 'invalid_demo_user');

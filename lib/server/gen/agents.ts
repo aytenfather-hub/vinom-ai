@@ -5,6 +5,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { serverSecret } from '@/lib/env';
 import { createServiceClient } from '@/lib/supabase/admin';
+import { flagMap } from '@/lib/server/flags';
 
 /**
  * VINOM agents on Claude (Anthropic API). Both are behind feature flags (off by default):
@@ -21,15 +22,10 @@ const EST_USD = 0.002; // reserved against the daily cap before the call, correc
 export const claudeUsd = (u: { input_tokens: number; output_tokens: number }) =>
   +(u.input_tokens * CLAUDE_PRICE.input + u.output_tokens * CLAUDE_PRICE.output).toFixed(6);
 
-const g = globalThis as unknown as { __vinomFlags?: { at: number; map: Map<string, boolean> }; __vinomBanned?: { at: number; words: string[] } };
+const g = globalThis as unknown as { __vinomBanned?: { at: number; words: string[] } };
 
 export async function featureOn(key: string): Promise<boolean> {
-  const c = g.__vinomFlags;
-  if (c && Date.now() - c.at < 30_000) return c.map.get(key) === true;
-  const { data } = await createServiceClient().from('feature_flags').select('key, enabled');
-  const map = new Map((data ?? []).map((f) => [f.key, f.enabled]));
-  g.__vinomFlags = { at: Date.now(), map };
-  return map.get(key) === true;
+  return (await flagMap()).get(key)?.enabled === true;
 }
 
 async function bannedWords(): Promise<string[]> {

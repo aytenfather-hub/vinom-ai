@@ -1,4 +1,5 @@
 'use client';
+import { localizeServerMessage } from './server-messages';
 
 export class ApiClientError extends Error {
   constructor(public status: number, public code: string, message: string, public data?: Record<string, unknown>) {
@@ -26,7 +27,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     const err = json?.error ?? {};
     const code = err.code ?? 'error';
     // a feature that is not live yet: one friendly line in the page's language, wherever it is shown
-    const message = code === 'coming_soon' ? comingSoonText() : err.message ?? res.statusText;
+    const message = code === 'coming_soon' ? comingSoonText() : localizeServerMessage(err.message ?? res.statusText);
     throw new ApiClientError(res.status, code, message, err);
   }
   return json as T;

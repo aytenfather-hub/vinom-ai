@@ -17,7 +17,7 @@ import type { BillingInterval, Invoice, PaymentMethod, PlanId } from '@/lib/type
 import { COUNTRIES, billingAddressSchema, cardBrand, cardSchema, type BillingAddressForm } from './schemas';
 import { invoicePdf } from './invoice-pdf';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingsCard, downloadBlob, useErrorText, useSaver, useSettingsForm, useToastError, useUnsavedGuard } from './kit';
-import { cn, fmtDate, fmtMoney, l10n } from '@/lib/utils';
+import { cn, fmtDate, fmtMoney, isOpenEnded, l10n } from '@/lib/utils';
 import { useSystemText } from '@/lib/i18n/system-text';
 
 const BRAND_LABEL: Record<PaymentMethod['brand'], string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', mada: 'mada', applepay: 'Apple Pay' };
@@ -248,7 +248,7 @@ export function BillingSection() {
             <p className="mt-2 t-body text-text-muted">
               {free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : (
                 <>
-                  <span className="font-mono text-text" dir="ltr">{fmtMoney(price, locale)}</span>{t('billing.perMonth')} · {t(`billing.${sub.interval}`)} · {sub.cancelAtPeriodEnd ? t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) }) : t('billing.renewsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}
+                  <span className="font-mono text-text" dir="ltr">{fmtMoney(price, locale)}</span>{t('billing.perMonth')} · {t(`billing.${sub.interval}`)} · {isOpenEnded(sub.currentPeriodEnd) ? t('billing.noEndDate') : sub.cancelAtPeriodEnd ? t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) }) : t('billing.renewsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}
                 </>
               )}
             </p>

@@ -10,7 +10,7 @@ import { useAssets, useUploadAsset } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
 import type { Asset, MediaKind } from '@/lib/types';
 
-export interface RefItem { id: string; url: string; kind: MediaKind; name?: string; thumbUrl?: string; width?: number; height?: number; durationSec?: number; /** library file this item is (sent as `asset:<id>`) */ assetId?: string }
+export interface RefItem { id: string; url: string; kind: MediaKind; name?: string; thumbUrl?: string; width?: number; height?: number; durationSec?: number; /** library file this item is (sent as `asset:<id>`) */ assetId?: string; /** the demo sample this item was copied from */ sampleOf?: string }
 
 /** A library file as a studio input. */
 export const assetRef = (a: Asset): RefItem => ({ id: a.id, assetId: a.id, url: a.url, kind: a.kind, name: a.name, thumbUrl: a.thumbUrl, width: a.width, height: a.height, durationSec: a.durationSec });

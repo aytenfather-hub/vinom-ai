@@ -3,6 +3,7 @@ import * as React from 'react';
 import { inputUrl, type RefItem } from '@/components/studio/reference-uploader';
 import type { MediaKind } from '@/lib/types';
 import { sampleAudio, sampleImages, sampleVideos } from '@/lib/samples';
+import { realMedia } from '@/lib/real-media';
 
 /** Standard ratios we snap a source to (used for the mock output + preview frames). */
 const RATIOS = ['21:9', '16:9', '3:2', '4:3', '1:1', '4:5', '2:3', '9:16'];
@@ -77,4 +78,29 @@ export function sampleRefs(kind: MediaKind): RefItem[] {
   if (kind === 'video') return sampleVideos.slice(0, 4).map((v, i) => ({ id: `sample-v${i}`, url: v.file, kind: 'video', thumbUrl: v.poster, width: v.width, height: v.height, durationSec: v.duration, name: v.file.split('/').pop() }));
   if (kind === 'audio') return sampleAudio.filter((a) => a.name.startsWith('voice')).map((a, i) => ({ id: `sample-a${i}`, url: a.file, kind: 'audio', durationSec: a.duration, name: a.file.split('/').pop() }));
   return [sampleImages[10], sampleImages[3], sampleImages[20], sampleImages[8]].map((im, i) => ({ id: `sample-i${i}`, url: im.file, kind: 'image', thumbUrl: im.file, width: im.width, height: im.height, name: im.file.split('/').pop() }));
+}
+
+/** A demo sample (a /samples/ path or our public site-media file) that is not yet in the user's library. */
+export function isUnsavedSample(r: RefItem | null | undefined): r is RefItem {
+  if (!r || r.assetId || r.url.startsWith('data:')) return false;
+  return r.url.startsWith('/samples/') || r.url.includes('/storage/v1/object/public/site-media/');
+}
+
+/**
+ * The sample's file, ready to upload to the user's library: generation only accepts the caller's own files
+ * (that check stays on the server), so a sample is copied there first, through the normal upload checks.
+ */
+export async function sampleFile(r: RefItem): Promise<File> {
+  const src = realMedia(r.url) ?? r.url;
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`sample ${res.status}`);
+  const blob = await res.blob();
+  const name = (r.name ?? src.split('/').pop() ?? 'sample').slice(0, 120);
+  return new File([blob], name, { type: blob.type || (r.kind === 'audio' ? 'audio/mpeg' : r.kind === 'video' ? 'video/mp4' : 'image/jpeg') });
+}
+
+/** Demo speech for Dubbing / Lip sync: real VINOM results, shown only when the site's media is configured. */
+export function talkingSamples(): RefItem[] {
+  const url = realMedia('/samples/videos/talk-01.mp4');
+  return url ? [{ id: 'sample-talk-01', url: '/samples/videos/talk-01.mp4', kind: 'video', thumbUrl: realMedia('/samples/videos/talk-01.jpg') ?? undefined, width: 768, height: 1344, durationSec: 5.1, name: 'talk-01.mp4' }] : [];
 }
