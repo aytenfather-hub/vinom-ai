@@ -26,10 +26,15 @@ export function CommunityMasonry({ count = 16, className }: { count?: number; cl
   const tc = useTranslations('common');
   const prompts = t.raw('items') as string[];
   return (
-    // packed grid (no ragged column ends): every other tile is tall; 16 tiles = 24 cells → fills 2, 3 and 4 columns evenly
-    <div className={cn('grid grid-flow-dense grid-cols-2 gap-3 [grid-auto-rows:9.5rem] md:grid-cols-3 md:[grid-auto-rows:11rem] lg:grid-cols-4', className)}>
+    // even columns, no ragged ends: filled column by column (4 tiles = 6 rows each: 2 tall + 2 short, staggered);
+    // 4 columns on desktop, the 4th column hides on tablet, the 3rd and 4th on phones
+    <div className={cn('grid grid-flow-col auto-cols-fr gap-3 [grid-template-rows:repeat(6,6.5rem)] md:[grid-template-rows:repeat(6,8.5rem)] lg:[grid-template-rows:repeat(6,10.5rem)]', className)}>
       {communityItems(count).map((it, i) => (
-        <figure key={it.id} className={cn('group/fig relative overflow-hidden rounded-md', i % 2 === 0 && 'row-span-2')} data-reveal>
+        <figure
+          key={it.id}
+          className={cn('group/fig relative overflow-hidden rounded-md', (i % 4 + Math.floor(i / 4)) % 2 === 0 && 'row-span-2', i >= 12 ? 'hidden lg:block' : i >= 8 ? 'hidden md:block' : '')}
+          data-reveal
+        >
           <Link href="/explore" className="block size-full" aria-label={prompts[i % prompts.length]}>
             <MediaTile kind={it.kind} src={it.src} poster={it.poster} alt={prompts[i % prompts.length]} className="size-full" />
           </Link>
