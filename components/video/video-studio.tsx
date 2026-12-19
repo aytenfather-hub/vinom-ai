@@ -11,12 +11,13 @@ import type { MentionItem } from '@/components/studio/prompt-box';
 import type { RefItem } from '@/components/studio/reference-uploader';
 import { StudioFooter } from '@/components/image/studio-footer';
 import { useMe } from '@/lib/api/hooks';
+import { useFeature } from '@/lib/api/catalog';
 import { useUi } from '@/lib/stores/ui';
 import { getModel } from '@/lib/catalog/models';
 import { getPreset } from '@/lib/catalog/presets';
 import { l10n } from '@/lib/utils';
 import { CreatePanel, isCreateModel, normalizeCreate } from './create-panel';
-import { EditPanel, editProblem, isEditModel } from './edit-panel';
+import { EditPanel, editProblem, isEditModel, LIPSYNC_MODEL } from './edit-panel';
 import { MotionPanel } from './motion-panel';
 import {
   EDIT_OPS, RES_RANK, clamp, inputUrl, useMentionCharacters, useVideoDuration,
@@ -34,6 +35,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
   const planRank = RES_RANK[me?.plan.maxResolution ?? '720p'] ?? 1;
+  const realLipsync = useFeature('studio.lipsync');
   const onLocked = React.useCallback(() => openModal('upgrade', { reason: 'resolution_locked' }), [openModal]);
 
   // ---------------------------------------------------------------- state (lifted, so switching tabs keeps settings)
@@ -66,7 +68,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
     src: init.src ? { id: 'src-param', url: init.src, kind: 'video' } : null,
     op: EDIT_OPS.includes(init.op as EditOp) ? (init.op as EditOp) : 'extend',
     extendBy: 5, nextPrompt: tabIsEdit(init) ? init.prompt ?? '' : '', target: '', replacement: '', bgPrompt: '', bgImage: null,
-    script: '', lang: locale === 'ar' ? 'ar' : 'en', voice: locale === 'ar' ? 'layla' : 'nova', fps: 30, targetRes: '1080p',
+    script: '', lang: locale === 'ar' ? 'ar' : 'en', voice: locale === 'ar' ? 'layla' : 'nova', voiceFile: null, fps: 30, targetRes: '1080p',
   }));
   const [motion, setMotion] = React.useState<MotionState>({ character: null, motion: null, prompt: '', duration: 5, resolution: '720p' });
 
@@ -116,6 +118,21 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
     if (tab === 'edit') {
       const e = edit;
       const clipSec = clamp(Math.round(e.src?.durationSec ?? 5), 1, 10);
+      if (e.op === 'lipsync' && realLipsync) {
+        // real lip-sync: the clip + a voice file from the library; the server measures the clip and sets the price
+        return {
+          tool: 'video.lipsync',
+          params: { model: LIPSYNC_MODEL, duration: clipSec },
+          prompt: '',
+          inputs: [
+            ...(e.src ? [{ kind: 'video' as const, url: inputUrl(e.src), label: 'source' }] : []),
+            ...(e.voiceFile ? [{ kind: 'audio' as const, url: inputUrl(e.voiceFile) }] : []),
+          ],
+          requirePrompt: false,
+          requireInputs: 2,
+          extraValid: !editProblem(e, true),
+        };
+      }
       const opParams: Record<string, unknown> =
         e.op === 'extend' ? { extendBy: e.extendBy } : e.op === 'fps' ? { fps: e.fps } : e.op === 'voice' ? { voice: e.voice } : e.op === 'lipsync' ? { voice: e.voice, language: e.lang } : {};
       const prompt =
@@ -145,7 +162,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
       requireInputs: 2,
       extraValid: true,
     };
-  }, [tab, create, edit, motion]);
+  }, [tab, create, edit, motion, realLipsync]);
 
   const g = useStudioGenerate(req);
 
@@ -165,14 +182,14 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const presetName = create.preset ? l10n(getPreset(create.preset)?.name, locale) : null;
   const summary =
     tab === 'create' ? [cm?.name, `${create.duration}s`, create.aspect === 'auto' ? t('auto') : create.aspect, create.resolution, presetName].filter(Boolean).join(' · ')
-    : tab === 'edit' ? [t(`ops.${edit.op}.label`), getModel(edit.model)?.name].join(' · ')
+    : tab === 'edit' ? [t(`ops.${edit.op}.label`), getModel(edit.op === 'lipsync' && realLipsync ? LIPSYNC_MODEL : edit.model)?.name].join(' · ')
     : ['Mimic', `${motion.duration}s`, motion.resolution].join(' · ');
 
-  const problem = tab === 'edit' ? editProblem(edit) : null;
+  const problem = tab === 'edit' ? editProblem(edit, realLipsync) : null;
   const panel = (
     <div className="[&>*+*]:mt-3" data-testid={`video-panel-${tab}`}>
       {tab === 'create' && <CreatePanel s={create} set={patchCreate} mentions={mentions} lockedRes={lockedFor(cm?.resolutions ?? []) as VideoRes[]} onLocked={onLocked} />}
-      {tab === 'edit' && <EditPanel s={edit} set={patchEdit} lockedRes={lockedFor(['720p', '1080p', '4K'])} onLocked={onLocked} />}
+      {tab === 'edit' && <EditPanel s={edit} set={patchEdit} lockedRes={lockedFor(['720p', '1080p', '4K'])} onLocked={onLocked} realLipsync={realLipsync} />}
       {tab === 'motion' && <MotionPanel s={motion} set={patchMotion} lockedRes={lockedFor(['720p', '1080p'])} onLocked={onLocked} />}
     </div>
   );

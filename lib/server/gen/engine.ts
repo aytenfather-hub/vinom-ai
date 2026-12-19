@@ -22,6 +22,7 @@ import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
+import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
@@ -38,7 +39,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
@@ -130,19 +131,26 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
  * Length of one of the user's videos, measured on the server: generated videos keep the length our server read
  * when it stored them; uploads (whose length the browser reported) are read again from the file's mp4 header.
  */
-async function serverVideoSeconds(userId: string, ref: string): Promise<number | null> {
+async function serverVideoInfo(userId: string, ref: string): Promise<{ sec: number; width?: number; height?: number; bytes: number } | null> {
   const id = ref.startsWith('asset:') ? ref.slice(6) : '';
   if (!id) return null;
   const sb = createServiceClient();
-  const { data: a } = await sb.from('assets').select('source, storage_path, duration_sec, size_bytes, kind').eq('id', id).eq('user_id', userId).maybeSingle();
+  const { data: a } = await sb.from('assets').select('source, storage_path, duration_sec, size_bytes, kind, width, height').eq('id', id).eq('user_id', userId).maybeSingle();
   if (!a || a.kind !== 'video') return null;
-  if (a.source === 'generation' && Number(a.duration_sec) > 0) return Number(a.duration_sec);
-  if (Number(a.size_bytes ?? 0) > 200 * 1024 * 1024) return null;
+  const bytes = Number(a.size_bytes ?? 0);
+  const dims = { width: Number(a.width) || undefined, height: Number(a.height) || undefined };
+  if (a.source === 'generation' && Number(a.duration_sec) > 0) return { sec: Number(a.duration_sec), ...dims, bytes };
+  if (bytes > 200 * 1024 * 1024) return null;
   const { data: blob } = await sb.storage.from(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).download(a.storage_path);
   if (!blob) return null;
-  const sec = mp4Info(new Uint8Array(await blob.arrayBuffer())).durationSec;
-  return sec && Number.isFinite(sec) && sec > 0 ? sec : null;
+  const info = mp4Info(new Uint8Array(await blob.arrayBuffer()));
+  const sec = info.durationSec;
+  return sec && Number.isFinite(sec) && sec > 0 ? { sec, width: info.width ?? dims.width, height: info.height ?? dims.height, bytes: bytes || blob.size } : null;
 }
+async function serverVideoSeconds(userId: string, ref: string): Promise<number | null> {
+  return (await serverVideoInfo(userId, ref))?.sec ?? null;
+}
+
 
 async function canFileInto(userId: string, projectId: string) {
   const sb = createServiceClient();
@@ -178,7 +186,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[tool];
@@ -213,6 +221,18 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     if (!sec) return failRes(400, 'invalid_input', 'We could not read this video’s length. Try an MP4 file.');
     if (sec > 600) return failRes(400, 'invalid_params', 'Subtitles work on videos up to 10 minutes.');
     params.duration = Math.max(1, Math.ceil(sec));
+  } else if (tool === 'video.lipsync') {
+    if (!opts.testModelOff && !(await featureOn('studio.lipsync'))) return failRes(503, 'coming_soon', 'Coming soon');
+    // exactly one video and one voice, both the user's own; length, size and format are checked here before any charge
+    const vid = inputs.filter((i) => i.kind === 'video');
+    const aud = inputs.filter((i) => i.kind === 'audio');
+    if (inputs.length !== 2 || vid.length !== 1 || aud.length !== 1) return failRes(400, 'invalid_input', 'Choose one video and one voice file.');
+    const info = await serverVideoInfo(user.id, vid[0].ref);
+    if (!info) return failRes(400, 'invalid_input', 'We could not read this video. Try an MP4 file.');
+    const { data: au } = await createServiceClient().from('assets').select('size_bytes, mime_type').eq('id', aud[0].ref.slice(6)).eq('user_id', user.id).maybeSingle();
+    const problem = lipsyncProblem(info, { bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
+    if (problem) return failRes(400, 'invalid_input', problem);
+    params.duration = Math.min(10, Math.max(1, Math.ceil(info.sec - 0.05)));
   } else if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
   if (tool === 'video.create' && inputs.some((i) => i.label === 'end')) {
     if (!def.capabilities.includes('start-end-frame')) return failRes(400, 'invalid_input', 'This model has no end frame.');

@@ -89,6 +89,8 @@ export const modelBase: Record<string, ModelPrice> = {
   'minimax-music-2-6': { perUnit: 23, unit: 'clip', providerUsdPerUnit: 0.15, real: true },
   // ElevenLabs Scribe speech-to-text: $0.22 / hour list price (≈ $0.0037 / min); 1 ✦ ($0.0166) per started minute ≈ 4.5×
   'eleven-scribe': { perUnit: 1, unit: 'minute', providerUsdPerUnit: 0.0037, real: true },
+  // Kling Lip-Sync (official Replicate page, 2026-12-19): $0.014 per second of output video → 3 ✦/s ≈ 3.6×
+  'kling-lip-sync': { perUnit: 3, unit: 'second', providerUsdPerUnit: 0.014, real: true },
 };
 
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */

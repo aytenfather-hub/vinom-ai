@@ -56,6 +56,9 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
   const p = req.params;
   const img = firstImage(req);
   switch (req.model) {
+    case 'kling-lip-sync':
+      // official schema: video_url (.mp4/.mov, 2–10 s, 720p–1080p, < 100 MB) + audio_file (.mp3/.wav/.m4a/.aac, < 5 MB)
+      return { video_url: req.inputs.find((i) => i.kind === 'video')?.url, audio_file: req.inputs.find((i) => i.kind === 'audio')?.url };
     case 'minimax-music-2-6': {
       const instrumental = p.instrumental === true;
       return {

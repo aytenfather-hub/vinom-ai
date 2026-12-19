@@ -40,6 +40,8 @@ export interface EditState {
   script: string;
   lang: 'ar' | 'en';
   voice: string;
+  /** lip-sync (flag studio.lipsync): the voice file from the library the person will say */
+  voiceFile: RefItem | null;
   fps: 24 | 30 | 60;
   targetRes: '720p' | '1080p' | '4K';
 }

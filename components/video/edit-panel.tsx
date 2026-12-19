@@ -1,7 +1,9 @@
 'use client';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, CheckCircle2, Gauge, ImageIcon, Maximize, Mic, MessageSquareText, Replace, StretchHorizontal, Upload } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Gauge, ImageIcon, Maximize, Mic, MessageSquareText, Replace, StretchHorizontal, Upload } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
+import { SourcePicker } from '@/components/edit/source-picker';
 import { SettingGroup } from '@/components/studio/studio-layout';
 import { ModelPicker, OptionChips } from '@/components/studio/pickers';
 import { PromptBox } from '@/components/studio/prompt-box';
@@ -17,25 +19,31 @@ const OP_ICON: Record<EditOp, React.ReactNode> = {
 };
 export const isEditModel = (m: ModelDef) => m.kind === 'video' && !m.comingSoon && (m.capabilities.includes('video-edit') || m.capabilities.includes('image-to-video'));
 
-/** Clip eligibility for edits: 1–10 s. */
-export const clipOk = (sec?: number) => sec === undefined || (sec >= 1 && sec <= 10);
+/** Clip eligibility for edits: 1–10 s (real lip-sync: 2–10 s, the provider's limit). */
+export const clipOk = (sec?: number, min = 1) => sec === undefined || (sec >= min && sec <= 10.05);
+
+/** The model behind real lip-sync (flag `studio.lipsync`). */
+export const LIPSYNC_MODEL = 'kling-lip-sync';
 
 /** Validation for op-specific fields → i18n key of the problem, or null. */
-export function editProblem(s: EditState): string | null {
+export function editProblem(s: EditState, realLipsync = false): string | null {
   if (!s.src) return 'edit.needClip';
-  if (!clipOk(s.src.durationSec)) return 'edit.clipTooLong';
+  const real = realLipsync && s.op === 'lipsync';
+  if (!clipOk(s.src.durationSec, real ? 2 : 1)) return real ? 'edit.lipsyncClip' : 'edit.clipTooLong';
+  if (real) return s.voiceFile ? null : 'edit.needVoiceFile';
   if (s.op === 'replace' && (!s.target.trim() || !s.replacement.trim())) return 'edit.needReplace';
   if (s.op === 'background' && !s.bgPrompt.trim() && !s.bgImage) return 'edit.needBackground';
   if (s.op === 'lipsync' && !s.script.trim()) return 'edit.needScript';
   return null;
 }
 
-export function EditPanel({ s, set, lockedRes, onLocked }: {
-  s: EditState; set: (patch: Partial<EditState>) => void; lockedRes: string[]; onLocked: () => void;
+export function EditPanel({ s, set, lockedRes, onLocked, realLipsync = false }: {
+  s: EditState; set: (patch: Partial<EditState>) => void; lockedRes: string[]; onLocked: () => void; realLipsync?: boolean;
 }) {
   const t = useTranslations('video');
   const dur = s.src?.durationSec;
-  const ok = clipOk(dur);
+  const real = realLipsync && s.op === 'lipsync';
+  const ok = clipOk(dur, real ? 2 : 1);
 
   return (
     <>
@@ -46,7 +54,7 @@ export function EditPanel({ s, set, lockedRes, onLocked }: {
             <p className={cn('flex items-center gap-1.5 t-caption', ok ? 'text-text-muted' : 'text-danger')} data-testid="clip-status">
               {ok ? <CheckCircle2 className="size-3.5 text-success" /> : <AlertCircle className="size-3.5" />}
               {dur !== undefined ? <span dir="ltr">{dur.toFixed(1)}s</span> : null}
-              {ok ? t('edit.clipOk') : t('edit.clipTooLong')}
+              {ok ? t('edit.clipOk') : real ? t('edit.lipsyncClip') : t('edit.clipTooLong')}
             </p>
           </div>
         ) : (
@@ -80,11 +88,23 @@ export function EditPanel({ s, set, lockedRes, onLocked }: {
       </SettingGroup>
 
       <SettingGroup label={t('edit.details')}>
-        <OpFields s={s} set={set} lockedRes={lockedRes} onLocked={onLocked} />
+        {real ? <RealLipsyncFields s={s} set={set} /> : <OpFields s={s} set={set} lockedRes={lockedRes} onLocked={onLocked} />}
       </SettingGroup>
 
-      <ModelPicker kind="video" value={s.model} onChange={(v) => set({ model: v })} filter={isEditModel} />
+      {real ? null : <ModelPicker kind="video" value={s.model} onChange={(v) => set({ model: v })} filter={isEditModel} />}
     </>
+  );
+}
+
+/** Real lip-sync: the person in the clip says a voice file from the library (any language). */
+function RealLipsyncFields({ s, set }: { s: EditState; set: (patch: Partial<EditState>) => void }) {
+  const t = useTranslations('video');
+  return (
+    <div className="space-y-2.5" data-testid="lipsync-real">
+      <SourcePicker value={s.voiceFile} onChange={(r) => set({ voiceFile: r })} kind="audio" label={t('edit.voiceFile')} testId="lipsync-voice" />
+      <Link href="/app/audio" className="inline-flex items-center gap-1 t-caption text-ember-ink underline-offset-4 hover:underline">{t('edit.makeVoice')}<ArrowRight className="size-3 rtl:-scale-x-100" /></Link>
+      <p className="t-caption text-text-muted">{t('edit.lipsyncLimits')}</p>
+    </div>
   );
 }
 

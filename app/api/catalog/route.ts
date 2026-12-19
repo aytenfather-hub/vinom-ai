@@ -10,7 +10,7 @@ import { featureOn } from '@/lib/server/gen/agents';
 export const PUBLIC_FLAGS = [
   'studio.auto_pick', 'studio.compare', 'models.pages',
   'brain.brand_kit', 'brain.preferences', 'brain.next_step', 'brain.library', 'fonts.library',
-  'studio.songs', 'studio.video_editor', 'studio.brand', 'ui.motion', 'ui.real_media',
+  'studio.songs', 'studio.video_editor', 'studio.brand', 'studio.lipsync', 'ui.motion', 'ui.real_media',
 ] as const;
 
 /**
