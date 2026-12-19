@@ -57,6 +57,7 @@ export const toolSchemas = {
   'audio.song': z.object({ model: z.string().default('minimax-music-2-6'), lyrics: z.string().max(3500).default(''), instrumental: z.boolean().default(false), ...common }),
   'audio.sfx': z.object({ model: z.string().default('eleven-sfx'), variations: z.number().int().min(1).max(4).default(1), duration: z.number().int().min(1).max(10).default(5), ...common }),
   'audio.dub': z.object({ duration: z.number().int().min(1).max(300), ...common }),
+  'edit.subtitles': z.object({ model: z.string().default('eleven-scribe'), duration: z.number().int().min(1).max(600), language: z.enum(['ar', 'en', 'auto']).default('ar'), ...common }),
   'edit.image': z.object({
     tool: z.enum(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight']),
     scale: z.number().int().min(1).max(4).default(2),
@@ -241,6 +242,12 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
       useTool('audio.dub');
       units = p.duration;
       lines.push({ key: 'duration', value: `${units}s` });
+      break;
+    }
+    case 'edit.subtitles': {
+      useModel(p.model);
+      units = Math.ceil(p.duration / 60); // per started minute of the video
+      lines.push({ key: 'duration', value: `${p.duration}s` });
       break;
     }
     case 'edit.image': {

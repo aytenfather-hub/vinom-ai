@@ -47,6 +47,7 @@
     "second": "per second",
     "100chars": "per 100 characters",
     "10seconds": "per 10 seconds",
+    "minute": "per minute",
     "clip": "per clip"
   },
   "unitNote": {
@@ -54,6 +55,7 @@
     "second": "at 720p",
     "100chars": "of text",
     "10seconds": "of music",
+    "minute": "of video",
     "clip": "per variation",
     "audioSecond": "of audio"
   },

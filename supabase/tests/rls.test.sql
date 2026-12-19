@@ -436,6 +436,24 @@ select tests.ok((select count(*) from public.brand_kits) = 0, 'anon cannot read 
 reset role;
 select tests.ok((select tone from public.brand_kits where user_id = :alice) = 'warm', 'the other user''s update changed nothing');
 
+-- subtitle tracks (video editor): the owner reads; nobody writes from the client (the server writes with the service role)
+reset role;
+insert into public.generations (id, user_id, tool, cost, status) values ('00000000-0000-4000-8000-0000000005b1', :alice, 'edit.subtitles', 1, 'succeeded');
+insert into public.subtitle_tracks (generation_id, user_id, cues) values ('00000000-0000-4000-8000-0000000005b1', :alice, '[{"start":0,"end":1,"text":"مرحبا"}]');
+select tests.throws($$insert into public.subtitle_tracks (generation_id, user_id, cues) values ('00000000-0000-4000-8000-0000000005b1', '00000000-0000-4000-8000-00000000000a', '{}')$$, 'violates', 'cues must be an array');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.subtitle_tracks) = 1, 'the owner sees their subtitles');
+select tests.throws($$insert into public.subtitle_tracks (generation_id, user_id) values ('00000000-0000-4000-8000-0000000005b1', '00000000-0000-4000-8000-00000000000a')$$, 'row-level security', 'the owner cannot write subtitles from the client');
+update public.subtitle_tracks set cues = '[]' where user_id = :alice;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.subtitle_tracks) = 0, 'another user cannot see the subtitles');
+set role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+select tests.ok((select count(*) from public.subtitle_tracks) = 0, 'anon cannot read subtitles');
+reset role;
+select tests.ok((select jsonb_array_length(cues) from public.subtitle_tracks where user_id = :alice) = 1, 'client updates changed nothing');
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1

@@ -48,6 +48,8 @@ export interface Completed {
   providerModel: string;
   meta: Record<string, unknown>;
   files: { bytes: Uint8Array; mime: string }[];
+  /** speech-to-text: timed subtitle lines instead of files */
+  cues?: import('@/lib/subtitles/cues').Cue[];
   /** provider credits the call actually used, when the provider reports them (ElevenLabs `character-cost`) */
   credits?: number;
 }

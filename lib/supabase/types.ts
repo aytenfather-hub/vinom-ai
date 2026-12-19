@@ -279,6 +279,12 @@ export type Database = {
           },
         ]
       }
+      subtitle_tracks: {
+        Row: { generation_id: string; user_id: string; source_asset_id: string | null; language: string; cues: Json; created_at: string }
+        Insert: { generation_id: string; user_id: string; source_asset_id?: string | null; language?: string; cues?: Json; created_at?: string }
+        Update: { generation_id?: string; user_id?: string; source_asset_id?: string | null; language?: string; cues?: Json; created_at?: string }
+        Relationships: []
+      }
       brand_kits: {
         Row: {
           body_font: string | null

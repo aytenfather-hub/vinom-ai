@@ -1,0 +1,54 @@
+{
+  "title": "Video editor",
+  "subtitle": "Trim your video, add text and subtitles in our Arabic fonts, then download it — all in your browser.",
+  "soon": "The video editor is coming soon.",
+  "source": "Video",
+  "play": "Play",
+  "pause": "Pause",
+  "seek": "Seek",
+  "trim": "Trim",
+  "subs": {
+    "title": "Subtitles",
+    "auto": "Auto subtitles",
+    "started": "Listening to your video… usually under a minute.",
+    "ready": "{n} subtitle lines are ready — edit any of them.",
+    "soon": "Auto subtitles are being tested. You can write subtitles by hand now.",
+    "topup": "Get credits",
+    "add": "Add a line here",
+    "newLine": "New line",
+    "start": "Start",
+    "end": "End",
+    "delete": "Delete line",
+    "lang": {
+      "ar": "Arabic",
+      "en": "English",
+      "auto": "Detect"
+    }
+  },
+  "style": {
+    "font": "Font",
+    "size": "Size",
+    "position": "Position",
+    "color": "Colour",
+    "box": "Background box"
+  },
+  "layers": {
+    "title": "Text",
+    "add": "Add text",
+    "sample": "Your text",
+    "delete": "Delete text",
+    "when": "Shown"
+  },
+  "export": {
+    "video": "Download video",
+    "cancel": "Cancel",
+    "done": "Your video is downloaded.",
+    "note": "The video plays once while it is saved (same length as your trim). Keep this tab open.",
+    "unsupported": "This browser can’t record video. Try Chrome or Edge on a computer."
+  },
+  "errors": {
+    "generic": "Something went wrong. Your credits were not charged.",
+    "export": "The video could not be saved. Try again."
+  },
+  "openEditor": "Video editor"
+}

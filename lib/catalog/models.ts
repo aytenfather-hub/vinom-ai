@@ -444,6 +444,12 @@ export const models: ModelDef[] = [
     long: { en: 'Background removal used by Edit → Remove background.', ar: 'إزالة الخلفية المستخدمة في التعديل ← إزالة الخلفية.' },
     capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 4, seed: 'bg', order: 91, enabled: false, demo: false,
   },
+  {
+    slug: 'eleven-scribe', name: 'ElevenLabs Scribe', maker: 'ElevenLabs', kind: 'audio', provider: 'elevenlabs', utility: true,
+    description: { en: 'Speech to text with word timings, for subtitles.', ar: 'تحويل الكلام لنص بتوقيت كل كلمة، للترجمة على الفيديو.' },
+    long: { en: 'Speech recognition used by the video editor’s auto subtitles (Arabic and English).', ar: 'التعرّف على الكلام المستخدم في الترجمة التلقائية بمحرر الفيديو (عربي وإنجليزي).' },
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 20, seed: 'subtitles', order: 92, enabled: false, demo: false,
+  },
 ];
 
 /** Which utility model powers each edit tool (edit.image params.tool). */

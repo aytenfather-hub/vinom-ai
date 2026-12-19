@@ -14,10 +14,10 @@
 | 1 | فحص كامل لكل صفحة وزر + جدول + إصلاح الخربان + «قريباً» أنيق | ✅ | — | dcf5fb3 — الجدول في `docs/AUDIT.md` |
 | 4 | العلامة المائية للخطة المجانية (سيرفر) | ✅ كود + اختبارات (التجربة الحقيقية لما تفتح الـ flag) | `gen.watermark` | 17204d0 |
 | 5 | «المخ الواحد»: Brand Kit، تفضيلات، الخطوة الجاية (مكتبة الأصول: الموجودة) | ✅ تجربة حقيقية، 3 flags مفتوحة | `brain.brand_kit` `brain.preferences` `brain.next_step` (`brain.library` مقفول) | 2f6db0d |
-| 6 | مكتبة الخطوط (مستضافة عندنا) + أزواج + معاينة + نص كطبقة | ✅ كود + build | `fonts.library` | 9a18b40 |
+| 6 | مكتبة الخطوط (مستضافة عندنا) + أزواج + معاينة + نص كطبقة | ✅ فحص حقيقي (74 ملف على Staging + متصفح)، **الـ flag مفتوح** | `fonts.library` | 9a18b40 |
 | 3 | محتوى حقيقي بدل الرسومات (FLUX schnell + Seedance Lite) | ⏳ | `ui.real_media` | |
-| 7 | استوديو الأغاني (minimax/music-2.6 + كلمات Haiku) | ⏳ | `studio.songs` | |
-| 2 | جودة الحركة (شرارات، tilt، spotlight، magnetic، Lenis) | ⏳ | `ui.motion` | |
+| 7 | استوديو الأغاني (minimax/music-2.6 + كلمات Haiku) | ✅ كود + تجربة كلمات حقيقية ناجحة؛ الغناء ($0.15) ينتظر السقف → **الـ flag مقفول** | `studio.songs` | ae0bd9c، 23a32a3 |
+| 2 | جودة الحركة (شرارات، tilt، spotlight، magnetic، Lenis) | ✅ كود + فحص متصفح (magnetic + spotlight جديدين؛ الباقي كان موجود) | `ui.motion` | e877a7a |
 | 8 | استوديو تعديل الفيديو v1 (تصدير في المتصفح) | ⏳ | `studio.video_editor` | |
 | 9 | استوديو هوية البراند v1 | ⏳ | `studio.brand` | |
 | — | التقرير الصباحي `docs/NIGHT_REPORT.md` + `docs/LAUNCH_CHECKLIST.md` | ✅ (يتحدّث) | — | d352fe4 |

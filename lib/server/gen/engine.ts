@@ -14,7 +14,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE } from './inputs';
 import { parseInputRef } from './input-ref';
-import { moderatePrompt } from './agents';
+import { featureOn, moderatePrompt } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
@@ -22,7 +22,8 @@ import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
-import { sniff } from '@/lib/server/media/sniff';
+import { mp4Info, sniff } from '@/lib/server/media/sniff';
+import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
 
 /**
@@ -37,7 +38,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
@@ -125,6 +126,24 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
   return out;
 }
 
+/**
+ * Length of one of the user's videos, measured on the server: generated videos keep the length our server read
+ * when it stored them; uploads (whose length the browser reported) are read again from the file's mp4 header.
+ */
+async function serverVideoSeconds(userId: string, ref: string): Promise<number | null> {
+  const id = ref.startsWith('asset:') ? ref.slice(6) : '';
+  if (!id) return null;
+  const sb = createServiceClient();
+  const { data: a } = await sb.from('assets').select('source, storage_path, duration_sec, size_bytes, kind').eq('id', id).eq('user_id', userId).maybeSingle();
+  if (!a || a.kind !== 'video') return null;
+  if (a.source === 'generation' && Number(a.duration_sec) > 0) return Number(a.duration_sec);
+  if (Number(a.size_bytes ?? 0) > 200 * 1024 * 1024) return null;
+  const { data: blob } = await sb.storage.from(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).download(a.storage_path);
+  if (!blob) return null;
+  const sec = mp4Info(new Uint8Array(await blob.arrayBuffer())).durationSec;
+  return sec && Number.isFinite(sec) && sec > 0 ? sec : null;
+}
+
 async function canFileInto(userId: string, projectId: string) {
   const sb = createServiceClient();
   const { data: p } = await sb.from('projects').select('id, user_id').eq('id', projectId).maybeSingle();
@@ -159,7 +178,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'edit.image' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[tool];
@@ -186,7 +205,15 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url, label: i.label }))) : [];
   if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
   if (NEEDS_IMAGE.has(model) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
-  if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
+  if (tool === 'edit.subtitles') {
+    if (!opts.testModelOff && !(await featureOn('studio.video_editor'))) return failRes(503, 'coming_soon', 'Coming soon');
+    // one video of the user's own; the billed length is measured here, never taken from the browser
+    if (inputs.length !== 1 || inputs[0].kind !== 'video') return failRes(400, 'invalid_input', 'Choose one video.');
+    const sec = await serverVideoSeconds(user.id, inputs[0].ref);
+    if (!sec) return failRes(400, 'invalid_input', 'We could not read this video’s length. Try an MP4 file.');
+    if (sec > 600) return failRes(400, 'invalid_params', 'Subtitles work on videos up to 10 minutes.');
+    params.duration = Math.max(1, Math.ceil(sec));
+  } else if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
   if (tool === 'video.create' && inputs.some((i) => i.label === 'end')) {
     if (!def.capabilities.includes('start-end-frame')) return failRes(400, 'invalid_input', 'This model has no end frame.');
     if (!inputs.some((i) => i.label === 'start')) return failRes(400, 'image_required', 'Add a start frame with the end frame.');
@@ -283,7 +310,9 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     const { route, result, attempts } = await submitWithFallback(routes, req, webhookBase());
     const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
     await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
-    if (result.mode === 'sync') {
+    if (result.mode === 'sync' && result.cues) {
+      await completeWithCues(userId, req, result.cues, await actualUsd(route.provider, result.credits));
+    } else if (result.mode === 'sync') {
       await completeWithFiles(userId, req.generationId, req.kind, result.files.map((f) => f.bytes), await actualUsd(route.provider, result.credits));
     }
     if (route.provider === 'elevenlabs') await refreshElevenQuota(); // free; keeps the admin counter and the 80% alert current
@@ -327,6 +356,28 @@ function userMessage(e: ProviderError | Error): string {
 
 async function finishFailed(genId: string, message: string, status: 'failed' | 'canceled' = 'failed') {
   await createServiceClient().rpc('finish_generation', { p_gen: genId, p_status: status, p_outputs: [] as Json, p_error: message, p_actual_usd: 0, p_assets: [] as Json });
+}
+
+/** Subtitles: save the cues (owner-only table), then finish (capture). Nothing recognised → refund. */
+async function completeWithCues(userId: string, req: GenRequest, cues: Cue[], usd: number | null) {
+  const sb = createServiceClient();
+  if (!cues.length) {
+    await finishFailed(req.generationId, 'No speech was found in this video. Your credits were refunded.');
+    return;
+  }
+  const { data: g } = await sb.from('generations').select('inputs').eq('id', req.generationId).maybeSingle();
+  const first = Array.isArray(g?.inputs) ? (g.inputs[0] as { ref?: string } | undefined) : undefined;
+  const source = String(first?.ref ?? '');
+  const { error } = await sb.from('subtitle_tracks').insert({
+    generation_id: req.generationId, user_id: userId, source_asset_id: source.startsWith('asset:') ? source.slice(6) : null,
+    language: String(req.params.language ?? 'ar'), cues: cues as unknown as Json,
+  });
+  if (error) {
+    console.error('[gen] subtitles not saved', req.generationId, error.message);
+    await finishFailed(req.generationId, 'The subtitles could not be saved. Your credits were refunded.');
+    return;
+  }
+  await sb.rpc('finish_generation', { p_gen: req.generationId, p_status: 'succeeded', p_outputs: [] as Json, p_error: '', p_actual_usd: usd as number, p_assets: [] as Json });
 }
 
 /** Store checked files and finish the generation (capture). Any bad output → refund instead. */

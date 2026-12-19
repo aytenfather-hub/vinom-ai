@@ -1,6 +1,7 @@
 import 'server-only';
 import { serverSecret } from '@/lib/env';
 import { classifyHttp, ProviderError, type Completed, type GenRequest, type Route } from './types';
+import { groupCues, type SttWord } from '@/lib/subtitles/cues';
 
 /**
  * ElevenLabs adapter: speech (Flash v2.5 / v3), sound effects, music. These calls are synchronous —
@@ -82,7 +83,44 @@ export function ttsBody(route: Route, req: GenRequest) {
   };
 }
 
+/**
+ * Speech to text (Scribe) for subtitles. ElevenLabs fetches the video itself from our short-lived signed link
+ * (`cloud_storage_url`), so nothing large passes through this server. Word timings → readable cues.
+ */
+export async function transcribe(route: Route, req: GenRequest): Promise<Completed> {
+  const src = req.inputs[0]?.url;
+  if (!src) throw new ProviderError('invalid_input', 'elevenlabs', 'no input');
+  const lang = String(req.params.language ?? 'ar');
+  const form = new FormData();
+  form.set('model_id', route.providerModel);
+  form.set('cloud_storage_url', src);
+  form.set('timestamps_granularity', 'word');
+  form.set('tag_audio_events', 'false');
+  if (lang !== 'auto') form.set('language_code', lang === 'ar' ? 'ara' : 'eng');
+  let res: Response;
+  try {
+    res = await fetch(`${API}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': key() }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
+  } catch (e) {
+    if (e instanceof ProviderError) throw e;
+    throw new ProviderError('unavailable', 'elevenlabs', `network: ${(e as Error).message}`);
+  }
+  if (!res.ok) {
+    const text = await res.text();
+    if (/quota_exceeded|insufficient|credits/i.test(text)) throw new ProviderError('no_balance', 'elevenlabs', text.slice(0, 300), res.status);
+    throw classifyHttp('elevenlabs', res.status, text);
+  }
+  const body = (await res.json()) as { words?: SttWord[]; language_code?: string };
+  const cues = groupCues(Array.isArray(body.words) ? body.words : []);
+  const credits = Number(res.headers.get('character-cost') ?? NaN);
+  return {
+    mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel,
+    meta: { language: body.language_code, cues: cues.length }, files: [], cues,
+    credits: Number.isFinite(credits) ? credits : undefined,
+  };
+}
+
 export async function run(route: Route, req: GenRequest): Promise<Completed> {
+  if (req.tool === 'edit.subtitles') return transcribe(route, req);
   const p = req.params;
   const files: { bytes: Uint8Array; mime: string }[] = [];
   let chars = 0;

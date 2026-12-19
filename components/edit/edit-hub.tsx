@@ -9,6 +9,7 @@ import { toolBase } from '@/config/pricing';
 import { sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
 import { checkerboard, editToolKind } from './tool-config';
+import { EditorLink } from '@/components/editor/editor-link';
 
 /** "After" half of each hub card cover — a CSS hint of what the tool does (the real result comes from the job). */
 const coverAfter: Record<EditToolSlug, string> = {
@@ -36,6 +37,7 @@ export async function EditHub({ locale }: { locale: string }) {
       <header className="max-w-2xl">
         <h1 className="t-display-l">{t('hub.title')}</h1>
         <p className="mt-3 t-body-l text-text-muted">{t('hub.subtitle')}</p>
+        <EditorLink />
       </header>
       {groups.map((g) => (
         <section key={g.key} className="mt-10" aria-labelledby={`edit-${g.key}`}>

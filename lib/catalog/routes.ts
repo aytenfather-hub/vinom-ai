@@ -71,6 +71,7 @@ export const routes: RouteDef[] = [
   { model: 'eleven-v3', provider: 'elevenlabs', providerModel: 'eleven_v3', priority: 0 },
   { model: 'eleven-sfx', provider: 'elevenlabs', providerModel: 'sound-generation', priority: 0 },
   { model: 'eleven-music', provider: 'elevenlabs', providerModel: 'music_v1', priority: 0 },
+  { model: 'eleven-scribe', provider: 'elevenlabs', providerModel: 'scribe_v2', priority: 0 },
   { model: 'minimax-music-2-6', provider: 'replicate', providerModel: 'minimax/music-2.6', priority: 0 },
   // utility (edit tools)
   { model: 'real-esrgan', provider: 'replicate', providerModel: 'nightmareai/real-esrgan', priority: 0, versioned: true },

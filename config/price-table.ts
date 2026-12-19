@@ -10,7 +10,7 @@
  * `providerUsdPerUnit` = the provider's list price we pay (Replicate / ElevenLabs API rate).
  */
 
-export type PriceUnit = 'image' | 'second' | '100chars' | '10seconds' | 'clip';
+export type PriceUnit = 'image' | 'second' | '100chars' | '10seconds' | 'clip' | 'minute';
 /** Per-resolution prices for models whose real cost depends on the resolution (video). */
 export type ResPrices = Record<string, { perUnit: number; providerUsdPerUnit: number }>;
 export interface ModelPrice { perUnit: number; unit: PriceUnit; providerUsdPerUnit: number; res?: ResPrices; real?: boolean }
@@ -87,6 +87,8 @@ export const modelBase: Record<string, ModelPrice> = {
   'eleven-music': { perUnit: 4, unit: '10seconds', providerUsdPerUnit: 0.025, real: true },
   // Replicate: $0.15 per output file (one song), probed 2026-12-19
   'minimax-music-2-6': { perUnit: 23, unit: 'clip', providerUsdPerUnit: 0.15, real: true },
+  // ElevenLabs Scribe speech-to-text: $0.22 / hour list price (≈ $0.0037 / min); 1 ✦ ($0.0166) per started minute ≈ 4.5×
+  'eleven-scribe': { perUnit: 1, unit: 'minute', providerUsdPerUnit: 0.0037, real: true },
 };
 
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */
