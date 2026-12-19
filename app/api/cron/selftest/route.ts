@@ -6,7 +6,8 @@ import { startGeneration } from '@/lib/server/gen/engine';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
-import { enhancePrompt } from '@/lib/server/gen/agents';
+import { enhancePrompt, writeSong } from '@/lib/server/gen/agents';
+import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
 
@@ -30,6 +31,8 @@ type Queued = {
   autoPick?: AutoNeed;
   /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
   brain?: { kit: unknown; prompt: string };
+  /** instead of a generation: one real lyrics draft (Claude Haiku) for the songs studio (works while studio.songs is off) */
+  song?: { idea: string; template: SongTemplate; dialect: SongDialect };
 };
 
 export async function POST(req: Request) {
@@ -65,6 +68,12 @@ export async function POST(req: Request) {
       if (before.data) await svc().from('brand_kits').upsert(before.data);
       else await svc().from('brand_kits').delete().eq('user_id', user.id);
     }
+  }
+
+  if (q.song) {
+    const draft = await writeSong(user.id, q.song).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+    await auditReal(user, 'selftest.song_lyrics', 'user', user.id, { input: q.song, ok: !('error' in draft) });
+    return ok({ ran: true, draft });
   }
 
   if (q.autoPick) {

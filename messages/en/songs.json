@@ -1,0 +1,50 @@
+{
+  "title": "Songs studio",
+  "subtitle": "Write a full song with vocals in your dialect: pick an occasion, describe the idea, edit the lyrics, then let the AI sing it.",
+  "soon": "The songs studio is coming soon.",
+  "step1": "1 · The idea",
+  "step2": "2 · Lyrics and style",
+  "template": "Occasion",
+  "dialect": "Dialect",
+  "idea": "Your idea",
+  "templates": {
+    "birthday": "Birthday",
+    "zaffa": "Wedding zaffa",
+    "sheila": "Sheila",
+    "kids": "Kids",
+    "jingle": "Brand jingle",
+    "free": "Free"
+  },
+  "dialects": {
+    "gulf": "Gulf",
+    "egyptian": "Egyptian",
+    "levantine": "Levantine",
+    "sudanese": "Sudanese",
+    "msa": "Standard Arabic",
+    "english": "English"
+  },
+  "ideaHint": {
+    "birthday": "Birthday for Sara, she turns 7 and loves cats",
+    "zaffa": "Zaffa for Ahmed and Noura, entering the hall",
+    "sheila": "Pride in our team after the final win",
+    "kids": "Teach kids to brush their teeth",
+    "jingle": "Jingle for our café: fresh coffee every morning",
+    "free": "A calm song about the sea at night"
+  },
+  "write": "Write the lyrics",
+  "rewrite": "Write again",
+  "writeFree": "Writing lyrics is free (up to 20 a day). You only pay when the song is sung.",
+  "songTitle": "Title",
+  "style": "Music style (English, for the singer model)",
+  "lyrics": "Lyrics — keep the [Verse] and [Chorus] tags",
+  "sing": "Sing it",
+  "started": "Your song is being made — usually 1–3 minutes.",
+  "mine": "Your songs",
+  "empty": "Your songs will appear here.",
+  "errors": {
+    "write": "Couldn’t write the lyrics right now. Try again shortly.",
+    "busy": "You have too many jobs running. Wait for one to finish.",
+    "generic": "Something went wrong. Your credits were not charged."
+  },
+  "openStudio": "Songs studio"
+}

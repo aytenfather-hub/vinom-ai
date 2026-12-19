@@ -181,3 +181,62 @@ export async function claudeUserBudgetLeft(userId: string): Promise<number> {
   ]);
   return Number(cap ?? 0.1) - Number(spent ?? 0);
 }
+
+// ---------------------------------------------------------------- song writer (studio.songs)
+import { SONG_DIALECTS, SONG_TEMPLATES, type SongDialect, type SongTemplate } from '@/lib/songs/catalog';
+export { SONG_DIALECTS, SONG_TEMPLATES };
+
+const Song = z.object({ title: z.string(), style: z.string(), lyrics: z.string() });
+
+const DIALECT_NAME: Record<SongDialect, string> = {
+  gulf: 'Gulf Arabic (Khaleeji, e.g. Saudi/Emirati/Kuwaiti everyday words)',
+  egyptian: 'Egyptian Arabic',
+  levantine: 'Levantine Arabic (Syrian/Lebanese/Jordanian/Palestinian)',
+  sudanese: 'Sudanese Arabic',
+  msa: 'Modern Standard Arabic (Fusha), simple and singable',
+  english: 'English',
+};
+const TEMPLATE_BRIEF: Record<SongTemplate, string> = {
+  birthday: 'a happy birthday song; use the name from the idea in the chorus',
+  zaffa: 'a wedding zaffa: joyful, festive procession, clapping rhythm, blessings for the couple',
+  sheila: 'a sheila / nasheed style chant: strong unison vocals, proud, poetic, no instruments needed',
+  kids: 'a children’s song: very simple words, repetition, playful, educational if the idea suggests it',
+  jingle: 'a short brand jingle (15–30 seconds): the brand name in a catchy hook, one short verse and a chorus',
+  free: 'a song that follows the idea',
+};
+
+const SONG_SYSTEM = `You write song lyrics for an AI singer, in the dialect you are given, with natural everyday words of that dialect
+(written in Arabic script for Arabic dialects). Lyrics must be singable: short lines, clear rhythm, rhymes where natural.
+Use structure tags on their own lines: [Verse], [Chorus], and optionally [Intro], [Bridge], [Outro]. Keep it under 1200 characters.
+Never include real people's names except names the user gave; no hateful, sexual or violent content.
+"style" is one English line for the music model: genre, instruments, tempo, mood, vocal type (e.g. "Khaleeji pop, oud and darbuka, 100 bpm, joyful, male vocals").
+"title" is a short title in the song's language.`;
+
+/** Lyrics + style for a song (Claude Haiku). Throws EnhanceError on cap / refusal / outage. */
+export async function writeSong(userId: string, input: { idea: string; template: SongTemplate; dialect: SongDialect }): Promise<z.infer<typeof Song>> {
+  const brand = (await featureOn('brain.brand_kit').catch(() => false)) ? await getBrandKit(userId).then(brandLine).catch(() => '') : '';
+  try {
+    return await metered('song_lyrics', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 1200,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(Song) },
+        system: SONG_SYSTEM,
+        messages: [{
+          role: 'user',
+          content: `Dialect: ${DIALECT_NAME[input.dialect]}\nKind: ${TEMPLATE_BRIEF[input.template]}\n<idea>\n${input.idea.slice(0, 800)}\n</idea>${input.template === 'jingle' && brand ? `\n<brand>\n${brand}\n</brand>` : ''}`,
+        }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = res.parsed_output;
+      if (!out?.lyrics.trim()) throw new EnhanceError('unavailable');
+      return { value: { title: out.title.trim().slice(0, 80), style: out.style.trim().slice(0, 300), lyrics: out.lyrics.trim().slice(0, 3500) }, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[song] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}

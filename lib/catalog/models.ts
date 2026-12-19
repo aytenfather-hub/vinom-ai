@@ -422,6 +422,15 @@ export const models: ModelDef[] = [
     },
     capabilities: ['music'], tags: [], resolutions: [], aspectRatios: [], durations: [15, 30, 60, 120], speedSec: 20, seed: 'score', order: 23, enabled: false, demo: false,
   },
+  {
+    slug: 'minimax-music-2-6', name: 'MiniMax Music 2.6', maker: 'MiniMax', kind: 'audio', provider: 'replicate',
+    description: { en: 'Full songs with sung lyrics, in Arabic too.', ar: 'أغاني كاملة بكلمات مغنّاة، حتى بالعربي.' },
+    long: {
+      en: 'Write or generate lyrics with [Verse] and [Chorus] tags and describe the style; MiniMax sings it. One song per run.',
+      ar: 'اكتب الكلمات أو خلّي ڤينوم يكتبها بوسوم [Verse] و[Chorus] وصف الأسلوب، وMiniMax يغنّيها. أغنية وحدة في كل تشغيلة.',
+    },
+    capabilities: ['music'], tags: ['new'], resolutions: [], aspectRatios: [], speedSec: 60, seed: 'chorus', order: 24, enabled: false, demo: false,
+  },
   // ------------------------------------------------------------------ utility (edit tools; not in pickers)
   {
     slug: 'real-esrgan', name: 'Real-ESRGAN', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,

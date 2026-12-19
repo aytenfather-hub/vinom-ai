@@ -85,6 +85,8 @@ export const modelBase: Record<string, ModelPrice> = {
   'eleven-v3': { perUnit: 3, unit: '100chars', providerUsdPerUnit: 0.01667, real: true },
   'eleven-sfx': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.00667, real: true },
   'eleven-music': { perUnit: 4, unit: '10seconds', providerUsdPerUnit: 0.025, real: true },
+  // Replicate: $0.15 per output file (one song), probed 2026-12-19
+  'minimax-music-2-6': { perUnit: 23, unit: 'clip', providerUsdPerUnit: 0.15, real: true },
 };
 
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */

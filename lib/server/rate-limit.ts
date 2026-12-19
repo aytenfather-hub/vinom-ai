@@ -20,6 +20,7 @@ export const LIMITS = {
   'enhance:user': { limit: 30, windowSec: 24 * 60 * 60 },
   'auto:user': { limit: 40, windowSec: 24 * 60 * 60 },
   'brain:user': { limit: 60, windowSec: 60 * 60 },
+  'song:user': { limit: 20, windowSec: 24 * 60 * 60 },
   'upload:user': { limit: 40, windowSec: 10 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },
 } as const;

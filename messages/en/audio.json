@@ -8,8 +8,8 @@
     "sfx": "Describe a sound and get several variations in seconds.",
     "dub": "Translate the speech in a video or audio file and keep the speaker's tone."
   },
-  "tabs": { "tts": "Speech", "clone": "Clone", "music": "Music", "sfx": "Effects", "dub": "Dubbing" },
-  "tool": { "tts": "Text to speech", "clone": "Voice clone", "music": "Music", "sfx": "Sound effect", "dub": "Dubbing" },
+  "tabs": { "tts": "Speech", "clone": "Clone", "music": "Music", "sfx": "Effects", "dub": "Dubbing", "song": "Song" },
+  "tool": { "tts": "Text to speech", "clone": "Voice clone", "music": "Music", "sfx": "Sound effect", "dub": "Dubbing", "song": "Song" },
   "latest": "Latest",
   "player": { "play": "Play", "pause": "Pause", "seek": "Seek audio" },
   "how": {

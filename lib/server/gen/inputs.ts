@@ -56,6 +56,16 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
   const p = req.params;
   const img = firstImage(req);
   switch (req.model) {
+    case 'minimax-music-2-6': {
+      const instrumental = p.instrumental === true;
+      return {
+        prompt: req.prompt.slice(0, 2000),
+        ...(instrumental ? { is_instrumental: true } : { lyrics: String(p.lyrics ?? '').slice(0, 3500) }),
+        output_format: 'mp3',
+        sample_rate: 44100,
+        bitrate: 256000,
+      };
+    }
     case 'flux-schnell':
       return {
         prompt: req.prompt,

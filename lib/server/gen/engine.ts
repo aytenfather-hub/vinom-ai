@@ -37,7 +37,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'edit.image']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
@@ -196,7 +196,8 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   if (body.projectId && !(await canFileInto(user.id, body.projectId))) return failRes(404, 'not_found', 'Project not found.');
 
   // moderation before any paid call
-  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}`);
+  // songs: the lyrics are sung out loud, so they are checked with the style
+  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}${typeof params.lyrics === 'string' ? `\n${params.lyrics}` : ''}`);
   if (!mod.allowed) return failRes(422, 'prompt_blocked', 'This prompt is not allowed by our usage policy.');
 
   // authoritative price (live table)

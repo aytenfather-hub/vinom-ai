@@ -17,7 +17,8 @@ import { Input, Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import { useGenerations } from '@/lib/api/hooks';
-import { useCatalog } from '@/lib/api/catalog';
+import { useCatalog, useFeature } from '@/lib/api/catalog';
+import { Link } from '@/i18n/navigation';
 import { cn, fmtDuration, fmtRelative, l10n } from '@/lib/utils';
 import { pickAudio } from '@/lib/samples';
 import type { Generation } from '@/lib/types';
@@ -273,6 +274,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
               <h1 className="t-display-m">{t('title')}</h1>
               <p className="mt-1 t-body text-text-muted">{t(`intro.${tab}`)}</p>
             </div>
+            <SongsLink />
           </header>
           <LatestAudio active={g.active} />
           <ResultsPanel
@@ -388,4 +390,12 @@ function LatestAudio({ active }: { active: Generation | null }) {
       ) : null}
     </section>
   );
+}
+
+/** Entry to the songs studio — new, appended at the header's end; only while `studio.songs` is on. */
+function SongsLink() {
+  const on = useFeature('studio.songs');
+  const t = useTranslations('songs');
+  if (!on) return null;
+  return <Link href="/app/songs" className="rounded-md border border-line px-3 py-1.5 t-label text-text hover:bg-surface-2" data-testid="audio-songs-link">{t('openStudio')}</Link>;
 }

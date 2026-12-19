@@ -54,6 +54,7 @@ export const toolSchemas = {
   'audio.tts': z.object({ model: z.string().default('eleven-flash-v2-5'), chars: z.number().int().min(1).max(5000), ...common }),
   'audio.clone': z.object({ model: z.string().default('eleven-flash-v2-5'), chars: z.number().int().min(1).max(5000), ...common }),
   'audio.music': z.object({ model: z.string().default('eleven-music'), duration: z.number().int().min(5).max(180), ...common }),
+  'audio.song': z.object({ model: z.string().default('minimax-music-2-6'), lyrics: z.string().max(3500).default(''), instrumental: z.boolean().default(false), ...common }),
   'audio.sfx': z.object({ model: z.string().default('eleven-sfx'), variations: z.number().int().min(1).max(4).default(1), duration: z.number().int().min(1).max(10).default(5), ...common }),
   'audio.dub': z.object({ duration: z.number().int().min(1).max(300), ...common }),
   'edit.image': z.object({
@@ -220,6 +221,12 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
       useModel(p.model);
       units = Math.ceil(p.duration / 10);
       lines.push({ key: 'duration', value: `${p.duration}s` });
+      break;
+    }
+    case 'audio.song': {
+      useModel(p.model);
+      units = 1; // one song per run
+      lines.push({ key: 'songs', value: '×1' });
       break;
     }
     case 'audio.sfx': {

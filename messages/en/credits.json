@@ -25,7 +25,8 @@
     "outputs": "Outputs",
     "boost": "Boost speed",
     "cloneSetup": "Voice setup",
-    "total": "Total"
+    "total": "Total",
+    "songs": "Songs"
   },
   "status": {
     "queued": "In queue",
