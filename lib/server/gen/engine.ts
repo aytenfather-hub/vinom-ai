@@ -23,6 +23,7 @@ import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredA
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
+import { cloneSampleProblem } from '@/lib/catalog/clone';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
@@ -39,7 +40,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
@@ -180,9 +181,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   // server-owned params: never trust the client for anything that changes the price
   const params: Record<string, unknown> = { ...body.params };
   const prompt = body.prompt.trim();
-  if (tool === 'audio.tts') {
+  if (tool === 'audio.tts' || tool === 'audio.clone') {
     if (!prompt) return failRes(400, 'prompt_required', 'Write the text to speak.');
     params.chars = prompt.length; // billed on the real text, not on what the browser says
+  }
+  if (tool === 'audio.clone') {
+    if (!opts.testModelOff && !(await featureOn('audio.clone'))) return failRes(503, 'coming_soon', 'Coming soon');
+    // explicit consent, enforced here and not only in the studio
+    if (params.consent !== true) return failRes(400, 'consent_required', 'Voice cloning needs your consent that this is your own voice.');
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
@@ -233,6 +239,12 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const problem = lipsyncProblem(info, { bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
     if (problem) return failRes(400, 'invalid_input', problem);
     params.duration = Math.min(10, Math.max(1, Math.ceil(info.sec - 0.05)));
+  } else if (tool === 'audio.clone') {
+    // exactly one voice sample of the user's own, small enough to send as-is
+    if (inputs.length !== 1 || inputs[0].kind !== 'audio') return failRes(400, 'invalid_input', 'Choose one voice sample.');
+    const { data: au } = await createServiceClient().from('assets').select('size_bytes, mime_type').eq('id', inputs[0].ref.slice(6)).eq('user_id', user.id).maybeSingle();
+    const problem = cloneSampleProblem({ bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
+    if (problem) return failRes(400, 'invalid_input', problem);
   } else if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
   if (tool === 'video.create' && inputs.some((i) => i.label === 'end')) {
     if (!def.capabilities.includes('start-end-frame')) return failRes(400, 'invalid_input', 'This model has no end frame.');

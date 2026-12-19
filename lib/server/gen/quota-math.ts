@@ -46,7 +46,7 @@ export function parseElevenSubscription(body: unknown, now: Date): ElevenQuota {
  */
 export function estimateElevenCredits(tool: string, model: string, params: Record<string, unknown>, prompt: string): number {
   const n = (v: unknown, d: number) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
-  if (tool === 'audio.tts') return Math.ceil(prompt.length * (model === 'eleven-v3' ? 1 : 0.5));
+  if (tool === 'audio.tts' || tool === 'audio.clone') return Math.ceil(prompt.length * (model === 'eleven-v3' ? 1 : 0.5));
   if (tool === 'audio.sfx') {
     const variations = Math.min(4, Math.max(1, Math.round(n(params.variations, 1))));
     return Math.ceil(40 * Math.min(22, n(params.duration, 5)) * variations);

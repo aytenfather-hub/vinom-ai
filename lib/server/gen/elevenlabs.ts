@@ -2,11 +2,13 @@ import 'server-only';
 import { serverSecret } from '@/lib/env';
 import { classifyHttp, ProviderError, type Completed, type GenRequest, type Route } from './types';
 import { groupCues, type SttWord } from '@/lib/subtitles/cues';
+import { CLONE_SAMPLE_MAX_BYTES } from '@/lib/catalog/clone';
 
 /**
  * ElevenLabs adapter: speech (Flash v2.5 / v3), sound effects, music. These calls are synchronous —
  * the audio bytes come back in the response — so the engine runs them after the HTTP reply (next/server `after`).
- * The key in use is limited to TTS / SFX / Music / Voices / Models; cloning and dubbing stay behind feature flags.
+ * Voice clone (flag audio.clone): the user's sample becomes a temporary instant voice for this one job, speaks the
+ * text, and is deleted right after (finally) — no voice is kept at ElevenLabs. Dubbing stays closed.
  */
 const API = 'https://api.elevenlabs.io/v1';
 const TIMEOUT_MS = 110_000;
@@ -119,6 +121,57 @@ export async function transcribe(route: Route, req: GenRequest): Promise<Complet
   };
 }
 
+async function elevenFetch(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${API}${path}`, { ...init, headers: { 'xi-api-key': key(), ...(init.headers ?? {}) }, signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
+  } catch (e) {
+    if (e instanceof ProviderError) throw e;
+    throw new ProviderError('unavailable', 'elevenlabs', `network: ${(e as Error).message}`);
+  }
+}
+
+/** Our own short-lived signed link → bytes (size-capped). The sample is the caller's own library file. */
+async function fetchSample(url: string): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(60_000), cache: 'no-store' });
+  } catch (e) {
+    throw new ProviderError('invalid_input', 'elevenlabs', `sample: ${(e as Error).message}`);
+  }
+  if (!res.ok) throw new ProviderError('invalid_input', 'elevenlabs', `sample ${res.status}`);
+  const buf = await res.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > CLONE_SAMPLE_MAX_BYTES) throw new ProviderError('invalid_input', 'elevenlabs', 'sample size');
+  return new Blob([buf], { type: res.headers.get('content-type')?.split(';')[0] || 'audio/mpeg' });
+}
+
+/** Instant voice from the sample → speak the text → delete the voice (always, even when speaking fails). */
+export async function cloneAndSpeak(route: Route, req: GenRequest) {
+  const src = req.inputs.find((i) => i.kind === 'audio')?.url;
+  if (!src) throw new ProviderError('invalid_input', 'elevenlabs', 'no voice sample');
+  const form = new FormData();
+  form.set('name', `vinom-${req.generationId.slice(0, 18)}`);
+  form.set('description', 'Temporary VINOM voice for one job (owner consent recorded); deleted after use.');
+  form.set('remove_background_noise', 'false');
+  form.append('files', await fetchSample(src), 'sample');
+  const add = await elevenFetch('/voices/add', { method: 'POST', body: form });
+  if (!add.ok) {
+    const text = await add.text();
+    if (/quota_exceeded|insufficient|credits/i.test(text)) throw new ProviderError('no_balance', 'elevenlabs', text.slice(0, 300), add.status);
+    if (/paid_plan_required|can_not_use_instant_voice_cloning|missing_permissions|not available on your subscription/i.test(text) && add.status < 500) {
+      throw new ProviderError('invalid_input', 'elevenlabs', `clone: ${text.slice(0, 280)}`, add.status);
+    }
+    throw classifyHttp('elevenlabs', add.status, text);
+  }
+  const { voice_id: voiceId } = (await add.json()) as { voice_id?: string };
+  if (!voiceId) throw new ProviderError('unavailable', 'elevenlabs', 'no voice id');
+  try {
+    return await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+  } finally {
+    const del = await elevenFetch(`/voices/${voiceId}`, { method: 'DELETE' }).catch(() => null);
+    if (!del?.ok) console.warn('[gen] temporary voice not deleted', req.generationId, voiceId, del?.status ?? 'network');
+  }
+}
+
 export async function run(route: Route, req: GenRequest): Promise<Completed> {
   if (req.tool === 'edit.subtitles') return transcribe(route, req);
   const p = req.params;
@@ -133,6 +186,11 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
   if (req.tool === 'audio.tts') {
     const voiceId = VOICE_MAP[String(p.voice ?? '')] ?? VOICE_MAP.noura;
     const r = await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+    files.push(r);
+    count(r);
+    chars += r.chars ?? req.prompt.length;
+  } else if (req.tool === 'audio.clone') {
+    const r = await cloneAndSpeak(route, req);
     files.push(r);
     count(r);
     chars += r.chars ?? req.prompt.length;
