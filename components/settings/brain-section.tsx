@@ -35,6 +35,7 @@ export function BrainSection() {
 function BrandKitCard() {
   const t = useTranslations('settings.brain');
   const fontsOn = useFeature('fonts.library');
+  const brandOn = useFeature('studio.brand');
   const locale = useLocale();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['brain', 'kit'], queryFn: () => api<{ kit: BrandKit }>('/api/brain/brand-kit').then((r) => r.kit) });
@@ -83,6 +84,7 @@ function BrandKitCard() {
         <Field label={t('kit.body')}><Select value={kit.bodyFont ?? ''} onValueChange={(v) => set({ bodyFont: v })} placeholder="—" options={fontOptions} /></Field>
       </div>
       {fontsOn ? <Link href="/app/fonts" className="mt-2 inline-block t-caption text-ultra hover:underline">{t('kit.browseFonts')}</Link> : null}
+      {brandOn ? <Link href="/app/brand" className="ms-4 mt-2 inline-block t-caption text-ultra hover:underline" data-testid="brain-brand-studio-link">{t('kit.openBrandStudio')}</Link> : null}
       <Field label={t('kit.tone')} className="mt-4"><Textarea rows={3} maxLength={300} value={kit.tone} onChange={(e) => set({ tone: e.target.value })} placeholder={t('kit.tonePlaceholder')} /></Field>
       <SettingRow label={t('kit.useInPrompts')} description={t('kit.useInPromptsHint')} className="mt-2">
         <Switch checked={kit.useInPrompts} onCheckedChange={(v) => set({ useInPrompts: v })} aria-label={t('kit.useInPrompts')} />

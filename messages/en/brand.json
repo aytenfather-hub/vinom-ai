@@ -1,0 +1,57 @@
+{
+  "title": "Brand studio",
+  "subtitle": "Pick your logo, we read its colours, choose fonts and a voice — and every generation follows your brand.",
+  "soon": "The brand studio is coming soon.",
+  "tabs": {
+    "build": "Build",
+    "guide": "Brand guide"
+  },
+  "steps": {
+    "logo": "Logo and name",
+    "colors": "Colours",
+    "fonts": "Fonts",
+    "tone": "Voice"
+  },
+  "logoAlt": "Your logo",
+  "pickLogo": "Choose your logo",
+  "changeLogo": "Change logo",
+  "removeLogo": "Remove logo",
+  "designLogo": "Design a logo",
+  "logoPrompt": "Minimal flat vector logo for the brand “{name}”, simple icon and wordmark, centered on a plain white background, no mockup",
+  "yourBrand": "Your brand",
+  "name": "Brand name",
+  "colorsFound": "{n} colours found in your logo.",
+  "noColors": "We couldn’t read colours from this logo. Add them by hand.",
+  "colorsHint": "Choose a logo to read its colours, or add them by hand.",
+  "editColor": "Edit colour",
+  "addColor": "Add colour",
+  "remove": "Remove",
+  "tones": {
+    "friendly": "Friendly and warm",
+    "premium": "Premium and calm",
+    "bold": "Bold and energetic",
+    "professional": "Professional and clear",
+    "playful": "Playful and fun",
+    "calm": "Calm and simple"
+  },
+  "tonePlaceholder": "How your brand talks, e.g. short sentences, warm, a little humour.",
+  "save": "Save my brand",
+  "seeGuide": "See the guide",
+  "saved": "Your brand is saved — your next generations will use it.",
+  "error": "Couldn’t save. Try again.",
+  "applies": "Your colours and voice are added to your prompts automatically (you can turn this off in Settings → Brain).",
+  "print": "Print / save as PDF",
+  "guide": {
+    "kicker": "Brand guide",
+    "logo": "Logo",
+    "colors": "Colours",
+    "primary": "Primary",
+    "type": "Typography",
+    "heading": "Headings",
+    "body": "Body",
+    "voice": "Voice",
+    "none": "Not set yet.",
+    "footer": "Made with VINOM AI. Fonts are open-licence (SIL OFL)."
+  },
+  "openBrand": "Brand studio"
+}

@@ -622,7 +622,8 @@
       "tonePlaceholder": "e.g. warm, family, Gulf dialect, no slang",
       "useInPrompts": "Use in prompt enhancement",
       "useInPromptsHint": "Off = the kit is saved but never added to prompts.",
-      "browseFonts": "Browse the font library"
+      "browseFonts": "Browse the font library",
+      "openBrandStudio": "Open the brand studio and guide"
     },
     "learned": {
       "title": "Learned preferences",
