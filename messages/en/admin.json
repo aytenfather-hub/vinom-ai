@@ -444,7 +444,14 @@
         "none": "Not read yet (ElevenLabs key not set on this server).",
         "permission": "Cannot read the balance: give the ElevenLabs API key the \"User → Read\" permission. Audio keeps working meanwhile.",
         "error": "Could not reach ElevenLabs just now; it will try again in 5 minutes."
-      }
+      },
+      "editCap": "Change daily cap",
+      "capHint": "Daily spend cap for all providers together (USD). New generations stop when it is reached; running ones finish. Every change is written to the audit log.",
+      "capLabel": "Cap (USD per day)",
+      "reason": "Reason (required)",
+      "cancel": "Cancel",
+      "save": "Save",
+      "capSaved": "Daily cap saved"
     },
     "resPrices": "Price per resolution",
     "routes": "Providers in order",

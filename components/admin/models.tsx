@@ -192,6 +192,35 @@ function ElevenQuotaMeter({ quota }: { quota: ElevenQuotaView | null }) {
   );
 }
 
+/** The daily provider spend cap (all providers, USD): reason required, audited, admin + 2FA on the server. */
+function SpendCapEditor({ capUsd }: { capUsd: number }) {
+  const t = useTranslations('admin.models.health');
+  const [open, setOpen] = React.useState(false);
+  const [cap, setCap] = React.useState(String(capUsd));
+  const [reason, setReason] = React.useState('');
+  const save = useAdminAction<{ capUsd: number; reason: string }>((v) => ({ path: 'spend-cap', body: v }), { success: t('capSaved') });
+  const n = Number(cap);
+  const valid = Number.isFinite(n) && n >= 0.5 && n <= 200 && reason.trim().length >= 5;
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="mt-1" onClick={() => { setCap(String(capUsd)); setReason(''); setOpen(true); }} data-testid="spend-cap-edit"><Pencil />{t('editCap')}</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('editCap')}</DialogTitle><DialogDescription>{t('capHint')}</DialogDescription></DialogHeader>
+          <DialogBody className="flex flex-col gap-3">
+            <Field label={t('capLabel')}><Input type="number" min={0.5} max={200} step={0.5} value={cap} onChange={(e) => setCap(e.target.value)} dir="ltr" data-testid="spend-cap-input" /></Field>
+            <Field label={t('reason')}><Input value={reason} onChange={(e) => setReason(e.target.value)} data-testid="spend-cap-reason" /></Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)}>{t('cancel')}</Button>
+            <Button disabled={!valid || save.isPending} onClick={() => save.mutate({ capUsd: n, reason: reason.trim() }, { onSuccess: () => setOpen(false) })} data-testid="spend-cap-save">{t('save')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 function HealthPanel({ spend, providers, quota }: { spend: NonNullable<AdminModelsData['spend']>; providers: ProviderHealth[]; quota?: ElevenQuotaView | null }) {
   const t = useTranslations('admin.models.health');
   const tm = useTranslations('admin.models');
@@ -213,6 +242,7 @@ function HealthPanel({ spend, providers, quota }: { spend: NonNullable<AdminMode
             <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-1.5 t-caption text-text-muted">{t('spendHint', { pct: spend.alertPct })}</p>
+          <SpendCapEditor capUsd={spend.capUsd} />
         </div>
         <ElevenQuotaMeter quota={quota ?? null} />
       </div>

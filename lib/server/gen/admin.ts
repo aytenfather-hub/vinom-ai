@@ -311,3 +311,14 @@ export async function adminCancelGeneration(actor: Actor, id: string, reason?: s
   const [generation] = await toAdmin([fresh]);
   return { ok: true, generation };
 }
+
+// ---------------------------------------------------------------- provider daily spend cap
+/** Admin sets the daily provider spend cap (USD, all providers together). Reason required; every change is audited. */
+export async function setSpendCap(admin: Actor, capUsd: number, reason: string) {
+  const sb = createServiceClient();
+  const { data: before } = await sb.rpc('setting_numeric', { p_key: 'spend.daily_cap_usd' });
+  const { error } = await sb.from('app_settings').upsert({ key: 'spend.daily_cap_usd', value: capUsd as unknown as NonNullable<Json> });
+  if (error) throw error;
+  await auditReal(admin, 'settings.spend_cap', 'setting', 'spend.daily_cap_usd', { from: before === null ? null : Number(before), to: capUsd }, reason);
+  return { from: before === null ? null : Number(before), to: capUsd };
+}
