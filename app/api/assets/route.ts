@@ -7,6 +7,9 @@ import { isRealData } from '@/lib/env';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { listAssets, uploadAsset } from '@/lib/server/gen/assets';
 
+const send = <T,>(r: { ok: true; data: T } | { ok: false; status: number; code: string; message: string }) => (r.ok ? ok(r.data) : fail(r.status, r.code, r.message));
+import { bulkAssets } from '@/lib/server/gen/library-real';
+
 /**
  * GET /api/assets?kind=image|video|audio&source=upload|generation&folderId=..|unfiled=1&favorite=1&trash=1&q=..
  *   &since=7d|30d|90d&sort=newest|oldest|name|size&limit=..
@@ -100,6 +103,7 @@ export const PATCH = withUser(async (user, req) => {
   const parsed = bulk.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid body');
   const { ids, action, folderId } = parsed.data;
+  if (isRealData()) return send(await bulkAssets(user.id, ids, action, folderId));
   const db = getDb();
   if (action === 'move' && folderId && db.folders.get(folderId)?.userId !== user.id) return fail(404, 'folder_not_found');
   let n = 0;
@@ -115,4 +119,4 @@ export const PATCH = withUser(async (user, req) => {
     else if (action === 'delete') { if (a.trashedAt) db.assets.delete(id); else n--; }
   }
   return ok({ ok: true, affected: n });
-});
+}, { real: true });

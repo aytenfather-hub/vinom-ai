@@ -3,6 +3,7 @@ import type { User as AuthUser } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/types';
 import type { SettingsSummary } from '@/components/settings/types';
 import { recoveryCodesLeft, verifiedTotp } from './mfa';
+import { avatarUrl } from './settings-write';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 
@@ -40,5 +41,6 @@ export async function realSettingsSummary(user: AuthUser, profile: ProfileRow, o
     deletionRequestedAt: profile.deletion_requested_at,
     twoFactorEnabled,
     recoveryCodesLeft: twoFactorEnabled ? await recoveryCodesLeft(user.id) : 0,
+    avatarUrl: await avatarUrl(profile),
   };
 }

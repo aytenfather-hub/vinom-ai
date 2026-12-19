@@ -4,12 +4,21 @@ import { getPlan } from '@/config/plans';
 import { getModel } from '@/lib/catalog/models';
 import { extrasFor, invalid, summaryFor } from '@/lib/server/settings';
 import { preferencesPatchSchema } from '@/components/settings/schemas';
+import { isRealData } from '@/lib/env';
+import { getRealAuth, toPreferences } from '@/lib/server/auth/real';
+import { realSettingsSummary } from '@/lib/server/auth/settings-real';
+import { updateRealPreferences } from '@/lib/server/auth/settings-write';
 
 /** PATCH /api/settings/preferences — partial update of preferences (+ settings-only extras). */
 export const PATCH = withUser(async (user, req) => {
   await latency();
   const parsed = preferencesPatchSchema.safeParse(await readJson(req));
   if (!parsed.success) return invalid(parsed.error);
+  if (isRealData()) {
+    const r = await updateRealPreferences(user.id, parsed.data);
+    if (!r.ok) return fail(r.status, r.code, r.message);
+    return ok({ preferences: toPreferences(r.row), settings: await realSummary(r.row) });
+  }
   const db = getDb();
   const prefs = db.preferences.get(user.id);
   if (!prefs) return fail(404, 'not_found');
@@ -39,4 +48,9 @@ export const PATCH = withUser(async (user, req) => {
     x.resultsCount = resultsCount;
   }
   return ok({ preferences: prefs, settings: summaryFor(user) });
-});
+}, { real: true });
+/** The settings summary for a real account after a write (Supabase Auth user + the updated profile row). */
+async function realSummary(row: Parameters<typeof realSettingsSummary>[1]) {
+  const a = await getRealAuth();
+  return a ? realSettingsSummary(a.user, row) : null;
+}

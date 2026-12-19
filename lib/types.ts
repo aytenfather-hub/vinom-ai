@@ -402,7 +402,7 @@ export interface ExploreItem {
   liked?: boolean;
   author: { username: string; displayName: string; avatarSeed: string };
   createdAt: ISODate;
-  demo: true;
+  demo?: boolean;
 }
 
 /** What /api/me returns */

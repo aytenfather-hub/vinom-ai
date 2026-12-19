@@ -2,9 +2,12 @@ import { ok } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { publishedGenerations, toExploreItem } from '@/lib/server/explore';
 import { getDb } from '@/lib/server/db';
+import { isRealData } from '@/lib/env';
+import { listExplore } from '@/lib/server/gen/explore-real';
 
 /** Public feed. GET /api/explore?kind=&model=&sort=latest|top&q=&author=username&following=1&limit=&offset= */
 export async function GET(req: Request) {
+  if (isRealData()) return ok(await listExplore(new URL(req.url).searchParams));
   const viewer = await getSessionUser();
   const sp = new URL(req.url).searchParams;
   const db = getDb();
