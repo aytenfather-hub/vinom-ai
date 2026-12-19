@@ -387,6 +387,36 @@ select tests.throws($$select private.call_site_cron('/api/admin/users')$$, 'path
 select tests.ok(private.call_site_cron('/api/cron/generations') is null, 'without a Vault secret the cron call is skipped');
 select tests.ok((select value #>> '{}' from public.app_settings where key = 'cron.base_url') like 'https://%', 'cron target is an https URL setting');
 
+-- O. admin user tools: service role only, admin actor only, reason required, daily grant cap, audited
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', false);
+select tests.throws($$select * from public.admin_grant_credits('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000b', 5, 'test grant')$$, 'permission denied', 'even an admin cannot call the grant function from the browser');
+select tests.throws($$select * from public.admin_list_users('', '', '', '', 1, 20)$$, 'permission denied', 'users cannot list accounts');
+select tests.throws($$select public.admin_set_plan('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000b', 'pro', 'comp')$$, 'permission denied', 'users cannot change plans');
+set role anon;
+select tests.throws($$select public.admin_set_status('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000b', 'banned', 'spam')$$, 'permission denied', 'anon cannot change account status');
+reset role;
+set role service_role;
+select tests.ok((select code from public.admin_grant_credits(:bob, :alice, 5, 'not an admin')) = 'forbidden', 'only an admin actor can grant');
+select tests.ok((select code from public.admin_grant_credits(:carol, :bob, 5, 'x')) = 'reason_required', 'a written reason is required');
+select tests.ok((select code from public.admin_grant_credits(:carol, :bob, 0, 'zero')) = 'invalid_amount', 'zero is refused');
+select tests.ok((select code from public.admin_grant_credits(:carol, :bob, 30, 'support goodwill', 50)) = 'ok', 'a grant under the cap works');
+select tests.ok((select code from public.admin_grant_credits(:carol, :bob, 30, 'support goodwill again', 50)) = 'daily_cap', 'the daily cap stops the next grant');
+select tests.ok((select count(*) from public.admin_alerts where kind = 'admin_grant_cap') = 1, 'hitting the cap alerts the admins');
+select tests.ok((select code from public.admin_grant_credits(:carol, :bob, -10, 'correction', 50)) = 'ok', 'a deduction is not limited by the grant cap');
+select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :bob::text) = 2, 'every grant and deduction is audited');
+select tests.ok((select count(*) from public.admin_list_users('', '', 'pro', '', 1, 20)) >= 1, 'the admin list filters by plan');
+select tests.ok(public.admin_set_plan(:carol, :alice, 'pro', 'staging comp') = 'ok', 'an admin can switch a plan without Stripe');
+select tests.ok((select plan_id from public.subscriptions where user_id = :alice) = 'pro', 'the new plan is saved');
+select tests.ok((select count(*) from public.admin_audit_log where action = 'user.plan' and target_id = :alice::text) = 1, 'the plan change is audited');
+select tests.ok(public.admin_set_plan(:carol, :alice, 'free', 'x') = 'reason_required', 'a plan change needs a reason');
+select tests.ok(public.admin_set_status(:carol, :carol, 'banned', 'self') = 'cannot_change_self', 'an admin cannot ban themselves');
+select tests.ok(public.admin_set_status(:carol, :bob, 'suspended', 'chargeback review') = 'ok', 'an admin can suspend a user');
+select tests.ok((select status from public.profiles where user_id = :bob) = 'suspended', 'the suspension is saved');
+select tests.ok(public.admin_set_status(:carol, :bob, 'active', null) = 'ok', 'reactivation needs no reason');
+reset role;
+update public.subscriptions set plan_id = 'free' where user_id = :alice;
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1

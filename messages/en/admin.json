@@ -206,6 +206,8 @@
       "lifetime": "Lifetime spent"
     },
     "plan": {
+      "confirmTitle": "Change the plan",
+      "confirmDescription": "{name}: {from} → {to}. No payment is taken (no Stripe). The change and your reason are saved in the audit log.",
       "title": "Plan",
       "change": "Change plan",
       "renews": "Renews on {date}",

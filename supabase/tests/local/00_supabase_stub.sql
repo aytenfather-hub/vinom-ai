@@ -17,7 +17,9 @@ create table auth.users (
   email_change_token_current varchar default '',
   email_change_confirm_status smallint default 0,
   email_change_sent_at timestamptz,
-  created_at         timestamptz not null default now()
+  created_at         timestamptz not null default now(),
+  last_sign_in_at    timestamptz,
+  email_confirmed_at timestamptz
 );
 create table auth.one_time_tokens (
   id         uuid primary key default gen_random_uuid(),

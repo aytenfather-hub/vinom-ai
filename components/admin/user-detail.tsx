@@ -37,6 +37,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const [statusAction, setStatusAction] = React.useState<null | 'suspended' | 'banned' | 'active'>(null);
   const [impOpen, setImpOpen] = React.useState(false);
   const [plan, setPlan] = React.useState<PlanId | ''>('');
+  const [planOpen, setPlanOpen] = React.useState(false);
   const [gen, setGen] = React.useState<AdminGeneration | null>(null);
 
   const adjust = useAdminAction<{ delta: number; reason: string }, { balance: number }>((v) => ({ path: `users/${id}/credits`, body: v }), {
@@ -128,7 +129,7 @@ export function UserDetailPage({ id }: { id: string }) {
               <Field label={t('plan.change')} className="flex-1">
                 <Select ariaLabel={t('plan.change')} value={plan || d.plan.id} onValueChange={(v) => setPlan(v as PlanId)} options={plans.map((p) => ({ value: p.id, label: l10n(p.name, locale) }))} />
               </Field>
-              <Button variant="secondary" disabled={!plan || plan === d.plan.id || patch.isPending} onClick={() => patch.mutate({ planId: plan }, { onSuccess: () => setPlan('') })} data-testid="admin-save-plan">{tc('save')}</Button>
+              <Button variant="secondary" disabled={!plan || plan === d.plan.id || patch.isPending} onClick={() => setPlanOpen(true)} data-testid="admin-save-plan">{tc('save')}</Button>
             </div>
           </Section>
           <Section title={t('profile.title')}>
@@ -206,6 +207,18 @@ export function UserDetailPage({ id }: { id: string }) {
           </Field>
         </div>
       </ReasonDialog>
+
+      <ReasonDialog
+        open={planOpen}
+        onOpenChange={setPlanOpen}
+        title={t('plan.confirmTitle')}
+        description={d && plan ? t('plan.confirmDescription', { name: d.user.displayName, from: l10n(d.plan.name, locale), to: l10n(plans.find((x) => x.id === plan)!.name, locale) }) : undefined}
+        confirmLabel={tc('save')}
+        required
+        pending={patch.isPending}
+        testId="admin-plan-dialog"
+        onConfirm={(reason) => patch.mutateAsync({ planId: plan || undefined, reason }).then(() => { setPlanOpen(false); setPlan(''); q.refetch(); }).catch(() => undefined)}
+      />
 
       <ReasonDialog
         open={!!statusAction}

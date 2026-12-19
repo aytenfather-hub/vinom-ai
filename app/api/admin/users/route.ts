@@ -1,11 +1,14 @@
 import { ok, latency, withAdmin } from '@/lib/server/http';
 import { getDb } from '@/lib/server/db';
 import { userRow } from '@/lib/server/admin';
+import { isRealData } from '@/lib/env';
+import { listUsers } from '@/lib/server/admin-users';
 
 /** GET /api/admin/users?q=&status=&plan=&role=&page=1&pageSize=20 */
 export const GET = withAdmin(async (_admin, req) => {
-  await latency();
   const sp = new URL(req.url).searchParams;
+  if (isRealData()) return ok(await listUsers(sp));
+  await latency();
   const q = (sp.get('q') ?? '').trim().toLowerCase();
   const status = sp.get('status');
   const plan = sp.get('plan');
@@ -19,4 +22,4 @@ export const GET = withAdmin(async (_admin, req) => {
   if (role) rows = rows.filter((r) => r.role === role);
   rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return ok({ items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize });
-});
+}, { real: true });

@@ -206,6 +206,8 @@
       "lifetime": "إجمالي المصروف"
     },
     "plan": {
+      "confirmTitle": "تغيير الباقة",
+      "confirmDescription": "{name}: {from} ← {to}. بدون دفع (بدون Stripe). التغيير وسببه يتسجّلوا في سجل التدقيق.",
       "title": "الخطة",
       "change": "تغيير الخطة",
       "renews": "تتجدد في {date}",

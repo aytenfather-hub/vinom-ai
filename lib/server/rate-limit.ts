@@ -19,6 +19,7 @@ export const LIMITS = {
   'gen:user:day': { limit: 400, windowSec: 24 * 60 * 60 },
   'enhance:user': { limit: 30, windowSec: 24 * 60 * 60 },
   'upload:user': { limit: 40, windowSec: 10 * 60 },
+  'admin:grant': { limit: 20, windowSec: 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

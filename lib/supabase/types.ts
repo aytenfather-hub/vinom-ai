@@ -1613,6 +1613,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_grant_credits: {
+        Args: { p_actor: string; p_amount: number; p_cap?: number; p_reason: string; p_user: string }
+        Returns: { balance: number; code: string; granted_today: number }[]
+      }
+      admin_list_users: {
+        Args: { p_page: number; p_plan: string; p_q: string; p_role: string; p_size: number; p_status: string }
+        Returns: {
+          balance: number
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          last_sign_in_at: string
+          plan_id: Database["public"]["Enums"]["plan_id"]
+          role: Database["public"]["Enums"]["user_role"]
+          status: Database["public"]["Enums"]["user_status"]
+          total: number
+          username: string
+        }[]
+      }
+      admin_set_plan: {
+        Args: { p_actor: string; p_plan: Database["public"]["Enums"]["plan_id"]; p_reason: string; p_user: string }
+        Returns: string
+      }
+      admin_set_status: {
+        Args: { p_actor: string; p_reason: string; p_status: Database["public"]["Enums"]["user_status"]; p_user: string }
+        Returns: string
+      }
       adjust_spend: {
         Args: { p_day?: string; p_delta: number; p_provider: string }
         Returns: undefined
