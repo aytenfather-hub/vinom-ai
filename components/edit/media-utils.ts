@@ -102,5 +102,5 @@ export async function sampleFile(r: RefItem): Promise<File> {
 /** Demo speech for Dubbing / Lip sync: real VINOM results, shown only when the site's media is configured. */
 export function talkingSamples(): RefItem[] {
   const url = realMedia('/samples/videos/talk-01.mp4');
-  return url ? [{ id: 'sample-talk-01', url: '/samples/videos/talk-01.mp4', kind: 'video', thumbUrl: realMedia('/samples/videos/talk-01.jpg') ?? undefined, width: 768, height: 1344, durationSec: 5.1, name: 'talk-01.mp4' }] : [];
+  return url ? [{ id: 'sample-talk-01', url: '/samples/videos/talk-01.mp4', kind: 'video', thumbUrl: realMedia('/samples/videos/talk-01.jpg') ?? undefined, width: 432, height: 756, durationSec: 5.1, name: 'talk-01.mp4' }] : [];
 }

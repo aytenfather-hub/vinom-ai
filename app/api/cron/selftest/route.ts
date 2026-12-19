@@ -10,6 +10,7 @@ import { enhancePrompt, writeSong } from '@/lib/server/gen/agents';
 import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
+import { createProjectReal, deleteProjectReal, listProjectsReal, patchProjectReal, projectDetailReal, projectItemsReal, projectRoleReal } from '@/lib/server/gen/projects-real';
 
 /**
  * POST with `Authorization: Bearer <CRON_SECRET>` (sent only by the database, from Vault: private.call_site_cron).
@@ -43,6 +44,8 @@ type Queued = {
   siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
   /** one-time, path-scoped signed upload URLs (≈2 h) for site-media files too big to pass inline; bucket limits still apply */
   siteSign?: { name: string; ext: 'mp4' | 'webp' }[];
+  /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
+  projects?: { generationIds: string[]; keep?: boolean };
 };
 
 const SITE_BUCKET = 'site-media';
@@ -81,6 +84,29 @@ export async function POST(req: Request) {
       if (before.data) await svc().from('brand_kits').upsert(before.data);
       else await svc().from('brand_kits').delete().eq('user_id', user.id);
     }
+  }
+
+  if (q.projects) {
+    const steps: Record<string, unknown> = {};
+    const c = await createProjectReal(user, { name: 'Self-test project', description: 'created by the self-test', kind: 'general' });
+    steps.create = c.ok ? { id: c.project.id, role: c.project.role } : c;
+    if (c.ok) {
+      const id = c.project.id;
+      steps.strangerSees = await projectRoleReal('00000000-0000-4000-8000-000000000000', id); // must be null
+      steps.add = await projectItemsReal(user, id, { generationIds: q.projects.generationIds.slice(0, 10), action: 'add' });
+      const d = await projectDetailReal(user, id);
+      steps.detail = d ? { count: d.generations.length, thumbs: d.project.thumbs.length, withUrls: d.generations.filter((g) => g.outputs.every((o) => o.url)).length } : null;
+      const p = await patchProjectReal(user, id, { name: 'Self-test project (renamed)' });
+      steps.rename = p.ok ? p.project.name : p;
+      steps.list = (await listProjectsReal(user, new URLSearchParams('q=Self-test'))).items.map((x) => ({ id: x.id, name: x.name, n: x.generationCount }));
+      steps.removeOne = await projectItemsReal(user, id, { generationIds: q.projects.generationIds.slice(0, 1), action: 'remove' });
+      if (!q.projects.keep) {
+        steps.delete = await deleteProjectReal(user, id);
+        steps.afterDelete = await projectDetailReal(user, id);
+      }
+    }
+    await auditReal(user, 'selftest.projects', 'user', user.id, steps);
+    return ok({ ran: true, steps });
   }
 
   if (q.song) {
