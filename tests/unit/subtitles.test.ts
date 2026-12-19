@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanCues, cueAt, groupCues, toSrt, toVtt, type SttWord } from '@/lib/subtitles/cues';
+import { coverRect, frameSize } from '@/lib/subtitles/draw';
 
 const w = (text: string, start: number, end: number, type = 'word'): SttWord => ({ text, start, end, type });
 
@@ -67,5 +68,24 @@ describe('a key missing one permission', () => {
     expect(e.kind).toBe('invalid_input');
     expect(e.fallback).toBe(false);
     expect(classifyHttp('elevenlabs', 401, '{"detail":"invalid api key"}').kind).toBe('unauthorized');
+  });
+});
+
+describe('frames (editor sizes)', () => {
+  it('keeps the video shape for original, capped at 1920 and even', () => {
+    expect(frameSize('original', 1280, 720)).toEqual({ w: 1280, h: 720 });
+    expect(frameSize('original', 3840, 2160)).toEqual({ w: 1920, h: 1080 });
+    expect(frameSize('original', 481, 865)).toEqual({ w: 482, h: 866 });
+  });
+  it('gives social sizes from the long side of the video', () => {
+    expect(frameSize('9:16', 1280, 720)).toEqual({ w: 720, h: 1280 });
+    expect(frameSize('1:1', 1280, 720)).toEqual({ w: 1280, h: 1280 });
+    expect(frameSize('16:9', 720, 1280)).toEqual({ w: 1280, h: 720 });
+  });
+  it('crops at the centre like object-fit: cover', () => {
+    expect(coverRect(1280, 720, 720, 1280)).toEqual({ sx: (1280 - 405) / 2, sy: 0, sw: 405, sh: 720 });
+    const r = coverRect(720, 1280, 1280, 720);
+    expect(r.sx).toBe(0); expect(r.sw).toBe(720); expect(r.sh).toBeCloseTo(405); expect(r.sy).toBeCloseTo((1280 - 405) / 2);
+    expect(coverRect(1000, 1000, 500, 500)).toEqual({ sx: 0, sy: 0, sw: 1000, sh: 1000 });
   });
 });

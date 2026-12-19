@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { Captions, Download, FileText, Loader2, Pause, Play, Plus, Trash2, Type } from 'lucide-react';
+import { Captions, Download, FileText, FolderPlus, Frame as FrameIcon, Loader2, Music, Pause, Play, Plus, Trash2, Type } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,11 +11,14 @@ import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import type { RefItem } from '@/components/studio/reference-uploader';
 import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
-import { useCostPreview, useCreateGeneration, useGenerations, useMe } from '@/lib/api/hooks';
+import { useCostPreview, useCreateGeneration, useGenerations, useMe, useUploadAsset } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { fonts, FONTS_CSS } from '@/lib/fonts/catalog';
 import { cleanCues, toSrt, toVtt, type Cue } from '@/lib/subtitles/cues';
-import { defaultSubStyle, drawOverlays, exportVideo, recorderMime, type SubStyle, type TextLayer } from '@/lib/subtitles/draw';
+import { defaultSubStyle, drawOverlays, exportVideo, FRAMES, frameRatio, recorderMime, type Frame, type SubStyle, type TextLayer } from '@/lib/subtitles/draw';
+
+/** Uploads above this are refused by the server (same limit as any upload). */
+const LIBRARY_MAX_BYTES = 6 * 1024 * 1024;
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'en' | 'auto';
@@ -46,7 +49,14 @@ export function VideoEditor() {
   const [lang, setLang] = React.useState<Lang>('ar');
   const [jobId, setJobId] = React.useState<string | null>(null);
   const [exporting, setExporting] = React.useState<number | null>(null);
+  const [frame, setFrame] = React.useState<Frame>('original');
+  const [music, setMusic] = React.useState<RefItem | null>(null);
+  const [musicVol, setMusicVol] = React.useState(0.6);
+  const [sourceVol, setSourceVol] = React.useState(1);
+  const [lastExport, setLastExport] = React.useState<{ blob: Blob; ext: string; saved?: boolean } | null>(null);
+  const upload = useUploadAsset();
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const musicRef = React.useRef<HTMLAudioElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const abortRef = React.useRef<AbortController | null>(null);
 
@@ -89,6 +99,18 @@ export function VideoEditor() {
     return () => cancelAnimationFrame(raf);
   }, [cues, style, layers, trim]);
 
+  // preview sound: the video's own volume, and the music follows the video (play, pause, seek)
+  React.useEffect(() => { if (videoRef.current) videoRef.current.volume = sourceVol; }, [sourceVol, src]);
+  React.useEffect(() => { if (musicRef.current) musicRef.current.volume = musicVol; }, [musicVol, music]);
+  const syncMusic = React.useCallback(() => {
+    const v = videoRef.current, m = musicRef.current;
+    if (!v || !m) return;
+    const d = Number.isFinite(m.duration) && m.duration > 0 ? m.duration : Infinity;
+    const at = Math.max(0, v.currentTime - trim[0]);
+    m.currentTime = d === Infinity ? at : at % d;
+    if (v.paused) m.pause(); else void m.play().catch(() => undefined);
+  }, [trim]);
+
   if (!on) return <div className="mx-auto max-w-3xl p-6 t-body text-text-muted" data-testid="editor-soon">{t('soon')}</div>;
 
   const onLoaded = () => {
@@ -122,14 +144,28 @@ export function VideoEditor() {
     abortRef.current = ac;
     setExporting(0);
     try {
-      const { blob, ext } = await exportVideo(src.url, { start: trim[0], end: trim[1], cues: cleanCues(cues, duration), style, layers, onProgress: setExporting, signal: ac.signal });
+      const { blob, ext } = await exportVideo(src.url, {
+        start: trim[0], end: trim[1], cues: cleanCues(cues, duration), style, layers, frame, sourceVolume: sourceVol,
+        music: music ? { src: music.url, volume: musicVol } : null, onProgress: setExporting, signal: ac.signal,
+      });
       save(blob, `vinom-edit.${ext}`);
+      setLastExport({ blob, ext });
       toast.success(t('export.done'));
     } catch (e) {
       if ((e as Error).message !== 'aborted') toast.error((e as Error).message === 'recorder_unsupported' ? t('export.unsupported') : t('errors.export'));
     } finally { setExporting(null); abortRef.current = null; }
   };
 
+  const saveToLibrary = async () => {
+    if (!lastExport) return;
+    try {
+      await upload.mutateAsync(new File([lastExport.blob], `vinom-edit-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${lastExport.ext}`, { type: lastExport.blob.type }));
+      setLastExport({ ...lastExport, saved: true });
+      toast.success(t('export.saved'));
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('errors.generic')); }
+  };
+
+  const ratio = frame === 'original' ? null : frameRatio(frame, 1, 1);
   const arabicFonts = fonts.filter((f) => f.script === 'arabic');
   const subBusy = !!jobId || create.isPending;
   const canRecord = typeof window !== 'undefined' && !!recorderMime();
@@ -142,14 +178,17 @@ export function VideoEditor() {
         <p className="mt-1 max-w-2xl t-body text-text-muted">{t('subtitle')}</p>
       </header>
 
-      <SourcePicker value={src} onChange={(r) => { setSrc(r); setCues([]); setLayers([]); setDuration(0); }} kind="video" label={t('source')} testId="editor-source" />
+      <SourcePicker value={src} onChange={(r) => { setSrc(r); setCues([]); setLayers([]); setDuration(0); setLastExport(null); }} kind="video" label={t('source')} testId="editor-source" />
 
       {src ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="space-y-3">
-            <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg bg-black">
-              <video ref={videoRef} src={src.url} crossOrigin="anonymous" playsInline onLoadedMetadata={onLoaded} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-                className="block max-h-[60vh] max-w-full" data-testid="editor-video" />
+            <div className={cn('relative mx-auto max-w-full overflow-hidden rounded-lg bg-black', !ratio && 'w-fit')}
+              style={ratio ? { aspectRatio: String(ratio), width: `min(100%, calc(60vh * ${ratio}))` } : undefined} data-testid="editor-stage">
+              <video ref={videoRef} src={src.url} crossOrigin="anonymous" playsInline onLoadedMetadata={onLoaded}
+                onPlay={() => { setPlaying(true); syncMusic(); }} onPause={() => { setPlaying(false); syncMusic(); }} onSeeked={syncMusic}
+                className={ratio ? 'absolute inset-0 size-full object-cover' : 'block max-h-[60vh] max-w-full'} data-testid="editor-video" />
+              {music ? <audio ref={musicRef} src={music.url} crossOrigin="anonymous" loop preload="auto" className="hidden" /> : null}
               <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 size-full" data-testid="editor-overlay" />
             </div>
             <div className="flex items-center gap-3">
@@ -174,6 +213,36 @@ export function VideoEditor() {
               <Button variant="outline" onClick={() => save(new Blob([toVtt(cleanCues(cues, duration))], { type: 'text/vtt' }), 'vinom-subtitles.vtt')} disabled={!cues.length}><FileText />VTT</Button>
             </div>
             <p className="t-caption text-text-muted">{canRecord ? t('export.note') : t('export.unsupported')}</p>
+            {lastExport ? (
+              lastExport.blob.size <= LIBRARY_MAX_BYTES ? (
+                <Button variant="outline" size="sm" onClick={saveToLibrary} disabled={upload.isPending || lastExport.saved} data-testid="editor-save-library">
+                  {upload.isPending ? <Loader2 className="animate-spin" /> : <FolderPlus />}{lastExport.saved ? t('export.savedShort') : t('export.save')}
+                </Button>
+              ) : <p className="t-caption text-text-muted" data-testid="editor-too-big">{t('export.tooBig')}</p>
+            ) : null}
+
+            <section className="space-y-3 rounded-lg border border-line bg-surface-1 p-3" aria-labelledby="frame-title">
+              <h2 id="frame-title" className="flex items-center gap-2 t-label text-text"><FrameIcon className="size-4" />{t('frame.title')}</h2>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="frame-title">
+                {FRAMES.map((f) => (
+                  <button key={f} type="button" role="radio" aria-checked={frame === f} onClick={() => setFrame(f)} data-testid={`editor-frame-${f}`}
+                    className={cn('rounded-md border px-3 py-1.5 t-caption', frame === f ? 'border-text bg-surface-2 text-text' : 'border-line text-text-muted hover:text-text')}>
+                    {t(`frame.${f}`)}
+                  </button>
+                ))}
+              </div>
+              {frame !== 'original' ? <p className="t-caption text-text-muted">{t('frame.note')}</p> : null}
+            </section>
+
+            <section className="space-y-3 rounded-lg border border-line bg-surface-1 p-3" aria-labelledby="music-title">
+              <h2 id="music-title" className="flex items-center gap-2 t-label text-text"><Music className="size-4" />{t('music.title')}</h2>
+              <SourcePicker value={music} onChange={(r) => setMusic(r)} kind="audio" testId="editor-music" />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block t-caption text-text-muted">{t('music.videoVolume')}<Slider className="mt-2" min={0} max={1} step={0.05} value={[sourceVol]} onValueChange={(v) => setSourceVol(v[0])} /></label>
+                {music ? <label className="block t-caption text-text-muted">{t('music.volume')}<Slider className="mt-2" min={0} max={1} step={0.05} value={[musicVol]} onValueChange={(v) => setMusicVol(v[0])} /></label> : null}
+              </div>
+              <p className="t-caption text-text-muted">{t('music.note')}</p>
+            </section>
           </section>
 
           <aside className="space-y-4">

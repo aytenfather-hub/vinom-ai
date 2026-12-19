@@ -44,11 +44,29 @@
     "cancel": "Cancel",
     "done": "Your video is downloaded.",
     "note": "The video plays once while it is saved (same length as your trim). Keep this tab open.",
-    "unsupported": "This browser can’t record video. Try Chrome or Edge on a computer."
+    "unsupported": "This browser can’t record video. Try Chrome or Edge on a computer.",
+    "save": "Save to my library",
+    "saved": "Saved to your library.",
+    "savedShort": "Saved",
+    "tooBig": "This video is larger than 6 MB, so it was downloaded only. Trim it shorter to save it in your library."
   },
   "errors": {
     "generic": "Something went wrong. Your credits were not charged.",
     "export": "The video could not be saved. Try again."
   },
-  "openEditor": "Video editor"
+  "openEditor": "Video editor",
+  "frame": {
+    "title": "Size",
+    "original": "Original",
+    "9:16": "Reels 9:16",
+    "1:1": "Square 1:1",
+    "16:9": "Wide 16:9",
+    "note": "Your video fills the frame and the edges are cropped at the centre. Text and subtitles stay inside the frame."
+  },
+  "music": {
+    "title": "Music & sound",
+    "videoVolume": "Video sound",
+    "volume": "Music",
+    "note": "Pick a song or sound from your library (or upload one). It starts with your video and repeats if it is shorter."
+  }
 }

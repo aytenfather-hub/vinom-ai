@@ -7,6 +7,32 @@ export type TextLayer = { id: string; text: string; font: string; size: number; 
 
 export const defaultSubStyle: SubStyle = { font: 'Cairo', size: 5.5, color: '#ffffff', box: true, y: 86, bold: true };
 
+/** Output frame: the video's own shape, or a social size (the video fills it, cropped at the centre). */
+export type Frame = 'original' | '9:16' | '1:1' | '16:9';
+export const FRAMES: Frame[] = ['original', '9:16', '1:1', '16:9'];
+const RATIO: Record<Exclude<Frame, 'original'>, number> = { '9:16': 9 / 16, '1:1': 1, '16:9': 16 / 9 };
+
+/** Width / height of a frame (or of the video itself for 'original'). */
+export function frameRatio(frame: Frame, vw: number, vh: number): number {
+  return frame === 'original' ? vw / Math.max(1, vh) : RATIO[frame];
+}
+
+/** Output size in pixels: the long side at most `maxLong` (and never above the video's own long side), both sides even. */
+export function frameSize(frame: Frame, vw: number, vh: number, maxLong = 1920): { w: number; h: number } {
+  const r = frameRatio(frame, vw, vh);
+  const long = Math.min(maxLong, Math.max(vw, vh));
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  return r >= 1 ? { w: even(long), h: even(long / r) } : { w: even(long * r), h: even(long) };
+}
+
+/** The part of the video (sx, sy, sw, sh) that fills a w×h frame, centred — like CSS object-fit: cover. */
+export function coverRect(vw: number, vh: number, w: number, h: number): { sx: number; sy: number; sw: number; sh: number } {
+  const target = w / h;
+  if (vw / vh > target) { const sw = vh * target; return { sx: (vw - sw) / 2, sy: 0, sw, sh: vh }; }
+  const sh = vw / target;
+  return { sx: 0, sy: (vh - sh) / 2, sw: vw, sh };
+}
+
 const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
@@ -73,7 +99,11 @@ export function recorderMime(): string | undefined {
  * Burn the overlays into the video, in the browser: plays the trimmed range once in real time, draws each frame
  * on a canvas and records it with the original sound. The file never leaves the user's device.
  */
-export async function exportVideo(src: string, o: { start: number; end: number; cues: Cue[]; style: SubStyle; layers: TextLayer[]; onProgress?: (p: number) => void; signal?: AbortSignal }): Promise<{ blob: Blob; ext: string }> {
+export async function exportVideo(src: string, o: {
+  start: number; end: number; cues: Cue[]; style: SubStyle; layers: TextLayer[];
+  frame?: Frame; sourceVolume?: number; music?: { src: string; volume: number } | null;
+  onProgress?: (p: number) => void; signal?: AbortSignal;
+}): Promise<{ blob: Blob; ext: string }> {
   const mime = recorderMime();
   if (!mime) throw new Error('recorder_unsupported');
   const v = document.createElement('video');
@@ -82,19 +112,29 @@ export async function exportVideo(src: string, o: { start: number; end: number; 
   v.preload = 'auto';
   v.src = src;
   await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('video_load_failed')); });
-  const scale = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
-  const w = Math.round((v.videoWidth * scale) / 2) * 2;
-  const h = Math.round((v.videoHeight * scale) / 2) * 2;
+  const { w, h } = frameSize(o.frame ?? 'original', v.videoWidth, v.videoHeight);
+  const crop = coverRect(v.videoWidth, v.videoHeight, w, h);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const fonts = new Set([o.style.font, ...o.layers.map((l) => l.font)]);
   await Promise.all([...fonts].map((f) => document.fonts.load(`700 40px '${f}'`).catch(() => undefined)));
 
-  // sound: through Web Audio into the recording only (nothing plays out loud while exporting)
+  // sound: the video's own sound and the music, mixed through Web Audio into the recording only (nothing plays out loud)
   const ac = new AudioContext();
   const dest = ac.createMediaStreamDestination();
-  try { ac.createMediaElementSource(v).connect(dest); } catch { /* no audio track */ }
+  const gainOf = (vol: number) => { const g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, vol)); g.connect(dest); return g; };
+  try { ac.createMediaElementSource(v).connect(gainOf(o.sourceVolume ?? 1)); } catch { /* no audio track */ }
+  let music: HTMLAudioElement | null = null;
+  if (o.music && o.music.volume > 0) {
+    music = document.createElement('audio');
+    music.crossOrigin = 'anonymous';
+    music.preload = 'auto';
+    music.loop = true;
+    music.src = o.music.src;
+    await new Promise<void>((res, rej) => { music!.oncanplay = () => res(); music!.onerror = () => rej(new Error('music_load_failed')); });
+    ac.createMediaElementSource(music).connect(gainOf(o.music.volume));
+  }
   const stream = canvas.captureStream(30);
   for (const tr of dest.stream.getAudioTracks()) stream.addTrack(tr);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
@@ -107,15 +147,16 @@ export async function exportVideo(src: string, o: { start: number; end: number; 
   const end = Math.min(o.end, v.duration || o.end);
   let raf = 0;
   const frame = () => {
-    ctx.drawImage(v, 0, 0, w, h);
+    ctx.drawImage(v, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
     drawOverlays(ctx, w, h, v.currentTime, o.cues, o.style, o.layers);
     o.onProgress?.(Math.min(1, (v.currentTime - o.start) / Math.max(0.1, end - o.start)));
-    if (v.currentTime >= end || v.ended || o.signal?.aborted) { v.pause(); if (rec.state !== 'inactive') rec.stop(); return; }
+    if (v.currentTime >= end || v.ended || o.signal?.aborted) { v.pause(); music?.pause(); if (rec.state !== 'inactive') rec.stop(); return; }
     raf = requestAnimationFrame(frame);
   };
   rec.start(250);
   await ac.resume();
   await v.play();
+  if (music) { music.currentTime = 0; await music.play(); }
   raf = requestAnimationFrame(frame);
   await stopped;
   cancelAnimationFrame(raf);
