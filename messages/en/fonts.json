@@ -1,0 +1,29 @@
+{
+  "title": "Font library",
+  "subtitle": "24 open-licence fonts (16 Arabic, 8 English) hosted on VINOM, with ready pairs and text you can drop on any design.",
+  "soon": "The font library is coming soon.",
+  "typeHere": "Type to preview…",
+  "size": "Size",
+  "filter": "Script",
+  "filters": {
+    "all": "All",
+    "arabic": "Arabic",
+    "latin": "English"
+  },
+  "pairs": "Ready pairs (Arabic + English)",
+  "all": "All fonts ({n})",
+  "cats": {
+    "sans": "Sans",
+    "serif": "Serif",
+    "display": "Display",
+    "handwriting": "Handwriting"
+  },
+  "license": "All fonts are under the SIL Open Font License: free for commercial use, including in your ads and videos.",
+  "layer": {
+    "title": "Text as a layer — {font}",
+    "hint": "Download your text as a transparent PNG and place it over any image or video.",
+    "text": "Text",
+    "color": "Colour",
+    "download": "Download PNG"
+  }
+}

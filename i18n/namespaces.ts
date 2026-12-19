@@ -5,6 +5,6 @@ export const namespaces = [
   'common', 'nav', 'credits', 'auth', 'home', 'marketing', 'pricing', 'models', 'tools', 'explore',
   'presets', 'content', 'legal', 'help', 'app', 'studio', 'image', 'video', 'audio', 'edit',
   'mstudio', 'film', 'characters', 'canvas', 'agent', 'apps', 'assets', 'projects', 'history',
-  'notifications', 'profile', 'settings', 'admin', 'dev', 'errors',
+  'notifications', 'profile', 'settings', 'admin', 'dev', 'errors', 'fonts',
 ] as const;
 export type Namespace = (typeof namespaces)[number];

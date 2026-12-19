@@ -1,6 +1,6 @@
 /**
  * Font library (flag `fonts.library`): open-licence (SIL OFL) families, served from our own /fonts folder
- * (never from a third-party CDN at runtime). `file` is the woff2 we host; `weights` are the ones we ship.
+ * (never from a third-party CDN at runtime). `weights` are the ones we ship.
  */
 export type FontScript = 'arabic' | 'latin';
 export type FontCategory = 'sans' | 'serif' | 'display' | 'handwriting';
@@ -50,5 +50,5 @@ export const fontPairs: { id: string; heading: string; body: string; mood: { ar:
 
 export const fontIds = fonts.map((f) => f.id);
 export const getFont = (id: string | null | undefined) => fonts.find((f) => f.id === id);
-/** our own copy (see scripts/fetch-fonts.mjs): /fonts/<id>-<weight>.woff2 */
-export const fontFile = (id: string, weight: number) => `/fonts/${id}-${weight}.woff2`;
+/** our own copy (scripts/fetch-fonts.mjs): every family's @font-face, arabic + latin subsets only */
+export const FONTS_CSS = '/fonts/fonts.css';

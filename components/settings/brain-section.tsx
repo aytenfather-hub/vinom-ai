@@ -11,6 +11,7 @@ import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
 import { fonts, fontPairs, getFont } from '@/lib/fonts/catalog';
 import { MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
+import { Link } from '@/i18n/navigation';
 import { SectionHeader, SectionSkeleton, SettingRow, SettingsCard } from './kit';
 
 interface BrandKit { name: string; logoAssetId: string | null; colors: string[]; headingFont: string | null; bodyFont: string | null; tone: string; useInPrompts: boolean }
@@ -33,6 +34,7 @@ export function BrainSection() {
 
 function BrandKitCard() {
   const t = useTranslations('settings.brain');
+  const fontsOn = useFeature('fonts.library');
   const locale = useLocale();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['brain', 'kit'], queryFn: () => api<{ kit: BrandKit }>('/api/brain/brand-kit').then((r) => r.kit) });
@@ -80,6 +82,7 @@ function BrandKitCard() {
         <Field label={t('kit.heading')}><Select value={kit.headingFont ?? ''} onValueChange={(v) => set({ headingFont: v })} placeholder="—" options={fontOptions} /></Field>
         <Field label={t('kit.body')}><Select value={kit.bodyFont ?? ''} onValueChange={(v) => set({ bodyFont: v })} placeholder="—" options={fontOptions} /></Field>
       </div>
+      {fontsOn ? <Link href="/app/fonts" className="mt-2 inline-block t-caption text-ultra hover:underline">{t('kit.browseFonts')}</Link> : null}
       <Field label={t('kit.tone')} className="mt-4"><Textarea rows={3} maxLength={300} value={kit.tone} onChange={(e) => set({ tone: e.target.value })} placeholder={t('kit.tonePlaceholder')} /></Field>
       <SettingRow label={t('kit.useInPrompts')} description={t('kit.useInPromptsHint')} className="mt-2">
         <Switch checked={kit.useInPrompts} onCheckedChange={(v) => set({ useInPrompts: v })} aria-label={t('kit.useInPrompts')} />
