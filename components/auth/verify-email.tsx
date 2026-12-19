@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -48,7 +49,7 @@ export function VerifyEmail({ email, signedIn, real = false }: { email?: string;
     try {
       await api('/api/auth/verify', { body: { action: 'confirm' } });
       toast.success(t('verifiedToast'));
-      window.location.assign(`${locale === 'ar' ? '/ar' : ''}/app`);
+      window.location.assign(`${pathPrefix(locale)}/app`);
     } catch {
       toast.error(tc('error'));
       setBusy(null);
@@ -72,7 +73,7 @@ export function VerifyEmail({ email, signedIn, real = false }: { email?: string;
             {busy === 'confirm' ? <Loader2 className="animate-spin" /> : null}{t('verified')}
           </Button>
         ) : (
-          <Button asChild variant="primary" size="lg" className="w-full"><Link href={{ pathname: '/login', query: { next: `${locale === 'ar' ? '/ar' : ''}/verify-email` } }}>{t('needLogin')}</Link></Button>
+          <Button asChild variant="primary" size="lg" className="w-full"><Link href={{ pathname: '/login', query: { next: `${pathPrefix(locale)}/verify-email` } }}>{t('needLogin')}</Link></Button>
         )}
         <Button variant="secondary" size="lg" className="w-full" onClick={resend} disabled={!!busy || left > 0 || (real && !email)} aria-live="polite" data-testid="verify-resend">
           {busy === 'resend' ? <Loader2 className="animate-spin" /> : null}

@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t('meta.title', vars),
     description: t('meta.description', vars),
-    alternates: { canonical: `${locale === 'ar' ? '/ar' : ''}/u/${found.prof.username}` },
+    alternates: { canonical: `${pathPrefix(locale)}/u/${found.prof.username}` },
     openGraph: { title: t('meta.title', vars), description: found.prof.bio || t('meta.description', vars), type: 'profile' },
   };
 }

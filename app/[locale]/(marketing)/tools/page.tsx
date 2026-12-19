@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Section, SectionHeader } from '@/components/marketing/section';
@@ -6,7 +7,7 @@ import { TOOL_CATEGORIES, ToolCategoryNav, ToolCategorySection } from '@/compone
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'tools.meta' });
-  return { title: t('title'), description: t('description'), alternates: { canonical: locale === 'ar' ? '/ar/tools' : '/tools', languages: { en: '/tools', ar: '/ar/tools' } } };
+  return { title: t('title'), description: t('description'), alternates: alternatesFor(locale, '/tools') };
 }
 
 export default async function ToolsPage({ params }: { params: Promise<{ locale: string }> }) {

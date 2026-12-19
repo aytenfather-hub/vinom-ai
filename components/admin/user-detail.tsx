@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowLeft, Ban, Coins, LogIn, PauseCircle, PlayCircle } from 'lucide-react';
@@ -240,7 +241,7 @@ export function UserDetailPage({ id }: { id: string }) {
         confirmLabel={t('impersonate.confirm')}
         cancelLabel={tc('cancel')}
         pending={impersonate.isPending}
-        onConfirm={() => impersonate.mutate(undefined, { onSuccess: () => { window.location.href = `${locale === 'ar' ? '/ar' : ''}/app`; } })}
+        onConfirm={() => impersonate.mutate(undefined, { onSuccess: () => { window.location.href = `${pathPrefix(locale)}/app`; } })}
       />
       <GenerationDialog gen={gen} onOpenChange={(v) => !v && setGen(null)} />
     </div>

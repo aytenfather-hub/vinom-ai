@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import { fail, latency, ok, readJson, withUser } from '@/lib/server/http';
 import { getDb } from '@/lib/server/db';
 import { extrasFor, invalid, nowIso, summaryFor } from '@/lib/server/settings';
@@ -30,7 +31,7 @@ export const POST = withUser(async (user, req) => {
     }
     const a = await getRealAuth();
     if (!a?.profile) return fail(401, 'unauthorized', 'Sign in required');
-    const prefix = a.profile.locale === 'ar' ? '/ar' : '';
+    const prefix = pathPrefix(a.profile.locale);
     const { data, error } = await a.sb.auth.updateUser({ email }, { emailRedirectTo: authCallbackUrl(`${prefix}/app/settings/account`) });
     if (error) {
       if (error.code === 'email_exists') return fail(409, 'email_taken', 'emailTaken');

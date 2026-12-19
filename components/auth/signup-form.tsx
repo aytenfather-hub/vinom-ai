@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -28,7 +29,7 @@ export function SignupForm() {
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<React.ReactNode>(null);
   const [busy, setBusy] = React.useState(false);
-  const prefix = locale === 'ar' ? '/ar' : '';
+  const prefix = pathPrefix(locale);
   const onboardingUrl = `${prefix}/onboarding${plan ? `?plan=${plan.id}` : ''}`;
 
   const submit = async (e: React.FormEvent) => {

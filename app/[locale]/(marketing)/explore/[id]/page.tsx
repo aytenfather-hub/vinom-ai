@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${item.title} — ${item.author.displayName}`,
     description: item.prompt.slice(0, 160),
     openGraph: item.thumbUrl ? { images: [item.thumbUrl] } : undefined,
-    alternates: { languages: { en: `/explore/${id}`, ar: `/ar/explore/${id}` } },
+    alternates: alternatesFor(locale, `/explore/${id}`),
   };
 }
 

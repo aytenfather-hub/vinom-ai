@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSessionUser } from '@/lib/server/session';
@@ -13,7 +14,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'explore' });
-  return { title: t('meta.title'), description: t('meta.description'), alternates: { canonical: locale === 'ar' ? '/ar/explore' : '/explore', languages: { en: '/explore', ar: '/ar/explore' } } };
+  return { title: t('meta.title'), description: t('meta.description'), alternates: alternatesFor(locale, '/explore') };
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';

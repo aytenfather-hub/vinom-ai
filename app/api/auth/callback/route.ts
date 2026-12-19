@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const base = siteUrl();
   const next = safePath(url.searchParams.get('next'), '/app');
-  const prefix = next === '/ar' || next.startsWith('/ar/') ? '/ar' : '';
+  const prefix = next === '/ar' || next.startsWith('/ar/') ? '/ar' : '/en';
   const isReset = /\/reset-password$/.test(next);
   const failTo = isReset ? `${prefix}/reset-password?error=expired` : `${prefix}/login?error=link_invalid`;
   if (!isRealData()) return NextResponse.redirect(`${base}${failTo}`);

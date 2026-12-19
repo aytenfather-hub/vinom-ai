@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ArrowRight, Building2 } from 'lucide-react';
@@ -18,7 +19,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'pricing.meta' });
-  return { title: t('title'), description: t('description'), alternates: { canonical: locale === 'ar' ? '/ar/pricing' : '/pricing', languages: { en: '/pricing', ar: '/ar/pricing' } } };
+  return { title: t('title'), description: t('description'), alternates: alternatesFor(locale, '/pricing') };
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {

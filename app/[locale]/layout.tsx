@@ -26,7 +26,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t('meta.description'),
     applicationName: 'VINOM AI',
     icons: { icon: '/icon.svg', apple: '/brand/vinom-mark-1024.png' },
-    alternates: { languages: { en: '/', ar: '/ar' } },
     openGraph: { siteName: 'VINOM AI', images: ['/brand/vinom-mark-dark-1024.png'] },
   };
 }

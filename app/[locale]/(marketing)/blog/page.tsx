@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { blogPosts, readingMinutes } from '@/lib/content/blog';
@@ -11,7 +12,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'content' });
-  return { title: t('blog.meta.title'), description: t('blog.meta.description'), alternates: { languages: { en: '/blog', ar: '/ar/blog' } } };
+  return { title: t('blog.meta.title'), description: t('blog.meta.description'), alternates: alternatesFor(locale, '/blog') };
 }
 
 export default async function BlogIndex({ params }: Props) {

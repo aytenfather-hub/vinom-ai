@@ -1,4 +1,5 @@
 import 'server-only';
+import { pathPrefix } from '@/i18n/routing';
 import { createHash } from 'node:crypto';
 import { integrations, NotConfiguredError, siteUrl } from '@/lib/env';
 import { createServiceClient } from '@/lib/supabase/admin';
@@ -49,7 +50,7 @@ export async function emailAdminAlerts(limit = 20) {
       const to = data.user?.email;
       if (!to) continue;
       const locale: EmailLocale = admin.locale === 'ar' ? 'ar' : 'en';
-      const mail = renderLayout(locale, siteUrl(), adminAlertContent(locale, alerts, `${siteUrl()}${locale === 'ar' ? '/ar' : ''}/admin`));
+      const mail = renderLayout(locale, siteUrl(), adminAlertContent(locale, alerts, `${siteUrl()}${pathPrefix(locale)}/admin`));
       await sendEmail({
         to,
         ...mail,

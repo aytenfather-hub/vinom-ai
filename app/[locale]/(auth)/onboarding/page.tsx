@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -19,7 +20,7 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   const { locale } = await params;
   setRequestLocale(locale);
   const { plan } = await searchParams;
-  const prefix = locale === 'ar' ? '/ar' : '';
+  const prefix = pathPrefix(locale);
   const user = await getSessionUser();
   if (!user) redirect(`${prefix}/login?next=${encodeURIComponent(`${prefix}/onboarding${plan ? `?plan=${plan}` : ''}`)}`);
   if (isRealData()) {

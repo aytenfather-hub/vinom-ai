@@ -9,14 +9,15 @@ import { forwardedClientHeaders } from './lib/supabase/forward';
 const intl = createMiddleware(routing);
 
 // Optimistic auth gate only. Real checks (ownership, role) happen in route handlers and server layouts.
-const PROTECTED = /^\/(?:ar\/)?(app|admin)(\/|$)/;
+const PROTECTED = /^\/(?:(?:ar|en)\/)?(app|admin)(\/|$)/;
 const hasSupabaseSession = (req: NextRequest) => req.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
 
 function toLogin(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  const isAr = pathname.startsWith('/ar/') || pathname === '/ar';
+  // the page's own prefix decides; a bare path follows the saved language
+  const isAr = /^\/ar(\/|$)/.test(pathname) || (!/^\/en(\/|$)/.test(pathname) && req.cookies.get('VINOM_LOCALE')?.value === 'ar');
   const url = req.nextUrl.clone();
-  url.pathname = isAr ? '/ar/login' : '/login';
+  url.pathname = isAr ? '/ar/login' : '/en/login';
   url.search = `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(url);
 }
@@ -72,5 +73,5 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   // Everything except API, Next internals and static files
-  matcher: ['/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)', '/u/:path*', '/ar/u/:path*'], // usernames contain dots (layla.creates) → still route /u/* through i18n
+  matcher: ['/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)', '/u/:path*', '/en/u/:path*', '/ar/u/:path*'], // usernames contain dots (layla.creates) → still route /u/* through i18n
 };

@@ -60,8 +60,11 @@ export function nextFromRedirect(redirectTo: string, site: string): string | nul
   }
 }
 
-const prefixed = (path: string, locale: EmailLocale) =>
-  locale === 'ar' && !(path === '/ar' || path.startsWith('/ar/')) ? `/ar${path === '/' ? '' : path}` : path;
+/** The path in the email's language: any /en or /ar prefix is replaced by the right one. */
+const prefixed = (path: string, locale: EmailLocale) => {
+  const bare = path.replace(/^\/(?:en|ar)(?=\/|$)/, '') || '/';
+  return `/${locale}${bare === '/' ? '' : bare}`;
+};
 
 /** Our callback with the token hash: works on any device (no PKCE verifier needed). */
 export function confirmLink(site: string, tokenHash: string, type: (typeof CONFIRM_TYPES)[number], next: string) {

@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, Copy, Mail, Share2 } from 'lucide-react';
@@ -41,7 +42,7 @@ export function ReferralShare() {
   }
 
   const code = me.profile.username;
-  const link = `${origin}${locale === 'ar' ? '/ar' : ''}/signup?ref=${encodeURIComponent(code)}`;
+  const link = `${origin}${pathPrefix(locale)}/signup?ref=${encodeURIComponent(code)}`;
   const message = t('shareMessage', { n: REFERRAL.friendBonus });
 
   const copy = async () => {

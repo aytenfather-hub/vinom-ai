@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import { z } from 'zod';
 
 /** Zod schemas with translated messages. Pass `useTranslations('auth.validation')`. */
@@ -49,7 +50,7 @@ export function passwordScore(pw: string): 0 | 1 | 2 | 3 | 4 {
 
 /** Only same-origin relative paths are allowed as ?next= targets. */
 export function safeNext(next: string | null | undefined, locale: string): string {
-  const fallback = `${locale === 'ar' ? '/ar' : ''}/app`;
+  const fallback = `${pathPrefix(locale)}/app`;
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback;
   return next;
 }

@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -212,7 +213,7 @@ export function SecuritySection() {
     setLeaving(true);
     try {
       await api('/api/auth/logout', { body: { scope: 'global' } });
-      window.location.assign(locale === 'ar' ? '/ar/login' : '/login');
+      window.location.assign(`${pathPrefix(locale)}/login`);
     } catch (e) { toastError(e); setLeaving(false); }
   };
 

@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -14,6 +15,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function SignupPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  if (await getSessionUser()) redirect(`${locale === 'ar' ? '/ar' : ''}/app`);
+  if (await getSessionUser()) redirect(`${pathPrefix(locale)}/app`);
   return <Suspense><SignupForm /></Suspense>;
 }

@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { presetCategories, presets, type PresetCategory } from '@/lib/catalog/presets';
@@ -13,7 +14,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'presets' });
-  return { title: t('meta.title'), description: t('meta.description', { n: presets.length }), alternates: { languages: { en: '/presets', ar: '/ar/presets' } } };
+  return { title: t('meta.title'), description: t('meta.description', { n: presets.length }), alternates: alternatesFor(locale, '/presets') };
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';

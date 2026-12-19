@@ -67,8 +67,8 @@ describe('auth emails from the hook payload', () => {
     expect(rest).toHaveLength(0);
     expect(m.to).toBe('old@example.com');
     expect(m.locale).toBe('en'); // the page they signed up on had no /ar prefix
-    expect(m.html).toContain(`${SITE}/api/auth/callback?token_hash=hash_a&amp;type=signup&amp;next=%2Fonboarding`);
-    expect(m.text).toContain(`${SITE}/api/auth/callback?token_hash=hash_a&type=signup&next=%2Fonboarding`);
+    expect(m.html).toContain(`${SITE}/api/auth/callback?token_hash=hash_a&amp;type=signup&amp;next=%2Fen%2Fonboarding`);
+    expect(m.text).toContain(`${SITE}/api/auth/callback?token_hash=hash_a&type=signup&next=%2Fen%2Fonboarding`);
     expect(m.subject).toMatch(/Confirm/);
   });
 

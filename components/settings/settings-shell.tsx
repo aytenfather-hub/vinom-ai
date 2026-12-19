@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Brain, Bell, ChevronLeft, ChevronRight, CreditCard, Gift, Globe, KeyRound, Lock, Palette, Shield, SlidersHorizontal, UserCog, UserRound, Users } from 'lucide-react';
@@ -118,7 +119,7 @@ export function SettingsIndex() {
   const t = useTranslations('settings');
   const { data: me } = useMe();
   React.useEffect(() => {
-    if (window.matchMedia('(min-width: 768px)').matches) window.location.replace(`${document.documentElement.lang === 'ar' ? '/ar' : ''}/app/settings/profile`);
+    if (window.matchMedia('(min-width: 768px)').matches) window.location.replace(`${pathPrefix(document.documentElement.lang)}/app/settings/profile`);
   }, []);
   return (
     <div>

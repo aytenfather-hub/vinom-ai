@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Gift, Link2, UserPlus } from 'lucide-react';
@@ -13,7 +14,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'content' });
-  return { title: t('referral.meta.title'), description: t('referral.meta.description', { n: REFERRAL.reward }), alternates: { languages: { en: '/referral', ar: '/ar/referral' } } };
+  return { title: t('referral.meta.title'), description: t('referral.meta.description', { n: REFERRAL.reward }), alternates: alternatesFor(locale, '/referral') };
 }
 
 const STEPS = [

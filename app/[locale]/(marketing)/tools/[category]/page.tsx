@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: t('meta.categoryTitle', { category: cat }),
     description: t('meta.categoryDescription', { category: cat }),
-    alternates: { canonical: `${locale === 'ar' ? '/ar' : ''}/tools/${category}`, languages: { en: `/tools/${category}`, ar: `/ar/tools/${category}` } },
+    alternates: alternatesFor(locale, `/tools/${category}`),
   };
 }
 

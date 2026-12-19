@@ -1,9 +1,10 @@
 import 'server-only';
+import { pathPrefix } from '@/i18n/routing';
 import { z } from 'zod';
 import { siteUrl } from '@/lib/env';
 
 export const localeField = z.enum(['en', 'ar']).optional();
-export const prefixFor = (locale?: 'en' | 'ar') => (locale === 'ar' ? '/ar' : '');
+export const prefixFor = (locale?: 'en' | 'ar') => pathPrefix(locale);
 
 /** Only same-origin absolute paths ("/x", not "//x" or "/\\x") may be used as a post-auth target. */
 export function safePath(p: string | null | undefined, fallback: string): string {

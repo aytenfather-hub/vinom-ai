@@ -38,7 +38,7 @@ export default function GlobalError({ error, retry, reset }: { error: unknown; r
             <button type="button" onClick={() => (retry ?? reset)?.()} className="inline-flex h-12 items-center rounded-pill bg-ember px-6 t-label font-bold text-on-ember shadow-ember hover:brightness-110">{c.retry}</button>
             {/* Full reload on purpose: the app shell is broken, so client navigation can't be trusted. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href={lang === 'ar' ? '/ar' : '/'} className="inline-flex h-12 items-center rounded-md border border-line bg-surface-2 px-6 t-label text-text hover:bg-surface-3">{c.home}</a>
+            <a href={lang === 'ar' ? '/ar' : '/en'} className="inline-flex h-12 items-center rounded-md border border-line bg-surface-2 px-6 t-label text-text hover:bg-surface-3">{c.home}</a>
           </div>
           {digest ? <p className="t-caption text-text-muted">{c.ref} <span className="font-mono" dir="ltr">{digest}</span></p> : null}
         </main>

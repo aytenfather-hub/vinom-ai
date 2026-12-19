@@ -1,3 +1,4 @@
+import { pathPrefix } from '@/i18n/routing';
 import { ScopedMessages } from '@/components/providers/scoped-messages';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
@@ -10,7 +11,7 @@ import { ComingSoonNotice } from '@/components/feedback/coming-soon-notice';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
   const locale = await getLocale();
-  if (!user) redirect(`${locale === 'ar' ? '/ar' : ''}/login`);
+  if (!user) redirect(`${pathPrefix(locale)}/login`);
   return (
     <ScopedMessages group="app">
     <div className="flex min-h-dvh flex-col">

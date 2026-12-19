@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ArrowRight, PenLine, Share2, Quote } from 'lucide-react';
@@ -22,7 +23,7 @@ import { getTool } from '@/lib/catalog/tools';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'home.meta' });
-  return { title: { absolute: `VINOM AI — ${t('title')}` }, description: t('description'), alternates: { canonical: locale === 'ar' ? '/ar' : '/', languages: { en: '/', ar: '/ar' } } };
+  return { title: { absolute: `VINOM AI — ${t('title')}` }, description: t('description'), alternates: alternatesFor(locale, '/') };
 }
 
 const TOP_TOOLS = ['create-video', 'create-image', 'image-to-video', 'ad-video', 'lip-sync', 'edit-image', 'tts', 'upscale-video'];

@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -38,7 +39,7 @@ export function MfaChallenge({ onDone, compact }: { onDone: () => void; compact?
       const res = await api<{ ok: boolean; twoFactorDisabled?: boolean; signInAgain?: boolean }>('/api/auth/mfa', { body: useRecovery ? { recoveryCode: value } : { code: value } });
       if (res.signInAgain) {
         toast.success(t('mfa.recoveredSignIn'));
-        window.location.assign(locale === 'ar' ? '/ar/login' : '/login');
+        window.location.assign(`${pathPrefix(locale)}/login`);
         return;
       }
       if (res.twoFactorDisabled) toast.success(t('mfa.recovered'));
@@ -52,7 +53,7 @@ export function MfaChallenge({ onDone, compact }: { onDone: () => void; compact?
 
   const signOut = async () => {
     try { await api('/api/auth/logout', { body: { scope: 'local' } }); } catch { /* signed out anyway */ }
-    window.location.assign(locale === 'ar' ? '/ar/login' : '/login');
+    window.location.assign(`${pathPrefix(locale)}/login`);
   };
 
   return (

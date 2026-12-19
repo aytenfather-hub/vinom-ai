@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { BadgeCheck, Coins, Megaphone, Rocket, Sparkles, Users } from 'lucide-react';
@@ -18,7 +19,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'content' });
-  return { title: t('creators.meta.title'), description: t('creators.meta.description'), alternates: { languages: { en: '/creators', ar: '/ar/creators' } } };
+  return { title: t('creators.meta.title'), description: t('creators.meta.description'), alternates: alternatesFor(locale, '/creators') };
 }
 
 const BENEFITS = [

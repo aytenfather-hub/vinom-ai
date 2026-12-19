@@ -1,4 +1,5 @@
 'use client';
+import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -22,7 +23,7 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const sub = useSubscribe();
   const choose = async (planId: string) => {
-    if (!me) { window.location.href = (locale === 'ar' ? '/ar' : '') + '/signup'; return; }
+    if (!me) { window.location.href = pathPrefix(locale) + '/signup'; return; }
     try {
       await sub.mutateAsync({ planId, interval });
       toast.success(t('upgrade.success'));
