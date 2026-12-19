@@ -56,6 +56,8 @@ export function HeroWall({ className }: { className?: string }) {
 
   return (
     <div ref={ref} aria-hidden data-testid="hero-wall" className={cn('hero-wall pointer-events-none absolute inset-0 -z-10 overflow-hidden', !visible && 'hero-wall-paused', className)}>
+      {/* the wall is a backdrop: dimmed so the headline, the nav and the prompt box stay readable on any tile */}
+      <div className="hero-wall-dim absolute inset-0">
       <div className="hero-wall-tilt absolute -inset-x-[15%] -inset-y-1/4 flex gap-3 md:gap-4">
         {columns.map((list, c) => (
           <div key={c} className={cn('flex-1', c >= 3 && 'hidden md:block')}>
@@ -78,8 +80,10 @@ export function HeroWall({ className }: { className?: string }) {
           </div>
         ))}
       </div>
+      </div>
       {/* scrim keeps the headline readable; the ember glow drifts slowly over the wall */}
-      <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_45%,color-mix(in_oklab,var(--bg)_92%,transparent),color-mix(in_oklab,var(--bg)_62%,transparent)_70%,color-mix(in_oklab,var(--bg)_80%,transparent))]" />
+      <div className="absolute inset-0 bg-[radial-gradient(55%_50%_at_50%_45%,color-mix(in_oklab,var(--bg)_96%,transparent),color-mix(in_oklab,var(--bg)_72%,transparent)_70%,color-mix(in_oklab,var(--bg)_86%,transparent))]" />
+      <div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,var(--bg),transparent)]" />
       <div className="hero-wall-ember absolute -inset-1/4 bg-[radial-gradient(35%_30%_at_50%_80%,color-mix(in_oklab,var(--ember)_34%,transparent),transparent_70%)] mix-blend-screen" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,var(--bg),transparent)]" />
     </div>
