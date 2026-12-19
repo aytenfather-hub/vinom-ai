@@ -12,7 +12,17 @@ export const GEN_BUCKET = 'generations';
 export const UPLOAD_BUCKET = 'uploads';
 
 /** Hosts providers deliver results from. Anything else is refused (no fetching arbitrary URLs). */
-const OUTPUT_HOSTS = ['replicate.delivery', 'replicate.com', 'fal.media', 'fal.run', 'fal.ai', 'storage.googleapis.com'];
+const OUTPUT_HOSTS = [
+  'replicate.delivery',
+  'replicate.com',
+  // Replicate's own R2 output bucket (seen on flux-dev, Dec 2026). Pinned to the exact bucket host:
+  // any Cloudflare account can open an R2 bucket, so the whole r2.cloudflarestorage.com zone is never trusted.
+  'ai-gateway-outputs.0d37909e38d3e99c29fa2cd343ac421a.r2.cloudflarestorage.com',
+  'fal.media',
+  'fal.run',
+  'fal.ai',
+  'storage.googleapis.com',
+];
 export function allowedOutputUrl(u: string) {
   try {
     const url = new URL(u);
