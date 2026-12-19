@@ -291,8 +291,18 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
     const outOfVoiceCredits = err instanceof ProviderError && err.provider === 'elevenlabs' && err.kind === 'no_balance';
     await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err));
+    await noteProviderError(req.generationId, err);
     if (outOfVoiceCredits) await markElevenExhausted(err.message).catch((x) => console.error('[quota] mark failed', (x as Error).message));
   }
+}
+
+/** Keep the provider's own error text (their API message, never a secret) on the row, for admins only. */
+async function noteProviderError(genId: string, err: ProviderError | Error) {
+  const detail = `${err instanceof ProviderError ? `${err.provider} ${err.kind}${err.status ? ` ${err.status}` : ''}: ` : ''}${String(err.message ?? '').slice(0, 400)}`;
+  const sb = createServiceClient();
+  const { data } = await sb.from('generations').select('provider_meta').eq('id', genId).maybeSingle();
+  const meta = { ...((data?.provider_meta as Record<string, unknown> | null) ?? {}), providerError: detail };
+  await sb.from('generations').update({ provider_meta: meta as NonNullable<Json> }).eq('id', genId).then(undefined, () => undefined);
 }
 
 /**

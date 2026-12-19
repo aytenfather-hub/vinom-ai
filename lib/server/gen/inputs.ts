@@ -160,7 +160,8 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
       };
     case 'ideogram-4-6': {
       const res = str(p.resolution, '2K') === '4K' ? '4K' : '2K';
-      const size = img ? 'source' : IDEO_SIZE[res][str(p.aspectRatio, '1:1')] ?? IDEO_SIZE[res]['1:1'];
+      // with source images: keep the 2K / 4K that was paid for ('source' would return the input's own, smaller size)
+      const size = img ? (res === '4K' ? 'auto_4k' : 'auto_2k') : IDEO_SIZE[res][str(p.aspectRatio, '1:1')] ?? IDEO_SIZE[res]['1:1'];
       return { prompt: req.prompt, quality: 'medium', size, num_images: 1, ...opt('images', images(req).slice(0, 5)) };
     }
     case 'gpt-image-2-6':
