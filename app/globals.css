@@ -105,3 +105,17 @@
 @keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @media (min-width: 640px) { @keyframes dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } } }
+
+/* ui.motion spotlight: border lit from the pointer across a grid of tilt cards (only while the motion layer is on) */
+[data-motion='on'] .group\/tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--sx, -999px) var(--sy, -999px), color-mix(in oklab, var(--ember) 55%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
