@@ -1,1 +1,58 @@
-{}
+{
+  "ad-video": {
+    "video": "v1/tool-ad-video-s.mp4",
+    "poster": "v1/tool-ad-video-poster-s.webp"
+  },
+  "character-image": {
+    "video": "v1/tool-character-image-s.mp4",
+    "poster": "v1/tool-character-image-poster-s.webp"
+  },
+  "create-image": {
+    "video": "v1/tool-create-image-s.mp4",
+    "poster": "v1/tool-create-image-poster-s.webp"
+  },
+  "create-video": {
+    "video": "v1/tool-create-video-s.mp4",
+    "poster": "v1/tool-create-video-poster-s.webp"
+  },
+  "edit-image": {
+    "video": "v1/tool-edit-image-s.mp4",
+    "poster": "v1/tool-edit-image-poster-s.webp"
+  },
+  "edit-video": {
+    "video": "v1/tool-edit-video-s.mp4",
+    "poster": "v1/tool-edit-video-poster-s.webp"
+  },
+  "film": {
+    "video": "v1/tool-film-s.mp4",
+    "poster": "v1/tool-film-poster-s.webp"
+  },
+  "lip-sync": {
+    "video": "v1/tool-lip-sync-s.mp4",
+    "poster": "v1/tool-lip-sync-poster-s.webp"
+  },
+  "motion-control": {
+    "video": "v1/tool-motion-control-s.mp4",
+    "poster": "v1/tool-motion-control-poster-s.webp"
+  },
+  "portrait": {
+    "video": "v1/tool-portrait-s.mp4",
+    "poster": "v1/tool-portrait-poster-s.webp"
+  },
+  "product-shot": {
+    "video": "v1/tool-product-shot-s.mp4",
+    "poster": "v1/tool-product-shot-poster-s.webp"
+  },
+  "start-end-frame": {
+    "video": "v1/tool-start-end-frame-s.mp4",
+    "poster": "v1/tool-start-end-frame-poster-s.webp"
+  },
+  "tts": {
+    "video": "v1/tool-tts-s.mp4",
+    "poster": "v1/tool-tts-poster-s.webp"
+  },
+  "voice-clone": {
+    "video": "v1/tool-voice-clone-s.mp4",
+    "poster": "v1/tool-voice-clone-poster-s.webp"
+  }
+}
