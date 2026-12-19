@@ -448,13 +448,13 @@ export const models: ModelDef[] = [
     slug: 'eleven-scribe', name: 'ElevenLabs Scribe', maker: 'ElevenLabs', kind: 'audio', provider: 'elevenlabs', utility: true,
     description: { en: 'Speech to text with word timings, for subtitles.', ar: 'تحويل الكلام لنص بتوقيت كل كلمة، للترجمة على الفيديو.' },
     long: { en: 'Speech recognition used by the video editor’s auto subtitles (Arabic and English).', ar: 'التعرّف على الكلام المستخدم في الترجمة التلقائية بمحرر الفيديو (عربي وإنجليزي).' },
-    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 20, seed: 'subtitles', order: 92, enabled: false, demo: false,
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 20, seed: 'subtitles', order: 92, enabled: true, demo: false,
   },
   {
     slug: 'kling-lip-sync', name: 'Kling Lip-Sync', maker: 'Kuaishou', kind: 'video', provider: 'replicate', utility: true,
     description: { en: 'Make the person in a video say your voice file — any language.', ar: 'خلّي الشخص في الفيديو ينطق ملف الصوت حقك — بأي لغة.' },
     long: { en: 'Lip-sync used by Video → Edit → Lip sync: a 2–10 s clip (720p or more) and an audio file.', ar: 'مزامنة الشفاه المستخدمة في الفيديو ← تعديل ← مزامنة الشفاه: مقطع 2–10 ثواني (720p أو أعلى) وملف صوت.' },
-    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 90, seed: 'lipsync', order: 93, enabled: false, demo: false,
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 90, seed: 'lipsync', order: 93, enabled: true, demo: false,
   },
 ];
 

@@ -17,9 +17,9 @@ describe('lip-sync (Kling Lip-Sync)', () => {
     expect((b.perUnit * CREDIT_USD) / b.providerUsdPerUnit).toBeGreaterThanOrEqual(2.5);
     expect(toolSchemas['video.lipsync'].safeParse({ duration: 11 }).success).toBe(false);
   });
-  it('is closed, utility, and routed to the official Replicate model', () => {
+  it('is a utility (on after its real test), routed to the official Replicate model', () => {
     const m = getModel('kling-lip-sync')!;
-    expect(m.enabled).toBe(false);
+    expect(m.enabled).toBe(true); // real lip-sync passed 2026-12-19
     expect(m.utility).toBe(true);
     expect(routes.find((r) => r.model === 'kling-lip-sync')?.providerModel).toBe('kwaivgi/kling-lip-sync');
   });

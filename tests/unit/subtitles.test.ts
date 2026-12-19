@@ -52,10 +52,10 @@ describe('auto subtitles pricing', () => {
     const p = modelBase['eleven-scribe'];
     expect(p.perUnit * CREDIT_USD).toBeGreaterThanOrEqual(p.providerUsdPerUnit * 2.5);
   });
-  it('videos are limited to 10 minutes; the model is a closed utility on ElevenLabs', () => {
+  it('videos are limited to 10 minutes; the model is a utility on ElevenLabs (on after its real test)', () => {
     expect(toolSchemas['edit.subtitles'].safeParse({ duration: 601 }).success).toBe(false);
     const m = getModel('eleven-scribe')!;
-    expect(m.utility && !m.enabled).toBe(true);
+    expect(m.utility && m.enabled).toBe(true); // real Arabic subtitles passed 2026-12-19
     expect(routes.find((r) => r.model === 'eleven-scribe')?.provider).toBe('elevenlabs');
   });
 });

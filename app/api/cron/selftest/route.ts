@@ -39,6 +39,8 @@ type Queued = {
   jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string }[];
   /** copy finished generations of this admin into the public `site-media` bucket (marketing pages, flag ui.real_media) */
   publish?: { generationId: string; name: string }[];
+  /** replace a site-media file with a smaller re-encode of it (≤ 1 MB, MP4 or WebP by magic bytes, nothing else) */
+  siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
 };
 
 const SITE_BUCKET = 'site-media';
@@ -113,6 +115,22 @@ export async function POST(req: Request) {
       out.push(upErr ? { name: it.name, error: upErr.message } : { name: it.name, key, bytes: blob.size });
     }
     await auditReal(user, 'selftest.publish_site_media', 'user', user.id, { count: out.length, results: out });
+    return ok({ ran: true, results: out });
+  }
+
+  if (q.siteUpload) {
+    const out: unknown[] = [];
+    for (const f of q.siteUpload.slice(0, 4)) {
+      if (!/^[a-z0-9-]{1,40}$/.test(f.name) || (f.ext !== 'mp4' && f.ext !== 'webp')) { out.push({ name: f.name, error: 'bad_name' }); continue; }
+      const bytes = Buffer.from(f.base64 ?? '', 'base64');
+      const ascii = (a: number, b: number) => bytes.subarray(a, b).toString('latin1');
+      const okType = f.ext === 'mp4' ? ascii(4, 8) === 'ftyp' : ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+      if (!okType || bytes.length < 1000 || bytes.length > 1024 * 1024) { out.push({ name: f.name, error: 'rejected' }); continue; }
+      const key = `v1/${f.name}.${f.ext}`;
+      const { error } = await sb.storage.from(SITE_BUCKET).upload(key, bytes, { contentType: SITE_MIME[f.ext], upsert: true, cacheControl: '31536000' });
+      out.push(error ? { name: f.name, error: error.message } : { name: f.name, key, bytes: bytes.length });
+    }
+    await auditReal(user, 'selftest.site_upload', 'user', user.id, { results: out });
     return ok({ ran: true, results: out });
   }
 
