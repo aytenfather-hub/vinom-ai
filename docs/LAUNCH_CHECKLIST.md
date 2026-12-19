@@ -69,6 +69,10 @@
 | استوديو تعديل الفيديو | `studio.video_editor` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | قص، نص بخطوطنا، ترجمة، تصدير MP4 بالصوت في المتصفح، SRT/VTT. دمج وترتيب مقاطع، 9:16/1:1/16:9، موسيقى من المكتبة، حفظ في المكتبة (≤ 6MB). تجربة Chrome كاملة |
 | الترجمة العربية التلقائية (ElevenLabs Scribe) | موديل `eleven-scribe` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | «ara»، 3 أسطر صحيحة، $0.0037 / 1 ✦. البراند انسمع «Venum» |
 | استوديو هوية البراند v1 | `studio.brand` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/brand | شعار ← ألوان ← خطوط ← نبرة ← دليل هوية. فحص متصفح ✅، Staging يرفض المجهول (401) |
+| جدار الفيديوهات خلف الواجهة | `ui.hero_wall` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar | 5 مقاطع حقيقية (30–50KB) + 15 صورة. الجوال صور بس (78KB)، «تقليل الحركة» ثابت. Lighthouse جوال 61 (مقفول 58)، كمبيوتر 86 (مقفول 92) |
+| استنساخ الصوت | `audio.clone` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/audio | توليد 222ad681: 22 ✦ / $0.008. يحتاج موافقة صريحة من المستخدم، والصوت المؤقت ينحذف بعد التوليد. لازم تسمعه بنفسك |
+| الدبلجة | `audio.dub` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/audio | توليد ca15b09c: فيديو 5 ث ← إنجليزي، 12 ✦ / $0.072 (2.76×). فيديو فقط، ≤ دقيقتين. لازم تسمعه بنفسك |
+| الوكلاء الثمانية | `agent.*` | ⚪ مفتوحة بس فاضية | 2026-12-19 | — | ما في كود يقرأ هالـ flags. المخرج (`/api/agent`) قواعد بدون LLM، والباقي ما انبنى. ما في شي يتجرّب |
 
 ## 4) الصفحات (من جولة `docs/AUDIT.md`)
 
