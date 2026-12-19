@@ -89,7 +89,7 @@ export const models: ModelDef[] = [
       ar: 'تفاصيل أكثر والتزام أفضل بالوصف من schnell. أضف صورة مرجعية لتغيير أسلوبها أو عمل نسخ منها.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: [], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 4,
-    speedSec: 8, seed: 'inkline', order: 2, enabled: false, demo: false,
+    speedSec: 8, seed: 'inkline', order: 2, enabled: true, demo: false,
   },
   {
     slug: 'seedream-4', name: 'Seedream 4', maker: 'ByteDance', kind: 'image', provider: 'replicate',
@@ -99,7 +99,7 @@ export const models: ModelDef[] = [
       ar: 'توليد وتعديل بدقة عالية مع حتى 4 صور مرجعية؛ قوي في النصوص والتصميم.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: IMG_RATIOS, maxImages: 4,
-    speedSec: 12, seed: 'lumen', order: 3, enabled: false, supersededBy: 'seedream-5-5', demo: false,
+    speedSec: 12, seed: 'lumen', order: 3, enabled: true, supersededBy: 'seedream-5-5', demo: false,
   },
   {
     slug: 'nano-banana', name: 'Nano Banana', maker: 'Google', kind: 'image', provider: 'replicate',
@@ -109,7 +109,7 @@ export const models: ModelDef[] = [
       ar: 'تعديل وتوليد بالأوامر: غيّر الملابس، بدّل الخلفية، وادمج المراجع مع الحفاظ على الشخصية.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 10, seed: 'ember-edit', order: 4, enabled: false, supersededBy: 'nano-banana-3', demo: false,
+    speedSec: 10, seed: 'ember-edit', order: 4, enabled: true, supersededBy: 'nano-banana-3', demo: false,
   },
   {
     slug: 'flux-kontext-pro', name: 'FLUX.1 Kontext Pro', maker: 'Black Forest Labs', kind: 'image', provider: 'replicate',
@@ -119,7 +119,7 @@ export const models: ModelDef[] = [
       ar: 'ارفع صورة واكتب التعديل: تغيير نص، إزالة عنصر، تغيير الأسلوب — والباقي يفضل زي ما هو.',
     },
     capabilities: ['image-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 9, seed: 'ember-edit-2', order: 5, enabled: false, demo: false,
+    speedSec: 9, seed: 'ember-edit-2', order: 5, enabled: true, demo: false,
   },
   {
     slug: 'flux-1-1-pro', name: 'FLUX 1.1 Pro', maker: 'Black Forest Labs', kind: 'image', provider: 'replicate',
@@ -129,7 +129,7 @@ export const models: ModelDef[] = [
       ar: 'أفضل جودة FLUX للمنتجات والبورتريه والصور الرئيسية.',
     },
     capabilities: ['text-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 8, seed: 'lumen-2', order: 6, enabled: false, supersededBy: 'flux-3-1', demo: false,
+    speedSec: 8, seed: 'lumen-2', order: 6, enabled: true, supersededBy: 'flux-3-1', demo: false,
   },
   // ---- image, newest generation (Replicate official models; probed price + schema 2026-12-19)
   {
@@ -216,7 +216,7 @@ export const models: ModelDef[] = [
       ar: 'فيزياء وحركة بشرية قوية، 6 أو 10 ثوانٍ، حتى 1080p.',
     },
     capabilities: ['text-to-video', 'image-to-video'], tags: [], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: [6, 10], speedSec: 120, seed: 'pulse', order: 11, enabled: false, supersededBy: 'minimax-h3', demo: false,
+    durations: [6, 10], speedSec: 120, seed: 'pulse', order: 11, enabled: true, supersededBy: 'minimax-h3', demo: false,
   },
   {
     slug: 'kling-2-5-turbo', name: 'Kling 2.5 Turbo Pro', maker: 'Kuaishou', kind: 'video', provider: 'replicate',
@@ -226,7 +226,7 @@ export const models: ModelDef[] = [
       ar: 'حركة بجودة سينمائية وتحكم بالكاميرا والتزام قوي بالوصف؛ من نص أو صورة.',
     },
     capabilities: ['text-to-video', 'image-to-video'], tags: ['pro'], resolutions: ['1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: [5, 10], speedSec: 90, seed: 'drift', order: 12, enabled: false, supersededBy: 'kling-4-5', demo: false,
+    durations: [5, 10], speedSec: 90, seed: 'drift', order: 12, enabled: true, supersededBy: 'kling-4-5', demo: false,
   },
   {
     slug: 'seedance-1-pro', name: 'Seedance 1 Pro', maker: 'ByteDance', kind: 'video', provider: 'replicate',
@@ -236,7 +236,7 @@ export const models: ModelDef[] = [
       ar: 'نسخة Seedance الأعلى جودة: تفاصيل أغنى وقصص متعددة اللقطات، 480p أو 1080p.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'multi-shot'], tags: ['pro'], resolutions: ['480p', '1080p'], aspectRatios: SEEDANCE_RATIOS,
-    durations: [5, 10], speedSec: 90, seed: 'atlas', order: 13, enabled: false, supersededBy: 'seedance-2-6', demo: false,
+    durations: [5, 10], speedSec: 90, seed: 'atlas', order: 13, enabled: true, supersededBy: 'seedance-2-6', demo: false,
   },
   {
     slug: 'veo-3-fast', name: 'Veo 3 Fast', maker: 'Google', kind: 'video', provider: 'replicate',
@@ -355,7 +355,7 @@ export const models: ModelDef[] = [
     description: { en: 'ByteDance’s best video: sound, 4K, references.', ar: 'أفضل فيديو من ByteDance: صوت و4K ومراجع.' },
     long: { en: 'Start and end frames, references, native sound (Arabic among 11 languages), 720p to 4K.', ar: 'إطار بداية ونهاية ومراجع وصوت مدمج (العربي ضمن 11 لغة)، من 720p إلى 4K.' },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'pro', 'sound', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: SEEDANCE_RATIOS,
-    durations: LONG_DURS, speedSec: 150, seed: 'atlas-6', order: 25, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 150, seed: 'atlas-6', order: 25, enabled: true, demo: false,
   },
   {
     slug: 'grok-imagine-1-5', name: 'Grok Imagine 1.5', maker: 'xAI', kind: 'video', provider: 'fal',
@@ -420,7 +420,7 @@ export const models: ModelDef[] = [
       en: 'Compose background tracks, jingles and stingers. Describe the genre, mood, tempo and instruments.',
       ar: 'ألّف موسيقى خلفية وجينغل ومقاطع قصيرة. صف النوع والمزاج والإيقاع والآلات.',
     },
-    capabilities: ['music'], tags: [], resolutions: [], aspectRatios: [], durations: [15, 30, 60, 120], speedSec: 20, seed: 'score', order: 23, enabled: false, demo: false,
+    capabilities: ['music'], tags: [], resolutions: [], aspectRatios: [], durations: [15, 30, 60, 120], speedSec: 20, seed: 'score', order: 23, enabled: true, demo: false,
   },
   {
     slug: 'minimax-music-2-6', name: 'MiniMax Music 2.6', maker: 'MiniMax', kind: 'audio', provider: 'replicate',
@@ -436,13 +436,13 @@ export const models: ModelDef[] = [
     slug: 'real-esrgan', name: 'Real-ESRGAN', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,
     description: { en: 'Upscale images 2× or 4×.', ar: 'تكبير الصور 2× أو 4×.' },
     long: { en: 'Image upscaler used by Edit → Upscale.', ar: 'أداة التكبير المستخدمة في التعديل ← التكبير.' },
-    capabilities: ['upscale'], tags: [], resolutions: [], aspectRatios: [], speedSec: 6, seed: 'upscale', order: 90, enabled: false, demo: false,
+    capabilities: ['upscale'], tags: [], resolutions: [], aspectRatios: [], speedSec: 6, seed: 'upscale', order: 90, enabled: true, demo: false,
   },
   {
     slug: 'bg-remover', name: 'Background Remover', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,
     description: { en: 'Remove the background from an image.', ar: 'إزالة خلفية الصورة.' },
     long: { en: 'Background removal used by Edit → Remove background.', ar: 'إزالة الخلفية المستخدمة في التعديل ← إزالة الخلفية.' },
-    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 4, seed: 'bg', order: 91, enabled: false, demo: false,
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 4, seed: 'bg', order: 91, enabled: true, demo: false,
   },
   {
     slug: 'eleven-scribe', name: 'ElevenLabs Scribe', maker: 'ElevenLabs', kind: 'audio', provider: 'elevenlabs', utility: true,
