@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import {
-  AlertTriangle, Copy, Download, Expand, Heart, Info, MoreHorizontal, Pencil, Play, RotateCcw, Share2, Trash2, Maximize, Mic, StretchHorizontal, X as XIcon, Globe,
+  AlertTriangle, Copy, Download, Expand, Heart, Info, MoreHorizontal, Pencil, Play, RotateCcw, Share2, Trash2, Maximize, Mic, StretchHorizontal, X as XIcon, Globe, PenLine,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { MediaTile } from '@/components/media/media-tile';
@@ -15,6 +15,8 @@ import { Progress } from '@/components/ui/controls';
 import { Credits } from '@/components/ui/spark';
 import { DemoTag } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/dialog';
+import { CaptionDialog } from '@/components/studio/caption-dialog';
+import { useFeature } from '@/lib/api/catalog';
 import { useCreateGeneration, useGenerationActions } from '@/lib/api/hooks';
 import { getModel } from '@/lib/catalog/models';
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
@@ -97,6 +99,8 @@ export function ResultActions({ g, output, actions, onExpand, onRerun, className
   const act = useGenerationActions();
   const create = useCreateGeneration();
   const [confirm, setConfirm] = React.useState(false);
+  const [captionOpen, setCaptionOpen] = React.useState(false);
+  const writerOn = useFeature('agent.writer');
   const has = (a: ResultAction) => actions.includes(a);
   const url = output?.url ?? g.outputs[0]?.url;
 
@@ -155,9 +159,11 @@ export function ResultActions({ g, output, actions, onExpand, onRerun, className
         <MenuTrigger className="grid size-8 place-items-center rounded-sm text-text-muted hover:bg-surface-3 hover:text-text" aria-label={t('actions.more')} data-testid="result-more"><MoreHorizontal className="size-4" /></MenuTrigger>
         <MenuContent>
           {items.map((it) => <MenuItem key={it.key} onSelect={it.onClick}>{it.icon}{it.label}</MenuItem>)}
+          {writerOn && g.status === 'succeeded' && <MenuItem onSelect={() => setCaptionOpen(true)} data-testid="result-caption"><PenLine />{t('writer.action')}</MenuItem>}
           {has('delete') && (<><MenuSeparator /><MenuItem onSelect={() => setConfirm(true)} className="text-danger"><Trash2 className="!text-danger" />{tc('delete')}</MenuItem></>)}
         </MenuContent>
       </Menu>
+      {captionOpen && <CaptionDialog generationId={g.id} open={captionOpen} onOpenChange={setCaptionOpen} />}
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t('deleteTitle')} description={t('deleteBody')} confirmLabel={tc('delete')} cancelLabel={tc('cancel')} danger
         onConfirm={() => { act.remove.mutate(g.id); setConfirm(false); toast.success(t('toast.deleted')); }} />
     </div>

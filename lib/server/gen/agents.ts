@@ -312,3 +312,43 @@ export async function writeShotPrompts(
     throw new EnhanceError('unavailable');
   }
 }
+
+// ---------------------------------------------------------------- writer: captions + hashtags (agent.writer)
+const Caption = z.object({ caption: z.string(), hashtags: z.array(z.string()) });
+export type CaptionDraft = z.infer<typeof Caption>;
+
+const WRITER_SYSTEM = `You write social media captions for a piece of AI-made content (image, video or audio), from the prompt that made it.
+Write in the language you are given: Arabic means natural, warm everyday Arabic in Arabic script (not a stiff translation).
+caption: 1–3 short lines, a hook first, no hashtags inside, at most one or two emoji, under 300 characters.
+hashtags: 5–8 relevant hashtags without the # sign, no spaces inside a tag, a mix of broad and specific, in the caption's language where natural.
+If a <brand> block is present, match its tone and you may name the brand. Never invent facts, prices or claims about real people.`;
+
+/** Caption + hashtags for a finished generation (Claude Haiku). Throws EnhanceError on cap / refusal / outage. */
+export async function writeCaption(userId: string, input: { prompt: string; kind: string; lang: 'ar' | 'en' }): Promise<CaptionDraft> {
+  const brand = (await featureOn('brain.brand_kit').catch(() => false)) ? await getBrandKit(userId).then(brandLine).catch(() => '') : '';
+  try {
+    return await metered('caption', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 600,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(Caption) },
+        system: WRITER_SYSTEM,
+        messages: [{
+          role: 'user',
+          content: `Language: ${input.lang === 'ar' ? 'Arabic' : 'English'}\nContent: ${input.kind}\n<prompt>\n${input.prompt.slice(0, 1200)}\n</prompt>${brand ? `\n<brand>\n${brand}\n</brand>` : ''}`,
+        }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = res.parsed_output;
+      if (!out?.caption.trim()) throw new EnhanceError('unavailable');
+      const tags = [...new Set(out.hashtags.map((h) => h.replace(/^#+/, '').replace(/\s+/g, '_').trim()).filter(Boolean))].slice(0, 8);
+      return { value: { caption: out.caption.trim().slice(0, 400), hashtags: tags }, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[writer] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}

@@ -6,7 +6,7 @@ import { startGeneration } from '@/lib/server/gen/engine';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
-import { enhancePrompt, writeSong } from '@/lib/server/gen/agents';
+import { enhancePrompt, featureOn, writeCaption, writeSong } from '@/lib/server/gen/agents';
 import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
@@ -49,6 +49,8 @@ type Queued = {
   /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
   projects?: { generationIds: string[]; keep?: boolean };
   /** AI Director round trip on the admin's own data: idea → chips → plan (Claude prompts, real prices) → edit → run link → (delete) */
+  /** writer agent: caption + hashtags for one of the admin's own generations, in each language asked */
+  writer?: { generationId: string; langs: ('ar' | 'en')[] };
   director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
 };
 
@@ -111,6 +113,19 @@ export async function POST(req: Request) {
     }
     await auditReal(user, 'selftest.projects', 'user', user.id, steps);
     return ok({ ran: true, steps });
+  }
+
+  if (q.writer) {
+    const { data: g } = await sb.from('generations').select('prompt, tool').eq('id', q.writer.generationId).eq('user_id', user.id).maybeSingle();
+    if (!g) return fail(404, 'not_found', 'Generation not found');
+    const out: Record<string, unknown> = { prompt: String(g.prompt).slice(0, 200), flag: await featureOn('agent.writer') };
+    for (const lang of q.writer.langs.slice(0, 2)) {
+      out[lang] = await writeCaption(user.id, { prompt: String(g.prompt ?? ''), kind: String(g.tool).split('.')[0], lang }).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+    }
+    const { data: usage } = await sb.from('ai_usage').select('usd, ok, input_tokens, output_tokens').eq('user_id', user.id).eq('feature', 'caption').order('created_at', { ascending: false }).limit(2);
+    out.usage = usage;
+    await auditReal(user, 'selftest.writer', 'user', user.id, { generationId: q.writer.generationId });
+    return ok({ ran: true, writer: out });
   }
 
   if (q.director) {

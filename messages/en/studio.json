@@ -114,6 +114,15 @@
     "published": "Shared to the community",
     "unpublished": "Removed from the community"
   },
+  "writer": {
+    "action": "Caption & hashtags",
+    "title": "Caption & hashtags",
+    "description": "A ready-to-post caption written from this result’s prompt. Free.",
+    "language": "Caption language",
+    "writing": "Writing…",
+    "again": "Write another",
+    "error": "We couldn’t write the caption right now. Try again in a moment."
+  },
   "actions": {
     "expand": "Open",
     "favorite": "Add to favorites",
