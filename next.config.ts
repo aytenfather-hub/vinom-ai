@@ -1,10 +1,21 @@
 import type { NextConfig } from 'next';
+import { execSync } from 'node:child_process';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
+/** Which commit this build is (shown at /api/version so a deploy can be checked from outside). */
+function buildCommit(): string {
+  try {
+    return execSync('git rev-parse --short=12 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return process.env.VINOM_COMMIT || process.env.GITHUB_SHA?.slice(0, 12) || 'unknown';
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { VINOM_COMMIT: buildCommit(), VINOM_BUILT_AT: new Date().toISOString() },
   reactStrictMode: true,
   images: { formats: ['image/avif', 'image/webp'] },
   // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
