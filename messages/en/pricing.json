@@ -102,5 +102,17 @@
     "title": "Need custom volume or SSO?",
     "body": "Enterprise plans include custom credit volume, invoicing and dedicated support.",
     "cta": "Talk to sales"
+  },
+  "models": {
+    "title": "Price per model",
+    "subtitle": "One typical run of every model that is open now. Prices come from the same table we charge from; a failed run is refunded in full.",
+    "model": "Model",
+    "kind": "Type",
+    "run": "Typical run",
+    "price": "Price",
+    "kinds": {
+      "image": "Image",
+      "video": "Video"
+    }
   }
 }

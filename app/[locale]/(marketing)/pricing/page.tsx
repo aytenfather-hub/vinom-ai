@@ -9,6 +9,11 @@ import { ComparisonTable } from '@/components/marketing/pricing/comparison-table
 import { TopUpPacks } from '@/components/marketing/pricing/topup-packs';
 import { Faq } from '@/components/marketing/faq';
 import { Reveal } from '@/components/motion/reveal';
+import { ModelPrices } from '@/components/marketing/pricing/model-prices';
+import { modelPagesLive } from '@/lib/server/model-pages';
+
+/** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -21,6 +26,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   setRequestLocale(locale);
   const t = await getTranslations('pricing');
   const faq = t.raw('faq.items') as { q: string; a: string }[];
+  const live = await modelPagesLive();
   return (
     <>
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
@@ -57,6 +63,12 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           </Button>
         </div>
       </Section>
+      {live ? (
+        <Section labelledBy="model-prices-title" className="py-12 md:py-16">
+          <SectionHeader id="model-prices-title" title={t('models.title')} subtitle={t('models.subtitle')} />
+          <ModelPrices live={live} />
+        </Section>
+      ) : null}
     </>
   );
 }
