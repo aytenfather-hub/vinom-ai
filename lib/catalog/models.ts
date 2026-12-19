@@ -138,7 +138,7 @@ export const models: ModelDef[] = [
       ar: 'التزام قوي بالوصف ونصوص واضحة داخل الصورة وتعديل دقيق من صورك المرجعية. 1K أو 2K أو 4K.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', '4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: NB3_RATIOS, maxImages: 1,
-    speedSec: 15, seed: 'lumen-3', order: 7, enabled: false, demo: false,
+    speedSec: 15, seed: 'lumen-3', order: 7, enabled: true, demo: false,
   },
   {
     slug: 'flux-3-1', name: 'FLUX 3.1', maker: 'Black Forest Labs', kind: 'image', provider: 'replicate',
@@ -148,7 +148,7 @@ export const models: ModelDef[] = [
       ar: 'أحدث FLUX بوضع الجودة: تفاصيل دقيقة وخطوط وشخصيات ثابتة من حتى 10 صور مرجعية. 1K أو 2K أو 4K.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'pro', '4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 12, seed: 'ember-image-3', order: 8, enabled: false, demo: false,
+    speedSec: 12, seed: 'ember-image-3', order: 8, enabled: true, demo: false,
   },
   {
     slug: 'kling-image-4', name: 'Kling Image 4.0', maker: 'Kuaishou', kind: 'image', provider: 'replicate',
@@ -158,7 +158,7 @@ export const models: ModelDef[] = [
       ar: 'موديل الصور من Kling: صور واقعية 2K/4K وحتى 10 مراجع للشخصيات والمنتجات والأسلوب.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', '4k'], resolutions: ['2K', '4K'], aspectRatios: KLING_IMG_RATIOS, maxImages: 4,
-    speedSec: 20, seed: 'drift-image', order: 9, enabled: false, demo: false,
+    speedSec: 20, seed: 'drift-image', order: 9, enabled: true, demo: false,
   },
   {
     slug: 'ideogram-4-6', name: 'Ideogram 4.6', maker: 'Ideogram', kind: 'image', provider: 'replicate',
@@ -168,7 +168,7 @@ export const models: ModelDef[] = [
       ar: 'مصمم للخطوط: بوسترات وشعارات وتغليف وإعلانات بكتابة نظيفة. 2K أو 4K، وتعديل من حتى 5 صور.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new'], resolutions: ['2K', '4K'], aspectRatios: IDEO_RATIOS, maxImages: 1,
-    speedSec: 20, seed: 'glyph', order: 10, enabled: false, demo: false,
+    speedSec: 20, seed: 'glyph', order: 10, enabled: true, demo: false,
   },
   {
     slug: 'gpt-image-2-6', name: 'GPT Image 2.6', maker: 'OpenAI', kind: 'image', provider: 'replicate',
@@ -178,7 +178,22 @@ export const models: ModelDef[] = [
       ar: 'يخطط قبل الرسم: نصوص كثيفة وإنفوجرافيك وقوائم وتصاميم معقدة. ويعدّل من صورك كمان.',
     },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'pro'], resolutions: ['1K'], aspectRatios: ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16'], maxImages: 1,
-    speedSec: 40, seed: 'glyph-2', order: 11, enabled: false, demo: false,
+    speedSec: 40, seed: 'glyph-2', order: 11, enabled: true, demo: false,
+  },
+  // ---- fal only — prepared, OFF until fal has balance and a real test passes (no spend tonight)
+  {
+    slug: 'seedream-5-5', name: 'Seedream 5.5', maker: 'ByteDance', kind: 'image', provider: 'fal',
+    description: { en: 'ByteDance’s newest images, up to 2K, 10 references.', ar: 'أحدث صور ByteDance، حتى 2K و10 مراجع.' },
+    long: { en: 'Text to image and edits with up to 10 references, 1K or 2K.', ar: 'من نص إلى صورة وتعديل بحتى 10 مراجع، 1K أو 2K.' },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new'], resolutions: ['1K', '2K'], aspectRatios: IMG_RATIOS, maxImages: 1,
+    speedSec: 15, seed: 'lumen-4', order: 12, enabled: false, demo: false,
+  },
+  {
+    slug: 'muse-image-2', name: 'Muse Image 2', maker: 'Meta', kind: 'image', provider: 'fal',
+    description: { en: 'Meta’s image model: clean text, 10 references.', ar: 'موديل الصور من Meta: كتابة نظيفة و10 مراجع.' },
+    long: { en: 'Low-cost images with clean lettering, combining up to 10 references.', ar: 'صور بسعر منخفض بكتابة نظيفة، وتدمج حتى 10 مراجع.' },
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'fast'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
+    speedSec: 10, seed: 'glyph-3', order: 13, enabled: false, demo: false,
   },
   // ------------------------------------------------------------------ video
   {
@@ -250,7 +265,7 @@ export const models: ModelDef[] = [
       ar: 'جودة سينمائية مع حوار وأجواء ومؤثرات تتولد معاً. إطار بداية ونهاية، 4/6/8 ثوانٍ، 720p أو 1080p (1080p بـ8 ثوانٍ).',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound', 'pro'], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16'],
-    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 120, seed: 'atlas-3', order: 16, enabled: false, demo: false,
+    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 120, seed: 'atlas-3', order: 16, enabled: true, demo: false,
   },
   {
     slug: 'veo-3-1-fast', name: 'Veo 3.1 Fast', maker: 'Google', kind: 'video', provider: 'replicate',
@@ -260,7 +275,7 @@ export const models: ModelDef[] = [
       ar: 'نسخة Veo 3.1 الأسرع: صوت وكلام، إطار بداية ونهاية، 4/6/8 ثوانٍ، 720p أو 1080p (1080p بـ8 ثوانٍ).',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound', 'fast'], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16'],
-    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 60, seed: 'atlas-4', order: 17, enabled: false, demo: false,
+    durations: VEO_DURS, durationsByRes: { '1080p': [8] }, speedSec: 60, seed: 'atlas-4', order: 17, enabled: true, demo: false,
   },
   {
     slug: 'veo-3-1-lite', name: 'Veo 3.1 Lite', maker: 'Google', kind: 'video', provider: 'replicate',
@@ -280,7 +295,7 @@ export const models: ModelDef[] = [
       ar: 'حركة وكاميرا بجودة سينمائية، 5/10/15 ثانية، 480p أو 1080p، إطار بداية ونهاية.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'pro'], resolutions: ['480p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 120, seed: 'drift-2', order: 19, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 120, seed: 'drift-2', order: 19, enabled: true, demo: false,
   },
   {
     slug: 'omni-1-2', name: 'Gemini Omni 1.2 Flash', maker: 'Google', kind: 'video', provider: 'replicate',
@@ -310,7 +325,7 @@ export const models: ModelDef[] = [
       ar: 'حركة H3 بسعر منخفض: 5/10/15 ثانية، 480p أو 768p، إطار بداية ونهاية.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'fast'], resolutions: ['480p', '768p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 90, seed: 'pulse-3', order: 22, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 90, seed: 'pulse-3', order: 22, enabled: true, demo: false,
   },
   {
     slug: 'happywan', name: 'HappyWan', maker: 'Alibaba', kind: 'video', provider: 'replicate',
@@ -331,6 +346,42 @@ export const models: ModelDef[] = [
     },
     capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
     durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: false, demo: false,
+  },
+  // ---- fal only — prepared, OFF until fal has balance and a real test passes (no spend tonight)
+  {
+    slug: 'seedance-2-6', name: 'Seedance 2.6', maker: 'ByteDance', kind: 'video', provider: 'fal',
+    description: { en: 'ByteDance’s best video: sound, 4K, references.', ar: 'أفضل فيديو من ByteDance: صوت و4K ومراجع.' },
+    long: { en: 'Start and end frames, references, native sound (Arabic among 11 languages), 720p to 4K.', ar: 'إطار بداية ونهاية ومراجع وصوت مدمج (العربي ضمن 11 لغة)، من 720p إلى 4K.' },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'pro', 'sound', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: SEEDANCE_RATIOS,
+    durations: LONG_DURS, speedSec: 150, seed: 'atlas-6', order: 25, enabled: false, demo: false,
+  },
+  {
+    slug: 'grok-imagine-1-5', name: 'Grok Imagine 1.5', maker: 'xAI', kind: 'video', provider: 'fal',
+    description: { en: 'xAI video with sound, up to 15 s.', ar: 'فيديو xAI بالصوت، حتى 15 ثانية.' },
+    long: { en: 'Text or image to video with sound, 480p to 1080p.', ar: 'من نص أو صورة إلى فيديو بالصوت، من 480p إلى 1080p.' },
+    capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 90, seed: 'nova', order: 26, enabled: false, demo: false,
+  },
+  {
+    slug: 'grok-imagine-1-5-lite', name: 'Grok Imagine 1.5 Lite', maker: 'xAI', kind: 'video', provider: 'fal',
+    description: { en: 'Low-cost Grok video with sound.', ar: 'فيديو Grok بالصوت بسعر منخفض.' },
+    long: { en: 'The cheaper Grok Imagine: sound included, 480p or 720p.', ar: 'نسخة Grok Imagine الأرخص: بالصوت، 480p أو 720p.' },
+    capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'fast', 'sound'], resolutions: ['480p', '720p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 60, seed: 'nova-2', order: 27, enabled: false, demo: false,
+  },
+  {
+    slug: 'muse-video-2', name: 'Muse Video 2', maker: 'Meta', kind: 'video', provider: 'fal',
+    description: { en: 'Meta video with sound, 720p.', ar: 'فيديو Meta بالصوت، 720p.' },
+    long: { en: 'Text, image or references to video with sound, 720p.', ar: 'من نص أو صورة أو مراجع إلى فيديو بالصوت، 720p.' },
+    capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'sound'], resolutions: ['720p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 120, seed: 'muse', order: 28, enabled: false, demo: false,
+  },
+  {
+    slug: 'magi-2', name: 'MAGI-2', maker: 'Sand AI', kind: 'video', provider: 'fal',
+    description: { en: '1080p video with sound and frames.', ar: 'فيديو 1080p بالصوت والإطارات.' },
+    long: { en: 'Start and end frames, references and sound, 1080p.', ar: 'إطار بداية ونهاية ومراجع وصوت، 1080p.' },
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    durations: LONG_DURS, speedSec: 150, seed: 'magi', order: 29, enabled: false, demo: false,
   },
   // ------------------------------------------------------------------ audio (ElevenLabs)
   {

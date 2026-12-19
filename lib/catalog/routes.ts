@@ -58,6 +58,14 @@ export const routes: RouteDef[] = [
   { model: 'minimax-h3-lite', provider: 'replicate', providerModel: 'minimax/h3-lite', priority: 0 },
   { model: 'happywan', provider: 'replicate', providerModel: 'alibaba/happywan', priority: 0 },
   { model: 'wan-3', provider: 'replicate', providerModel: 'alibaba/wan-3', priority: 0 },
+  // fal only — prepared and OFF (fal balance $0). Endpoint ids from fal's model pages; re-checked by the probe.
+  { model: 'seedream-5-5', provider: 'fal', providerModel: 'bytedance/seedream/v5.5/text-to-image', providerModelWithImage: 'bytedance/seedream/v5.5/edit', priority: 0 },
+  { model: 'muse-image-2', provider: 'fal', providerModel: 'meta/muse-image-2', providerModelWithImage: 'meta/muse-image-2/edit', priority: 0 },
+  { model: 'seedance-2-6', provider: 'fal', providerModel: 'bytedance/seedance-2.6/text-to-video', providerModelWithImage: 'bytedance/seedance-2.6/image-to-video', priority: 0 },
+  { model: 'grok-imagine-1-5', provider: 'fal', providerModel: 'xai/grok-imagine-video/v1.5/text-to-video', providerModelWithImage: 'xai/grok-imagine-video/v1.5/image-to-video', priority: 0 },
+  { model: 'grok-imagine-1-5-lite', provider: 'fal', providerModel: 'xai/grok-imagine-video/v1.5/lite/text-to-video', providerModelWithImage: 'xai/grok-imagine-video/v1.5/lite/image-to-video', priority: 0 },
+  { model: 'muse-video-2', provider: 'fal', providerModel: 'meta/muse-video-2/text-to-video', providerModelWithImage: 'meta/muse-video-2/image-to-video', priority: 0 },
+  { model: 'magi-2', provider: 'fal', providerModel: 'sand-ai/magi-2/text-to-video', providerModelWithImage: 'sand-ai/magi-2/image-to-video', priority: 0 },
   // audio
   { model: 'eleven-flash-v2-5', provider: 'elevenlabs', providerModel: 'eleven_flash_v2_5', priority: 0 },
   { model: 'eleven-v3', provider: 'elevenlabs', providerModel: 'eleven_v3', priority: 0 },

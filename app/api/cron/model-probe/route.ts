@@ -45,12 +45,24 @@ export async function POST(req: Request) {
   if (denied) return denied;
   const sb = createServiceClient();
   const { data: rows } = await sb.from('app_settings').delete().eq('key', 'probe.request').select('value');
-  const q = (rows?.[0]?.value ?? null) as unknown as { models?: string[]; requestedAt?: string } | null;
-  if (!q?.models?.length) return ok({ ran: false, reason: 'nothing_queued' });
+  const q = (rows?.[0]?.value ?? null) as unknown as { models?: string[]; fal?: string[]; requestedAt?: string } | null;
+  if (!q?.models?.length && !q?.fal?.length) return ok({ ran: false, reason: 'nothing_queued' });
   if (!q.requestedAt || Date.now() - Date.parse(q.requestedAt) > 15 * 60_000) return ok({ ran: false, reason: 'expired' });
   const token = serverSecret('REPLICATE_API_TOKEN', 'replicate');
   const done: string[] = [];
-  for (const m of q.models.slice(0, 6)) {
+  // fal: public model page only (endpoint exists? official price text) — no key, nothing is run, nothing is billed
+  for (const m of (q.fal ?? []).slice(0, 8)) {
+    if (!/^[a-z0-9_.-]+(\/[a-z0-9_.-]+){1,4}$/i.test(m)) continue;
+    const res: Record<string, unknown> = { at: new Date().toISOString(), provider: 'fal' };
+    try {
+      const p = await fetch(`https://fal.ai/models/${m}`, { signal: AbortSignal.timeout(8000), cache: 'no-store', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VinomProbe/1.0)' } });
+      res.pageStatus = p.status;
+      if (p.ok) res.price = priceLines(await p.text()).slice(0, 12);
+    } catch (e) { res.pageError = (e as Error).message.slice(0, 200); }
+    await sb.from('app_settings').upsert({ key: `probe.fal.${m}`, value: res as unknown as NonNullable<Json> });
+    done.push(`fal:${m}`);
+  }
+  for (const m of (q.models ?? []).slice(0, 6)) {
     if (!/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(m)) continue;
     const res: Record<string, unknown> = { at: new Date().toISOString() };
     try {

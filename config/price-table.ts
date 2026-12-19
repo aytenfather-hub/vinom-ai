@@ -63,6 +63,20 @@ export const modelBase: Record<string, ModelPrice> = {
   'minimax-h3-lite': { perUnit: 4, unit: 'second', providerUsdPerUnit: 0.025, real: true, res: { '480p': { perUnit: 4, providerUsdPerUnit: 0.025 }, '768p': { perUnit: 7, providerUsdPerUnit: 0.04 } } },
   'happywan': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true, res: { '480p': { perUnit: 8, providerUsdPerUnit: 0.05 }, '720p': { perUnit: 16, providerUsdPerUnit: 0.1 }, '1080p': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
   'wan-3': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true, res: { '480p': { perUnit: 8, providerUsdPerUnit: 0.05 }, '720p': { perUnit: 16, providerUsdPerUnit: 0.1 }, '1080p': { perUnit: 31, providerUsdPerUnit: 0.2 } } },
+  // ---- fal only (OFF): research prices at fal's rate, to be re-checked on fal's page by the probe before any test.
+  // Seedance 2.6 on fal ≈ 2× the BytePlus direct price; Muse Video 2 at its list price (the 50% promo ends Jan 1).
+  'seedream-5-5': { perUnit: 5, unit: 'image', providerUsdPerUnit: 0.03, real: true, res: { '1K': { perUnit: 5, providerUsdPerUnit: 0.03 }, '2K': { perUnit: 7, providerUsdPerUnit: 0.0405 } } },
+  'muse-image-2': { perUnit: 2, unit: 'image', providerUsdPerUnit: 0.01, real: true, res: { '1K': { perUnit: 2, providerUsdPerUnit: 0.01 } } },
+  'seedance-2-6': { perUnit: 74, unit: 'second', providerUsdPerUnit: 0.488, real: true, res: { '720p': { perUnit: 74, providerUsdPerUnit: 0.488 }, '1080p': { perUnit: 182, providerUsdPerUnit: 1.206 }, '4K': { perUnit: 294, providerUsdPerUnit: 1.944 } } },
+  'grok-imagine-1-5': { perUnit: 13, unit: 'second', providerUsdPerUnit: 0.08, real: true, res: { '480p': { perUnit: 13, providerUsdPerUnit: 0.08 }, '720p': { perUnit: 22, providerUsdPerUnit: 0.14 }, '1080p': { perUnit: 38, providerUsdPerUnit: 0.25 } } },
+  'grok-imagine-1-5-lite': { perUnit: 4, unit: 'second', providerUsdPerUnit: 0.02, real: true, res: { '480p': { perUnit: 4, providerUsdPerUnit: 0.02 }, '720p': { perUnit: 5, providerUsdPerUnit: 0.03 } } },
+  'muse-video-2': { perUnit: 25, unit: 'second', providerUsdPerUnit: 0.16, real: true, res: { '720p': { perUnit: 25, providerUsdPerUnit: 0.16 } } },
+  'magi-2': { perUnit: 16, unit: 'second', providerUsdPerUnit: 0.1, real: true, res: { '1080p': { perUnit: 16, providerUsdPerUnit: 0.1 } } },
+  // utility models behind Edit → Upscale / Remove background (Replicate community models, billed per GPU second;
+  // typical run from the official page 2026-12-19: Real-ESRGAN ≈ $0.003, background remover ≈ $0.00042). The edit
+  // tool rows below charge the user; these rows only give admin the real cost per run.
+  'real-esrgan': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003, real: true },
+  'bg-remover': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.00042, real: true },
   // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
   // ElevenLabs Starter: $5 / 30,000 credits = $0.0001667 per credit. Prices ≥ 2.5× cost at the lowest
   // price we sell a credit for (CREDIT_USD_FLOOR): Flash 0.5 credit/char → $0.00833 per 100 chars;
@@ -76,7 +90,7 @@ export const modelBase: Record<string, ModelPrice> = {
 /** Fixed-price utility tools (edit tools, apps, training). Value = credits per unit described. */
 export const toolBase: Record<string, ToolPrice> = {
   'edit.upscale-image': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003 },
-  'edit.remove-bg': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.001 },
+  'edit.remove-bg': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.00042 },
   'edit.upscale-video': { perUnit: 3, unit: 'second', providerUsdPerUnit: 0.02 },
   'edit.inpaint': { perUnit: 3, unit: 'image', providerUsdPerUnit: 0.018 },
   'edit.outpaint': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.024 },
