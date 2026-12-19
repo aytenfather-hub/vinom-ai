@@ -46,5 +46,6 @@
     "busy": "You have too many jobs running. Wait for one to finish.",
     "generic": "Something went wrong. Your credits were not charged."
   },
-  "openStudio": "Songs studio"
+  "openStudio": "Songs studio",
+  "modelOff": "The singing model is being tested — you can write and save lyrics now."
 }

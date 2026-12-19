@@ -119,8 +119,9 @@ export function SongsStudio() {
           </label>
           <label className="block">
             <span className="mb-2 flex justify-between t-caption text-text-muted"><span>{t('lyrics')}</span><span dir="ltr">{draft.lyrics.length}/{SONG_LYRICS_MAX}</span></span>
-            <Textarea value={draft.lyrics} onChange={(e) => setDraft({ ...draft, lyrics: e.target.value })} maxLength={SONG_LYRICS_MAX} rows={12} dir="auto" className="font-[inherit] leading-relaxed" data-testid="song-lyrics" />
+            <Textarea value={draft.lyrics} onChange={(e) => setDraft({ ...draft, lyrics: e.target.value })} maxLength={SONG_LYRICS_MAX} rows={12} dir={dialect === 'english' ? 'ltr' : 'rtl'} className="font-[inherit] leading-relaxed" data-testid="song-lyrics" />
           </label>
+          {error?.code === 'unknown_model' ? <p className="t-caption text-text-muted" data-testid="song-model-off">{t('modelOff')}</p> : null}
           <div className="max-w-sm">
             <GenerateButton quote={quote} state={state} onGenerate={generate} label={t('sing')} progress={active?.progress ?? null} running={active ? 1 : 0}
               onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} testId="song-generate" />

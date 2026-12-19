@@ -12,6 +12,8 @@
     "auth",
     "common",
     "content",
+    "credits",
+    "dev",
     "explore",
     "help",
     "home",
@@ -20,7 +22,8 @@
     "nav",
     "presets",
     "pricing",
-    "profile"
+    "profile",
+    "settings"
   ],
   "auth": [
     "auth",
@@ -45,6 +48,7 @@
     "dev",
     "edit",
     "film",
+    "fonts",
     "history",
     "image",
     "mstudio",
@@ -53,6 +57,7 @@
     "pricing",
     "projects",
     "settings",
+    "songs",
     "studio",
     "video"
   ],
@@ -67,6 +72,8 @@
     "dev",
     "home",
     "nav",
+    "pricing",
+    "settings",
     "tools"
   ],
   "rest": []
