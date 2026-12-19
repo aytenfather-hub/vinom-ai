@@ -58,8 +58,11 @@
 | صفحة لكل موديل (بيانات حية) | `models.pages` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models | القديم المستبدل مخفي، غير المجرّب «قريباً»، الأمثلة الحقيقية تظهر لما تنشر نتائج |
 | إخفاء النسخ القديمة من الاختيار | — | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/api/catalog | Veo 3 Fast و Kling 2.5 Turbo مخفيين (السجل باقي في القاعدة) |
 | العلامة المائية | `gen.watermark` | 🟡 مقفول | 2026-12-19 | — | اختبارات وحدة |
-| المخ الواحد | `brain.*` | ❌ مقفول | — | — | انظر التقرير |
-| مكتبة الخطوط | `fonts.library` | ❌ مقفول | — | — | انظر التقرير |
+| المخ: هوية البراند | `brain.brand_kit` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/settings/brain | self-test: حفظ وقراءة، ومحسّن الوصف استعمل الألوان بدون شعار أو نص، والسجل اتمسح بعد التجربة. RLS: 7 اختبارات |
+| المخ: التفضيلات المتعلّمة + «انسَ» | `brain.preferences` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/settings/brain | اتقرت من 18 نتيجة حقيقية |
+| المخ: الخطوة الجاية | `brain.next_step` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app | قواعد فقط، بدون تكلفة |
+| المخ: مكتبة الأصول «استعمل في…» | `brain.library` | ❌ مقفول | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/assets | المكتبة الحالية موجودة؛ «استعمل في…» ما انبنى |
+| مكتبة الخطوط (24 خط OFL مستضافة عندنا) | `fonts.library` | 🟡 مقفول | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/fonts | build ✅؛ يتفتح بعد فحص الصفحة على Staging |
 | المحتوى الحقيقي بدل الرسومات | `ui.real_media` | ❌ مقفول | — | — | مدفوع → السقف |
 | الحركة | `ui.motion` | ❌ مقفول | — | — | |
 | استوديو الأغاني | `studio.songs` | ❌ مقفول | — | — | مدفوع → السقف |
