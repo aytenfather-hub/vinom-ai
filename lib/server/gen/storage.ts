@@ -22,11 +22,26 @@ export function allowedOutputUrl(u: string) {
   }
 }
 
+const hostOf = (u: string) => { try { return new URL(u).hostname; } catch { return u.slice(0, 24); } };
+
 /** Supabase Free plan: 50 MB per file (bucket limit) — a 10 s 1080p clip is well under it. */
 const MAX_BYTES: Record<MediaKind, number> = { image: 40 * 1024 * 1024, video: 50 * 1024 * 1024, audio: 50 * 1024 * 1024 };
 
+/** Inline result (some providers answer fast runs with a base64 data URI): decoded locally, size-capped, still magic-byte checked when stored. */
+export function decodeDataUri(url: string, kind: MediaKind): Uint8Array | null {
+  const m = /^data:([a-z]+)\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)$/i.exec(url);
+  if (!m || m[1].toLowerCase() !== kind) return null;
+  if ((m[2].length * 3) / 4 > MAX_BYTES[kind]) throw new Error('output_too_large');
+  return new Uint8Array(Buffer.from(m[2], 'base64'));
+}
+
 export async function download(url: string, kind: MediaKind): Promise<Uint8Array> {
-  if (!allowedOutputUrl(url)) throw new Error('output_host_not_allowed');
+  if (url.startsWith('data:')) {
+    const bytes = decodeDataUri(url, kind);
+    if (!bytes) throw new Error('output_data_uri_rejected');
+    return bytes;
+  }
+  if (!allowedOutputUrl(url)) throw new Error(`output_host_not_allowed:${hostOf(url)}`);
   const res = await fetch(url, { signal: AbortSignal.timeout(120_000), cache: 'no-store', redirect: 'follow' });
   if (!res.ok || !res.body) throw new Error(`output_download_${res.status}`);
   if (res.url && !allowedOutputUrl(res.url)) throw new Error('output_redirect_not_allowed');
