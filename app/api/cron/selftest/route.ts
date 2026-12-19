@@ -27,6 +27,8 @@ type Queued = {
   modelOff?: boolean;
   /** optional second file of the same admin, sent as the end frame */
   endAssetId?: string;
+  /** optional voice file of the same admin (lip-sync), sent as the audio input */
+  audioAssetId?: string;
   /** instead of a generation: one real «تلقائي ✨» pick for this admin (works while studio.auto_pick is off) */
   autoPick?: AutoNeed;
   /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
@@ -89,8 +91,9 @@ export async function POST(req: Request) {
     if (!s?.signedUrl) return fail(500, 'sign_failed', 'Could not sign the input');
     url = s.signedUrl;
   }
-  const inputs = [{ kind: asset.kind, url, label: q.label ?? 'start' }];
+  const inputs: { kind: string; url: string; label?: string }[] = [{ kind: asset.kind, url, label: q.label ?? 'start' }];
   if (q.endAssetId) inputs.push({ kind: 'image', url: `asset:${q.endAssetId}`, label: 'end' }); // ownership checked by the engine
+  if (q.audioAssetId) inputs.push({ kind: 'audio', url: `asset:${q.audioAssetId}` }); // ownership checked by the engine
   const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs };
   const r = await startGeneration(user, body, { testModelOff: q.modelOff === true });
   await auditReal(user, 'selftest.generation', 'generation', r.ok ? r.generation.id : q.assetId, {
