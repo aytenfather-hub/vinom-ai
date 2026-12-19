@@ -28,24 +28,24 @@
 | Veo 3.1 Fast | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/veo-3-1-fast | i2v 4 ث بصوت، 42 ث — مفتوح |
 | Veo 3.1 Lite | ❌ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/veo-3-1-lite | رُفض عند الإرسال (صفحته على Replicate 404، مش عام) — مقفول |
 | Kling 4.5 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/kling-4-5 | i2v 5 ث 480p، 1:42 — مفتوح |
-| Omni 1.2 | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/omni-1-2 | ما اتجرّب: السقف اليومي — مقفول |
-| MiniMax H3 | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/minimax-h3 | ما اتجرّب: السقف اليومي — مقفول |
+| Omni 1.2 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/omni-1-2 | t2v 720p 5 ث، 1280×720، 36 ث، $0.525 / 80 ✦ — مفتوح |
+| MiniMax H3 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/minimax-h3 | 768p 5 ث، 768×1344، 2:07، $0.40 / 65 ✦ — مفتوح |
 | MiniMax H3 Lite | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/minimax-h3-lite | i2v 5 ث 480p، 26 ث — مفتوح |
-| HappyWan | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/happywan | ما اتجرّب: السقف اليومي — مقفول |
-| Wan 3.0 | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/wan-3 | ما اتجرّب: السقف اليومي — مقفول |
+| HappyWan | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/happywan | 480p 5 ث بصوت، 480×854، 2:25، $0.25 / 40 ✦ — مفتوح (مسار الصوت ما اتفحص) |
+| Wan 3.0 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/wan-3 | 480p 5 ث، 854×480، 1:00، $0.25 / 40 ✦ — مفتوح |
 | Nano Banana 3 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/nano-banana-3 | i2i، 19 ث — مفتوح |
 | FLUX 3.1 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/flux-3-1 | i2i، 18 ث — مفتوح |
 | Kling Image 4.0 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/kling-image-4 | i2i 2K، 54 ث — مفتوح |
 | Ideogram 4.6 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/ideogram-4-6 | i2i، 19 ث — مفتوح (المقاس صُحّح لـ 2K/4K بعد التجربة) |
 | GPT Image 2.6 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/gpt-image-2-6 | بدون مفتاح OpenAI خاص، 15 ث — مفتوح |
-| Kling Lip-Sync | 🟡 | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/video?tab=edit&op=lipsync | انبنى ومقفول (`studio.lipsync` + الموديل). 3 ✦/ث من $0.014/ث الرسمي. التجربة الحقيقية تنتظر السقف ومقطع فيه وجه 720p+ |
-| Seedance 2.6 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/seedance-2-6 | مقفول: رصيد fal = 0. الـ endpoint والسعر اتأكدوا من صفحة fal |
-| Grok Imagine 1.5 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5 | مقفول: رصيد fal |
-| Grok Imagine 1.5 Lite (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5-lite | مقفول: رصيد fal |
-| Muse Video 2 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/muse-video-2 | مقفول: رصيد fal |
-| MAGI-2 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/magi-2 | مقفول: رصيد fal |
-| Seedream 5.5 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/seedream-5-5 | مقفول: رصيد fal |
-| Muse Image 2 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/muse-image-2 | مقفول: رصيد fal |
+| Kling Lip-Sync | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/video?tab=edit&op=lipsync | مقطع H3 Lite فيه وجه + صوت عربي ← 768×1344، 5.1 ث، 3:27، $0.084 / 18 ✦ — الموديل و`studio.lipsync` مفتوحين |
+| Seedance 2.6 (fal) | ⏳ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/seedance-2-6 | مقفول: أقل تجربة $2.44 أكبر من الباقي تحت السقف اليومي العام. مجدولة 00:07 UTC 20 ديسمبر |
+| Grok Imagine 1.5 (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5 | 480p 5 ث، 400×736، 23 ث، $0.40 / 65 ✦ — مفتوح |
+| Grok Imagine 1.5 Lite (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5-lite | 480p 5 ث، 400×736، 25 ث، $0.10 / 20 ✦ — مفتوح |
+| Muse Video 2 (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/muse-video-2 | 720p 5 ث، 1280×720، 1:44، $0.40 / 65 ✦ — مفتوح |
+| MAGI-2 (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/magi-2 | 1080p 5 ث، 1920×1080، 1:41، $0.50 / 80 ✦ — مفتوح |
+| Seedream 5.5 (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/seedream-5-5 | 1K، 1584×2816، 26 ث، $0.03 / 5 ✦ — مفتوح (Seedream 4 انخفى تلقائياً) |
+| Muse Image 2 (fal) | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/muse-image-2 | 1K، 1552×1552، 21 ث، $0.01 / 2 ✦ — مفتوح |
 | Real-ESRGAN (تكبير) | 🟡 | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/real-esrgan | السعر اتحدد من probe ($0.003)، ما اتجرّب الليلة |
 | BG Remover | 🟡 | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/bg-remover | السعر اتحدد من probe ($0.00042)، ما اتجرّب الليلة |
 
@@ -54,7 +54,7 @@
 | الميزة | الـ flag | حقيقي؟ | التاريخ | الرابط | ملاحظة |
 |---|---|---|---|---|---|
 | تلقائي ✨ (Claude Haiku يختار الموديل) | `studio.auto_pick` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/video ← «اختار الموديل» | تجربتين: فيديو بصوت ← Veo 3.1 Fast، بوستر عربي ← Ideogram 4.6. $0.00014 للمرة |
-| قارن (2–4 موديلات) | `studio.compare` | ❌ مقفول | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/compare | الكود جاهز؛ التجربة مدفوعة → السقف |
+| قارن (2–4 موديلات) | `studio.compare` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/compare | FLUX 3.1 + Nano Banana 3 بنفس الوصف، كل واحد بخصمه. ملاحظة: مع صورة مرجعية المقاس يتبع الصورة |
 | صفحة لكل موديل (بيانات حية) | `models.pages` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models | القديم المستبدل مخفي، غير المجرّب «قريباً»، الأمثلة الحقيقية تظهر لما تنشر نتائج |
 | إخفاء النسخ القديمة من الاختيار | — | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/api/catalog | Veo 3 Fast و Kling 2.5 Turbo مخفيين (السجل باقي في القاعدة) |
 | العلامة المائية | `gen.watermark` | 🟡 مقفول | 2026-12-19 | — | اختبارات وحدة |
@@ -63,11 +63,11 @@
 | المخ: الخطوة الجاية | `brain.next_step` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app | قواعد فقط، بدون تكلفة |
 | المخ: مكتبة الأصول «استعمل في…» | `brain.library` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/assets | فحص متصفح: صورة ← حرّك / عدّل / كبّر / شيل الخلفية، فيديو ← المحرّر. الروابط توصل والملف محمّل |
 | مكتبة الخطوط (24 خط OFL مستضافة عندنا) | `fonts.library` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/fonts | 74 ملف woff2 على Staging (`font/woff2`)، والمتصفح حمّل 26 عائلة بدون أخطاء |
-| المحتوى الحقيقي بدل الرسومات | `ui.real_media` | ❌ مقفول | — | — | مدفوع → السقف |
+| المحتوى الحقيقي بدل الرسومات | `ui.real_media` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/ | 34 صورة + 8 مقاطع من موديلاتنا في `site-media`، متصغّرة لمقاس البطاقة. Lighthouse /ar 87 (قبل 85) |
 | الحركة (مغناطيسي + ضوء يتبع الماوس) | `ui.motion` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar | اتأكدت على نسخة Staging: مفتوح = تشتغل، مقفول = ولا شي. بالماوس بس، وتنطفي مع «تقليل الحركة» |
-| استوديو الأغاني | `studio.songs` | 🟡 مقفول | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/songs | الكلمات ✅ تجربة حقيقية. الغناء (MiniMax Music 2.6، 23 ✦ / $0.15) ما اتجرّب ← السقف |
+| استوديو الأغاني | `studio.songs` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/songs | أغنية خليجية كاملة: كلمات Haiku ← MiniMax Music 2.6، 60 ث، $0.15 / 23 ✦ |
 | استوديو تعديل الفيديو | `studio.video_editor` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | قص، نص بخطوطنا، ترجمة، تصدير MP4 بالصوت في المتصفح، SRT/VTT. دمج وترتيب مقاطع، 9:16/1:1/16:9، موسيقى من المكتبة، حفظ في المكتبة (≤ 6MB). تجربة Chrome كاملة |
-| الترجمة العربية التلقائية (ElevenLabs Scribe) | موديل `eleven-scribe` | ❌ مقفول | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | المفتاح ناقصه صلاحية `speech_to_text`. التجربة رُفضت والـ 1 ✦ رجع تلقائياً |
+| الترجمة العربية التلقائية (ElevenLabs Scribe) | موديل `eleven-scribe` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | «ara»، 3 أسطر صحيحة، $0.0037 / 1 ✦. البراند انسمع «Venum» |
 | استوديو هوية البراند v1 | `studio.brand` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/brand | شعار ← ألوان ← خطوط ← نبرة ← دليل هوية. فحص متصفح ✅، Staging يرفض المجهول (401) |
 
 ## 4) الصفحات (من جولة `docs/AUDIT.md`)
