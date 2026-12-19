@@ -1,4 +1,26 @@
 {
-  "posters": ["v1/img-01-s.webp","v1/vid-01-poster-s.webp","v1/img-04-s.webp","v1/img-07-s.webp","v1/vid-02-poster-s.webp","v1/img-10-s.webp","v1/img-13-s.webp","v1/vid-03-poster-s.webp","v1/img-16-s.webp","v1/img-19-s.webp","v1/vid-04-poster-s.webp","v1/img-22-s.webp","v1/img-25-s.webp","v1/vid-05-poster-s.webp","v1/img-03-s.webp"],
-  "videos": {}
+  "posters": [
+    "v1/img-01-s.webp",
+    "v1/vid-01-poster-s.webp",
+    "v1/img-04-s.webp",
+    "v1/img-07-s.webp",
+    "v1/vid-02-poster-s.webp",
+    "v1/img-10-s.webp",
+    "v1/img-13-s.webp",
+    "v1/vid-03-poster-s.webp",
+    "v1/img-16-s.webp",
+    "v1/img-19-s.webp",
+    "v1/vid-04-poster-s.webp",
+    "v1/img-22-s.webp",
+    "v1/img-25-s.webp",
+    "v1/vid-05-poster-s.webp",
+    "v1/img-03-s.webp"
+  ],
+  "videos": {
+    "v1/vid-01-poster-s.webp": "v1/wall-01-s.mp4",
+    "v1/vid-02-poster-s.webp": "v1/wall-02-s.mp4",
+    "v1/vid-03-poster-s.webp": "v1/wall-03-s.mp4",
+    "v1/vid-04-poster-s.webp": "v1/wall-04-s.mp4",
+    "v1/vid-05-poster-s.webp": "v1/wall-05-s.mp4"
+  }
 }
