@@ -96,5 +96,9 @@ export const multipliers = {
 export const CREDIT_USD_FLOOR = 199 / 12000;
 /** Target: credits are worth ≥ this many times the provider cost at the floor price. */
 export const PRICE_MARKUP = 2.5;
-/** Value of one credit in USD (used for margin reporting in admin). Based on Pro plan. */
-export const CREDIT_USD = 29 / 1200;
+/**
+ * Value of one credit in USD for margin reporting in admin. The conservative floor (Business plan, the cheapest
+ * credit we sell), the same base prices are set from — so the admin margin is the worst case, never flattered
+ * by the Pro price ($0.0242).
+ */
+export const CREDIT_USD = CREDIT_USD_FLOOR;

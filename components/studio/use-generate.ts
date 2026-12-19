@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 const KNOWN_CODES = new Set(['coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
@@ -37,22 +37,35 @@ export function useStudioGenerate({
   const create = useCreateGeneration();
   const openModal = useUi((s) => s.openModal);
   const qc = useQueryClient();
-  const [trackId, setTrackId] = React.useState<string | null>(null);
-
-  const tracked = useQuery({
-    queryKey: qk.generation(trackId ?? 'none'),
-    enabled: !!trackId,
-    queryFn: () => api<{ generation: Generation }>(`/api/generations/${trackId}`).then((r) => r.generation),
-    refetchInterval: (q) => (q.state.data && !['queued', 'running'].includes(q.state.data.status) ? false : 1000),
+  // every job started here is tracked until it finishes: several can run at once, up to the plan's concurrency
+  const [trackIds, setTrackIds] = React.useState<string[]>([]);
+  const tracked = useQueries({
+    queries: trackIds.map((id) => ({
+      queryKey: qk.generation(id),
+      queryFn: () => api<{ generation: Generation }>(`/api/generations/${id}`).then((r) => r.generation),
+      refetchInterval: (q: { state: { data?: Generation } }) => (q.state.data && !['queued', 'running'].includes(q.state.data.status) ? false : 1000),
+    })),
   });
+  const finishedKey = tracked.map((q) => `${q.data?.id}:${q.data?.status}`).join('|');
   React.useEffect(() => {
-    const g = tracked.data;
-    if (!g) return;
-    if (g.status === 'succeeded') { toast.success(t('toast.done')); setTrackId(null); }
-    if (g.status === 'failed') { toast.error(t('toast.failed', { n: g.cost })); setTrackId(null); qc.invalidateQueries({ queryKey: ['catalog'] }); }
+    const done: string[] = [];
+    for (const q of tracked) {
+      const g = q.data;
+      if (!g || ['queued', 'running'].includes(g.status)) continue;
+      done.push(g.id);
+      if (g.status === 'succeeded') toast.success(t('toast.done'));
+      if (g.status === 'failed') { toast.error(t('toast.failed', { n: g.cost })); qc.invalidateQueries({ queryKey: ['catalog'] }); }
+    }
+    if (!done.length) return;
+    setTrackIds((ids) => ids.filter((id) => !done.includes(id)));
     // balance changed (capture or refund) → refresh header credits + ledger
-    if (!['queued', 'running'].includes(g.status)) { qc.invalidateQueries({ queryKey: qk.me }); qc.invalidateQueries({ queryKey: ['ledger'] }); }
-  }, [tracked.data, t, qc]);
+    qc.invalidateQueries({ queryKey: qk.me });
+    qc.invalidateQueries({ queryKey: ['ledger'] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedKey]);
+  const running = tracked.map((q) => q.data).filter((g): g is Generation => !!g && ['queued', 'running'].includes(g.status));
+  const concurrency = me?.plan?.concurrency ?? 1;
+  const atLimit = trackIds.length >= concurrency;
 
   const valid = extraValid && (!requirePrompt || prompt.trim().length > 0) && (inputs?.length ?? 0) >= requireInputs;
   let state: GenerateState = 'ready';
@@ -62,11 +75,12 @@ export function useStudioGenerate({
   else if (me.wallet.balance < quote.total) state = 'insufficient';
   else if (create.isPending) state = 'submitting';
   else if (!valid) state = 'invalid';
+  else if (atLimit) state = 'busy';
 
   const generate = React.useCallback(async () => {
     try {
       const gen = await create.mutateAsync({ tool, prompt, negativePrompt, params, inputs, projectId });
-      setTrackId(gen.id);
+      setTrackIds((ids) => (ids.includes(gen.id) ? ids : [...ids, gen.id]));
       onCreated?.(gen);
       return gen;
     } catch (e) {
@@ -84,7 +98,8 @@ export function useStudioGenerate({
     }
   }, [create, tool, prompt, negativePrompt, params, inputs, projectId, onCreated, t, qc]);
 
-  const active = tracked.data && ['queued', 'running'].includes(tracked.data.status) ? tracked.data : null;
+  // the button shows the most recent running job
+  const active = running.length ? running[running.length - 1] : null;
   return {
     quote,
     pricingError: error,
@@ -99,7 +114,8 @@ export function useStudioGenerate({
       onUpgrade: () => openModal('upgrade', { reason: 'resolution_locked' }),
       progress: active ? active.progress : null,
       etaSec: active?.etaSec ?? null,
-      disabledReason: !valid ? (requirePrompt && !prompt.trim() ? t('needPrompt') : t('needInput')) : undefined,
+      disabledReason: !valid ? (requirePrompt && !prompt.trim() ? t('needPrompt') : t('needInput')) : atLimit ? t('toast.concurrency') : undefined,
+      running: running.length,
     },
   };
 }

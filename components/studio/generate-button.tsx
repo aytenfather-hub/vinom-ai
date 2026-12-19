@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu';
 import type { Quote } from '@/config/pricing';
 import { cn } from '@/lib/utils';
 
-export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' | 'invalid' | 'signin';
+export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' | 'invalid' | 'signin' | 'busy';
 
 /**
  * Signature #2 — the Generate button.
@@ -21,7 +21,7 @@ export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' |
  * - not enough credits → surface-2 + ember-ink text "Get credits" (opens Top-up).
  */
 export function GenerateButton({
-  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn', strikeCost,
+  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn', strikeCost, running: runningJobs = 0,
 }: {
   quote: Quote | null;
   state: GenerateState;
@@ -30,6 +30,8 @@ export function GenerateButton({
   onUpgrade?: () => void;
   /** 0–100 while the latest job from this studio is running */
   progress?: number | null;
+  /** jobs started from this studio that are still running (the plan allows several at once) */
+  running?: number;
   etaSec?: number | null;
   label?: string;
   className?: string;
@@ -102,7 +104,7 @@ export function GenerateButton({
         <span className="text-[15px] font-bold">{state === 'submitting' ? t('generating') : label ?? t('generate')}</span>
         {running ? (
           <span className="t-credits rounded-full bg-[color-mix(in_oklab,var(--on-ember)_14%,transparent)] px-2 py-1" dir="ltr">
-            {Math.round(progress ?? 0)}%{etaSec ? ` · ${t('eta', { s: etaSec })}` : ''}
+            {Math.round(progress ?? 0)}%{etaSec ? ` · ${t('eta', { s: etaSec })}` : ''}{runningJobs > 1 ? ` · ×${runningJobs}` : ''}
           </span>
         ) : (
           <span className="t-credits inline-flex items-center gap-1" dir="ltr" aria-label={`${cost} credits`}>

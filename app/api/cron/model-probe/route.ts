@@ -32,7 +32,11 @@ function priceLines(html: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/[^.$]{0,90}\$\d[\d.,]*[^.$]{0,90}/g)) out.add(m[0].trim().slice(0, 200));
   // prices are also embedded as JSON in the page data
-  for (const m of html.matchAll(/"(?:price|billing|cost)[^"]{0,40}"\s*:\s*("[^"]{1,120}"|[\d.]+)/gi)) out.add(m[0].slice(0, 200));
+  // prices are also embedded as JSON in the page data: keep the nearby fields (what the price is for)
+  for (const m of html.matchAll(/"(?:price|billing|cost)[^"]{0,40}"\s*:\s*("[^"]{1,120}"|[\d.]+)/gi)) {
+    const i = m.index ?? 0;
+    out.add(html.slice(Math.max(0, i - 260), i + m[0].length + 140).replace(/\\u0026/g, '&').replace(/\s+/g, ' '));
+  }
   return [...out].slice(0, 30);
 }
 
