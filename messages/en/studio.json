@@ -96,6 +96,18 @@
     "failed": "Generation failed — ✦ {n} refunded",
     "concurrency": "Your plan's parallel limit is reached. Wait for a job to finish or add slots.",
     "blocked": "This prompt breaks our content rules",
+    "blockedReason": {
+      "banned_word": "The prompt contains a blocked term.",
+      "sexual_minors": "Sexual content involving minors is never allowed.",
+      "sexual_explicit": "Explicit sexual content or nudity is not allowed.",
+      "real_person_sexual_or_deceptive": "Sexual, humiliating or misleading content of a real person is not allowed. Keeping your own face from your own photo is fine — say what changes (outfit, background, style).",
+      "hate": "Hateful or harassing content is not allowed.",
+      "violence_extreme": "Extreme gore is not allowed.",
+      "self_harm": "Content that encourages self-harm is not allowed.",
+      "terrorism": "Content that promotes terrorism is not allowed.",
+      "weapons_instructions": "Instructions for weapons or drugs are not allowed.",
+      "other": "This prompt breaks our content rules. Try rephrasing it."
+    },
     "error": "Couldn't start the generation. Try again.",
     "rerun": "Rerun started",
     "deleted": "Deleted",

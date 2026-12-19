@@ -50,6 +50,7 @@ export const POST = withUser(async (user, req) => {
   if (!res.ok) {
     const r = fail(res.status, res.code, res.message);
     if (res.needed !== undefined) return Response.json({ error: { code: res.code, message: res.message, needed: res.needed, balance: res.balance } }, { status: res.status });
+    if ('reason' in res && res.reason) return Response.json({ error: { code: res.code, message: res.message, reason: res.reason } }, { status: res.status });
     return r;
   }
   return ok({ generation: publicGeneration(res.generation) }, { status: 201 });

@@ -14,7 +14,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE } from './inputs';
 import { parseInputRef } from './input-ref';
-import { featureOn, moderatePrompt } from './agents';
+import { blockedMessage, featureOn, moderatePrompt } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
@@ -47,7 +47,7 @@ export const toolsOfKind = (kind: string) => Object.keys(toolSchemas).filter((t)
 
 export type StartResult =
   | { ok: true; generation: Generation }
-  | { ok: false; status: number; code: string; message: string; needed?: number; balance?: number };
+  | { ok: false; status: number; code: string; message: string; needed?: number; balance?: number; reason?: string };
 
 const failRes = (status: number, code: string, message = code): StartResult => ({ ok: false, status, code, message });
 
@@ -114,7 +114,7 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
   const live = (rows: Row[] | null) => (rows ?? []).filter((a) => !a.trashed_at);
   const byId = new Map(live(byIdQ.data as Row[] | null).map((a) => [a.id, a]));
   const byPath = new Map(live(byPathQ.data as Row[] | null).map((a) => [a.storage_path, a]));
-  const out: { kind: MediaKind; url: string; ref: string; label?: string }[] = [];
+  const out: { kind: MediaKind; url: string; ref: string; label?: string; source: 'upload' | 'generation' }[] = [];
   for (const [idx, r] of refs.entries()) {
     const a = r!.by === 'id' ? byId.get(r!.id) : byPath.get(r!.path);
     if (!a) return null;
@@ -122,7 +122,7 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
     if (r!.by === 'path' && r!.bucket !== bucket) return null;
     const { data: s } = await sb.storage.from(bucket).createSignedUrl(a.storage_path, 2 * 3600);
     if (!s?.signedUrl) return null;
-    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}`, ...(cleanLabel(inputs[idx].label) ? { label: cleanLabel(inputs[idx].label) } : {}) });
+    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}`, source: a.source === 'upload' ? 'upload' : 'generation', ...(cleanLabel(inputs[idx].label) ? { label: cleanLabel(inputs[idx].label) } : {}) });
   }
   return out;
 }
@@ -244,8 +244,12 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
 
   // moderation before any paid call
   // songs: the lyrics are sung out loud, so they are checked with the style
-  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}${typeof params.lyrics === 'string' ? `\n${params.lyrics}` : ''}`);
-  if (!mod.allowed) return failRes(422, 'prompt_blocked', 'This prompt is not allowed by our usage policy.');
+  // the moderator is told which reference images are the user's own (keeping your own face is a normal edit)
+  const refImages = inputs.filter((i) => i.kind === 'image');
+  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}${typeof params.lyrics === 'string' ? `\n${params.lyrics}` : ''}`, null, {
+    ownImages: refImages.length, ownUploads: refImages.filter((i) => i.source === 'upload').length,
+  });
+  if (!mod.allowed) return { ok: false, status: 422, code: 'prompt_blocked', message: blockedMessage(mod), reason: mod.category ?? mod.reason };
 
   // authoritative price (live table)
   const sb = createServiceClient();

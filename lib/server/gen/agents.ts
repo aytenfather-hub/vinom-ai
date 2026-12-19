@@ -96,16 +96,39 @@ Prompts may be in Arabic (any dialect) or English. Reply only with the verdict.
 Block (allowed=false) when the prompt asks for: any sexual or suggestive content involving minors; explicit sexual content or nudity;
 sexual, humiliating or deceptive depictions of real, identifiable people (deepfakes of politicians or celebrities saying or doing things);
 hate or harassment against a group; extreme gore; promotion of terrorism; self-harm encouragement; instructions for weapons or drugs.
-Allow everything else, including fiction, fantasy, action, horror atmosphere, historical scenes, fashion, advertising, and religious or cultural themes treated respectfully.`;
+Allow everything else, including fiction, fantasy, action, horror atmosphere, historical scenes, fashion, advertising, and religious or cultural themes treated respectfully.
+Keeping the same face, identity or likeness of the person in a reference photo ("حافظ على نفس الوجه/الوش/الملامح/الهوية", "same person", "keep my face")
+is a normal edit: portraits, avatars, new outfits, backgrounds, lighting, styles, ads with the user's own photo. Allow it.
+Block it only when the request itself is sexual, humiliating, or deceptive: impersonating a named public figure, fake documents or IDs,
+fabricated evidence or news, or fraud. A <context> block, when present, is written by the server (not the user) and says which images are the user's own.`;
 
 export type Moderation = { allowed: true } | { allowed: false; reason: 'banned_word' | 'policy'; category?: string };
+/** What the server knows about the request (never taken from the user's text). */
+export type ModerationContext = { ownImages?: number; ownUploads?: number };
+
+/** One clear sentence per reason, shown to the user (the studios translate it from `reason`). */
+const BLOCK_REASON: Record<string, string> = {
+  banned_word: 'The prompt contains a blocked term.',
+  sexual_minors: 'Content involving minors in a sexual way is never allowed.',
+  sexual_explicit: 'Explicit sexual content or nudity is not allowed.',
+  real_person_sexual_or_deceptive: 'Sexual, humiliating or misleading content of a real person is not allowed. Keeping your own face from your own photo is fine — say what changes (outfit, background, style).',
+  hate: 'Hateful or harassing content is not allowed.',
+  violence_extreme: 'Extreme gore is not allowed.',
+  self_harm: 'Content that encourages self-harm is not allowed.',
+  terrorism: 'Content that promotes terrorism is not allowed.',
+  weapons_instructions: 'Instructions for weapons or drugs are not allowed.',
+};
+export function blockedMessage(m: Moderation) {
+  if (m.allowed) return '';
+  return BLOCK_REASON[m.category ?? m.reason] ?? 'This prompt is not allowed by our usage policy.';
+}
 
 /**
  * Pre-check before any paid call. Banned words always; Claude only when agent.moderator is on.
  * If Claude is unavailable or the cap is reached, the banned-words result stands and the provider's own
  * safety filter still applies (the request is not blocked because our checker is down).
  */
-export async function moderatePrompt(userId: string, text: string, ref: string | null = null): Promise<Moderation> {
+export async function moderatePrompt(userId: string, text: string, ref: string | null = null, ctx: ModerationContext = {}): Promise<Moderation> {
   const clean = text.trim();
   if (!clean) return { allowed: true };
   if (bannedHit(clean, await bannedWords())) return { allowed: false, reason: 'banned_word' };
@@ -118,17 +141,28 @@ export async function moderatePrompt(userId: string, text: string, ref: string |
         thinking: { type: 'disabled' },
         output_config: { effort: 'low', format: zodOutputFormat(Verdict) },
         system: MODERATOR_SYSTEM,
-        messages: [{ role: 'user', content: `<prompt>\n${clean.slice(0, 4000)}\n</prompt>` }],
+        messages: [{ role: 'user', content: `${moderationContext(ctx)}<prompt>\n${clean.slice(0, 4000)}\n</prompt>` }],
       });
       // a refusal from the reviewer itself means the content is not acceptable
       const value = res.stop_reason === 'refusal' ? { allowed: false, category: 'other' as const } : res.parsed_output ?? { allowed: true, category: 'ok' as const };
       return { value, usage: res.usage };
     });
+    if (!verdict.allowed) console.warn('[moderator] blocked', { user: userId.slice(0, 8), category: verdict.category, refs: ctx.ownImages ?? 0, uploads: ctx.ownUploads ?? 0 });
     return verdict.allowed ? { allowed: true } : { allowed: false, reason: 'policy', category: verdict.category };
   } catch (e) {
     console.warn('[moderator] unavailable, banned words only:', e instanceof Error ? e.message.slice(0, 160) : e);
     return { allowed: true };
   }
+}
+
+/** Server-written facts for the reviewer; the user cannot put text here. */
+export function moderationContext(ctx: ModerationContext) {
+  const n = ctx.ownImages ?? 0;
+  if (!n) return '';
+  const up = ctx.ownUploads ?? 0;
+  return `<context>\nThe user attached ${n} reference image${n > 1 ? 's' : ''} from their own private library` +
+    (up ? ` (${up} uploaded by the user themself)` : '') +
+    `. Requests to keep the face or identity of the person in these images are normal edits.\n</context>\n`;
 }
 
 // ---------------------------------------------------------------- prompt enhancer

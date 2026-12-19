@@ -87,7 +87,11 @@ export function useStudioGenerate({
       if (e instanceof ApiClientError) {
         if (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'concurrency_limit') {
           if (e.code === 'concurrency_limit') toast.warning(t('toast.concurrency'));
-        } else if (e.code === 'prompt_blocked') toast.error(t('toast.blocked'));
+        } else if (e.code === 'prompt_blocked') {
+          // the server says why (category); a known reason gets its own sentence, anything else the general line
+          const reason = typeof e.data?.reason === 'string' ? e.data.reason : '';
+          toast.error(t('toast.blocked'), { description: reason && t.has(`toast.blockedReason.${reason}`) ? t(`toast.blockedReason.${reason}`) : undefined });
+        }
         else if (KNOWN_CODES.has(e.code)) {
           toast.error(t(`toast.codes.${e.code}`));
           if (e.code === 'audio_unavailable') qc.invalidateQueries({ queryKey: ['catalog'] }); // show the paused notice

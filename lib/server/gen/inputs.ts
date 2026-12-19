@@ -26,6 +26,8 @@ export function aspect(req: GenRequest, allowed: Set<string>, fallback: string) 
   return allowed.has(r) ? r : fallback;
 }
 
+/** With a reference image and no size asked for, the output follows the reference; a size the user picked always wins. */
+const followRef = (req: GenRequest, img: string | undefined) => !!img && !str(req.params.aspectRatio, '');
 const firstImage = (req: GenRequest) => req.inputs.find((i) => i.kind === 'image')?.url;
 const images = (req: GenRequest) => req.inputs.filter((i) => i.kind === 'image').map((i) => i.url);
 
@@ -95,7 +97,7 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
       return {
         prompt: req.prompt,
         size: str(p.resolution, '1K'),
-        aspect_ratio: img ? 'match_input_image' : aspect(req, FLUX_RATIOS, '1:1'),
+        aspect_ratio: followRef(req, img) ? 'match_input_image' : aspect(req, FLUX_RATIOS, '1:1'),
         max_images: 1,
         sequential_image_generation: 'disabled',
         ...(images(req).length ? { image_input: images(req).slice(0, 10) } : {}),
@@ -103,7 +105,7 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
     case 'nano-banana':
       return {
         prompt: req.prompt,
-        aspect_ratio: img ? 'match_input_image' : aspect(req, FLUX_RATIOS, '1:1'),
+        aspect_ratio: followRef(req, img) ? 'match_input_image' : aspect(req, FLUX_RATIOS, '1:1'),
         output_format: 'png',
         ...(images(req).length ? { image_input: images(req).slice(0, 3) } : {}),
       };
@@ -148,7 +150,7 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
       return {
         prompt: req.prompt,
         resolution: str(p.resolution, '1K'),
-        aspect_ratio: img ? 'match_input_image' : aspect(req, NB3_RATIOS, '1:1'),
+        aspect_ratio: followRef(req, img) ? 'match_input_image' : aspect(req, NB3_RATIOS, '1:1'), // the picked size wins over the reference's shape
         output_format: 'png',
         ...opt('image_input', images(req).slice(0, 10)),
       };
@@ -157,7 +159,7 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         prompt: req.prompt,
         mode: 'quality',
         resolution: str(p.resolution, '1K').toLowerCase(),
-        aspect_ratio: img ? 'match_first_image' : aspect(req, FLUX3_RATIOS, '1:1'),
+        aspect_ratio: followRef(req, img) ? 'match_first_image' : aspect(req, FLUX3_RATIOS, '1:1'),
         output_format: 'webp',
         output_quality: 95,
         ...opt('images', images(req).slice(0, 10)),

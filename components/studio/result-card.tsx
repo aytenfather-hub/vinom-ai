@@ -18,6 +18,7 @@ import { useCreateGeneration, useGenerationActions } from '@/lib/api/hooks';
 import { getModel } from '@/lib/catalog/models';
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
 import type { Generation, MediaOutput } from '@/lib/types';
+import { ratioLabel } from '@/lib/ratio';
 
 export type ResultAction = 'favorite' | 'copy' | 'download' | 'rerun' | 'upscale' | 'edit' | 'animate' | 'changeVoice' | 'extend' | 'publish' | 'delete' | 'details';
 export const imageActions: ResultAction[] = ['favorite', 'copy', 'download', 'rerun', 'upscale', 'edit', 'animate', 'publish', 'details', 'delete'];
@@ -25,13 +26,19 @@ export const videoActions: ResultAction[] = ['favorite', 'copy', 'download', 're
 export const audioActions: ResultAction[] = ['favorite', 'copy', 'download', 'rerun', 'publish', 'details', 'delete'];
 
 /** "Ember Motion 2 · 8s · 16:9 · 1080p" */
-export function genCaption(g: Generation) {
+/** Model · duration · ratio · size. Once the file exists its real ratio and pixels are shown, not what was asked for. */
+export function genCaption(g: Generation, index = 0) {
   const p = g.params as Record<string, unknown>;
   const label = getModel(g.model)?.name ?? (typeof p.app === 'string' ? p.app : typeof p.tool === 'string' ? p.tool : typeof p.op === 'string' ? p.op : g.tool);
   const parts = [label.replace(/-/g, ' ')];
   if (p.duration) parts.push(`${p.duration}s`);
-  if (p.aspectRatio) parts.push(String(p.aspectRatio));
-  if (p.resolution) parts.push(String(p.resolution));
+  const o = g.outputs?.[index] ?? g.outputs?.[0];
+  if (o?.width && o?.height && o.kind !== 'audio') {
+    parts.push(ratioLabel(o.width, o.height), `\u2066${o.width}×${o.height}\u2069`); // isolated: stays left-to-right inside Arabic text
+  } else {
+    if (p.aspectRatio) parts.push(String(p.aspectRatio));
+    if (p.resolution) parts.push(String(p.resolution));
+  }
   return parts.join(' · ');
 }
 
@@ -182,7 +189,7 @@ export function Lightbox({ g, index = 0, onClose, actions }: { g: Generation; in
   return (
     <motion.div role="dialog" aria-modal aria-label={t('actions.expand')} data-testid="lightbox" className="fixed inset-0 z-50 flex flex-col bg-ink/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
       <div className="flex items-center justify-between gap-3 border-b border-line p-3">
-        <span className="truncate t-caption text-text-muted">{genCaption(g)}</span>
+        <span className="truncate t-caption text-text-muted">{genCaption(g, index)}</span>
         <div className="flex items-center gap-1">
           <ResultActions g={g} output={o} actions={actions} />
           <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-md hover:bg-surface-2" aria-label={t('close')}><XIcon className="size-5" /></button>
