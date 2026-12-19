@@ -32,6 +32,62 @@ function jpegSize(b: Uint8Array): { width: number; height: number } | undefined 
   return undefined;
 }
 
+/** Walk ISO BMFF boxes in [from, to): yields type, payload start and box end. 64-bit sizes supported. */
+function* boxes(b: Uint8Array, from: number, to: number): Generator<{ type: string; body: number; end: number }> {
+  let at = from;
+  while (at + 8 <= to) {
+    let size = u32be(b, at);
+    const type = ascii(b, at + 4, 4);
+    let body = at + 8;
+    if (size === 1) {
+      if (at + 16 > to) return;
+      size = u32be(b, at + 8) * 2 ** 32 + u32be(b, at + 12);
+      body = at + 16;
+    } else if (size === 0) size = to - at; // box runs to the end
+    if (size < body - at) return;
+    const end = Math.min(to, at + size);
+    yield { type, body, end };
+    at = at + size;
+  }
+}
+
+/**
+ * MP4 / MOV display size and length from the box tree (moov → mvhd, moov → trak → tkhd). The first track
+ * with a non-zero size is the picture; a 90°/270° rotation matrix swaps width and height.
+ */
+export function mp4Info(b: Uint8Array): { width?: number; height?: number; durationSec?: number } {
+  const out: { width?: number; height?: number; durationSec?: number } = {};
+  for (const top of boxes(b, 0, b.length)) {
+    if (top.type !== 'moov') continue;
+    for (const box of boxes(b, top.body, top.end)) {
+      if (box.type === 'mvhd' && box.body + 32 <= box.end) {
+        const v1 = b[box.body] === 1;
+        const scale = u32be(b, box.body + (v1 ? 20 : 12));
+        const dur = v1 ? u32be(b, box.body + 24) * 2 ** 32 + u32be(b, box.body + 28) : u32be(b, box.body + 16);
+        if (scale > 0 && dur > 0) out.durationSec = +(dur / scale).toFixed(2);
+      }
+      if (box.type === 'trak' && out.width === undefined) {
+        for (const tk of boxes(b, box.body, box.end)) {
+          if (tk.type !== 'tkhd') continue;
+          const v1 = b[tk.body] === 1;
+          const matrixAt = tk.body + (v1 ? 52 : 40);
+          const sizeAt = matrixAt + 36;
+          if (sizeAt + 8 > tk.end) break;
+          const w = u32be(b, sizeAt) >>> 16;
+          const h = u32be(b, sizeAt + 4) >>> 16;
+          if (w > 0 && h > 0) {
+            const rotated = u32be(b, matrixAt) === 0; // 16.16 cos θ = 0 → 90° or 270°
+            out.width = rotated ? h : w;
+            out.height = rotated ? w : h;
+          }
+        }
+      }
+    }
+    break;
+  }
+  return out;
+}
+
 export function sniff(b: Uint8Array): Sniffed | null {
   if (b.length < 12) return null;
   // images
@@ -53,9 +109,10 @@ export function sniff(b: Uint8Array): Sniffed | null {
   if (ascii(b, 4, 4) === 'ftyp') {
     const brand = ascii(b, 8, 4);
     if (brand === 'M4A ' || brand === 'M4B ') return { kind: 'audio', mime: 'audio/mp4', ext: 'm4a' };
-    if (brand === 'qt  ') return { kind: 'video', mime: 'video/quicktime', ext: 'mov' };
     if (/^(avif|avis|heic|heix|mif1)$/.test(brand)) return null; // still images we do not accept
-    return { kind: 'video', mime: 'video/mp4', ext: 'mp4' };
+    const { width, height } = mp4Info(b);
+    if (brand === 'qt  ') return { kind: 'video', mime: 'video/quicktime', ext: 'mov', width, height };
+    return { kind: 'video', mime: 'video/mp4', ext: 'mp4', width, height };
   }
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { kind: 'video', mime: 'video/webm', ext: 'webm' };
   // audio

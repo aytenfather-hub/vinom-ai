@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { MediaTile } from '@/components/media/media-tile';
+import { MediaViewer } from '@/components/media/media-viewer';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Popover, PopoverContent, PopoverTrigger, Tooltip } from '@/components/ui/menu';
 import { Progress } from '@/components/ui/controls';
 import { Credits } from '@/components/ui/spark';
@@ -179,7 +180,7 @@ export function Lightbox({ g, index = 0, onClose, actions }: { g: Generation; in
   }, [g.outputs.length, onClose]);
   if (!o) return null;
   return (
-    <motion.div role="dialog" aria-modal aria-label={t('actions.expand')} className="fixed inset-0 z-50 flex flex-col bg-ink/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
+    <motion.div role="dialog" aria-modal aria-label={t('actions.expand')} data-testid="lightbox" className="fixed inset-0 z-50 flex flex-col bg-ink/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
       <div className="flex items-center justify-between gap-3 border-b border-line p-3">
         <span className="truncate t-caption text-text-muted">{genCaption(g)}</span>
         <div className="flex items-center gap-1">
@@ -187,8 +188,12 @@ export function Lightbox({ g, index = 0, onClose, actions }: { g: Generation; in
           <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-md hover:bg-surface-2" aria-label={t('close')}><XIcon className="size-5" /></button>
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 place-items-center p-4">
-        <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} controls fit="contain" className="max-h-[calc(100dvh-180px)] max-w-full bg-transparent" priority />
+      <div className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-4" data-testid="lightbox-stage">
+        {o.kind === 'audio' ? (
+          <MediaTile kind="audio" src={o.url} controls className="h-48 w-full max-w-md bg-transparent" priority />
+        ) : (
+          <MediaViewer key={o.url} kind={o.kind} src={o.url} poster={o.kind === 'video' ? o.thumbUrl : undefined} width={o.width} height={o.height} alt={g.prompt} />
+        )}
       </div>
       <div className="flex items-center gap-3 border-t border-line p-3">
         <p className="line-clamp-2 flex-1 t-body text-text-muted">{g.prompt}</p>

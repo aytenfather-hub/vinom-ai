@@ -52,6 +52,17 @@
   "refHint": "Drop, paste or pick up to {n} images",
   "needPrompt": "Write a prompt first",
   "needInput": "Add the required media first",
+  "player": {
+    "video": "Video",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "seek": "Seek",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen"
+  },
   "audioPaused": {
     "title": "Audio is taking a short break",
     "body": "Our voice credits for this month are used up. Audio models come back by themselves when they renew. Nothing will be charged.",

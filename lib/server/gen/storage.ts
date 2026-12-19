@@ -1,6 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
-import { sniff, type Sniffed } from '@/lib/server/media/sniff';
+import { mp4Info, sniff, type Sniffed } from '@/lib/server/media/sniff';
 import type { MediaKind } from './types';
 
 /**
@@ -72,7 +72,8 @@ export async function storeFile(userId: string, genId: string, index: number, by
   const path = `${userId}/${genId}/${index}.${s.ext}`;
   const { error } = await createServiceClient().storage.from(GEN_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: true });
   if (error) throw new Error(`storage_upload: ${error.message}`);
-  return { kind: s.kind, path, mime: s.mime, width: s.width, height: s.height, durationSec, sizeBytes: bytes.byteLength };
+  const dur = durationSec ?? (s.kind === 'video' ? mp4Info(bytes).durationSec : undefined);
+  return { kind: s.kind, path, mime: s.mime, width: s.width, height: s.height, durationSec: dur, sizeBytes: bytes.byteLength };
 }
 
 /** Signed URLs for many paths in one call (missing ones are left out). */
