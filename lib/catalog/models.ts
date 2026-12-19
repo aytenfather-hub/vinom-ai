@@ -182,20 +182,20 @@ export const models: ModelDef[] = [
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'pro'], resolutions: ['1K'], aspectRatios: ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16'], maxImages: 1,
     speedSec: 40, seed: 'glyph-2', order: 11, enabled: true, demo: false,
   },
-  // ---- fal only — prepared, OFF until fal has balance and a real test passes (no spend tonight)
+  // ---- fal only — real tests passed 2026-12-19 (Seedream 5.5, Muse Image 2)
   {
     slug: 'seedream-5-5', name: 'Seedream 5.5', maker: 'ByteDance', kind: 'image', provider: 'fal',
     description: { en: 'ByteDance’s newest images, up to 2K, 10 references.', ar: 'أحدث صور ByteDance، حتى 2K و10 مراجع.' },
     long: { en: 'Text to image and edits with up to 10 references, 1K or 2K.', ar: 'من نص إلى صورة وتعديل بحتى 10 مراجع، 1K أو 2K.' },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new'], resolutions: ['1K', '2K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 15, seed: 'lumen-4', order: 12, enabled: false, demo: false,
+    speedSec: 15, seed: 'lumen-4', order: 12, enabled: true, demo: false,
   },
   {
     slug: 'muse-image-2', name: 'Muse Image 2', maker: 'Meta', kind: 'image', provider: 'fal',
     description: { en: 'Meta’s image model: clean text, 10 references.', ar: 'موديل الصور من Meta: كتابة نظيفة و10 مراجع.' },
     long: { en: 'Low-cost images with clean lettering, combining up to 10 references.', ar: 'صور بسعر منخفض بكتابة نظيفة، وتدمج حتى 10 مراجع.' },
     capabilities: ['text-to-image', 'image-to-image'], tags: ['new', 'fast'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
-    speedSec: 10, seed: 'glyph-3', order: 13, enabled: false, demo: false,
+    speedSec: 10, seed: 'glyph-3', order: 13, enabled: true, demo: false,
   },
   // ------------------------------------------------------------------ video
   {
@@ -349,7 +349,7 @@ export const models: ModelDef[] = [
     capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
     durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: true, demo: false,
   },
-  // ---- fal only — prepared, OFF until fal has balance and a real test passes (no spend tonight)
+  // ---- fal only — Grok/Muse/MAGI real tests passed 2026-12-19; Seedance 2.6 waits for its test
   {
     slug: 'seedance-2-6', name: 'Seedance 2.6', maker: 'ByteDance', kind: 'video', provider: 'fal',
     description: { en: 'ByteDance’s best video: sound, 4K, references.', ar: 'أفضل فيديو من ByteDance: صوت و4K ومراجع.' },
@@ -362,28 +362,28 @@ export const models: ModelDef[] = [
     description: { en: 'xAI video with sound, up to 15 s.', ar: 'فيديو xAI بالصوت، حتى 15 ثانية.' },
     long: { en: 'Text or image to video with sound, 480p to 1080p.', ar: 'من نص أو صورة إلى فيديو بالصوت، من 480p إلى 1080p.' },
     capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 90, seed: 'nova', order: 26, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 90, seed: 'nova', order: 26, enabled: true, demo: false,
   },
   {
     slug: 'grok-imagine-1-5-lite', name: 'Grok Imagine 1.5 Lite', maker: 'xAI', kind: 'video', provider: 'fal',
     description: { en: 'Low-cost Grok video with sound.', ar: 'فيديو Grok بالصوت بسعر منخفض.' },
     long: { en: 'The cheaper Grok Imagine: sound included, 480p or 720p.', ar: 'نسخة Grok Imagine الأرخص: بالصوت، 480p أو 720p.' },
     capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'fast', 'sound'], resolutions: ['480p', '720p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 60, seed: 'nova-2', order: 27, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 60, seed: 'nova-2', order: 27, enabled: true, demo: false,
   },
   {
     slug: 'muse-video-2', name: 'Muse Video 2', maker: 'Meta', kind: 'video', provider: 'fal',
     description: { en: 'Meta video with sound, 720p.', ar: 'فيديو Meta بالصوت، 720p.' },
     long: { en: 'Text, image or references to video with sound, 720p.', ar: 'من نص أو صورة أو مراجع إلى فيديو بالصوت، 720p.' },
     capabilities: ['text-to-video', 'image-to-video', 'sound'], tags: ['new', 'sound'], resolutions: ['720p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 120, seed: 'muse', order: 28, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 120, seed: 'muse', order: 28, enabled: true, demo: false,
   },
   {
     slug: 'magi-2', name: 'MAGI-2', maker: 'Sand AI', kind: 'video', provider: 'fal',
     description: { en: '1080p video with sound and frames.', ar: 'فيديو 1080p بالصوت والإطارات.' },
     long: { en: 'Start and end frames, references and sound, 1080p.', ar: 'إطار بداية ونهاية ومراجع وصوت، 1080p.' },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 150, seed: 'magi', order: 29, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 150, seed: 'magi', order: 29, enabled: true, demo: false,
   },
   // ------------------------------------------------------------------ audio (ElevenLabs)
   {
