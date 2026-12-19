@@ -1,0 +1,87 @@
+'use client';
+import * as React from 'react';
+import wall from '@/config/hero-wall.json';
+import { useCatalog } from '@/lib/api/catalog';
+import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
+import { cn } from '@/lib/utils';
+
+const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/`;
+type Wall = { posters: string[]; videos: Record<string, string> };
+const W = wall as Wall;
+type NavExtras = Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+
+/** Clips play only on a capable, wide, non-data-saving device; everything else gets the still wall (posters). */
+function canPlayClips() {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as NavExtras;
+  if (nav.connection?.saveData || /(^|-)2g|3g/.test(nav.connection?.effectiveType ?? '')) return false;
+  if ((nav.deviceMemory ?? 4) < 4 || (nav.hardwareConcurrency ?? 4) < 4) return false;
+  return window.matchMedia('(min-width: 768px)').matches;
+}
+
+/**
+ * Hero background (flag `ui.hero_wall`): a tilted wall of real VINOM results drifting slowly in alternating
+ * columns, under a scrim and a moving ember glow. Light by design: posters are small WebPs; at most one short
+ * muted clip per column, loaded after idle on capable devices only, paused off-screen; reduced motion = still.
+ */
+export function HeroWall({ className }: { className?: string }) {
+  const catalog = useCatalog();
+  const on = catalog.data?.flags?.['ui.hero_wall'] === true && !!process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const reduce = useReducedMotionSafe();
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [clips, setClips] = React.useState(false);
+  const [visible, setVisible] = React.useState(true);
+
+  React.useEffect(() => {
+    if (!on || reduce || !canPlayClips()) return;
+    const id = window.setTimeout(() => setClips(true), 2500); // after the hero and first paint settle
+    return () => clearTimeout(id);
+  }, [on, reduce]);
+
+  React.useEffect(() => {
+    if (!on || !ref.current) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0 });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [on]);
+
+  React.useEffect(() => {
+    ref.current?.querySelectorAll('video').forEach((v) => { if (visible) v.play().catch(() => {}); else v.pause(); });
+  }, [visible, clips]);
+
+  if (!on) return null;
+  const cols = 5;
+  const per = Math.ceil(W.posters.length / cols);
+  const columns = Array.from({ length: cols }, (_, c) => W.posters.slice(c * per, c * per + per));
+
+  return (
+    <div ref={ref} aria-hidden data-testid="hero-wall" className={cn('hero-wall pointer-events-none absolute inset-0 -z-10 overflow-hidden', !visible && 'hero-wall-paused', className)}>
+      <div className="hero-wall-tilt absolute -inset-x-[15%] -inset-y-1/4 flex gap-3 md:gap-4">
+        {columns.map((list, c) => (
+          <div key={c} className={cn('flex-1', c >= 3 && 'hidden md:block')}>
+            {/* the list twice → seamless loop; odd columns drift the other way */}
+            <div className={cn('hero-wall-col flex flex-col gap-3 md:gap-4', c % 2 ? 'hero-wall-down' : 'hero-wall-up')} style={{ animationDuration: `${70 + c * 9}s` }}>
+              {[...list, ...list].map((p, i) => {
+                const clip = clips && i === 1 ? W.videos[p] : undefined; // one clip per column, the rest stay stills
+                return (
+                  <div key={i} className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
+                    {clip ? (
+                      <video src={BASE + clip} poster={BASE + p} muted loop playsInline autoPlay preload="none" className="size-full object-cover" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={BASE + p} alt="" loading={c < 3 && i < 2 ? 'eager' : 'lazy'} decoding="async" className="size-full object-cover" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* scrim keeps the headline readable; the ember glow drifts slowly over the wall */}
+      <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_45%,color-mix(in_oklab,var(--bg)_92%,transparent),color-mix(in_oklab,var(--bg)_62%,transparent)_70%,color-mix(in_oklab,var(--bg)_80%,transparent))]" />
+      <div className="hero-wall-ember absolute -inset-1/4 bg-[radial-gradient(35%_30%_at_50%_80%,color-mix(in_oklab,var(--ember)_34%,transparent),transparent_70%)] mix-blend-screen" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,var(--bg),transparent)]" />
+    </div>
+  );
+}

@@ -119,3 +119,21 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
+
+/* Hero video wall (flag ui.hero_wall) — reduced motion makes every animation below a still (rules above) */
+@keyframes wall-up { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -50%, 0); } }
+@keyframes wall-down { from { transform: translate3d(0, -50%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes wall-in { from { opacity: 0; transform: rotate(-8deg) scale(1.12); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+@keyframes ember-drift { 0% { transform: translate3d(-8%, 4%, 0) scale(1); } 50% { transform: translate3d(6%, -3%, 0) scale(1.15); } 100% { transform: translate3d(-8%, 4%, 0) scale(1); } }
+@keyframes wall-out { to { opacity: .25; filter: blur(6px); } }
+.hero-wall-tilt { transform: rotate(-8deg); animation: wall-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes wall-in-rtl { from { opacity: 0; transform: rotate(8deg) scale(1.12); } to { opacity: 1; transform: rotate(8deg) scale(1); } }
+[dir='rtl'] .hero-wall-tilt { animation-name: wall-in-rtl; transform: rotate(8deg); }
+.hero-wall-col { animation: wall-up 80s linear infinite; will-change: transform; }
+.hero-wall-down { animation-name: wall-down; }
+.hero-wall-ember { animation: ember-drift 18s ease-in-out infinite; }
+.hero-wall-paused .hero-wall-col, .hero-wall-paused .hero-wall-ember { animation-play-state: paused; }
+/* scroll reveal out: the wall softens as the page scrolls past the hero (browsers with scroll timelines) */
+@supports (animation-timeline: scroll()) {
+  .hero-wall { animation: wall-out linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
+}
