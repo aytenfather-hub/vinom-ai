@@ -164,5 +164,13 @@
     "by": "Shared by",
     "empty": "This link has no files anymore.",
     "cta": "Create your own with VINOM"
+  },
+  "useIn": {
+    "title": "Use in…",
+    "animate": "Animate",
+    "editWords": "Edit with words",
+    "upscale": "Upscale",
+    "removeBg": "Remove background",
+    "editor": "Video editor"
   }
 }

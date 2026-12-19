@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Progress, Slider, Switch } from '@/components/ui/controls';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { toInput } from '@/components/edit/media-utils';
-import { MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
+import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
 import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
 import { useCostPreview, useCreateGeneration, useGenerations, useMe, useUploadAsset } from '@/lib/api/hooks';
+import { useAssetDetail } from '@/lib/api/library';
 import { useUi } from '@/lib/stores/ui';
 import { fonts, FONTS_CSS } from '@/lib/fonts/catalog';
 import { cleanCues, toSrt, toVtt, type Cue } from '@/lib/subtitles/cues';
@@ -47,7 +48,7 @@ function save(blob: Blob, name: string) {
 }
 
 /** /app/editor — video editor v1 (flag `studio.video_editor`): trim, text layers, subtitles (auto Arabic via speech-to-text), export in the browser. */
-export function VideoEditor() {
+export function VideoEditor({ assetId }: { assetId?: string } = {}) {
   const on = useFeature('studio.video_editor');
   const t = useTranslations('editor');
   const { data: me } = useMe();
@@ -78,6 +79,17 @@ export function VideoEditor() {
   const switchingRef = React.useRef(false);
   const clipsRef = React.useRef(clips);
   React.useEffect(() => { clipsRef.current = clips; }, [clips]);
+
+  // opened from the library ("Use in…" → ?asset=<id>): start with that video
+  const linked = useAssetDetail(on && assetId ? assetId : null);
+  const linkedDone = React.useRef(false);
+  React.useEffect(() => {
+    const a = linked.data?.asset;
+    if (!a || linkedDone.current || a.kind !== 'video' || a.trashedAt) return;
+    linkedDone.current = true;
+    const r = assetRef(a);
+    void probeDuration(r.url, r.durationSec).then((d) => setClips((cs) => (cs.length ? cs : [{ id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d }])));
+  }, [linked.data]);
 
   const first = clips[0];
   const clip = clips[active];

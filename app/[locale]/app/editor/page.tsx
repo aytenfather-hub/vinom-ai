@@ -9,8 +9,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** /app/editor — video editor (flag `studio.video_editor`; "coming soon" while off). */
-export default async function EditorPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function EditorPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ asset?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <VideoEditor />;
+  const raw = (await searchParams).asset;
+  const id = Array.isArray(raw) ? raw[0] : raw;
+  // ?asset=<id> — open one of your library videos ("Use in…"); the id is only looked up through your own library API
+  const assetId = id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : undefined;
+  return <VideoEditor key={assetId ?? ''} assetId={assetId} />;
 }

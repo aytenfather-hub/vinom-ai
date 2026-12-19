@@ -17,6 +17,7 @@ import { getModel } from '@/lib/catalog/models';
 import { cn, fmtBytes, fmtDate, fmtDuration } from '@/lib/utils';
 import { downloadSequential } from './download';
 import { trashDaysLeft } from './asset-card';
+import { UseIn } from './use-in';
 
 /** Right-side (end) drawer with preview, rename, metadata, prompt and the generation link. */
 export function AssetDrawer({ id, onOpenChange }: { id: string | null; onOpenChange: (open: boolean) => void }) {
@@ -105,6 +106,8 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
             </div>
           </section>
         ) : null}
+
+        {!a.trashedAt ? <UseIn asset={a} /> : null}
       </div>
 
       <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-surface-1 p-4">
