@@ -35,7 +35,14 @@ type Queued = {
   brain?: { kit: unknown; prompt: string };
   /** instead of a generation: one real lyrics draft (Claude Haiku) for the songs studio (works while studio.songs is off) */
   song?: { idea: string; template: SongTemplate; dialect: SongDialect };
+  /** several generations in one run (same admin, same normal path); `assetId` per job = its start frame, else text only */
+  jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string }[];
+  /** copy finished generations of this admin into the public `site-media` bucket (marketing pages, flag ui.real_media) */
+  publish?: { generationId: string; name: string }[];
 };
+
+const SITE_BUCKET = 'site-media';
+const SITE_MIME: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
 
 export async function POST(req: Request) {
   const denied = cronGuard(req);
@@ -76,6 +83,37 @@ export async function POST(req: Request) {
     const draft = await writeSong(user.id, q.song).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
     await auditReal(user, 'selftest.song_lyrics', 'user', user.id, { input: q.song, ok: !('error' in draft) });
     return ok({ ran: true, draft });
+  }
+
+  if (q.jobs) {
+    const out: unknown[] = [];
+    for (const j of q.jobs.slice(0, 40)) {
+      const inputs = j.assetId ? [{ kind: 'image', url: `asset:${j.assetId}`, label: 'start' }] : [];
+      const r = await startGeneration(user, { tool: j.tool, prompt: j.prompt, params: j.params, inputs }, { testModelOff: q.modelOff === true });
+      out.push(r.ok ? { id: r.generation.id, cost: r.generation.cost } : { error: r.code, message: r.message });
+    }
+    await auditReal(user, 'selftest.jobs', 'user', user.id, { count: out.length, results: out });
+    return ok({ ran: true, results: out });
+  }
+
+  if (q.publish) {
+    const out: unknown[] = [];
+    for (const it of q.publish.slice(0, 60)) {
+      if (!/^[a-z0-9-]{1,40}$/.test(it.name)) { out.push({ name: it.name, error: 'bad_name' }); continue; }
+      const { data: g } = await sb.from('generations').select('outputs, status').eq('id', it.generationId).eq('user_id', user.id).maybeSingle();
+      const o = (g?.outputs as { path?: string }[] | null)?.[0];
+      if (!g || g.status !== 'succeeded' || !o?.path) { out.push({ name: it.name, error: 'not_ready' }); continue; }
+      const ext = o.path.split('.').pop()?.toLowerCase() ?? '';
+      const mime = SITE_MIME[ext];
+      if (!mime) { out.push({ name: it.name, error: 'type' }); continue; }
+      const { data: blob, error: dlErr } = await sb.storage.from(GEN_BUCKET).download(o.path);
+      if (dlErr || !blob) { out.push({ name: it.name, error: 'download' }); continue; }
+      const key = `v1/${it.name}.${ext}`;
+      const { error: upErr } = await sb.storage.from(SITE_BUCKET).upload(key, blob, { contentType: mime, upsert: true, cacheControl: '31536000' });
+      out.push(upErr ? { name: it.name, error: upErr.message } : { name: it.name, key, bytes: blob.size });
+    }
+    await auditReal(user, 'selftest.publish_site_media', 'user', user.id, { count: out.length, results: out });
+    return ok({ ran: true, results: out });
   }
 
   if (q.autoPick) {

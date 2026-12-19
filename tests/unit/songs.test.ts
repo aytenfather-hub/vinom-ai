@@ -14,7 +14,7 @@ describe('songs studio', () => {
   it('model is catalogued, routed to Replicate, priced, and starts off', () => {
     const m = getModel(SONG_MODEL)!;
     expect(m.kind).toBe('audio');
-    expect(m.enabled).toBe(false);
+    expect(m.enabled).toBe(true); // real Arabic song passed 2026-12-19;
     expect(routes.some((r) => r.model === SONG_MODEL && r.provider === 'replicate')).toBe(true);
     expect(modelBase[SONG_MODEL]?.real).toBe(true);
   });

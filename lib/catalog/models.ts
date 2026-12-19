@@ -307,7 +307,7 @@ export const models: ModelDef[] = [
       ar: 'موديل الفيديو Omni من Google: من 720p إلى 4K، 5/10/15 ثانية، إطار بداية وإطار نهاية حتى 10 ثوانٍ.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: ['16:9', '9:16'],
-    durations: LONG_DURS, endFrameMaxSec: 10, speedSec: 90, seed: 'prism', order: 20, enabled: false, demo: false,
+    durations: LONG_DURS, endFrameMaxSec: 10, speedSec: 90, seed: 'prism', order: 20, enabled: true, demo: false,
   },
   {
     slug: 'minimax-h3', name: 'MiniMax H3', maker: 'MiniMax', kind: 'video', provider: 'replicate',
@@ -317,7 +317,7 @@ export const models: ModelDef[] = [
       ar: 'خليفة Hailuo: حركة بشرية وفيزياء قوية، 5/10/15 ثانية، 768p أو 2K، إطار بداية ونهاية.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new'], resolutions: ['768p', '2K'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 120, seed: 'pulse-2', order: 21, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 120, seed: 'pulse-2', order: 21, enabled: true, demo: false,
   },
   {
     slug: 'minimax-h3-lite', name: 'MiniMax H3 Lite', maker: 'MiniMax', kind: 'video', provider: 'replicate',
@@ -337,7 +337,7 @@ export const models: ModelDef[] = [
       ar: 'أحدث Wan من Alibaba: الفيديو وصوته معاً، 5/10/15 ثانية، من 480p إلى 1080p، إطار بداية ونهاية.',
     },
     capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 120, seed: 'mimic-2', order: 23, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 120, seed: 'mimic-2', order: 23, enabled: true, demo: false,
   },
   {
     slug: 'wan-3', name: 'Wan 3.0', maker: 'Alibaba', kind: 'video', provider: 'replicate',
@@ -347,7 +347,7 @@ export const models: ModelDef[] = [
       ar: 'Wan 3.0: من نص أو صورة، 5/10/15 ثانية، من 480p إلى 1080p، بدون صوت.',
     },
     capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: false, demo: false,
+    durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: true, demo: false,
   },
   // ---- fal only — prepared, OFF until fal has balance and a real test passes (no spend tonight)
   {
@@ -429,7 +429,7 @@ export const models: ModelDef[] = [
       en: 'Write or generate lyrics with [Verse] and [Chorus] tags and describe the style; MiniMax sings it. One song per run.',
       ar: 'اكتب الكلمات أو خلّي ڤينوم يكتبها بوسوم [Verse] و[Chorus] وصف الأسلوب، وMiniMax يغنّيها. أغنية وحدة في كل تشغيلة.',
     },
-    capabilities: ['music'], tags: ['new'], resolutions: [], aspectRatios: [], speedSec: 60, seed: 'chorus', order: 24, enabled: false, demo: false,
+    capabilities: ['music'], tags: ['new'], resolutions: [], aspectRatios: [], speedSec: 60, seed: 'chorus', order: 24, enabled: true, demo: false,
   },
   // ------------------------------------------------------------------ utility (edit tools; not in pickers)
   {

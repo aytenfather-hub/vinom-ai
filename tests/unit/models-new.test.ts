@@ -29,7 +29,8 @@ describe('newest-generation models', () => {
     for (const slug of NEW) {
       const m = getModel(slug)!;
       expect(m, slug).toBeTruthy();
-      if (['veo-3-1-lite', 'omni-1-2', 'minimax-h3', 'happywan', 'wan-3'].includes(slug)) expect(m.enabled, slug).toBe(false); // untested: stay off
+      if (slug === 'veo-3-1-lite') expect(m.enabled, slug).toBe(false); // refused by Replicate (not public): stays off
+      if (['omni-1-2', 'minimax-h3', 'happywan', 'wan-3'].includes(slug)) expect(m.enabled, slug).toBe(true); // real test passed 2026-12-19
       expect(routes.some((r) => r.model === slug && r.provider === 'replicate'), slug).toBe(true);
       const p = modelBase[slug];
       expect(p?.real, slug).toBe(true);

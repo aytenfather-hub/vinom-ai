@@ -5,6 +5,8 @@ import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { Play, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reveal as revealVariants } from '@/lib/motion';
+import { useFeature } from '@/lib/api/catalog';
+import { realMedia } from '@/lib/real-media';
 
 /**
  * Media tile for results & galleries.
@@ -12,12 +14,16 @@ import { reveal as revealVariants } from '@/lib/motion';
  * - reveal: blur → sharp with an ember scan line (signature #4) — use once when a result first appears.
  */
 export const MediaTile = React.memo(function MediaTile({
-  kind, src, poster, width, height, alt = '', className, mediaClassName, reveal = false, fit = 'cover', controls = false, hasAudio, rounded = true, priority = false,
+  kind, src: srcIn, poster: posterIn, width, height, alt = '', className, mediaClassName, reveal = false, fit = 'cover', controls = false, hasAudio, rounded = true, priority = false,
 }: {
   kind: 'image' | 'video' | 'audio'; src: string; poster?: string; width?: number; height?: number; alt?: string; className?: string; mediaClassName?: string;
   reveal?: boolean; fit?: 'cover' | 'contain'; controls?: boolean; hasAudio?: boolean; rounded?: boolean; priority?: boolean;
 }) {
   const reduce = useReducedMotionSafe();
+  // placeholder samples → real results of our models (flag ui.real_media); anything else is shown as given
+  const real = useFeature('ui.real_media');
+  const src = (real && realMedia(srcIn)) || srcIn;
+  const poster = (real && realMedia(posterIn)) || posterIn;
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = React.useState(false);
