@@ -4,6 +4,9 @@ import { Section, SectionHeader } from '@/components/marketing/section';
 import { ModelCard } from '@/components/marketing/model-card';
 import { ModelsBrowser } from '@/components/marketing/models-browser';
 import { models } from '@/lib/catalog/models';
+import { modelPagesLive, liveSoon, liveHidden } from '@/lib/server/model-pages';
+
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -15,7 +18,10 @@ export default async function ModelsPage({ params }: { params: Promise<{ locale:
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('models');
-  const list = [...models].sort((a, b) => a.order - b.order);
+  const live = await modelPagesLive();
+  // flag `models.pages`: live availability (off → coming soon, replaced old versions hidden); otherwise the code catalog
+  const list = (live ? models.filter((m) => !liveHidden(live, m)).map((m) => ({ ...m, comingSoon: liveSoon(live, m) })) : [...models])
+    .sort((a, b) => (live ? Number(!!a.comingSoon) - Number(!!b.comingSoon) : 0) || a.order - b.order);
   return (
     <Section className="pt-12 md:pt-16">
       <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} />

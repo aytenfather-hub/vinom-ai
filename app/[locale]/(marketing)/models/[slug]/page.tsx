@@ -14,6 +14,11 @@ import { getModel, models, type ModelDef } from '@/lib/catalog/models';
 import { modelBase, quote } from '@/config/pricing';
 import { pickAudio, sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
+import { modelPagesLive, liveSoon, liveHidden, realExamples } from '@/lib/server/model-pages';
+import type { PriceTable } from '@/config/price-table';
+
+/** live availability, prices and real examples (flag `models.pages`) refresh every 5 minutes */
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return models.map((m) => ({ slug: m.slug }));
@@ -34,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 const CTX = { planId: 'ultimate', planMaxResolution: '4K', planBoostIncluded: true } as const;
 
 /** Pricing examples, computed with the same pure quote() the server uses. */
-function examples(m: ModelDef): { key: string; total: number }[] {
+function examples(m: ModelDef, table?: PriceTable): { key: string; total: number }[] {
   const has = (c: string) => m.capabilities.includes(c as never);
   const runs: [string, string, Record<string, unknown>][] =
     m.kind === 'image'
@@ -49,7 +54,7 @@ function examples(m: ModelDef): { key: string; total: number }[] {
               ? [['music30', 'audio.music', { model: m.slug, duration: 30 }], ['music120', 'audio.music', { model: m.slug, duration: 120 }]]
               : [['sfx1', 'audio.sfx', { model: m.slug, variations: 1, duration: 5 }], ['sfx4', 'audio.sfx', { model: m.slug, variations: 4, duration: 5 }]];
   return runs.flatMap(([key, tool, p]) => {
-    try { return [{ key, total: quote(tool, p, CTX).total }]; } catch { return []; }
+    try { return [{ key, total: quote(tool, p, CTX, table).total }]; } catch { return []; }
   });
 }
 
@@ -67,13 +72,15 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   if (!m) notFound();
   const t = await getTranslations('models');
   const tc = await getTranslations('common');
-  const base = modelBase[m.slug];
-  const soon = !!m.comingSoon;
-  const ex = soon ? [] : examples(m);
-  const media = soon ? [] : samples(m);
+  const live = await modelPagesLive();
+  const base = (live?.table.modelBase ?? modelBase)[m.slug];
+  const soon = live ? liveSoon(live, m) : !!m.comingSoon;
+  const ex = soon ? [] : examples(m, live?.table);
+  const real = live && !soon && m.kind !== 'audio' ? await realExamples(m.slug) : [];
+  const media = soon ? [] : real.length ? real.map((r) => ({ kind: r.kind as 'image' | 'video', file: r.url, poster: r.thumbUrl, width: r.width, height: r.height, real: true })) : samples(m).map((x) => ({ ...x, real: false }));
   const audioKind = m.slug === 'eleven-music' ? 'music' : m.slug === 'eleven-sfx' ? 'sfx' : 'voice';
   const audio = m.kind === 'audio' && !soon ? [...new Map([0, 1, 2, 3].map((i) => pickAudio(audioKind, `${m.slug}-${i}`)).map((a) => [a.file, a])).values()] : [];
-  const related = models.filter((x) => x.kind === m.kind && x.slug !== m.slug).sort((a, b) => a.order - b.order).slice(0, 4);
+  const related = models.filter((x) => x.kind === m.kind && x.slug !== m.slug && (!live || (!liveHidden(live, x) && !liveSoon(live, x)))).sort((a, b) => a.order - b.order).slice(0, 4);
   const specs: [string, string][] = [];
   if (m.resolutions.length) specs.push([t('detail.resolutions'), m.resolutions.join(' · ')]);
   if (m.aspectRatios.length) specs.push([t('detail.ratios'), m.aspectRatios.filter((r) => r !== 'auto').join(' · ')]);
@@ -162,14 +169,14 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
         <Section className="py-8 md:py-12" labelledBy="samples-title">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
             <h2 id="samples-title" className="t-display-m">{t('detail.samples')}</h2>
-            <span className="t-caption text-text-muted">{t('detail.samplesNote')}</span>
+            <span className="t-caption text-text-muted">{real.length ? t('detail.realNote') : t('detail.samplesNote')}</span>
           </div>
           {media.length ? (
             <Reveal className="columns-2 gap-3 md:columns-3 [&>*]:mb-3" stagger={0.05}>
               {media.map((s, i) => (
                 <div key={i} className="relative break-inside-avoid">
                   <MediaTile kind={s.kind} src={s.file} poster={s.poster} width={s.width} height={s.height} alt={`${m.name} sample ${i + 1}`} />
-                  <DemoTag label={tc('demo')} className="absolute end-2 top-2" />
+                  {s.real ? null : <DemoTag label={tc('demo')} className="absolute end-2 top-2" />}
                 </div>
               ))}
             </Reveal>

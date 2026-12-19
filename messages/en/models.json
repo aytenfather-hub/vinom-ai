@@ -73,7 +73,8 @@
     "samples": "Samples",
     "samplesNote": "Sample media for this preview.",
     "related": "More {kind} models",
-    "unavailable": "This model isn't available yet. We'll show its price before you generate as soon as it launches."
+    "unavailable": "This model isn't available yet. We'll show its price before you generate as soon as it launches.",
+    "realNote": "Real results made with this model on VINOM."
   },
   "example": {
     "image1": "1 image · 1K",

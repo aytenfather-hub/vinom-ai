@@ -147,5 +147,22 @@
       "video": "Drop a video here",
       "audio": "Drop an audio file here"
     }
+  },
+  "compare": {
+    "title": "Compare models",
+    "subtitle": "Same idea, 2–4 models, side by side. Each one is a normal generation, charged on its own.",
+    "kind": "Type",
+    "image": "Image",
+    "video": "Video",
+    "pick": "Pick 2–4 models",
+    "total": "Total",
+    "run": "Compare",
+    "running": "Running…",
+    "soon": "Compare is coming soon.",
+    "needTwo": "Pick at least 2 models.",
+    "needPrompt": "Write your idea first.",
+    "startImage": "Start image (optional)",
+    "sound": "Sound",
+    "failed": "Failed — credits returned"
   }
 }
