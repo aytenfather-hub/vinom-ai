@@ -41,6 +41,8 @@ type Queued = {
   publish?: { generationId: string; name: string }[];
   /** replace a site-media file with a smaller re-encode of it (≤ 1 MB, MP4 or WebP by magic bytes, nothing else) */
   siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
+  /** one-time, path-scoped signed upload URLs (≈2 h) for site-media files too big to pass inline; bucket limits still apply */
+  siteSign?: { name: string; ext: 'mp4' | 'webp' }[];
 };
 
 const SITE_BUCKET = 'site-media';
@@ -131,6 +133,18 @@ export async function POST(req: Request) {
       out.push(error ? { name: f.name, error: error.message } : { name: f.name, key, bytes: bytes.length });
     }
     await auditReal(user, 'selftest.site_upload', 'user', user.id, { results: out });
+    return ok({ ran: true, results: out });
+  }
+
+  if (q.siteSign) {
+    const out: unknown[] = [];
+    for (const f of q.siteSign.slice(0, 8)) {
+      if (!/^[a-z0-9-]{1,40}$/.test(f.name) || (f.ext !== 'mp4' && f.ext !== 'webp')) { out.push({ name: f.name, error: 'bad_name' }); continue; }
+      const key = `v1/${f.name}.${f.ext}`;
+      const { data, error } = await sb.storage.from(SITE_BUCKET).createSignedUploadUrl(key, { upsert: true });
+      out.push(error || !data ? { name: f.name, error: error?.message ?? 'no_url' } : { name: f.name, key, path: data.path, token: data.token });
+    }
+    await auditReal(user, 'selftest.site_sign', 'user', user.id, { keys: out.map((o) => (o as { key?: string }).key ?? null) });
     return ok({ ran: true, results: out });
   }
 
