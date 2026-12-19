@@ -38,7 +38,7 @@
 | Kling Image 4.0 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/kling-image-4 | i2i 2K، 54 ث — مفتوح |
 | Ideogram 4.6 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/ideogram-4-6 | i2i، 19 ث — مفتوح (المقاس صُحّح لـ 2K/4K بعد التجربة) |
 | GPT Image 2.6 | ✅ | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/gpt-image-2-6 | بدون مفتاح OpenAI خاص، 15 ث — مفتوح |
-| Lip-sync | ❌ | — | — | ما انبنى: يحتاج مدخل فيديو + صوت (المحرّك يقبل صور فقط حالياً) |
+| Kling Lip-Sync | 🟡 | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/video?tab=edit&op=lipsync | انبنى ومقفول (`studio.lipsync` + الموديل). 3 ✦/ث من $0.014/ث الرسمي. التجربة الحقيقية تنتظر السقف ومقطع فيه وجه 720p+ |
 | Seedance 2.6 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/seedance-2-6 | مقفول: رصيد fal = 0. الـ endpoint والسعر اتأكدوا من صفحة fal |
 | Grok Imagine 1.5 (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5 | مقفول: رصيد fal |
 | Grok Imagine 1.5 Lite (fal) | ❌ | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/models/grok-imagine-1-5-lite | مقفول: رصيد fal |
