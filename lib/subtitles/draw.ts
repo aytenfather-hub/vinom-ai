@@ -96,35 +96,46 @@ export function recorderMime(): string | undefined {
 }
 
 /**
- * Burn the overlays into the video, in the browser: plays the trimmed range once in real time, draws each frame
- * on a canvas and records it with the original sound. The file never leaves the user's device.
+ * Burn the overlays into the video, in the browser: plays each clip's range once in real time, one after another,
+ * draws every frame on a canvas (cropped to the chosen frame) and records it with the clips' sound and the music.
+ * Overlay times are output times (0 … total). The files never leave the user's device.
  */
-export async function exportVideo(src: string, o: {
-  start: number; end: number; cues: Cue[]; style: SubStyle; layers: TextLayer[];
+export async function exportVideo(clips: { src: string; in: number; out: number }[], o: {
+  cues: Cue[]; style: SubStyle; layers: TextLayer[];
   frame?: Frame; sourceVolume?: number; music?: { src: string; volume: number } | null;
   onProgress?: (p: number) => void; signal?: AbortSignal;
 }): Promise<{ blob: Blob; ext: string }> {
   const mime = recorderMime();
   if (!mime) throw new Error('recorder_unsupported');
-  const v = document.createElement('video');
-  v.crossOrigin = 'anonymous';
-  v.playsInline = true;
-  v.preload = 'auto';
-  v.src = src;
-  await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('video_load_failed')); });
-  const { w, h } = frameSize(o.frame ?? 'original', v.videoWidth, v.videoHeight);
-  const crop = coverRect(v.videoWidth, v.videoHeight, w, h);
+  if (!clips.length) throw new Error('no_clips');
+
+  // load every clip first and wait at its start, so there is no pause between clips in the recording
+  const vids = await Promise.all(clips.map(async (c) => {
+    const v = document.createElement('video');
+    v.crossOrigin = 'anonymous';
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.src = c.src;
+    await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('video_load_failed')); });
+    v.currentTime = c.in;
+    await new Promise<void>((res) => { v.onseeked = () => res(); });
+    return v;
+  }));
+  const first = vids[0];
+  const { w, h } = frameSize(o.frame ?? 'original', first.videoWidth, first.videoHeight);
+  const crops = vids.map((v) => coverRect(v.videoWidth, v.videoHeight, w, h));
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const fonts = new Set([o.style.font, ...o.layers.map((l) => l.font)]);
   await Promise.all([...fonts].map((f) => document.fonts.load(`700 40px '${f}'`).catch(() => undefined)));
 
-  // sound: the video's own sound and the music, mixed through Web Audio into the recording only (nothing plays out loud)
+  // sound: the clips' own sound and the music, mixed through Web Audio into the recording only (nothing plays out loud)
   const ac = new AudioContext();
   const dest = ac.createMediaStreamDestination();
   const gainOf = (vol: number) => { const g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, vol)); g.connect(dest); return g; };
-  try { ac.createMediaElementSource(v).connect(gainOf(o.sourceVolume ?? 1)); } catch { /* no audio track */ }
+  const videoGain = gainOf(o.sourceVolume ?? 1);
+  for (const v of vids) { try { ac.createMediaElementSource(v).connect(videoGain); } catch { /* no audio track */ } }
   let music: HTMLAudioElement | null = null;
   if (o.music && o.music.volume > 0) {
     music = document.createElement('audio');
@@ -142,20 +153,31 @@ export async function exportVideo(src: string, o: {
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
 
-  v.currentTime = o.start;
-  await new Promise<void>((res) => { v.onseeked = () => res(); });
-  const end = Math.min(o.end, v.duration || o.end);
+  const lens = clips.map((c, i) => Math.max(0, Math.min(c.out, vids[i].duration || c.out) - c.in));
+  const total = lens.reduce((a, b) => a + b, 0) || 0.1;
+  let idx = 0;
+  let base = 0;
   let raf = 0;
+  const finish = () => { vids[idx]?.pause(); music?.pause(); if (rec.state !== 'inactive') rec.stop(); };
   const frame = () => {
-    ctx.drawImage(v, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
-    drawOverlays(ctx, w, h, v.currentTime, o.cues, o.style, o.layers);
-    o.onProgress?.(Math.min(1, (v.currentTime - o.start) / Math.max(0.1, end - o.start)));
-    if (v.currentTime >= end || v.ended || o.signal?.aborted) { v.pause(); music?.pause(); if (rec.state !== 'inactive') rec.stop(); return; }
+    const v = vids[idx], c = clips[idx], cr = crops[idx];
+    ctx.drawImage(v, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, w, h);
+    const t = base + Math.max(0, Math.min(lens[idx], v.currentTime - c.in));
+    drawOverlays(ctx, w, h, t, o.cues, o.style, o.layers);
+    o.onProgress?.(Math.min(1, t / total));
+    if (o.signal?.aborted) { finish(); return; }
+    if (v.currentTime >= c.in + lens[idx] || v.ended) {
+      v.pause();
+      base += lens[idx];
+      idx += 1;
+      if (idx >= vids.length) { idx -= 1; finish(); return; }
+      void vids[idx].play();
+    }
     raf = requestAnimationFrame(frame);
   };
   rec.start(250);
   await ac.resume();
-  await v.play();
+  await first.play();
   if (music) { music.currentTime = 0; await music.play(); }
   raf = requestAnimationFrame(frame);
   await stopped;

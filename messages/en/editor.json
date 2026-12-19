@@ -1,6 +1,6 @@
 {
   "title": "Video editor",
-  "subtitle": "Trim your video, add text and subtitles in our Arabic fonts, then download it — all in your browser.",
+  "subtitle": "Trim and join your clips, add text, subtitles and music in our Arabic fonts, pick a size, then download — all in your browser.",
   "soon": "The video editor is coming soon.",
   "source": "Video",
   "play": "Play",
@@ -23,7 +23,8 @@
       "ar": "Arabic",
       "en": "English",
       "auto": "Detect"
-    }
+    },
+    "firstClip": "Auto subtitles listen to the first clip."
   },
   "style": {
     "font": "Font",
@@ -43,7 +44,7 @@
     "video": "Download video",
     "cancel": "Cancel",
     "done": "Your video is downloaded.",
-    "note": "The video plays once while it is saved (same length as your trim). Keep this tab open.",
+    "note": "The video plays once while it is saved (same length as your clips). Keep this tab open.",
     "unsupported": "This browser can’t record video. Try Chrome or Edge on a computer.",
     "save": "Save to my library",
     "saved": "Saved to your library.",
@@ -68,5 +69,14 @@
     "videoVolume": "Video sound",
     "volume": "Music",
     "note": "Pick a song or sound from your library (or upload one). It starts with your video and repeats if it is shorter."
+  },
+  "clips": {
+    "title": "Clips",
+    "add": "Add a clip",
+    "earlier": "Play earlier",
+    "later": "Play later",
+    "delete": "Remove clip",
+    "untitled": "Clip",
+    "trim": "Trim clip {n}"
   }
 }
