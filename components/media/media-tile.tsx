@@ -56,7 +56,8 @@ export const MediaTile = React.memo(function MediaTile({
         loop
         playsInline
         controls={controls}
-        preload={priority ? 'auto' : 'metadata'}
+        // hover/scroll tiles with a poster fetch nothing until they play (real clips are remote: ~300 KB each)
+        preload={priority ? 'auto' : poster && !controls ? 'none' : 'metadata'}
         className={cn('size-full', fit === 'cover' ? 'object-cover' : 'object-contain', mediaClassName)}
         aria-label={alt}
       />
