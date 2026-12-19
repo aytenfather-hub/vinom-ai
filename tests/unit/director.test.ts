@@ -18,6 +18,9 @@ describe('AI Director shots fit their model', () => {
     const h = shot('hailuo-02', 5);
     fitShot(h, false);
     expect(h).toMatchObject({ resolution: '720p', duration: 6 });
+    const l = shot('seedance-1-lite', 5);
+    fitShot(l, false);
+    expect(l.resolution).toBe('720p');
   });
 
   it('every style gives a priced plan (never 0 ✦) for every length', () => {

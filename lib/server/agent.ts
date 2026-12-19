@@ -31,7 +31,7 @@ export interface AgentShot {
   duration: number;
   aspectRatio: string;
   sound: boolean;
-  /** the model's lowest resolution (set by the server with the price) */
+  /** 720p when the model has it, else its next resolution (set by the server with the price) */
   resolution?: string;
   /** server quote (credits) — recomputed on every change; never accepted from the client */
   cost: number;
@@ -109,13 +109,13 @@ const demoQuoter = (userId: string): ShotQuoter => (s) => {
 };
 
 /**
- * Fit a shot to what its model accepts: the model's lowest resolution, the nearest length it takes, a ratio it has,
+ * Fit a shot to what its model accepts: 720p when the model has it (else its next one), the nearest length it takes, a ratio it has,
  * and sound only when it makes sound. Without this a 720p / 6 s shot on a 1080p-only, 5-or-10 s model has no price.
  */
 export function fitShot(s: AgentShot, wantSound: boolean) {
   const m = getModel(s.model);
   if (!m) return;
-  s.resolution = m.resolutions[0] ?? '720p';
+  s.resolution = ['720p', '768p', '1080p'].find((r) => m.resolutions.includes(r)) ?? m.resolutions[0] ?? '720p'; // 720p when offered: ads look poor at 480p
   const allowed = durationsFor(m, s.resolution);
   if (allowed.length && !allowed.includes(s.duration)) {
     s.duration = allowed.reduce((best, d) => (Math.abs(d - s.duration) < Math.abs(best - s.duration) ? d : best), allowed[0]);
