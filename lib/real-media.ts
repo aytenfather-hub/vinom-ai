@@ -7,6 +7,8 @@ import map from '@/config/real-media.json';
  */
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/`;
 const table = map as Record<string, string>;
+/** what pages show before the live flag is known; the flag in Admin → Flags still turns it off */
+export const REAL_MEDIA_DEFAULT = true;
 
 /** The real file for a placeholder sample path, or null (unknown path, or no Supabase URL configured). */
 export function realMedia(src: string | undefined): string | null {

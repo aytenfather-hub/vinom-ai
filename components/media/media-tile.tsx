@@ -5,8 +5,8 @@ import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { Play, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reveal as revealVariants } from '@/lib/motion';
-import { useFeature } from '@/lib/api/catalog';
-import { realMedia } from '@/lib/real-media';
+import { useCatalog } from '@/lib/api/catalog';
+import { REAL_MEDIA_DEFAULT, realMedia } from '@/lib/real-media';
 
 /**
  * Media tile for results & galleries.
@@ -20,8 +20,10 @@ export const MediaTile = React.memo(function MediaTile({
   reveal?: boolean; fit?: 'cover' | 'contain'; controls?: boolean; hasAudio?: boolean; rounded?: boolean; priority?: boolean;
 }) {
   const reduce = useReducedMotionSafe();
-  // placeholder samples → real results of our models (flag ui.real_media); anything else is shown as given
-  const real = useFeature('ui.real_media');
+  // placeholder samples → real results of our models (flag ui.real_media, a kill switch); anything else is shown as given.
+  // While the catalog loads (and on the server) the code default applies, so the page never fetches both sets.
+  const catalog = useCatalog();
+  const real = catalog.data ? catalog.data.flags?.['ui.real_media'] === true : REAL_MEDIA_DEFAULT;
   const src = (real && realMedia(srcIn)) || srcIn;
   const poster = (real && realMedia(posterIn)) || posterIn;
   const videoRef = React.useRef<HTMLVideoElement>(null);
