@@ -9,6 +9,7 @@ import { tools } from '@/lib/catalog/tools';
 import { models } from '@/lib/catalog/models';
 import { presets } from '@/lib/catalog/presets';
 import { appMore, appNav, settingsNav } from '@/config/nav';
+import { useFeature } from '@/lib/api/catalog';
 import { useAssets, useMe } from '@/lib/api/hooks';
 import { Icon } from '@/components/ui/icon';
 import { l10n } from '@/lib/utils';
@@ -21,6 +22,8 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const router = useRouter();
   const [q, setQ] = React.useState('');
   const { data: me } = useMe();
+  const kitOn = useFeature('brain.brand_kit');
+  const prefsOn = useFeature('brain.preferences');
   const assets = useAssets({ q: q.length > 1 ? q : undefined, limit: 6 });
   const go = (href: string) => { onOpenChange(false); router.push(href); };
   const presetMatches = q.length > 1 ? presets.filter((p) => l10n(p.name, locale).toLowerCase().includes(q.toLowerCase())).slice(0, 6) : presets.slice(0, 4);
@@ -78,7 +81,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                 <Command.Item value={`page ${t('pricing')}`} onSelect={() => go('/pricing')} className={item}><Sparkles /> {t('pricing')}</Command.Item>
               </Command.Group>
               <Command.Group heading={t('groupSettings')} className={group}>
-                {settingsNav.map((s) => (
+                {settingsNav.filter((s) => s !== 'brain' || kitOn || prefsOn).map((s) => (
                   <Command.Item key={s} value={`settings ${ts(`nav.${s}`)}`} onSelect={() => go(`/app/settings/${s}`)} className={item}>
                     <Settings /> {ts(`nav.${s}`)}
                   </Command.Item>

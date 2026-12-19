@@ -21,6 +21,7 @@ import { fadeUp, stagger } from '@/lib/motion';
 import type { Generation } from '@/lib/types';
 import { ExploreMasonry, MasonrySkeleton } from './explore-masonry';
 import { SectionHead } from './page-header';
+import { NextStepStrip } from './next-step';
 
 type QuickKind = 'image' | 'video' | 'audio';
 const quickHref: Record<QuickKind, string> = { image: '/app/image', video: '/app/video', audio: '/app/audio?tab=tts' };
@@ -39,6 +40,7 @@ export function AppHome({ name, period }: { name: string; period: 'morning' | 'a
           <ShortcutLink href="/app/projects" icon={<Layers />} label={t('shortcuts.projects')} />
           <ShortcutLink href="/app/history" icon={<Clock />} label={t('shortcuts.history')} />
         </motion.nav>
+        <NextStepStrip />
       </motion.section>
       <FeaturedTools />
       <ContinueRow />

@@ -6,6 +6,9 @@ import { startGeneration } from '@/lib/server/gen/engine';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
+import { enhancePrompt } from '@/lib/server/gen/agents';
+import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
+import { createServiceClient as svc } from '@/lib/supabase/admin';
 
 /**
  * POST with `Authorization: Bearer <CRON_SECRET>` (sent only by the database, from Vault: private.call_site_cron).
@@ -25,6 +28,8 @@ type Queued = {
   endAssetId?: string;
   /** instead of a generation: one real «تلقائي ✨» pick for this admin (works while studio.auto_pick is off) */
   autoPick?: AutoNeed;
+  /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
+  brain?: { kit: unknown; prompt: string };
 };
 
 export async function POST(req: Request) {
@@ -43,6 +48,24 @@ export async function POST(req: Request) {
   const { data: au } = await sb.auth.admin.getUserById(asset.user_id);
   if (!au?.user) return fail(404, 'not_found', 'Owner not found');
   const user = toUser(au.user, profile);
+
+  if (q.brain) {
+    const before = await svc().from('brand_kits').select('*').eq('user_id', user.id).maybeSingle();
+    try {
+      const kit = BrandKitInput.parse(q.brain.kit);
+      const saved = await saveBrandKit(user.id, kit);
+      const read = await getBrandKit(user.id);
+      const line = brandLine(read);
+      const enhanced = await enhancePrompt(user.id, q.brain.prompt, 'image', { brand: line }).catch((e) => `ERROR ${e instanceof Error ? e.message : e}`);
+      const learned = await learnedPreferences(user.id);
+      const next = await nextSteps(user.id);
+      await auditReal(user, 'selftest.brain', 'user', user.id, { saved, line, learnedTotal: learned.total });
+      return ok({ ran: true, saved, read, line, enhanced, learned, next: next.steps.map((s) => s.id) });
+    } finally {
+      if (before.data) await svc().from('brand_kits').upsert(before.data);
+      else await svc().from('brand_kits').delete().eq('user_id', user.id);
+    }
+  }
 
   if (q.autoPick) {
     const pick = await autoPick(user.id, q.autoPick);

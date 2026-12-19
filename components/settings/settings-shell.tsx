@@ -1,12 +1,13 @@
 'use client';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { Bell, ChevronLeft, ChevronRight, CreditCard, Gift, Globe, KeyRound, Lock, Palette, Shield, SlidersHorizontal, UserCog, UserRound, Users } from 'lucide-react';
+import { Brain, Bell, ChevronLeft, ChevronRight, CreditCard, Gift, Globe, KeyRound, Lock, Palette, Shield, SlidersHorizontal, UserCog, UserRound, Users } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 import { settingsNav, type SettingsSection } from '@/config/nav';
 import { Spark } from '@/components/ui/spark';
 import { Badge } from '@/components/ui/badge';
 import { useMe } from '@/lib/api/hooks';
+import { useFeature } from '@/lib/api/catalog';
 import { cn } from '@/lib/utils';
 
 export const sectionIcons: Record<SettingsSection, React.ComponentType<{ className?: string }>> = {
@@ -23,6 +24,7 @@ export const sectionIcons: Record<SettingsSection, React.ComponentType<{ classNa
   referrals: Gift,
   privacy: Lock,
   team: Users,
+  brain: Brain,
 };
 
 const sectionFromPath = (p: string) => {
@@ -69,7 +71,11 @@ export function SettingsNavList({ active, variant }: { active: SettingsSection |
     ['api-keys', 'privacy'],
   ];
   const ordered = groups.flat();
-  const rest = settingsNav.filter((s) => !ordered.includes(s));
+  // «المخ» shows only while one of its flags is on (new section, added at the end)
+  const kitOn = useFeature('brain.brand_kit');
+  const prefsOn = useFeature('brain.preferences');
+  const brainOn = kitOn || prefsOn;
+  const rest = settingsNav.filter((s) => !ordered.includes(s) && (s !== 'brain' || brainOn));
   if (rest.length) groups.push([...rest]);
   return (
     <nav aria-label={t('title')} className={cn('flex flex-col', variant === 'sidebar' ? 'gap-4' : 'gap-5')}>

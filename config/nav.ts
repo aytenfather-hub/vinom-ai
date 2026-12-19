@@ -63,7 +63,7 @@ export const footerNav = {
 } as const;
 
 export const settingsNav = [
-  'profile', 'account', 'security', 'billing', 'credits', 'defaults', 'notifications', 'language', 'appearance', 'api-keys', 'referrals', 'privacy', 'team',
+  'profile', 'account', 'security', 'billing', 'credits', 'defaults', 'notifications', 'language', 'appearance', 'api-keys', 'referrals', 'privacy', 'team', 'brain',
 ] as const;
 export type SettingsSection = (typeof settingsNav)[number];
 

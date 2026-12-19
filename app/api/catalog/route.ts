@@ -7,7 +7,11 @@ import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
 
 /** Studio feature flags the browser may know about (on/off only). */
-export const PUBLIC_FLAGS = ['studio.auto_pick', 'studio.compare', 'models.pages'] as const;
+export const PUBLIC_FLAGS = [
+  'studio.auto_pick', 'studio.compare', 'models.pages',
+  'brain.brand_kit', 'brain.preferences', 'brain.next_step', 'brain.library', 'fonts.library',
+  'studio.songs', 'studio.video_editor', 'studio.brand', 'ui.motion', 'ui.real_media',
+] as const;
 
 /**
  * GET /api/catalog — live model switches + prices, so the studio's cost preview uses exactly the numbers

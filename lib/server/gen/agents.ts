@@ -1,4 +1,5 @@
 import 'server-only';
+import { brandLine, getBrandKit } from '@/lib/server/brain';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
@@ -145,7 +146,9 @@ export class EnhanceError extends Error {
   }
 }
 
-export async function enhancePrompt(userId: string, prompt: string, kind: string): Promise<string> {
+export async function enhancePrompt(userId: string, prompt: string, kind: string, opts: { brand?: string } = {}): Promise<string> {
+  // «المخ الواحد»: the user's own brand kit (flag brain.brand_kit), as data next to the idea (the self-test passes it directly)
+  const brand = opts.brand ?? ((await featureOn('brain.brand_kit').catch(() => false)) ? await getBrandKit(userId).then(brandLine).catch(() => '') : '');
   try {
     return await metered('enhance', userId, null, async () => {
       const res = await claude().messages.parse({
@@ -154,7 +157,7 @@ export async function enhancePrompt(userId: string, prompt: string, kind: string
         thinking: { type: 'disabled' },
         output_config: { effort: 'low', format: zodOutputFormat(Enhanced) },
         system: ENHANCER_SYSTEM,
-        messages: [{ role: 'user', content: `Kind: ${kind}\n<idea>\n${prompt.slice(0, 1500)}\n</idea>` }],
+        messages: [{ role: 'user', content: `Kind: ${kind}\n<idea>\n${prompt.slice(0, 1500)}\n</idea>${brand ? `\n<brand>\n${brand}\n</brand>\nUse the brand details only where they fit the idea; never add a logo or text the idea did not ask for.` : ''}` }],
       });
       if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
       const out = res.parsed_output?.prompt.trim();

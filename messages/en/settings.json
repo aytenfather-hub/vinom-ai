@@ -1,5 +1,20 @@
 {
-  "nav": { "profile": "Profile", "account": "Account", "security": "Security", "billing": "Billing", "credits": "Credits & usage", "defaults": "Generation defaults", "notifications": "Notifications", "language": "Language & region", "appearance": "Appearance", "api-keys": "API keys", "referrals": "Referrals", "privacy": "Privacy & data", "team": "Team" },
+  "nav": {
+    "profile": "Profile",
+    "account": "Account",
+    "security": "Security",
+    "billing": "Billing",
+    "credits": "Credits & usage",
+    "defaults": "Generation defaults",
+    "notifications": "Notifications",
+    "language": "Language & region",
+    "appearance": "Appearance",
+    "api-keys": "API keys",
+    "referrals": "Referrals",
+    "privacy": "Privacy & data",
+    "team": "Team",
+    "brain": "Brain"
+  },
   "title": "Settings",
   "cancel": "Cancel",
   "copy": "Copy",
@@ -9,8 +24,17 @@
   "optional": "Optional",
   "saving": "Saving…",
   "savedToast": "Changes saved",
-  "unsaved": { "title": "You have unsaved changes", "discard": "Discard", "save": "Save changes" },
-  "guard": { "title": "Leave without saving?", "body": "Your changes on this page will be lost.", "leave": "Discard and leave", "stay": "Keep editing" },
+  "unsaved": {
+    "title": "You have unsaved changes",
+    "discard": "Discard",
+    "save": "Save changes"
+  },
+  "guard": {
+    "title": "Leave without saving?",
+    "body": "Your changes on this page will be lost.",
+    "leave": "Discard and leave",
+    "stay": "Keep editing"
+  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "invalid": "Please check this field.",
@@ -124,7 +148,13 @@
     "confirmPassword": "Confirm new password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "strength": { "0": "Too weak", "1": "Weak", "2": "Fair", "3": "Good", "4": "Strong" },
+    "strength": {
+      "0": "Too weak",
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Strong"
+    },
     "updatePassword": "Update password",
     "passwordChanged": "Password updated",
     "linked": "Connected accounts",
@@ -195,7 +225,12 @@
   "billing": {
     "subtitle": "Plan, payment methods and invoices.",
     "currentPlan": "Current plan",
-    "status": { "active": "Active", "trialing": "Trial", "past_due": "Payment due", "canceled": "Canceled" },
+    "status": {
+      "active": "Active",
+      "trialing": "Trial",
+      "past_due": "Payment due",
+      "canceled": "Canceled"
+    },
     "cancels": "Ends {date}",
     "freeLine": "✦ {n} free credits every day",
     "perMonth": "/mo",
@@ -249,7 +284,12 @@
     "description": "Description",
     "amountCol": "Total",
     "statusCol": "Status",
-    "invoiceStatus": { "paid": "Paid", "refunded": "Refunded", "open": "Open", "disputed": "Disputed" },
+    "invoiceStatus": {
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "open": "Open",
+      "disputed": "Disputed"
+    },
     "download": "Download PDF",
     "pdf": "PDF",
     "invoiceDownloaded": "Invoice {number} downloaded",
@@ -283,7 +323,19 @@
     "byDay": "Daily spend (last 14 days)",
     "noUsage": "No usage in this period",
     "noUsageHint": "Your spend by tool and model shows up here once you create something.",
-    "tools": { "image": "Image", "video": "Video", "audio": "Audio", "edit": "Edit", "mstudio": "Marketing Studio", "film": "Film Studio", "characters": "Characters", "apps": "Apps", "canvas": "Canvas", "agent": "Agent", "other": "Other" },
+    "tools": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "edit": "Edit",
+      "mstudio": "Marketing Studio",
+      "film": "Film Studio",
+      "characters": "Characters",
+      "apps": "Apps",
+      "canvas": "Canvas",
+      "agent": "Agent",
+      "other": "Other"
+    },
     "alert": "Low-credit alert",
     "alertHint": "Get notified before you run out mid-project.",
     "alertToggle": "Alert me when my balance is low",
@@ -332,15 +384,41 @@
     "allEmailOff": "Turn off all emails",
     "allEmailOn": "Turn on all emails",
     "legend": "✉ email · 🔔 in-app. Security and legal emails are always sent.",
-    "groups": { "generations": "Generations", "credits": "Credits & billing", "community": "Community", "product": "VINOM news" },
+    "groups": {
+      "generations": "Generations",
+      "credits": "Credits & billing",
+      "community": "Community",
+      "product": "VINOM news"
+    },
     "kinds": {
-      "generation_done": { "title": "Generation finished", "hint": "When a video or long job is ready." },
-      "generation_failed": { "title": "Failed & refunded", "hint": "When a job fails and your credits come back." },
-      "low_credits": { "title": "Low credits", "hint": "When your balance drops below your alert threshold." },
-      "invoice": { "title": "Billing", "hint": "Receipts, renewals and payment problems." },
-      "follow": { "title": "Likes & follows", "hint": "When people like your work or follow you." },
-      "comment_reply": { "title": "Comments & replies", "hint": "When someone comments on your work." },
-      "product_update": { "title": "Product news", "hint": "New models, tools and offers." }
+      "generation_done": {
+        "title": "Generation finished",
+        "hint": "When a video or long job is ready."
+      },
+      "generation_failed": {
+        "title": "Failed & refunded",
+        "hint": "When a job fails and your credits come back."
+      },
+      "low_credits": {
+        "title": "Low credits",
+        "hint": "When your balance drops below your alert threshold."
+      },
+      "invoice": {
+        "title": "Billing",
+        "hint": "Receipts, renewals and payment problems."
+      },
+      "follow": {
+        "title": "Likes & follows",
+        "hint": "When people like your work or follow you."
+      },
+      "comment_reply": {
+        "title": "Comments & replies",
+        "hint": "When someone comments on your work."
+      },
+      "product_update": {
+        "title": "Product news",
+        "hint": "New models, tools and offers."
+      }
     },
     "saved": "Notification settings saved"
   },
@@ -357,9 +435,19 @@
     "currency": "Display currency",
     "currencyHint": "Prices are charged in USD; this is for display.",
     "dateFormat": "Date format",
-    "dateFormats": { "auto": "Automatic (from language)", "dmy": "DD/MM/YYYY", "mdy": "MM/DD/YYYY", "ymd": "YYYY-MM-DD" },
+    "dateFormats": {
+      "auto": "Automatic (from language)",
+      "dmy": "DD/MM/YYYY",
+      "mdy": "MM/DD/YYYY",
+      "ymd": "YYYY-MM-DD"
+    },
     "numberFormat": "Number format",
-    "numberFormats": { "auto": "Automatic", "comma": "Comma thousands", "dot": "Dot thousands", "space": "Space thousands" },
+    "numberFormats": {
+      "auto": "Automatic",
+      "comma": "Comma thousands",
+      "dot": "Dot thousands",
+      "space": "Space thousands"
+    },
     "preview": "Preview",
     "previewDate": "Date & time",
     "previewNumber": "Number",
@@ -370,7 +458,11 @@
     "subtitle": "Theme and motion. Changes apply instantly.",
     "theme": "Theme",
     "themeHint": "Night is the default studio look.",
-    "themes": { "dark": "Night (dark)", "light": "Bone (light)", "system": "Match system" },
+    "themes": {
+      "dark": "Night (dark)",
+      "light": "Bone (light)",
+      "system": "Match system"
+    },
     "themeSaved": "Theme: {theme}",
     "motion": "Motion",
     "reduceMotion": "Reduce motion",
@@ -415,14 +507,23 @@
     "linkCopied": "Invite link copied",
     "codeCopied": "Code copied",
     "shareText": "Make images, video and sound with VINOM AI — we both get ✦ {n} when you subscribe:",
-    "stats": { "invited": "Invited", "joined": "Signed up", "converted": "Subscribed", "earned": "Credits earned" },
+    "stats": {
+      "invited": "Invited",
+      "joined": "Signed up",
+      "converted": "Subscribed",
+      "earned": "Credits earned"
+    },
     "inviteTitle": "Invite by email",
     "inviteHint": "We'll send them your link (demo — no real email is sent).",
     "send": "Send invite",
     "invited": "Invite sent to {email}",
     "history": "Your referrals",
     "empty": "No referrals yet.",
-    "status": { "invited": "Invited", "joined": "Signed up", "paid": "Subscribed" }
+    "status": {
+      "invited": "Invited",
+      "joined": "Signed up",
+      "paid": "Subscribed"
+    }
   },
   "privacy": {
     "subtitle": "Your data, how it's used, and who can reach you.",
@@ -458,7 +559,12 @@
     "subtitle": "Share one credit pool and invoice with your team.",
     "lockedTitle": "Teams are part of Business",
     "lockedBody": "Invite up to 10 people, share credits and manage roles from one place.",
-    "perks": { "seats": "10 seats", "pool": "Shared credit pool", "roles": "Admin, member and viewer roles", "invoices": "One invoice" },
+    "perks": {
+      "seats": "10 seats",
+      "pool": "Shared credit pool",
+      "roles": "Admin, member and viewer roles",
+      "invoices": "One invoice"
+    },
     "upgrade": "Upgrade to Business",
     "seats": "Seats used",
     "pool": "Shared credit pool",
@@ -467,7 +573,12 @@
     "inviteHint": "They'll get an email to join your workspace (demo).",
     "email": "Email",
     "role": "Role",
-    "roles": { "owner": "Owner", "admin": "Admin", "member": "Member", "viewer": "Viewer" },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member",
+      "viewer": "Viewer"
+    },
     "sendInvite": "Invite",
     "invited": "Invite sent to {email}",
     "members": "Members",
@@ -482,5 +593,44 @@
     "removeBody": "{email} will lose access to the team and its credits.",
     "removeConfirm": "Remove",
     "removed": "Member removed"
+  },
+  "brain": {
+    "title": "Brain",
+    "subtitle": "What VINOM remembers for you: your brand and your habits. Only you can see it.",
+    "soon": "Coming soon.",
+    "save": "Save",
+    "saved": "Saved",
+    "error": "Something went wrong",
+    "cleared": "Forgotten. Learning starts again from now.",
+    "kit": {
+      "title": "Brand kit",
+      "hint": "Your name, logo, colours, fonts and tone. The prompt enhancer uses them when they fit your idea.",
+      "name": "Brand name",
+      "logo": "Logo",
+      "pickLogo": "Pick from library",
+      "changeLogo": "Change",
+      "logoSet": "Logo selected",
+      "removeLogo": "Remove logo",
+      "colors": "Colours (up to 6)",
+      "addColor": "Add colour",
+      "removeColor": "Remove colour",
+      "pair": "Ready pair",
+      "pairPick": "Choose a pair",
+      "heading": "Heading font",
+      "body": "Body font",
+      "tone": "Tone of voice",
+      "tonePlaceholder": "e.g. warm, family, Gulf dialect, no slang",
+      "useInPrompts": "Use in prompt enhancement",
+      "useInPromptsHint": "Off = the kit is saved but never added to prompts."
+    },
+    "learned": {
+      "title": "Learned preferences",
+      "hint": "Read from your own successful generations. Nothing else is collected.",
+      "models": "Favourite models",
+      "aspects": "Aspect ratios",
+      "resolutions": "Resolutions",
+      "based": "Based on {n} results.",
+      "clear": "Forget my preferences"
+    }
   }
 }

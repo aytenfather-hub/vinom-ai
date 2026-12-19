@@ -13,6 +13,7 @@ import { ApiKeysSection } from './api-keys-section';
 import { ReferralsSection } from './referrals-section';
 import { PrivacySection } from './privacy-section';
 import { TeamSection } from './team-section';
+import { BrainSection } from './brain-section';
 
 const views: Record<SettingsSection, () => React.ReactNode> = {
   profile: ProfileSection,
@@ -28,6 +29,7 @@ const views: Record<SettingsSection, () => React.ReactNode> = {
   referrals: ReferralsSection,
   privacy: PrivacySection,
   team: TeamSection,
+  brain: BrainSection,
 };
 
 export function SettingsSectionView({ section }: { section: SettingsSection }) {

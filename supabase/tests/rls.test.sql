@@ -417,6 +417,25 @@ select tests.ok(public.admin_set_status(:carol, :bob, 'active', null) = 'ok', 'r
 reset role;
 update public.subscriptions set plan_id = 'free' where user_id = :alice;
 
+-- brand kits («المخ الواحد»): only the owner reads or writes their kit
+reset role;
+insert into public.brand_kits (user_id, name, colors) values (:alice, 'Alice Co', '{#112233}');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.brand_kits) = 1, 'the owner sees their brand kit');
+update public.brand_kits set tone = 'warm' where user_id = :alice;
+select tests.ok((select tone from public.brand_kits where user_id = :alice) = 'warm', 'the owner can edit their brand kit');
+select tests.throws($$insert into public.brand_kits (user_id, colors) values ('00000000-0000-4000-8000-00000000000a', '{red}')$$, 'violates', 'colours must be #rrggbb');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', false);
+select tests.ok((select count(*) from public.brand_kits) = 0, 'another user cannot see the kit');
+update public.brand_kits set tone = 'hacked' where user_id = :alice;
+select tests.throws($$insert into public.brand_kits (user_id, name) values ('00000000-0000-4000-8000-00000000000a', 'x')$$, 'row-level security', 'another user cannot write a kit for someone else');
+set role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+select tests.ok((select count(*) from public.brand_kits) = 0, 'anon cannot read brand kits');
+reset role;
+select tests.ok((select tone from public.brand_kits where user_id = :alice) = 'warm', 'the other user''s update changed nothing');
+
 -- account deletion removes the user's data (cascade) without breaking admin history
 delete from auth.users where id = :carol;
 select tests.ok((select count(*) from public.admin_audit_log where action = 'credits.adjust' and target_id = :alice::text) = 1

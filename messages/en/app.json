@@ -1,5 +1,7 @@
 {
-  "meta": { "title": "Home" },
+  "meta": {
+    "title": "Home"
+  },
   "greeting": {
     "morning": "Good morning, {name}",
     "afternoon": "Good afternoon, {name}",
@@ -15,7 +17,11 @@
       "audio": "Type what the voice should say…"
     },
     "create": "Create",
-    "kinds": { "image": "Image", "video": "Video", "audio": "Audio" },
+    "kinds": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    },
     "hint": "Opens the studio with your prompt. You'll see the cost before generating."
   },
   "lowCredits": {
@@ -24,8 +30,16 @@
     "topup": "Top up",
     "upgrade": "See plans"
   },
-  "featured": { "title": "Featured tools", "from": "from", "all": "All tools" },
-  "tags": { "new": "New", "popular": "Popular", "pro": "Pro" },
+  "featured": {
+    "title": "Featured tools",
+    "from": "from",
+    "all": "All tools"
+  },
+  "tags": {
+    "new": "New",
+    "popular": "Popular",
+    "pro": "Pro"
+  },
   "continue": {
     "title": "Continue where you left off",
     "all": "All generations",
@@ -33,15 +47,47 @@
     "start": "Create your first image",
     "open": "Open generation"
   },
-  "trending": { "title": "Trending in the community", "all": "Open Explore", "by": "by @{username}" },
+  "trending": {
+    "title": "Trending in the community",
+    "all": "Open Explore",
+    "by": "by @{username}"
+  },
   "whatsNew": {
     "title": "What's new",
     "all": "Full changelog",
     "items": {
-      "motion": { "date": "Dec 2026", "title": "Motion Control", "body": "Transfer moves from any clip to your character." },
-      "voices": { "date": "Nov 2026", "title": "Gulf Arabic voices", "body": "New natural voices in Voxa for Saudi, Emirati and Kuwaiti dialects." },
-      "ads": { "date": "Nov 2026", "title": "URL to Ad", "body": "Paste a product link and get a ready-to-post video ad." }
+      "motion": {
+        "date": "Dec 2026",
+        "title": "Motion Control",
+        "body": "Transfer moves from any clip to your character."
+      },
+      "voices": {
+        "date": "Nov 2026",
+        "title": "Gulf Arabic voices",
+        "body": "New natural voices in Voxa for Saudi, Emirati and Kuwaiti dialects."
+      },
+      "ads": {
+        "date": "Nov 2026",
+        "title": "URL to Ad",
+        "body": "Paste a product link and get a ready-to-post video ad."
+      }
     }
   },
-  "shortcuts": { "assets": "Assets", "projects": "Projects", "history": "All generations" }
+  "shortcuts": {
+    "assets": "Assets",
+    "projects": "Projects",
+    "history": "All generations"
+  },
+  "nextStep": {
+    "title": "Next step",
+    "steps": {
+      "animate": "Animate your last image",
+      "upscale": "Upscale it",
+      "removeBg": "Remove the background",
+      "voiceover": "Add a voice-over",
+      "another": "Another take with the same model",
+      "firstImage": "Make your first image",
+      "brandKit": "Set up your brand kit"
+    }
+  }
 }

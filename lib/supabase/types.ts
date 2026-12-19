@@ -279,6 +279,43 @@ export type Database = {
           },
         ]
       }
+      brand_kits: {
+        Row: {
+          body_font: string | null
+          colors: string[]
+          heading_font: string | null
+          logo_asset_id: string | null
+          name: string
+          tone: string
+          updated_at: string
+          use_in_prompts: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_font?: string | null
+          colors?: string[]
+          heading_font?: string | null
+          logo_asset_id?: string | null
+          name?: string
+          tone?: string
+          updated_at?: string
+          use_in_prompts?: boolean
+          user_id: string
+        }
+        Update: {
+          body_font?: string | null
+          colors?: string[]
+          heading_font?: string | null
+          logo_asset_id?: string | null
+          name?: string
+          tone?: string
+          updated_at?: string
+          use_in_prompts?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       banned_words: {
         Row: {
           word: string
