@@ -61,12 +61,12 @@
 | المخ: هوية البراند | `brain.brand_kit` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/settings/brain | self-test: حفظ وقراءة، ومحسّن الوصف استعمل الألوان بدون شعار أو نص، والسجل اتمسح بعد التجربة. RLS: 7 اختبارات |
 | المخ: التفضيلات المتعلّمة + «انسَ» | `brain.preferences` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/settings/brain | اتقرت من 18 نتيجة حقيقية |
 | المخ: الخطوة الجاية | `brain.next_step` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app | قواعد فقط، بدون تكلفة |
-| المخ: مكتبة الأصول «استعمل في…» | `brain.library` | ❌ مقفول | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/assets | المكتبة الحالية موجودة؛ «استعمل في…» ما انبنى |
+| المخ: مكتبة الأصول «استعمل في…» | `brain.library` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/assets | فحص متصفح: صورة ← حرّك / عدّل / كبّر / شيل الخلفية، فيديو ← المحرّر. الروابط توصل والملف محمّل |
 | مكتبة الخطوط (24 خط OFL مستضافة عندنا) | `fonts.library` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/fonts | 74 ملف woff2 على Staging (`font/woff2`)، والمتصفح حمّل 26 عائلة بدون أخطاء |
 | المحتوى الحقيقي بدل الرسومات | `ui.real_media` | ❌ مقفول | — | — | مدفوع → السقف |
 | الحركة (مغناطيسي + ضوء يتبع الماوس) | `ui.motion` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar | اتأكدت على نسخة Staging: مفتوح = تشتغل، مقفول = ولا شي. بالماوس بس، وتنطفي مع «تقليل الحركة» |
 | استوديو الأغاني | `studio.songs` | 🟡 مقفول | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/songs | الكلمات ✅ تجربة حقيقية. الغناء (MiniMax Music 2.6، 23 ✦ / $0.15) ما اتجرّب ← السقف |
-| استوديو تعديل الفيديو v1 | `studio.video_editor` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | قص، نص بخطوطنا، ترجمة، تصدير MP4 بالصوت في المتصفح، SRT/VTT. تجربة Chrome كاملة. ناقص: دمج مقاطع، صوت من المكتبة، قوالب المقاسات، حفظ في المكتبة |
+| استوديو تعديل الفيديو | `studio.video_editor` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | قص، نص بخطوطنا، ترجمة، تصدير MP4 بالصوت في المتصفح، SRT/VTT. دمج وترتيب مقاطع، 9:16/1:1/16:9، موسيقى من المكتبة، حفظ في المكتبة (≤ 6MB). تجربة Chrome كاملة |
 | الترجمة العربية التلقائية (ElevenLabs Scribe) | موديل `eleven-scribe` | ❌ مقفول | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/editor | المفتاح ناقصه صلاحية `speech_to_text`. التجربة رُفضت والـ 1 ✦ رجع تلقائياً |
 | استوديو هوية البراند v1 | `studio.brand` | ✅ مفتوح | 2026-12-19 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/brand | شعار ← ألوان ← خطوط ← نبرة ← دليل هوية. فحص متصفح ✅، Staging يرفض المجهول (401) |
 

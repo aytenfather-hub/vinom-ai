@@ -13,12 +13,12 @@
 | 0ب | Lightbox: المقاس الأصلي (contain) + مشغّل فيديو كامل + loop، صور كذلك، e2e للمقاسات الثلاثة | ✅ | — (إصلاح) | (هذا الـ commit) |
 | 1 | فحص كامل لكل صفحة وزر + جدول + إصلاح الخربان + «قريباً» أنيق | ✅ | — | dcf5fb3 — الجدول في `docs/AUDIT.md` |
 | 4 | العلامة المائية للخطة المجانية (سيرفر) | ✅ كود + اختبارات (التجربة الحقيقية لما تفتح الـ flag) | `gen.watermark` | 17204d0 |
-| 5 | «المخ الواحد»: Brand Kit، تفضيلات، الخطوة الجاية (مكتبة الأصول: الموجودة) | ✅ تجربة حقيقية، 3 flags مفتوحة | `brain.brand_kit` `brain.preferences` `brain.next_step` (`brain.library` مقفول) | 2f6db0d |
+| 5 | «المخ الواحد»: Brand Kit، تفضيلات، الخطوة الجاية، المكتبة «استعمل في…» | ✅ تجربة حقيقية، 4 flags مفتوحة | `brain.brand_kit` `brain.preferences` `brain.next_step` `brain.library` | 2f6db0d، 11f8d2b |
 | 6 | مكتبة الخطوط (مستضافة عندنا) + أزواج + معاينة + نص كطبقة | ✅ فحص حقيقي (74 ملف على Staging + متصفح)، **الـ flag مفتوح** | `fonts.library` | 9a18b40 |
 | 3 | محتوى حقيقي بدل الرسومات (FLUX schnell + Seedance Lite) | ⏳ | `ui.real_media` | |
 | 7 | استوديو الأغاني (minimax/music-2.6 + كلمات Haiku) | ✅ كود + تجربة كلمات حقيقية ناجحة؛ الغناء ($0.15) ينتظر السقف → **الـ flag مقفول** | `studio.songs` | ae0bd9c، 23a32a3 |
 | 2 | جودة الحركة (شرارات، tilt، spotlight، magnetic، Lenis) | ✅ كود + فحص متصفح (magnetic + spotlight جديدين؛ الباقي كان موجود) | `ui.motion` | e877a7a |
-| 8 | استوديو تعديل الفيديو v1 (قص، طبقات نص بخطوطنا، ترجمة، تصدير MP4 بالصوت في المتصفح، SRT/VTT) | ✅ فحص متصفح كامل + Staging يرفض المجهول → **الـ flag مفتوح**. الترجمة التلقائية (ElevenLabs Scribe) مقفولة: مفتاح ElevenLabs ناقصه صلاحية `speech_to_text` | `studio.video_editor` | 3a0f86d، d1de71a |
+| 8 | استوديو تعديل الفيديو (قص، ترتيب ودمج مقاطع، طبقات نص بخطوطنا، ترجمة، 9:16/1:1/16:9، موسيقى من المكتبة، تصدير MP4 بالصوت في المتصفح، حفظ في المكتبة، SRT/VTT) | ✅ فحص متصفح كامل + Staging يرفض المجهول → **الـ flag مفتوح**. الترجمة التلقائية (ElevenLabs Scribe) مقفولة: مفتاح ElevenLabs ناقصه صلاحية `speech_to_text` | `studio.video_editor` | 3a0f86d، d1de71a، 5ecd008، cc5e919 |
 | 9 | استوديو هوية البراند v1 (شعار ← ألوان ← زوج خطوط ← نبرة ← دليل هوية) | ✅ فحص متصفح + Staging يرفض المجهول → **الـ flag مفتوح** | `studio.brand` | 07235a4 |
 | — | التقرير الصباحي `docs/NIGHT_REPORT.md` + `docs/LAUNCH_CHECKLIST.md` | ✅ (يتحدّث) | — | d352fe4 |
 
