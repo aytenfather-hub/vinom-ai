@@ -11,7 +11,7 @@ import { reveal as revealVariants } from '@/lib/motion';
  * - Video: plays on hover (desktop) and while in view on touch devices (signature #5). Muted, looped, inline.
  * - reveal: blur → sharp with an ember scan line (signature #4) — use once when a result first appears.
  */
-export function MediaTile({
+export const MediaTile = React.memo(function MediaTile({
   kind, src, poster, width, height, alt = '', className, mediaClassName, reveal = false, fit = 'cover', controls = false, hasAudio, rounded = true, priority = false,
 }: {
   kind: 'image' | 'video' | 'audio'; src: string; poster?: string; width?: number; height?: number; alt?: string; className?: string; mediaClassName?: string;
@@ -72,13 +72,10 @@ export function MediaTile({
       className={cn('group/media relative overflow-hidden bg-surface-2', rounded && 'rounded-md', className)}
       style={{ aspectRatio: ratio }}
     >
-      {reveal && !reduce ? (
-        <motion.div className="size-full" variants={revealVariants} initial="hidden" animate="show">
-          {media}
-        </motion.div>
-      ) : (
-        media
-      )}
+      {/* always the same wrapper: when "reveal" ends the media element is not moved, so it never reloads */}
+      <motion.div className="size-full" variants={revealVariants} initial={reveal && !reduce ? 'hidden' : false} animate="show">
+        {media}
+      </motion.div>
       {reveal && !reduce && (
         <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-[linear-gradient(180deg,transparent,rgba(255,74,28,.28),transparent)]" initial={{ y: '-100%', opacity: 1 }} animate={{ y: '300%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} />
       )}
@@ -90,4 +87,4 @@ export function MediaTile({
       )}
     </div>
   );
-}
+});

@@ -60,7 +60,6 @@ export function useGenerations(filters: GenerationFilters = {}) {
       return active ? every : false;
     },
     select: (d) => d,
-    structuralSharing: true,
     meta: { qc },
   });
 }

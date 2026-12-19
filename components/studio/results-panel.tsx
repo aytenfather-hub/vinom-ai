@@ -125,13 +125,14 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
   const locale = useLocale();
   const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
   const [open, setOpen] = React.useState<{ g: Generation; i: number } | null>(null);
+  const onOpen = React.useCallback((g: Generation, i: number) => setOpen({ g, i }), []);
 
   return (
     <>
       {view === 'grid' ? (
         <div ref={parent} className={cn('grid gap-3', colsClass[zoom] ?? colsClass[3])} data-testid="results-grid">
           {items.flatMap((g, gi) => tilesOf(g).map((o, i) => (
-            <GridCell key={`${g.id}-${i}`} g={g} index={i} ratio={ratioOf(g)} actions={actions} onRerun={onRerun} onOpen={() => setOpen({ g, i })} priority={gi < 2} />
+            <GridCell key={`${g.id}-${i}`} g={g} index={i} ratio={ratioOf(g)} actions={actions} onRerun={onRerun} onOpen={onOpen} priority={gi < 2} />
           )))}
         </div>
       ) : (
@@ -150,7 +151,7 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
               </header>
               <div className={cn('grid gap-2', g.outputs.length > 1 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:max-w-md')}>
                 {tilesOf(g).map((o, i) => (
-                  <Tile key={i} g={g} index={i} ratio={ratioOf(g)} onOpen={() => setOpen({ g, i })} />
+                  <Tile key={i} g={g} index={i} ratio={ratioOf(g)} onOpen={onOpen} />
                 ))}
               </div>
             </article>
@@ -174,24 +175,25 @@ function tilesOf(g: Generation): (Generation['outputs'][number] | null)[] {
   return g.outputs;
 }
 
-function Tile({ g, index, ratio, onOpen, priority }: { g: Generation; index: number; ratio: string; onOpen: () => void; priority?: boolean }) {
+/** Memoized: a card re-renders only when its own generation object changes (stable thanks to stableSignedUrls). */
+const Tile = React.memo(function Tile({ g, index, ratio, onOpen, priority }: { g: Generation; index: number; ratio: string; onOpen: (g: Generation, i: number) => void; priority?: boolean }) {
   const t = useTranslations('studio');
   if (g.status === 'queued' || g.status === 'running') return <PendingTile g={g} ratio={ratio} />;
   if (g.status === 'failed' || g.status === 'canceled') return <FailedTile g={g} ratio={ratio} />;
   const o = g.outputs[index];
   if (!o) return null;
   return (
-    <button type="button" onClick={onOpen} className="block w-full text-start" aria-label={t('actions.expand')} data-testid="result-tile">
+    <button type="button" onClick={() => onOpen(g, index)} className="block w-full text-start" aria-label={t('actions.expand')} data-testid="result-tile">
       <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} hasAudio={o.hasAudio} reveal={isFresh(g)} priority={priority && o.kind === 'image'} />
     </button>
   );
-}
+});
 
 function isFresh(g: Generation) {
   return !!g.finishedAt && Date.now() - new Date(g.finishedAt).getTime() < 15_000;
 }
 
-function GridCell({ g, index, ratio, actions, onRerun, onOpen, priority }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: () => void; priority?: boolean }) {
+const GridCell = React.memo(function GridCell({ g, index, ratio, actions, onRerun, onOpen, priority }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: (g: Generation, i: number) => void; priority?: boolean }) {
   const locale = useLocale();
   return (
     <figure className="group relative" data-testid="result-cell" data-status={g.status}>
@@ -209,7 +211,7 @@ function GridCell({ g, index, ratio, actions, onRerun, onOpen, priority }: { g: 
       </figcaption>
     </figure>
   );
-}
+});
 
 function CommunityFeed({ kind }: { kind: 'image' | 'video' | 'audio' }) {
   const t = useTranslations('studio');
