@@ -21,6 +21,9 @@ import * as replicate from './replicate';
 import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
+import { applyWatermark } from './watermark';
+import { sniff } from '@/lib/server/media/sniff';
+import { flagOn } from '@/lib/server/admin-users';
 
 /**
  * Real generation pipeline (step 2.4).
@@ -185,6 +188,9 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
   const sb = createServiceClient();
   const { data: sub } = await sb.from('subscriptions').select('plan_id').eq('user_id', user.id).maybeSingle();
   const plan = getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+  // Free-plan watermark (flag gen.watermark): decided here on the server, never taken from the client
+  delete params._wm;
+  if (plan.watermark && kind !== 'audio' && (await flagOn('gen.watermark', user))) params._wm = true;
   let q;
   try {
     q = quote(tool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
@@ -303,7 +309,16 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
   let stored: StoredAsset[];
   try {
     stored = [];
-    for (let i = 0; i < files.length; i++) stored.push(await storeFile(userId, genId, i, files[i], kind));
+    const { data: g } = await sb.from('generations').select('params').eq('id', genId).maybeSingle();
+    const wm = !!(g?.params && typeof g.params === 'object' && (g.params as Record<string, unknown>)._wm === true);
+    for (let i = 0; i < files.length; i++) {
+      let bytes = files[i];
+      if (wm) {
+        const s = sniff(bytes);
+        bytes = (await applyWatermark(kind, bytes, s ? { width: s.width, height: s.height } : undefined)).bytes;
+      }
+      stored.push(await storeFile(userId, genId, i, bytes, kind));
+    }
   } catch (e) {
     console.error('[gen] output rejected', genId, (e as Error).message);
     await finishFailed(genId, 'The result could not be saved. Your credits were refunded.');
