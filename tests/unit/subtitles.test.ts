@@ -58,3 +58,14 @@ describe('auto subtitles pricing', () => {
     expect(routes.find((r) => r.model === 'eleven-scribe')?.provider).toBe('elevenlabs');
   });
 });
+
+import { classifyHttp } from '@/lib/server/gen/types';
+
+describe('a key missing one permission', () => {
+  it('fails that job without cooling down the whole provider', () => {
+    const e = classifyHttp('elevenlabs', 401, '{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission speech_to_text to execute this operation.","status":"missing_permissions"}}');
+    expect(e.kind).toBe('invalid_input');
+    expect(e.fallback).toBe(false);
+    expect(classifyHttp('elevenlabs', 401, '{"detail":"invalid api key"}').kind).toBe('unauthorized');
+  });
+});

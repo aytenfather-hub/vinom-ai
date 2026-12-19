@@ -109,6 +109,8 @@ export function classifyHttp(provider: ProviderId, status: number, body: string)
   const low = text.toLowerCase();
   if (status === 401 || status === 403) {
     if (/balance|credit|quota|billing|payment|exhausted/.test(low)) return new ProviderError('no_balance', provider, text, status);
+    // the key works but lacks one feature (e.g. ElevenLabs speech_to_text): fail this job only — no provider-wide cooldown
+    if (/missing_permissions|missing the permission/.test(low)) return new ProviderError('invalid_input', provider, `permission: ${text}`, status);
     return new ProviderError('unauthorized', provider, text, status);
   }
   if (status === 402) return new ProviderError('no_balance', provider, text, status);
