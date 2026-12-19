@@ -5,6 +5,7 @@ import { siteUrl, supabasePublic } from '@/lib/env';
 import { quote, PricingError, toolSchemas, type ToolId } from '@/config/pricing';
 import { getPlan } from '@/config/plans';
 import { EDIT_TOOL_MODEL, getModel } from '@/lib/catalog/models';
+import { getPreset } from '@/lib/catalog/presets';
 import { createGenerationBody } from '@/lib/server/jobs';
 import { findClientPriceKey } from '@/lib/server/http';
 import { rateLimit } from '@/lib/server/rate-limit';
@@ -146,7 +147,11 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
     if (!prompt) return failRes(400, 'prompt_required', 'Write the text to speak.');
     params.chars = prompt.length; // billed on the real text, not on what the browser says
   }
-  if (tool !== 'edit.image' && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
+  // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
+  const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
+  const promptOptional = tool === 'edit.image' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
+  const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[tool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
@@ -236,7 +241,7 @@ export async function startGeneration(user: User, rawBody: unknown): Promise<Sta
   }
   const genId = s.generation_id as string;
 
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url }) => ({ kind: k, url })) };
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url }) => ({ kind: k, url })) };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent
