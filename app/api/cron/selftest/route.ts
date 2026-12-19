@@ -5,6 +5,7 @@ import { toUser } from '@/lib/server/auth/real';
 import { startGeneration } from '@/lib/server/gen/engine';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { auditReal } from '@/lib/server/gen/admin';
+import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
 
 /**
  * POST with `Authorization: Bearer <CRON_SECRET>` (sent only by the database, from Vault: private.call_site_cron).
@@ -22,6 +23,8 @@ type Queued = {
   modelOff?: boolean;
   /** optional second file of the same admin, sent as the end frame */
   endAssetId?: string;
+  /** instead of a generation: one real «تلقائي ✨» pick for this admin (works while studio.auto_pick is off) */
+  autoPick?: AutoNeed;
 };
 
 export async function POST(req: Request) {
@@ -40,6 +43,12 @@ export async function POST(req: Request) {
   const { data: au } = await sb.auth.admin.getUserById(asset.user_id);
   if (!au?.user) return fail(404, 'not_found', 'Owner not found');
   const user = toUser(au.user, profile);
+
+  if (q.autoPick) {
+    const pick = await autoPick(user.id, q.autoPick);
+    await auditReal(user, 'selftest.auto_pick', 'model', pick?.model ?? 'none', { need: q.autoPick, pick });
+    return ok({ ran: true, pick });
+  }
 
   let url = `asset:${asset.id}`;
   if (q.inputMode === 'signed') {
