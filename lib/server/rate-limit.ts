@@ -22,6 +22,7 @@ export const LIMITS = {
   'brain:user': { limit: 60, windowSec: 60 * 60 },
   'song:user': { limit: 20, windowSec: 24 * 60 * 60 },
   'upload:user': { limit: 40, windowSec: 10 * 60 },
+  'agent:user': { limit: 120, windowSec: 60 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;

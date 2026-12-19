@@ -270,3 +270,45 @@ export async function writeSong(userId: string, input: { idea: string; template:
     throw new EnhanceError('unavailable');
   }
 }
+
+// ---------------------------------------------------------------- director shot writer (agent.director)
+const ShotPrompts = z.object({ prompts: z.array(z.string()) });
+
+const DIRECTOR_SYSTEM = `You are a film director writing one prompt per shot for an AI video model (Kling, Seedance, Hailuo).
+You get the idea (Arabic or English), the style, the aspect ratio, the voiceover language and a list of shots (beat + camera move + seconds).
+Write exactly one English prompt per shot, in order, each 40–90 words: subject, setting, action, camera move, lighting, mood.
+Keep the same characters, product, place and colour palette across every shot so they cut together as one film.
+When a voiceover language is given, end the prompt with one short line of what is said, in that language.
+Follow the revision note when there is one. Never name real public figures; no sexual, hateful or graphic content.`;
+
+/** Better shot prompts for the AI Director (Claude Haiku). Throws EnhanceError on cap / refusal / outage. */
+export async function writeShotPrompts(
+  userId: string,
+  input: { idea: string; style: string; aspectRatio: string; language: 'ar' | 'en' | 'none'; note?: string; shots: { beat: string; camera: string; seconds: number }[] },
+): Promise<string[]> {
+  try {
+    return await metered('director_shots', userId, null, async () => {
+      const list = input.shots.map((s, i) => `${i + 1}. ${s.beat} — ${s.camera} — ${s.seconds}s`).join('\n');
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 2000,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(ShotPrompts) },
+        system: DIRECTOR_SYSTEM,
+        messages: [{
+          role: 'user',
+          content: `Style: ${input.style}\nAspect ratio: ${input.aspectRatio}\nVoiceover: ${input.language === 'none' ? 'none' : input.language === 'ar' ? 'Arabic' : 'English'}\n<idea>\n${input.idea.slice(0, 800)}\n</idea>${input.note ? `\n<revision>\n${input.note.slice(0, 500)}\n</revision>` : ''}\nShots:\n${list}`,
+        }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = res.parsed_output?.prompts.map((p) => p.trim()).filter(Boolean) ?? [];
+      if (out.length !== input.shots.length) throw new EnhanceError('unavailable');
+      return { value: out.map((p) => p.slice(0, 1200)), usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[director] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}

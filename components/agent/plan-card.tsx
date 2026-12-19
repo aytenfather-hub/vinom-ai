@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { modelAvailable, modelHidden, useCatalog } from '@/lib/api/catalog';
 import { toast } from 'sonner';
 import { AlertTriangle, Check, ChevronDown, Clapperboard, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Select, Segmented, Progress } from '@/components/ui/controls';
@@ -124,6 +125,9 @@ function ShotRow({ s, editable, onChange, onRemove, locale }: { s: AgentShot; ed
   const [open, setOpen] = React.useState(false);
   const [prompt, setPrompt] = React.useState(s.prompt);
   React.useEffect(() => setPrompt(s.prompt), [s.prompt]);
+  const catalog = useCatalog();
+  // only models switched on right now (live catalog), plus the shot's current model so the select never goes blank
+  const choices = VIDEO_MODELS.filter((m) => m.slug === s.model || (modelAvailable(catalog.data, m.slug, true) && !modelHidden(catalog.data, m)));
   const model = VIDEO_MODELS.find((m) => m.slug === s.model);
   return (
     <li className="rounded-md bg-surface-2 p-3" data-testid={`agent-shot-${s.n}`}>
@@ -151,7 +155,7 @@ function ShotRow({ s, editable, onChange, onRemove, locale }: { s: AgentShot; ed
         <div className="mt-3 flex flex-col gap-3 sm:ps-11">
           <Textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1200} dir="ltr" aria-label={t('plan.prompt')} className="font-mono text-[12px]" />
           <div className="grid grid-cols-2 gap-2">
-            <Select ariaLabel={t('plan.model')} value={s.model} onValueChange={(v) => onChange({ ...s, prompt, model: v })} options={VIDEO_MODELS.map((m) => ({ value: m.slug, label: m.name }))} />
+            <Select ariaLabel={t('plan.model')} value={s.model} onValueChange={(v) => onChange({ ...s, prompt, model: v })} options={choices.map((m) => ({ value: m.slug, label: m.name }))} />
             <Select ariaLabel={t('plan.duration')} value={String(s.duration)} onValueChange={(v) => onChange({ ...s, prompt, duration: Number(v) })} options={DURATIONS.map((d) => ({ value: String(d), label: `${d}s` }))} />
           </div>
           <div className="flex justify-end gap-2">

@@ -10,6 +10,8 @@ import { enhancePrompt, writeSong } from '@/lib/server/gen/agents';
 import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
+import { converseReal, deleteConversationReal, getConversationReal, listConversationsReal, patchConversationReal } from '@/lib/server/agent-real';
+import type { Conversation } from '@/lib/server/agent';
 import { createProjectReal, deleteProjectReal, listProjectsReal, patchProjectReal, projectDetailReal, projectItemsReal, projectRoleReal } from '@/lib/server/gen/projects-real';
 
 /**
@@ -46,6 +48,8 @@ type Queued = {
   siteSign?: { name: string; ext: 'mp4' | 'webp' }[];
   /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
   projects?: { generationIds: string[]; keep?: boolean };
+  /** AI Director round trip on the admin's own data: idea → chips → plan (Claude prompts, real prices) → edit → run link → (delete) */
+  director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
 };
 
 const SITE_BUCKET = 'site-media';
@@ -106,6 +110,48 @@ export async function POST(req: Request) {
       }
     }
     await auditReal(user, 'selftest.projects', 'user', user.id, steps);
+    return ok({ ran: true, steps });
+  }
+
+  if (q.director) {
+    const steps: Record<string, unknown> = {};
+    const brief = (c: Conversation) => ({ stage: c.stage, brief: c.brief, total: c.totalCost, writer: (c as { writer?: string }).writer,
+      shots: c.shots.map((s) => ({ id: s.id, model: s.model, d: s.duration, ar: s.aspectRatio, sound: s.sound, cost: s.cost, gen: s.generationId, prompt: s.prompt.slice(0, 240) })) });
+    let r = await converseReal(user, { text: q.director.idea });
+    if (!r.ok) return ok({ ran: true, steps: { start: r } });
+    const id = r.conversation.id;
+    steps.start = { id, stage: r.conversation.stage, brief: r.conversation.brief, asked: r.conversation.messages.at(-1)?.key };
+    for (const ch of q.director.choices) {
+      r = await converseReal(user, { conversationId: id, choice: ch });
+      steps[`choice_${ch.group}`] = r.ok ? { stage: r.conversation.stage } : r;
+    }
+    const plan = await getConversationReal(user.id, id);
+    steps.plan = plan ? brief(plan) : null;
+    steps.strangerSees = await getConversationReal('00000000-0000-4000-8000-000000000000', id); // must be null
+    steps.wrongChoice = await converseReal(user, { conversationId: id, choice: { group: 'format', value: 'wide' } }); // 409 once planned
+    if (q.director.revise) {
+      const rv = await converseReal(user, { conversationId: id, text: q.director.revise });
+      steps.revise = rv.ok ? brief(rv.conversation) : rv;
+    }
+    if (plan?.shots.length) {
+      const first = plan.shots[0];
+      const ed = await patchConversationReal(user, id, { language: 'none', shots: plan.shots.map((s, i) => ({ id: s.id, prompt: s.prompt, model: i === 0 ? 'seedance-1-lite' : s.model, duration: i === 0 ? 5 : s.duration })) });
+      steps.edit = ed.ok ? brief(ed.conversation) : ed;
+      steps.badModel = await patchConversationReal(user, id, { shots: [{ id: first.id, prompt: first.prompt, model: 'flux-1-dev', duration: 5 }] });
+      steps.foreignRun = await patchConversationReal(user, id, { runs: { [first.id]: '00000000-0000-4000-8000-000000000000' } });
+      if (q.director.runGenerationId) {
+        const run = await patchConversationReal(user, id, { runs: { [first.id]: q.director.runGenerationId } });
+        steps.run = run.ok ? { gen: run.conversation.shots[0]?.generationId, lastCard: run.conversation.messages.at(-1)?.card } : run;
+      }
+    }
+    steps.list = (await listConversationsReal(user.id)).filter((x) => x.id === id);
+    if (!q.director.keep) {
+      steps.delete = await deleteConversationReal(user.id, id);
+      steps.afterDelete = await getConversationReal(user.id, id);
+    }
+    const { data: usage } = await sb.from('ai_usage').select('feature, usd, ok, created_at').eq('user_id', user.id).eq('feature', 'director_shots').order('created_at', { ascending: false }).limit(3);
+    steps.claudeUsage = usage;
+    await auditReal(user, 'selftest.director', 'user', user.id, { id, total: (steps.plan as { total?: number } | null)?.total });
     return ok({ ran: true, steps });
   }
 

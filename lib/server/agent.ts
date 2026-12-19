@@ -95,20 +95,22 @@ const EXAMPLE_IDEA = 'A 15-second perfume ad set in old Jeddah at sunset';
 
 const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
 
-function quoteShot(userId: string, s: Pick<AgentShot, 'model' | 'duration' | 'aspectRatio' | 'sound'>) {
+/** Price of one shot in credits (0 when the model cannot take these settings). Demo: the mock store's plan. */
+export type ShotQuoter = (s: Pick<AgentShot, 'model' | 'duration' | 'aspectRatio' | 'sound'>) => number;
+const demoQuoter = (userId: string): ShotQuoter => (s) => {
   try {
     return serverQuote(userId, 'video.create', { model: s.model, duration: s.duration, resolution: '720p', aspectRatio: s.aspectRatio, sound: s.sound }).total;
   } catch (e) {
     if (e instanceof PricingError) return 0;
     throw e;
   }
-}
+};
 
-function reprice(c: Conversation) {
+export function reprice(c: Conversation, quoteShot: ShotQuoter = demoQuoter(c.userId)) {
   c.shots.forEach((s, i) => {
     s.n = i + 1;
     s.sound = c.brief.language !== 'none';
-    s.cost = quoteShot(c.userId, s);
+    s.cost = quoteShot(s);
   });
   c.totalCost = c.shots.reduce((a, s) => a + s.cost, 0);
 }
@@ -123,6 +125,17 @@ export function planShots(c: Conversation, note?: string): AgentShot[] {
     const prompt = `${style.lead}. ${beat.camera}. ${c.idea.trim()}.${vo}${note ? ` ${note.trim()}.` : ''}`.replace(/\.\.+/g, '.');
     return { id: `${c.id}_s${i + 1}_${Math.random().toString(36).slice(2, 6)}`, n: i + 1, title: beat.title, description: beat.description, prompt: prompt.slice(0, 1200), model: style.model, duration: plan.each, aspectRatio: ratio, sound: false, cost: 0 };
   });
+}
+
+/** What a prompt writer needs about the current shot list (beat, camera move, seconds), in order. */
+export function writerBrief(c: Conversation) {
+  return {
+    idea: c.idea,
+    style: c.brief.style ?? 'cinematic',
+    aspectRatio: RATIO[c.brief.format ?? 'wide'] ?? '16:9',
+    language: c.brief.language,
+    shots: c.shots.map((s) => ({ beat: s.title.en, camera: BEATS.find((b) => b.title.en === s.title.en)?.camera ?? '', seconds: s.duration })),
+  };
 }
 
 const msg = (m: Omit<AgentMessage, 'id' | 'at'>): AgentMessage => ({ id: newId('msg'), at: nowIso(), ...m });
@@ -158,7 +171,6 @@ function apply(c: Conversation, group: Group, value: string) {
     c.brief.style = value;
     c.stage = 'plan';
     c.shots = planShots(c);
-    reprice(c);
     c.messages.push(msg({ role: 'director', key: 'plan', vars: { count: c.shots.length, duration: c.brief.duration ?? 15 }, card: 'plan' }));
   }
 }
@@ -182,37 +194,35 @@ export const postBody = z.object({
 
 export type PostResult = { ok: true; conversation: Conversation } | { ok: false; status: number; code: string };
 
-export function converse(user: User, body: z.infer<typeof postBody>): PostResult {
-  if (!body.conversationId) {
-    const idea = body.text?.trim();
-    if (!idea || idea.length < 3) return { ok: false, status: 400, code: 'idea_required' };
-    const c: Conversation = {
-      id: newId('agc'), userId: user.id, title: idea.slice(0, 60), stage: 'format', idea,
-      brief: { language: hasArabic(idea) ? 'ar' : 'en' }, messages: [], shots: [], totalCost: 0, createdAt: nowIso(), updatedAt: nowIso(),
-    };
-    c.messages.push(msg({ role: 'user', text: idea }));
-    // skip questions the idea already answers ("vertical", "30-second" …)
-    const fmt = parseAnswer('format', idea);
-    const secs = idea.match(/(\d{1,3})\s*-?\s*(?:s\b|sec|second|ث|ثانية)/i)?.[1];
-    if (fmt) c.brief.format = fmt;
-    if (fmt && secs) { c.brief.duration = Number(parseAnswer('duration', secs)); c.stage = 'style'; c.messages.push(ask('style')); }
-    else if (fmt) { c.stage = 'duration'; c.messages.push(ask('duration')); }
-    else c.messages.push(ask('format'));
-    store.set(c.id, c);
-    return { ok: true, conversation: c };
-  }
-  const c = store.get(body.conversationId);
-  if (!c || c.userId !== user.id) return { ok: false, status: 404, code: 'not_found' };
-  c.updatedAt = nowIso();
+/** A new conversation from an idea (questions the idea already answers are skipped). */
+export function startConversation(userId: string, id: string, idea: string): Conversation {
+  const c: Conversation = {
+    id, userId, title: idea.slice(0, 60), stage: 'format', idea,
+    brief: { language: hasArabic(idea) ? 'ar' : 'en' }, messages: [], shots: [], totalCost: 0, createdAt: nowIso(), updatedAt: nowIso(),
+  };
+  c.messages.push(msg({ role: 'user', text: idea }));
+  const fmt = parseAnswer('format', idea);
+  const secs = idea.match(/(\d{1,3})\s*-?\s*(?:s\b|sec|second|ث|ثانية)/i)?.[1];
+  if (fmt) c.brief.format = fmt;
+  if (fmt && secs) { c.brief.duration = Number(parseAnswer('duration', secs)); c.stage = 'style'; c.messages.push(ask('style')); }
+  else if (fmt) { c.stage = 'duration'; c.messages.push(ask('duration')); }
+  else c.messages.push(ask('format'));
+  return c;
+}
 
+/**
+ * One turn on an existing conversation (choice chip or free text), mutating `c`. Returns `planned` with the
+ * revision note when the shot list was (re)built, so the caller can let a writer improve the prompts and re-price.
+ */
+export function step(c: Conversation, body: z.infer<typeof postBody>): { ok: true; planned: false | { note?: string } } | { ok: false; status: number; code: string } {
+  c.updatedAt = nowIso();
   if (body.choice) {
     const { group, value } = body.choice;
     if (c.stage !== group || !(OPTIONS[group] as readonly string[]).includes(value)) return { ok: false, status: 409, code: 'unexpected_choice' };
     c.messages.push(msg({ role: 'user', choice: { group, value } }));
     apply(c, group, value);
-    return { ok: true, conversation: c };
+    return { ok: true, planned: group === 'style' ? {} : false };
   }
-
   const text = body.text?.trim();
   if (!text) return { ok: false, status: 400, code: 'text_required' };
   c.messages.push(msg({ role: 'user', text }));
@@ -222,19 +232,35 @@ export function converse(user: User, body: z.infer<typeof postBody>): PostResult
     c.shots = [];
     c.totalCost = 0;
     c.messages.push(msg({ role: 'director', key: 'restart' }), ask('format'));
-    return { ok: true, conversation: c };
+    return { ok: true, planned: false };
   }
   if (c.stage === 'plan') {
-    // free text at plan stage = a revision note applied to every shot prompt
     const keep = new Map<number, AgentShot>(c.shots.map((s) => [s.n, s]));
     c.shots = planShots(c, text).map((s) => ({ ...s, model: keep.get(s.n)?.model ?? s.model, duration: keep.get(s.n)?.duration ?? s.duration }));
-    reprice(c);
     c.messages.push(msg({ role: 'director', key: 'revised', vars: { count: c.shots.length }, card: 'plan' }));
-    return { ok: true, conversation: c };
+    return { ok: true, planned: { note: text } };
   }
+  const was = c.stage;
   const value = parseAnswer(c.stage, text);
   if (value) apply(c, c.stage, value);
   else c.messages.push(ask(c.stage, true));
+  return { ok: true, planned: was === 'style' && (c.stage as Conversation['stage']) === 'plan' ? {} : false };
+}
+
+/** Demo-mode wrapper (in-memory store, mock prices). Real data: lib/server/agent-real.ts. */
+export function converse(user: User, body: z.infer<typeof postBody>): PostResult {
+  if (!body.conversationId) {
+    const idea = body.text?.trim();
+    if (!idea || idea.length < 3) return { ok: false, status: 400, code: 'idea_required' };
+    const c = startConversation(user.id, newId('agc'), idea);
+    store.set(c.id, c);
+    return { ok: true, conversation: c };
+  }
+  const c = store.get(body.conversationId);
+  if (!c || c.userId !== user.id) return { ok: false, status: 404, code: 'not_found' };
+  const r = step(c, body);
+  if (!r.ok) return r;
+  reprice(c);
   return { ok: true, conversation: c };
 }
 
@@ -244,7 +270,11 @@ export const patchBody = z.object({
   runs: z.record(z.string().max(80), z.string().max(64)).optional(),
 });
 
-export function patchConversation(user: User, c: Conversation, body: z.infer<typeof patchBody>): { ok: true } | { ok: false; status: number; code: string } {
+/** Edits the plan. `runOk` says whether a generation id is the caller's own video.create (demo: the mock store). */
+export function patchConversation(
+  user: User, c: Conversation, body: z.infer<typeof patchBody>,
+  opts: { quoter?: ShotQuoter; runOk?: (genId: string) => boolean; modelOk?: (slug: string) => boolean } = {},
+): { ok: true } | { ok: false; status: number; code: string } {
   if (c.stage !== 'plan') return { ok: false, status: 409, code: 'no_plan' };
   if (body.language) c.brief.language = body.language;
   if (body.shots) {
@@ -254,7 +284,7 @@ export function patchConversation(user: User, c: Conversation, body: z.infer<typ
       const s = byId.get(e.id);
       if (!s) return { ok: false, status: 400, code: 'unknown_shot' };
       const m = getModel(e.model);
-      if (!m || m.kind !== 'video' || m.comingSoon || e.model === 'wan-animate') return { ok: false, status: 400, code: 'invalid_model' };
+      if (!m || m.kind !== 'video' || m.comingSoon || e.model === 'wan-animate' || (opts.modelOk && !opts.modelOk(e.model))) return { ok: false, status: 400, code: 'invalid_model' };
       const changed = s.prompt !== e.prompt || s.model !== e.model || s.duration !== e.duration;
       next.push({ ...s, prompt: e.prompt, model: e.model, duration: e.duration, generationId: changed ? undefined : s.generationId });
     }
@@ -262,18 +292,18 @@ export function patchConversation(user: User, c: Conversation, body: z.infer<typ
   }
   if (body.runs) {
     const db = getDb();
+    const runOk = opts.runOk ?? ((genId: string) => { const gen = db.generations.get(genId); return !!gen && gen.userId === user.id && gen.tool === 'video.create'; });
     let added = 0;
     for (const [shotId, genId] of Object.entries(body.runs)) {
       const s = c.shots.find((x) => x.id === shotId);
-      const gen = db.generations.get(genId);
-      if (!s || !gen || gen.userId !== user.id || gen.tool !== 'video.create') return { ok: false, status: 400, code: 'invalid_run' };
+      if (!s || !runOk(genId)) return { ok: false, status: 400, code: 'invalid_run' };
       if (s.generationId !== genId) added++;
       s.generationId = genId;
     }
     const last = c.messages.at(-1);
     if (added && !(last?.card === 'run')) c.messages.push(msg({ role: 'director', key: 'running', vars: { count: c.shots.length }, card: 'run' }));
   }
-  reprice(c);
+  reprice(c, opts.quoter);
   c.updatedAt = nowIso();
   return { ok: true };
 }
@@ -297,6 +327,7 @@ function seedDemo(userId: string) {
   apply(c, 'duration', '15');
   c.messages.push(msg({ role: 'user', choice: { group: 'style', value: 'commercial' } }));
   apply(c, 'style', 'commercial');
+  reprice(c);
   for (const m of c.messages) m.at = c.createdAt;
   store.set(c.id, c);
 }
