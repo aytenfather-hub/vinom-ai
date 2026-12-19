@@ -19,6 +19,7 @@ import { useGenerations, useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { useRouter } from '@/i18n/navigation';
 import { editTools, getTool, type EditToolSlug } from '@/lib/catalog/tools';
+import { editToolSoon } from '@/config/availability';
 import { cn, l10n } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { CompareSlider } from './compare-slider';
@@ -53,6 +54,7 @@ const RES_RANK: Record<string, number> = { '720p': 1, '1080p': 2, '4K': 3 };
 
 export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) {
   const t = useTranslations('edit');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
   const kind = editToolKind[slug];
@@ -132,7 +134,8 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
       }}
       options={editTools.map((x) => {
         const d = getTool(x);
-        return { value: x, label: <span className="inline-flex items-center gap-2"><Icon name={d?.icon ?? 'sparkles'} className="size-4 text-text-muted" />{d ? l10n(d.name, locale) : x}</span> };
+        const soon = editToolSoon(x) && x !== slug;
+        return { value: x, disabled: soon, label: <span className="inline-flex items-center gap-2"><Icon name={d?.icon ?? 'sparkles'} className="size-4 text-text-muted" />{d ? l10n(d.name, locale) : x}{editToolSoon(x) && <span className="rounded-full bg-surface-3 px-1.5 py-px text-[10px] text-text-muted">{tc('comingSoon')}</span>}</span> };
       })}
     />
   );

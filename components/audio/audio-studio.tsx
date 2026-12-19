@@ -71,7 +71,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   useMediaMeta(dubMedia, (m) => setDubMedia((x) => (x ? { ...x, ...m } : x)));
   const [srcLang, setSrcLang] = React.useState('auto');
   const [dstLang, setDstLang] = React.useState('ar-gulf');
-  const [lipSync, setLipSync] = React.useState(true);
+  const lipSync = false; // dubbing v1: no lip sync yet (shown as «soon»)
   const [keepBg, setKeepBg] = React.useState(true);
 
   const langLabel = (l: string) => (l === 'auto' ? t('lang.auto') : t(`lang.${l}`));
@@ -223,7 +223,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
       <>
         <SettingGroup label={t('dub.media')} hint={dubMedia?.durationSec ? t('dub.durationHint', { d: fmtClock(dubDuration) }) : t('dub.mediaHint')}>
           <Segmented size="sm" value={dubKind} onChange={(v) => { setDubKind(v); setDubMedia(null); }} ariaLabel={t('dub.mediaType')} className="mb-2.5 flex w-full [&>button]:flex-1"
-            options={[{ value: 'video', label: t('dub.video') }, { value: 'audio', label: t('dub.audio') }]} />
+            options={[{ value: 'video', label: t('dub.video') }, { value: 'audio', label: <>{t('dub.audio')} <SoonTag label={t('dub.soon')} /></>, disabled: true, title: t('dub.soon') }]} />
           <SourcePicker value={dubMedia} onChange={setDubMedia} kind={dubKind} testId="dub-source" samples={dubKind === 'video' ? talkingSamples() : undefined} />
         </SettingGroup>
         <SettingGroup label={t('dub.languages')}>
@@ -243,7 +243,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
           </div>
         </SettingGroup>
         <SettingGroup>
-          {dubKind === 'video' && <SettingRow label={t('dub.lipSync')} hint={t('dub.lipSyncHint')}><Switch checked={lipSync} onCheckedChange={setLipSync} aria-label={t('dub.lipSync')} data-testid="dub-lipsync" /></SettingRow>}
+          {dubKind === 'video' && <SettingRow label={<>{t('dub.lipSync')} <SoonTag label={t('dub.soon')} /></>} hint={t('dub.lipSyncHint')}><Switch checked={lipSync} disabled aria-label={t('dub.lipSync')} data-testid="dub-lipsync" /></SettingRow>}
           <SettingRow label={t('dub.keepBg')} hint={t('dub.keepBgHint')}><Switch checked={keepBg} onCheckedChange={setKeepBg} aria-label={t('dub.keepBg')} /></SettingRow>
         </SettingGroup>
       </>
@@ -399,4 +399,8 @@ function SongsLink() {
   const t = useTranslations('songs');
   if (!on) return null;
   return <Link href="/app/songs" className="rounded-md border border-line px-3 py-1.5 t-label text-text hover:bg-surface-2" data-testid="audio-songs-link">{t('openStudio')}</Link>;
+}
+
+function SoonTag({ label }: { label: string }) {
+  return <span className="rounded-full bg-surface-3 px-1.5 py-px text-[10px] font-medium text-text-muted">{label}</span>;
 }

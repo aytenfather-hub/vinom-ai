@@ -116,7 +116,7 @@ export async function POST(req: Request) {
   if (q.director) {
     const steps: Record<string, unknown> = {};
     const brief = (c: Conversation) => ({ stage: c.stage, brief: c.brief, total: c.totalCost, writer: (c as { writer?: string }).writer,
-      shots: c.shots.map((s) => ({ id: s.id, model: s.model, d: s.duration, ar: s.aspectRatio, sound: s.sound, cost: s.cost, gen: s.generationId, prompt: s.prompt.slice(0, 240) })) });
+      shots: c.shots.map((s) => ({ id: s.id, model: s.model, d: s.duration, res: s.resolution, ar: s.aspectRatio, sound: s.sound, cost: s.cost, gen: s.generationId, prompt: s.prompt.slice(0, 240) })) });
     let r = await converseReal(user, { text: q.director.idea });
     if (!r.ok) return ok({ ran: true, steps: { start: r } });
     const id = r.conversation.id;
@@ -133,9 +133,10 @@ export async function POST(req: Request) {
       const rv = await converseReal(user, { conversationId: id, text: q.director.revise });
       steps.revise = rv.ok ? brief(rv.conversation) : rv;
     }
-    if (plan?.shots.length) {
-      const first = plan.shots[0];
-      const ed = await patchConversationReal(user, id, { language: 'none', shots: plan.shots.map((s, i) => ({ id: s.id, prompt: s.prompt, model: i === 0 ? 'seedance-1-lite' : s.model, duration: i === 0 ? 5 : s.duration })) });
+    const cur = await getConversationReal(user.id, id); // shot ids change when the plan is revised
+    if (cur?.shots.length) {
+      const first = cur.shots[0];
+      const ed = await patchConversationReal(user, id, { language: 'none', shots: cur.shots.map((s, i) => ({ id: s.id, prompt: s.prompt, model: i === 0 ? 'seedance-1-lite' : s.model, duration: i === 0 ? 5 : s.duration })) });
       steps.edit = ed.ok ? brief(ed.conversation) : ed;
       steps.badModel = await patchConversationReal(user, id, { shots: [{ id: first.id, prompt: first.prompt, model: 'flux-1-dev', duration: 5 }] });
       steps.foreignRun = await patchConversationReal(user, id, { runs: { [first.id]: '00000000-0000-4000-8000-000000000000' } });

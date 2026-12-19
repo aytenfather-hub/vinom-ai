@@ -9,6 +9,7 @@ import { tools } from '@/lib/catalog/tools';
 import { models } from '@/lib/catalog/models';
 import { presets } from '@/lib/catalog/presets';
 import { appMore, appNav, settingsNav } from '@/config/nav';
+import { sectionSoon } from '@/config/availability';
 import { useFeature } from '@/lib/api/catalog';
 import { useAssets, useMe } from '@/lib/api/hooks';
 import { Icon } from '@/components/ui/icon';
@@ -18,6 +19,7 @@ import { l10n } from '@/lib/utils';
 export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const t = useTranslations('nav');
   const ts = useTranslations('settings');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
   const [q, setQ] = React.useState('');
@@ -75,7 +77,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
               <Command.Group heading={t('groupPages')} className={group}>
                 {[...appNav, ...appMore].map((n) => (
                   <Command.Item key={n.href} value={`page ${t(n.key)}`} onSelect={() => go(n.href)} className={item}>
-                    <LayoutGrid /> {t(n.key)} <ArrowRight className="ms-auto rtl:rotate-180" />
+                    <LayoutGrid /> {t(n.key)}{sectionSoon(n.href) && <span className="rounded-full bg-surface-3 px-1.5 py-px text-[10px] text-text-muted">{tc('comingSoon')}</span>} <ArrowRight className="ms-auto rtl:rotate-180" />
                   </Command.Item>
                 ))}
                 <Command.Item value={`page ${t('pricing')}`} onSelect={() => go('/pricing')} className={item}><Sparkles /> {t('pricing')}</Command.Item>

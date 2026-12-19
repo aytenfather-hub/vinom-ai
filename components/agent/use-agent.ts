@@ -10,7 +10,7 @@ import type { Generation, L10n } from '@/lib/types';
 export type Group = 'format' | 'duration' | 'style';
 export type Language = 'ar' | 'en' | 'none';
 export interface AgentShot {
-  id: string; n: number; title: L10n; description: L10n; prompt: string; model: string; duration: number; aspectRatio: string; sound: boolean; cost: number; generationId?: string;
+  id: string; n: number; title: L10n; description: L10n; prompt: string; model: string; duration: number; aspectRatio: string; sound: boolean; resolution?: string; cost: number; generationId?: string;
 }
 export interface AgentMessage {
   id: string; role: 'user' | 'director'; at: string; text?: string; choice?: { group: Group; value: string };
@@ -98,7 +98,7 @@ export function useRunAll(onError: (code: string) => void) {
         for (let attempt = 0; attempt < 120 && !gen && !cancelRef.current; attempt++) {
           try {
             gen = await api<{ generation: Generation }>('/api/generations', {
-              body: { tool: 'video.create', prompt: s.prompt, params: { model: s.model, duration: s.duration, resolution: '720p', aspectRatio: s.aspectRatio, sound: s.sound } },
+              body: { tool: 'video.create', prompt: s.prompt, params: { model: s.model, duration: s.duration, resolution: s.resolution ?? '720p', aspectRatio: s.aspectRatio, sound: s.sound } },
             }).then((r) => r.generation);
           } catch (e) {
             if (e instanceof ApiClientError && e.code === 'concurrency_limit') { await sleep(1500); continue; }

@@ -69,7 +69,7 @@ export async function realQuoter(userId: string): Promise<{ quoter: ShotQuoter; 
   const quoter: ShotQuoter = (s) => {
     if (!modelOk(s.model)) return 0;
     try {
-      return quote('video.create', { model: s.model, duration: s.duration, resolution: '720p', aspectRatio: s.aspectRatio, sound: s.sound },
+      return quote('video.create', { model: s.model, duration: s.duration, resolution: s.resolution ?? '720p', aspectRatio: s.aspectRatio, sound: s.sound },
         { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table).total;
     } catch (e) {
       if (e instanceof PricingError) return 0;

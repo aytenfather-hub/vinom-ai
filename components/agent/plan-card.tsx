@@ -12,7 +12,7 @@ import { MediaTile } from '@/components/media/media-tile';
 import { GenerateButton, type GenerateState } from '@/components/studio/generate-button';
 import { useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
-import { models } from '@/lib/catalog/models';
+import { durationsFor, models } from '@/lib/catalog/models';
 import { cn, l10n } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { useAgentMutations, useRunAll, useShotGenerations, type AgentShot, type Conversation, type Language } from './use-agent';
@@ -156,7 +156,7 @@ function ShotRow({ s, editable, onChange, onRemove, locale }: { s: AgentShot; ed
           <Textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1200} dir="ltr" aria-label={t('plan.prompt')} className="font-mono text-[12px]" />
           <div className="grid grid-cols-2 gap-2">
             <Select ariaLabel={t('plan.model')} value={s.model} onValueChange={(v) => onChange({ ...s, prompt, model: v })} options={choices.map((m) => ({ value: m.slug, label: m.name }))} />
-            <Select ariaLabel={t('plan.duration')} value={String(s.duration)} onValueChange={(v) => onChange({ ...s, prompt, duration: Number(v) })} options={DURATIONS.map((d) => ({ value: String(d), label: `${d}s` }))} />
+            <Select ariaLabel={t('plan.duration')} value={String(s.duration)} onValueChange={(v) => onChange({ ...s, prompt, duration: Number(v) })} options={(model ? durationsFor(model, s.resolution ?? model.resolutions[0]) : DURATIONS).map((d) => ({ value: String(d), label: `${d}s` }))} />
           </div>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => { setPrompt(s.prompt); setOpen(false); }}>{t('plan.cancel')}</Button>

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { SideSheet } from '@/components/ui/sheet';
 import { appMore, appNav } from '@/config/nav';
+import { sectionSoon } from '@/config/availability';
 import { useUi } from '@/lib/stores/ui';
 import { useMe } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ export function isActive(pathname: string, href: string) {
 
 export function AppHeader() {
   const t = useTranslations('nav');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const pathname = usePathname();
   const openModal = useUi((s) => s.openModal);
@@ -51,6 +53,7 @@ export function AppHeader() {
             return (
               <Link key={it.key} href={it.href} className={cn('relative flex h-14 shrink-0 items-center px-2.5 t-label transition-colors', active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
                 {t(it.key)}
+                {sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}
                 {active && <motion.span layoutId="app-nav-underline" transition={spring} className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-ember" />}
               </Link>
             );
@@ -93,7 +96,7 @@ export function AppHeader() {
         </div>
         <nav className="flex flex-col p-2">
           {appNav.map((it) => (
-            <Link key={it.key} href={it.href} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}</Link>
+            <Link key={it.key} href={it.href} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}{sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}</Link>
           ))}
           <div className="my-2 h-px bg-line" />
           {appMore.map((m) => {
@@ -110,4 +113,8 @@ export function AppHeader() {
       </SideSheet>
     </header>
   );
+}
+
+function SoonTag({ label }: { label: string }) {
+  return <span className="ms-1.5 rounded-full bg-surface-3 px-1.5 py-px text-[10px] font-medium leading-4 text-text-muted" data-testid="nav-soon">{label}</span>;
 }

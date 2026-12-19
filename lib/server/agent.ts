@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getDb, newId, nowIso } from './db';
 import { serverQuote } from './credits';
 import { PricingError } from '@/config/pricing';
-import { getModel } from '@/lib/catalog/models';
+import { durationsFor, getModel } from '@/lib/catalog/models';
 import type { L10n, User } from '@/lib/types';
 
 /**
@@ -31,6 +31,8 @@ export interface AgentShot {
   duration: number;
   aspectRatio: string;
   sound: boolean;
+  /** the model's lowest resolution (set by the server with the price) */
+  resolution?: string;
   /** server quote (credits) — recomputed on every change; never accepted from the client */
   cost: number;
   generationId?: string;
@@ -96,20 +98,36 @@ const EXAMPLE_IDEA = 'A 15-second perfume ad set in old Jeddah at sunset';
 const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
 
 /** Price of one shot in credits (0 when the model cannot take these settings). Demo: the mock store's plan. */
-export type ShotQuoter = (s: Pick<AgentShot, 'model' | 'duration' | 'aspectRatio' | 'sound'>) => number;
+export type ShotQuoter = (s: Pick<AgentShot, 'model' | 'duration' | 'aspectRatio' | 'sound' | 'resolution'>) => number;
 const demoQuoter = (userId: string): ShotQuoter => (s) => {
   try {
-    return serverQuote(userId, 'video.create', { model: s.model, duration: s.duration, resolution: '720p', aspectRatio: s.aspectRatio, sound: s.sound }).total;
+    return serverQuote(userId, 'video.create', { model: s.model, duration: s.duration, resolution: s.resolution ?? '720p', aspectRatio: s.aspectRatio, sound: s.sound }).total;
   } catch (e) {
     if (e instanceof PricingError) return 0;
     throw e;
   }
 };
 
+/**
+ * Fit a shot to what its model accepts: the model's lowest resolution, the nearest length it takes, a ratio it has,
+ * and sound only when it makes sound. Without this a 720p / 6 s shot on a 1080p-only, 5-or-10 s model has no price.
+ */
+export function fitShot(s: AgentShot, wantSound: boolean) {
+  const m = getModel(s.model);
+  if (!m) return;
+  s.resolution = m.resolutions[0] ?? '720p';
+  const allowed = durationsFor(m, s.resolution);
+  if (allowed.length && !allowed.includes(s.duration)) {
+    s.duration = allowed.reduce((best, d) => (Math.abs(d - s.duration) < Math.abs(best - s.duration) ? d : best), allowed[0]);
+  }
+  if (m.aspectRatios?.length && !m.aspectRatios.includes(s.aspectRatio)) s.aspectRatio = m.aspectRatios[0];
+  s.sound = wantSound && m.capabilities.includes('sound');
+}
+
 export function reprice(c: Conversation, quoteShot: ShotQuoter = demoQuoter(c.userId)) {
   c.shots.forEach((s, i) => {
     s.n = i + 1;
-    s.sound = c.brief.language !== 'none';
+    fitShot(s, c.brief.language !== 'none');
     s.cost = quoteShot(s);
   });
   c.totalCost = c.shots.reduce((a, s) => a + s.cost, 0);
