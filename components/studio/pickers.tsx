@@ -10,6 +10,7 @@ import { GenArt } from '@/components/media/gen-art';
 import { models as allModels, type ModelDef } from '@/lib/catalog/models';
 import { modelBase } from '@/config/pricing';
 import { useCatalog, modelHidden } from '@/lib/api/catalog';
+import { AutoPickPanel, type AutoContext } from '@/components/studio/auto-pick';
 import { cn, l10n } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
 
@@ -26,7 +27,7 @@ export function ModelTags({ m, soon, paused }: { m: ModelDef; soon?: boolean; pa
 }
 
 /** Model picker: trigger card + dialog of model cards (cover art, description, tags, cost). */
-export function ModelPicker({ kind, value, onChange, filter, className }: { kind: MediaKind; value: string; onChange: (slug: string) => void; filter?: (m: ModelDef) => boolean; className?: string }) {
+export function ModelPicker({ kind, value, onChange, filter, className, autoContext }: { kind: MediaKind; value: string; onChange: (slug: string) => void; filter?: (m: ModelDef) => boolean; className?: string; autoContext?: () => AutoContext }) {
   const t = useTranslations('studio');
   const locale = useLocale();
   const [open, setOpen] = React.useState(false);
@@ -55,6 +56,9 @@ export function ModelPicker({ kind, value, onChange, filter, className }: { kind
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchModels')} className="h-10 w-full rounded-md border border-line bg-surface-2 ps-9 pe-3 t-body outline-none focus:border-ultra" />
             </div>
+            {autoContext && (kind === 'image' || kind === 'video') && (
+              <AutoPickPanel kind={kind} context={autoContext} onUse={(slug) => { onChange(slug); setOpen(false); }} />
+            )}
           </DialogHeader>
           <DialogBody>
             <div className="grid gap-3 sm:grid-cols-2">

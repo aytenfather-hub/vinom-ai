@@ -35,7 +35,16 @@
     "clip": "clip"
   },
   "aspectRatio": "Aspect ratio",
-  "auto": "Auto",
+  "auto": {
+    "button": "Auto ✨",
+    "hint": "Let VINOM pick the best model for your idea",
+    "thinking": "Choosing…",
+    "use": "Use this model",
+    "by_claude": "Picked by AI",
+    "by_rule": "Lowest-cost capable model",
+    "alts": "Also good",
+    "needPrompt": "Write your idea first, then press Auto."
+  },
   "uploads": "Uploads",
   "videoGenerations": "Video generations",
   "imageGenerations": "Image generations",

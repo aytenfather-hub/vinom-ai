@@ -82,7 +82,7 @@ export function CreatePanel({ s, set, mentions, lockedRes, onLocked }: {
         <ReferenceUploader value={s.elements} onChange={(v) => set({ elements: v })} max={3} kind="image" compact />
       </SettingGroup>
 
-      <ModelPicker kind="video" value={s.model} onChange={(v) => set({ model: v })} filter={isCreateModel} />
+      <ModelPicker kind="video" value={s.model} onChange={(v) => set({ model: v })} filter={isCreateModel} autoContext={() => ({ prompt: s.prompt, hasImage: !!s.start, hasEnd: !!s.end, sound: s.sound })} />
       <div className="-mt-1 px-1"><ModelTags m={m} /></div>
 
       <SettingGroup label={t('create.duration')} action={<span className="t-credits text-text" dir="ltr" data-testid="duration-value">{s.duration}s</span>}>

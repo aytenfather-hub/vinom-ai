@@ -86,7 +86,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
 
   const panel = (
     <>
-      <ModelPicker kind="image" value={model} onChange={setModel} />
+      <ModelPicker kind="image" value={model} onChange={setModel} autoContext={() => ({ prompt, hasImage: refs.length > 0 })} />
       <div className="-mt-1 flex items-center justify-between gap-2 px-1"><ModelTags m={m} /></div>
 
       <PromptBox value={prompt} onChange={setPrompt} kind="image" placeholder={t('placeholder')} />
