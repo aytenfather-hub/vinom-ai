@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import { toUser } from '@/lib/server/auth/real';
 import { startGeneration } from '@/lib/server/gen/engine';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
+import { adminGetTicket, adminListTickets } from '@/lib/server/support-real';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
 import { enhancePrompt, featureOn, writeCaption, writeSong } from '@/lib/server/gen/agents';
@@ -32,6 +33,8 @@ type Queued = {
   modelOff?: boolean;
   /** reviewer agent test: the first check of each image job counts as failed, so the one re-run path really runs */
   reviewFail?: boolean;
+  /** read the admin support inbox as the admin sees it (real tickets) */
+  tickets?: boolean;
   /** optional second file of the same admin, sent as the end frame */
   endAssetId?: string;
   /** optional voice file of the same admin (lip-sync), sent as the audio input */
@@ -249,6 +252,12 @@ export async function POST(req: Request) {
     }
     await auditReal(user, 'selftest.site_upload', 'user', user.id, { results: out });
     return ok({ ran: true, results: out });
+  }
+
+  if (q.tickets) {
+    const inbox = await adminListTickets(new URLSearchParams());
+    const first = inbox.items[0] ? await adminGetTicket(inbox.items[0].id) : null;
+    return ok({ ran: true, counts: inbox.counts, staff: inbox.staff.length, items: inbox.items.slice(0, 3).map((t) => ({ id: t.id, subject: t.subject, status: t.status, priority: t.priority, email: t.email, customer: t.customer.displayName, messages: t.messages.length })), detail: first ? { id: first.ticket.id, firstMessage: first.ticket.messages[0]?.body.slice(0, 80), author: first.ticket.messages[0]?.author } : null });
   }
 
   if (q.peek) {
