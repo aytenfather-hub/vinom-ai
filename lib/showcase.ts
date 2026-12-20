@@ -2,20 +2,22 @@
  * Showcase media at top quality (v2 renditions in the public `site-media` bucket).
  *
  * Each item has a master at the top resolution (4K or 1080p) and smaller renditions next to it:
- *   video  v2/<name>-<h>-av1.webm (AV1) and v2/<name>-<h>.mp4 (H.264 + faststart), for each height h
+ *   video  v2/<name>-<s>-av1.webm (AV1) and v2/<name>-<s>.mp4 (H.264 + faststart), for each short side s
  *   poster v2/<name>-poster-<w>.avif and v2/<name>-poster-<w>.webp, for each width w
  * The browser gets the smallest rendition that is still sharp for the tile it is drawn in (CSS size × DPR),
  * capped on data-saver / slow networks / low-memory devices, and the first codec it can play (AV1, then H.264).
  * Nothing here changes what a page does: only which file of the same picture is fetched.
  */
 
+/** video: short sides (px) of the clip renditions; poster: widths (px) of the still */
 export type ShowcaseItem = { name: string; video?: number[]; poster: number[] };
 export type NetInfo = { saveData?: boolean; effectiveType?: string; deviceMemory?: number };
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/v2/`;
 
-const AV1: Record<number, string> = { 480: 'av01.0.04M.08', 720: 'av01.0.05M.08', 1080: 'av01.0.08M.08', 1440: 'av01.0.12M.08', 2160: 'av01.0.12M.08' };
-const AVC: Record<number, string> = { 480: 'avc1.64001E', 720: 'avc1.64001F', 1080: 'avc1.640028', 1440: 'avc1.640032', 2160: 'avc1.640033' };
+/** codec strings by the rendition's short side (a level high enough for that frame size) */
+function av1Codec(s: number) { return s > 1080 ? 'av01.0.12M.08' : s > 720 ? 'av01.0.08M.08' : 'av01.0.05M.08'; }
+function avcCodec(s: number) { return s > 1080 ? 'avc1.640033' : s > 720 ? 'avc1.640028' : 'avc1.64001F'; }
 
 /** Largest height worth fetching on this connection/device (Infinity = no cap). */
 export function heightCap(net: NetInfo = {}): number {
@@ -37,8 +39,8 @@ export function pickSize(available: readonly number[], css: number, dpr = 1, cap
 /** <source> list for one height: AV1 first (smaller), H.264 for everyone else. */
 export function videoSources(item: ShowcaseItem, h: number): { src: string; type: string }[] {
   return [
-    { src: `${BASE}${item.name}-${h}-av1.webm`, type: `video/webm; codecs="${AV1[h] ?? 'av01.0.08M.08'}"` },
-    { src: `${BASE}${item.name}-${h}.mp4`, type: `video/mp4; codecs="${AVC[h] ?? 'avc1.640028'}"` },
+    { src: `${BASE}${item.name}-${h}-av1.webm`, type: `video/webm; codecs="${av1Codec(h)}"` },
+    { src: `${BASE}${item.name}-${h}.mp4`, type: `video/mp4; codecs="${avcCodec(h)}"` },
   ];
 }
 

@@ -40,9 +40,9 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
 
   React.useEffect(() => {
     if (!on || reduce || !canPlayClips()) return;
-    // clip rendition for this screen: a tile is a column wide and 5/4 of that tall
-    const tileH = ((window.innerWidth * 1.3) / 5) * 1.25;
-    setClipH(pickSize([720, 1080, 2160], tileH, window.devicePixelRatio || 1, heightCap(netInfo())));
+    // clip rendition for this screen, by the tile's short side (its width: a column of a 130% wide wall)
+    const tileW = (window.innerWidth * 1.3) / 5;
+    setClipH(Math.ceil(tileW * Math.min(window.devicePixelRatio || 1, 2)));
     const id = window.setTimeout(() => setClips(true), 2500); // after the hero and first paint settle
     return () => clearTimeout(id);
   }, [on, reduce]);
@@ -75,7 +75,7 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
               {[...list, ...list].map((p, i) => {
                 const clip = clips && i === 1 ? W.videos[p] : undefined; // one clip per column, the rest stay stills
                 const hq = W.hq?.[p];
-                const hqClip = clip && hq?.video?.length ? videoSources(hq, pickSize(hq.video, clipH)) : null;
+                const hqClip = clip && hq?.video?.length ? videoSources(hq, pickSize(hq.video, clipH, 1, heightCap(netInfo()))) : null;
                 const loading = c < 3 && i < 2 ? 'eager' : 'lazy';
                 return (
                   <div key={i} className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">

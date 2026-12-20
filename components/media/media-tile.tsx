@@ -45,7 +45,7 @@ export const MediaTile = React.memo(function MediaTile({
   const poster = hqPoster
     ? posterUrl(hqPoster, box ? pickSize(hqPoster.poster, box.w, box.dpr) : pickSize(hqPoster.poster, 960))
     : (real && realMedia(posterIn)) || posterIn;
-  const sources = sourcesIn ?? (kind === 'video' && hq?.video?.length ? videoSources(hq, box ? pickSize(hq.video, box.h, box.dpr, box.cap) : pickSize(hq.video, 0)) : undefined);
+  const sources = sourcesIn ?? (kind === 'video' && hq?.video?.length ? videoSources(hq, box ? pickSize(hq.video, Math.min(box.w, box.h), box.dpr, box.cap) : pickSize(hq.video, 0)) : undefined);
 
   React.useEffect(() => {
     if (kind !== 'video' || controls) return;

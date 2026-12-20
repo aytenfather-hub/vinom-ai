@@ -16,6 +16,7 @@ import { createServiceClient as svc } from '@/lib/supabase/admin';
 import { converseReal, deleteConversationReal, getConversationReal, listConversationsReal, patchConversationReal } from '@/lib/server/agent-real';
 import type { Conversation } from '@/lib/server/agent';
 import { after } from 'next/server';
+import { readShowcaseTar } from '@/lib/server/showcase-unpack';
 import { composeAndStore } from '@/lib/server/ads/compose-store';
 import { ffmpegLookup, ffmpegPath, ffmpegVersion } from '@/lib/server/compose/ffmpeg';
 import type { AdShot } from '@/lib/server/ads/types';
@@ -64,7 +65,9 @@ type Queued = {
   /** replace a site-media file with a smaller re-encode of it (≤ 1 MB, MP4 or WebP by magic bytes, nothing else) */
   siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
   /** one-time, path-scoped signed upload URLs (≈2 h) for site-media files too big to pass inline; bucket limits still apply */
-  siteSign?: { name: string; ext: 'mp4' | 'webp' | 'webm' | 'avif'; dir?: 'v1' | 'v2' }[];
+  siteSign?: { name: string; ext: 'mp4' | 'webp' | 'webm' | 'avif' | 'tar'; dir?: 'v1' | 'v2' | 'inbox' }[];
+  /** showcase renditions: unpack site-media inbox/<name>.tar (uploaded with siteSign) into v2/, file by file, checked; in the background */
+  siteUnpack?: string;
   /** read links (10 min) to the outputs of the admin's own generations, to review a test result */
   peek?: string[];
   /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
@@ -87,7 +90,7 @@ type Queued = {
 };
 
 const SITE_BUCKET = 'site-media';
-const SITE_MIME: Record<string, string> = { webp: 'image/webp', avif: 'image/avif', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' };
+const SITE_MIME: Record<string, string> = { tar: 'application/x-tar', webp: 'image/webp', avif: 'image/avif', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' };
 
 export async function POST(req: Request) {
   const denied = cronGuard(req);
@@ -352,13 +355,34 @@ export async function POST(req: Request) {
   if (q.siteSign) {
     const out: unknown[] = [];
     for (const f of q.siteSign.slice(0, 40)) {
-      if (!/^[a-z0-9-]{1,48}$/.test(f.name) || !['mp4', 'webp', 'webm', 'avif'].includes(f.ext)) { out.push({ name: f.name, error: 'bad_name' }); continue; }
-      const key = `${f.dir === 'v2' ? 'v2' : 'v1'}/${f.name}.${f.ext}`;
+      const tar = f.ext === 'tar';
+      if (!/^[a-z0-9-]{1,48}$/.test(f.name) || !['mp4', 'webp', 'webm', 'avif', 'tar'].includes(f.ext) || tar !== (f.dir === 'inbox')) { out.push({ name: f.name, error: 'bad_name' }); continue; }
+      const key = `${tar ? 'inbox' : f.dir === 'v2' ? 'v2' : 'v1'}/${f.name}.${f.ext}`;
       const { data, error } = await sb.storage.from(SITE_BUCKET).createSignedUploadUrl(key, { upsert: true });
       out.push(error || !data ? { name: f.name, error: error?.message ?? 'no_url' } : { name: f.name, key, path: data.path, token: data.token });
     }
     await auditReal(user, 'selftest.site_sign', 'user', user.id, { keys: out.map((o) => (o as { key?: string }).key ?? null) });
     return ok({ ran: true, results: out });
+  }
+
+  if (q.siteUnpack) {
+    const name = q.siteUnpack;
+    if (!/^[a-z0-9-]{1,48}$/.test(name)) return fail(400, 'bad_name', 'bad name');
+    after(async () => {
+      const key = `inbox/${name}.tar`;
+      const { data: blob, error } = await sb.storage.from(SITE_BUCKET).download(key);
+      if (error || !blob) { await auditReal(user, 'selftest.site_unpack', 'user', user.id, { name, error: error?.message ?? 'missing' }); return; }
+      const { files, skipped } = readShowcaseTar(Buffer.from(await blob.arrayBuffer()));
+      const done: string[] = [];
+      const failed: { name: string; error: string }[] = [];
+      for (const f of files) {
+        const { error: upErr } = await sb.storage.from(SITE_BUCKET).upload(`v2/${f.name}`, f.bytes, { contentType: f.mime, upsert: true, cacheControl: '31536000' });
+        if (upErr) failed.push({ name: f.name, error: upErr.message }); else done.push(f.name);
+      }
+      await sb.storage.from(SITE_BUCKET).remove([key]);
+      await auditReal(user, 'selftest.site_unpack', 'user', user.id, { name, uploaded: done.length, failed, skipped });
+    });
+    return ok({ ran: true, unpacking: name });
   }
 
   if (q.autoPick) {

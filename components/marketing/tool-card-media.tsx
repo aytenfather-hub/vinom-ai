@@ -28,7 +28,7 @@ export function ToolCardMedia({ slug, seed, alt }: { slug: string; seed: string;
     const dpr = window.devicePixelRatio || 1;
     const cap = heightCap(netInfo());
     setFit({
-      h: hq.video?.length ? pickSize(hq.video, r.height, dpr, cap) : 0,
+      h: hq.video?.length ? pickSize(hq.video, Math.min(r.width, r.height), dpr, cap) : 0,
       w: pickSize(hq.poster, r.width, dpr, cap === Infinity ? Infinity : (cap * 16) / 9),
     });
   }, [hq]);

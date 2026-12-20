@@ -30,7 +30,8 @@ describe('showcase renditions', () => {
     expect(s.map((x) => x.type.split(';')[0])).toEqual(['video/webm', 'video/mp4']);
     expect(s[0].src).toMatch(/v2\/vid-01-2160-av1\.webm$/);
     expect(s[1].src).toMatch(/v2\/vid-01-2160\.mp4$/);
-    expect(s[1].type).toContain('avc1.640033');
+    expect(s[1].type).toContain("avc1.640033");
+    expect(videoSources({ name: "x", video: [720], poster: [] }, 720)[0].type).toContain("av01.0.05M.08");
     expect(posterSrcSet({ name: 'img-01', poster: [960, 480] }, 'avif')).toMatch(/img-01-poster-480\.avif 480w, .*img-01-poster-960\.avif 960w$/);
   });
 });
