@@ -12,7 +12,7 @@ import { rateLimit } from '@/lib/server/rate-limit';
 import type { Generation, MediaOutput, User } from '@/lib/types';
 import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
-import { maxImagesFor, NEEDS_IMAGE } from './inputs';
+import { maxImagesFor, NEEDS_IMAGE, relightEditPrompt } from './inputs';
 import { parseInputRef } from './input-ref';
 import { blockedMessage, featureOn, moderatePrompt } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
@@ -229,7 +229,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
   const promptOptional = tool === 'apps.run' || tool === 'edit.image' || tool === 'edit.video' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
-  const providerPrompt = app ? app.prompt : [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
+  let providerPrompt = app ? app.prompt : [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[priceTool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
@@ -315,13 +315,12 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     params.upscaleFactor = factor;
     params.sourceSize = `${info.width}x${info.height}`;
   } else if (tool === 'edit.image' && p.tool === 'relight') {
-    // one image of the user's own; the output keeps its shape at ≤ 1 megapixel (the price is per megapixel)
+    // one image of the user's own
     if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
     const size = await imageSize(user.id, inputs[0].ref, inputs[0].url);
     if (!size) return failRes(400, 'invalid_input', 'We could not read this image. Try a JPG or PNG file.');
-    const out = relightSize(size.w, size.h);
-    params.outWidth = out.w;
-    params.outHeight = out.h;
+    // an identity-keeping edit told where the light comes from; the image keeps its own shape
+    providerPrompt = relightEditPrompt(prompt, p);
   } else if (tool === 'edit.image' && (p.tool === 'inpaint' || p.tool === 'outpaint')) {
     // one image of the user's own; the mask / canvas is computed here from its real size, never taken from the browser
     if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
@@ -658,9 +657,3 @@ export function upscaleFactor(shortSide: number, target: string): number | null 
   return Math.min(4, Math.round(f * 100) / 100);
 }
 
-/** IC-Light output size: the image's own shape, at most 1 megapixel, sides a multiple of 8. */
-export function relightSize(w: number, h: number): { w: number; h: number } {
-  const k = Math.min(1, Math.sqrt(1_000_000 / (w * h)));
-  const r8 = (n: number) => Math.max(256, Math.floor((n * k) / 8) * 8);
-  return { w: r8(w), h: r8(h) };
-}

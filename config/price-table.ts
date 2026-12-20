@@ -79,8 +79,6 @@ export const modelBase: Record<string, ModelPrice> = {
   'bg-remover': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.00042, real: true },
   'flux-fill-pro': { perUnit: 8, unit: 'image', providerUsdPerUnit: 0.05, real: true },
   'bria-expand': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04, real: true },
-  // fal IC-Light v2: $0.10 per output megapixel; the server caps the output at 1 MP → 16 ✦ (2.65×)
-  'iclight-v2': { perUnit: 16, unit: 'image', providerUsdPerUnit: 0.1, real: true },
   // fal Topaz video upscale, per second of video, by output resolution (fal list: $0.02/s to 1080p, $0.08/s above)
   'topaz-video-upscale': { perUnit: 4, unit: 'second', providerUsdPerUnit: 0.02, real: true, res: { '1080p': { perUnit: 4, providerUsdPerUnit: 0.02 }, '4K': { perUnit: 13, providerUsdPerUnit: 0.08 } } },
   // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
@@ -106,7 +104,7 @@ export const toolBase: Record<string, ToolPrice> = {
   'edit.upscale-video': { perUnit: 4, unit: 'second', providerUsdPerUnit: 0.02 },
   'edit.inpaint': { perUnit: 8, unit: 'image', providerUsdPerUnit: 0.05 }, // FLUX Fill Pro $0.05/image → 2.65×
   'edit.outpaint': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04 }, // Bria Expand $0.04/image → 2.9×
-  'edit.relight': { perUnit: 16, unit: 'image', providerUsdPerUnit: 0.1 },
+  'edit.relight': { perUnit: 6, unit: 'image', providerUsdPerUnit: 0.039 }, // Nano Banana edit, 2.55×
   'edit.stabilize': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.01 },
   'edit.color': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.01 },
   'edit.reframe': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.012 },
