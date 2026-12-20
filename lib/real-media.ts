@@ -1,4 +1,6 @@
 import map from '@/config/real-media.json';
+import hqMap from '@/config/real-media-hq.json';
+import type { ShowcaseItem } from '@/lib/showcase';
 
 /**
  * Real results of our own models that replace the procedural placeholder samples (/samples/...) on every
@@ -15,4 +17,12 @@ export function realMedia(src: string | undefined): string | null {
   if (!src || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
   const key = table[src];
   return key ? BASE + key : null;
+}
+
+const hqTable = hqMap as Record<string, ShowcaseItem>;
+
+/** The same picture at top quality (v2 responsive renditions, lib/showcase) for a sample path, or null. */
+export function realMediaHq(src: string | undefined): ShowcaseItem | null {
+  if (!src || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
+  return hqTable[src] ?? null;
 }

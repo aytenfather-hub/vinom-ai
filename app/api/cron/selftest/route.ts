@@ -58,13 +58,13 @@ type Queued = {
   /** marketing studio: read one public product page as the admin (real scrape → Claude → photos into the library) */
   scrape?: { url: string; locale?: 'ar' | 'en' };
   /** several generations in one run (same admin, same normal path); `assetId` per job = its start frame, else text only */
-  jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string }[];
+  jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string; label?: 'start' | 'source'; kind?: 'image' | 'video' }[];
   /** copy finished generations of this admin into the public `site-media` bucket (marketing pages, flag ui.real_media) */
   publish?: { generationId: string; name: string }[];
   /** replace a site-media file with a smaller re-encode of it (≤ 1 MB, MP4 or WebP by magic bytes, nothing else) */
   siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
   /** one-time, path-scoped signed upload URLs (≈2 h) for site-media files too big to pass inline; bucket limits still apply */
-  siteSign?: { name: string; ext: 'mp4' | 'webp' }[];
+  siteSign?: { name: string; ext: 'mp4' | 'webp' | 'webm' | 'avif'; dir?: 'v1' | 'v2' }[];
   /** read links (10 min) to the outputs of the admin's own generations, to review a test result */
   peek?: string[];
   /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
@@ -87,7 +87,7 @@ type Queued = {
 };
 
 const SITE_BUCKET = 'site-media';
-const SITE_MIME: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' };
+const SITE_MIME: Record<string, string> = { webp: 'image/webp', avif: 'image/avif', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mp3: 'audio/mpeg' };
 
 export async function POST(req: Request) {
   const denied = cronGuard(req);
@@ -225,7 +225,7 @@ export async function POST(req: Request) {
   if (q.jobs) {
     const out: unknown[] = [];
     for (const j of q.jobs.slice(0, 40)) {
-      const inputs = j.assetId ? [{ kind: 'image', url: `asset:${j.assetId}`, label: 'start' }] : [];
+      const inputs = j.assetId ? [{ kind: j.kind === 'video' ? 'video' : 'image', url: `asset:${j.assetId}`, label: j.label === 'source' ? 'source' : 'start' }] : [];
       const r = await startGeneration(user, { tool: j.tool, prompt: j.prompt, params: j.params, inputs }, { testModelOff: q.modelOff === true, testReviewFail: q.reviewFail === true });
       out.push(r.ok ? { id: r.generation.id, cost: r.generation.cost } : { error: r.code, message: r.message });
     }
@@ -335,7 +335,7 @@ export async function POST(req: Request) {
   }
 
   if (q.peek) {
-    const { data: rows } = await sb.from('generations').select('id, outputs').in('id', q.peek.slice(0, 8)).eq('user_id', user.id);
+    const { data: rows } = await sb.from('generations').select('id, outputs').in('id', q.peek.slice(0, 40)).eq('user_id', user.id);
     const out: { id: string; urls: string[] }[] = [];
     for (const r of rows ?? []) {
       const paths = ((r.outputs as { path?: string }[] | null) ?? []).flatMap((o) => (o.path ? [o.path] : []));
@@ -351,9 +351,9 @@ export async function POST(req: Request) {
 
   if (q.siteSign) {
     const out: unknown[] = [];
-    for (const f of q.siteSign.slice(0, 8)) {
-      if (!/^[a-z0-9-]{1,40}$/.test(f.name) || (f.ext !== 'mp4' && f.ext !== 'webp')) { out.push({ name: f.name, error: 'bad_name' }); continue; }
-      const key = `v1/${f.name}.${f.ext}`;
+    for (const f of q.siteSign.slice(0, 40)) {
+      if (!/^[a-z0-9-]{1,48}$/.test(f.name) || !['mp4', 'webp', 'webm', 'avif'].includes(f.ext)) { out.push({ name: f.name, error: 'bad_name' }); continue; }
+      const key = `${f.dir === 'v2' ? 'v2' : 'v1'}/${f.name}.${f.ext}`;
       const { data, error } = await sb.storage.from(SITE_BUCKET).createSignedUploadUrl(key, { upsert: true });
       out.push(error || !data ? { name: f.name, error: error?.message ?? 'no_url' } : { name: f.name, key, path: data.path, token: data.token });
     }

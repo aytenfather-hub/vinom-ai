@@ -3,11 +3,15 @@ import * as React from 'react';
 import wall from '@/config/hero-wall.json';
 import { useCatalog } from '@/lib/api/catalog';
 import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
+import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
 import { cn } from '@/lib/utils';
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/`;
-type Wall = { posters: string[]; videos: Record<string, string> };
+/** `hq`: v1 poster key → the same picture at top quality (v2 renditions); a poster without one keeps its v1 file */
+type Wall = { posters: string[]; videos: Record<string, string>; hq?: Record<string, ShowcaseItem> };
 const W = wall as Wall;
+/** a wall column is ~26vw wide on md+ (5 columns over a 130% wide tilted wall), ~45vw on phones (3 columns) */
+const TILE_SIZES = '(min-width: 768px) 26vw, 45vw';
 type NavExtras = Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
 
 /** Clips play only on a capable, wide, non-data-saving device; everything else gets the still wall (posters). */
@@ -31,10 +35,14 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
   const reduce = useReducedMotionSafe();
   const ref = React.useRef<HTMLDivElement>(null);
   const [clips, setClips] = React.useState(false);
+  const [clipH, setClipH] = React.useState(0);
   const [visible, setVisible] = React.useState(true);
 
   React.useEffect(() => {
     if (!on || reduce || !canPlayClips()) return;
+    // clip rendition for this screen: a tile is a column wide and 5/4 of that tall
+    const tileH = ((window.innerWidth * 1.3) / 5) * 1.25;
+    setClipH(pickSize([720, 1080, 2160], tileH, window.devicePixelRatio || 1, heightCap(netInfo())));
     const id = window.setTimeout(() => setClips(true), 2500); // after the hero and first paint settle
     return () => clearTimeout(id);
   }, [on, reduce]);
@@ -66,13 +74,28 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
             <div className={cn('hero-wall-col flex flex-col gap-3 md:gap-4', c % 2 ? 'hero-wall-down' : 'hero-wall-up')} style={{ animationDuration: `${70 + c * 9}s` }}>
               {[...list, ...list].map((p, i) => {
                 const clip = clips && i === 1 ? W.videos[p] : undefined; // one clip per column, the rest stay stills
+                const hq = W.hq?.[p];
+                const hqClip = clip && hq?.video?.length ? videoSources(hq, pickSize(hq.video, clipH)) : null;
+                const loading = c < 3 && i < 2 ? 'eager' : 'lazy';
                 return (
                   <div key={i} className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
                     {clip ? (
-                      <video src={BASE + clip} poster={BASE + p} muted loop playsInline autoPlay preload="none" className="size-full object-cover" />
+                      hqClip && hq ? (
+                        <video poster={posterUrl(hq, pickSize(hq.poster, 960))} muted loop playsInline autoPlay preload="none" className="size-full object-cover">
+                          {hqClip.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
+                        </video>
+                      ) : (
+                        <video src={BASE + clip} poster={BASE + p} muted loop playsInline autoPlay preload="none" className="size-full object-cover" />
+                      )
+                    ) : hq ? (
+                      <picture className="block size-full">
+                        <source type="image/avif" srcSet={posterSrcSet(hq, 'avif')} sizes={TILE_SIZES} />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={posterUrl(hq, pickSize(hq.poster, 640))} srcSet={posterSrcSet(hq, 'webp')} sizes={TILE_SIZES} alt="" loading={loading} decoding="async" className="size-full object-cover" />
+                      </picture>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={BASE + p} alt="" loading={c < 3 && i < 2 ? 'eager' : 'lazy'} decoding="async" className="size-full object-cover" />
+                      <img src={BASE + p} alt="" loading={loading} decoding="async" className="size-full object-cover" />
                     )}
                   </div>
                 );

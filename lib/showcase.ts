@@ -1,0 +1,59 @@
+/**
+ * Showcase media at top quality (v2 renditions in the public `site-media` bucket).
+ *
+ * Each item has a master at the top resolution (4K or 1080p) and smaller renditions next to it:
+ *   video  v2/<name>-<h>-av1.webm (AV1) and v2/<name>-<h>.mp4 (H.264 + faststart), for each height h
+ *   poster v2/<name>-poster-<w>.avif and v2/<name>-poster-<w>.webp, for each width w
+ * The browser gets the smallest rendition that is still sharp for the tile it is drawn in (CSS size × DPR),
+ * capped on data-saver / slow networks / low-memory devices, and the first codec it can play (AV1, then H.264).
+ * Nothing here changes what a page does: only which file of the same picture is fetched.
+ */
+
+export type ShowcaseItem = { name: string; video?: number[]; poster: number[] };
+export type NetInfo = { saveData?: boolean; effectiveType?: string; deviceMemory?: number };
+
+const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/v2/`;
+
+const AV1: Record<number, string> = { 480: 'av01.0.04M.08', 720: 'av01.0.05M.08', 1080: 'av01.0.08M.08', 1440: 'av01.0.12M.08', 2160: 'av01.0.12M.08' };
+const AVC: Record<number, string> = { 480: 'avc1.64001E', 720: 'avc1.64001F', 1080: 'avc1.640028', 1440: 'avc1.640032', 2160: 'avc1.640033' };
+
+/** Largest height worth fetching on this connection/device (Infinity = no cap). */
+export function heightCap(net: NetInfo = {}): number {
+  if (net.saveData || /(^|-)2g|3g/.test(net.effectiveType ?? '')) return 720;
+  if ((net.deviceMemory ?? 8) < 4) return 1080;
+  return Infinity;
+}
+
+/** Smallest available size ≥ need (CSS px × DPR, DPR capped at 2), within the cap; else the largest within it; else the smallest. */
+export function pickSize(available: readonly number[], css: number, dpr = 1, cap = Infinity): number {
+  const sorted = [...available].sort((a, b) => a - b);
+  if (!sorted.length) return 0;
+  const need = Math.ceil(Math.max(1, css) * Math.min(Math.max(dpr, 1), 2));
+  const allowed = sorted.filter((s) => s <= cap);
+  if (!allowed.length) return sorted[0];
+  return allowed.find((s) => s >= need) ?? allowed[allowed.length - 1];
+}
+
+/** <source> list for one height: AV1 first (smaller), H.264 for everyone else. */
+export function videoSources(item: ShowcaseItem, h: number): { src: string; type: string }[] {
+  return [
+    { src: `${BASE}${item.name}-${h}-av1.webm`, type: `video/webm; codecs="${AV1[h] ?? 'av01.0.08M.08'}"` },
+    { src: `${BASE}${item.name}-${h}.mp4`, type: `video/mp4; codecs="${AVC[h] ?? 'avc1.640028'}"` },
+  ];
+}
+
+export function posterUrl(item: ShowcaseItem, w: number, fmt: 'webp' | 'avif' = 'webp'): string {
+  return `${BASE}${item.name}-poster-${w}.${fmt}`;
+}
+
+/** srcset for <picture>/<img>: every width of the poster in one format. */
+export function posterSrcSet(item: ShowcaseItem, fmt: 'webp' | 'avif'): string {
+  return [...item.poster].sort((a, b) => a - b).map((w) => `${posterUrl(item, w, fmt)} ${w}w`).join(', ');
+}
+
+/** The device's network hints (Chrome/Android only; others report nothing → no cap). */
+export function netInfo(): NetInfo {
+  if (typeof navigator === 'undefined') return {};
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+  return { saveData: nav.connection?.saveData, effectiveType: nav.connection?.effectiveType, deviceMemory: nav.deviceMemory };
+}
