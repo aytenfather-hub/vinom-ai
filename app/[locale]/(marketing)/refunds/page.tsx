@@ -1,14 +1,8 @@
-import type { Metadata } from 'next';
-import { setRequestLocale } from 'next-intl/server';
-import { LegalDocument, legalMetadata } from '@/components/company/legal-doc';
+import { permanentRedirect } from 'next/navigation';
+import { pathPrefix } from '@/i18n/routing';
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const { locale } = await params;
-  return legalMetadata('refunds', locale);
-}
-
+/** Moved to /legal/terms (official texts). Old links and bookmarks land on the new page. */
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  setRequestLocale(locale);
-  return <LegalDocument id="refunds" />;
+  permanentRedirect(`${pathPrefix(locale)}/legal/terms#s8`);
 }

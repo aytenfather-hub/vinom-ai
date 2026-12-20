@@ -46,7 +46,7 @@ export function SignupForm() {
     setErrors({});
     setBusy(true);
     try {
-      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale } });
+      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale, terms: true } });
       if (res.needsConfirmation) {
         window.location.assign(`${prefix}/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
         return;
@@ -83,6 +83,12 @@ export function SignupForm() {
       </header>
 
       <OAuthButtons next={onboardingUrl} disabled={busy} />
+      <p className="-mt-2 text-center t-caption text-text-muted" data-testid="signup-consent-line">
+        {t.rich('signup.byContinuing', {
+          terms: (c) => <Link href="/legal/terms" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
+          privacy: (c) => <Link href="/legal/privacy" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
+        })}
+      </p>
       <OrDivider />
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -113,8 +119,8 @@ export function SignupForm() {
             />
             <label htmlFor="signup-terms" className="t-body text-text-muted">
               {t.rich('signup.terms', {
-                terms: (c) => <Link href="/terms" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
-                privacy: (c) => <Link href="/privacy" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
+                terms: (c) => <Link href="/legal/terms" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
+                privacy: (c) => <Link href="/legal/privacy" target="_blank" className="font-semibold text-text underline underline-offset-4">{c}</Link>,
               })}
             </label>
           </div>

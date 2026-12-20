@@ -9,6 +9,10 @@ import { pickMessages } from '@/components/providers/scoped-messages';
 import { routing, dirOf } from '@/i18n/routing';
 import { fontVars } from '../fonts';
 import { Providers } from '@/components/providers/providers';
+import { ConsentMount } from '@/components/consent/consent-mount';
+import { organizationJsonLd } from '@/config/company';
+
+const ORG_LD = JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c');
 import '../globals.css';
 
 export const viewport: Viewport = {
@@ -56,11 +60,13 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         {/* every page shows media from the storage host: open that connection while the HTML is still arriving */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL ? <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} /> : null}
         {themePref === 'system' ? <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /> : null}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_LD }} />
       </head>
       <body>
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Providers locale={locale} reduceMotion={reduceMotion} demoMode={demoMode}>
             {children}
+            <ConsentMount />
           </Providers>
         </NextIntlClientProvider>
       </body>

@@ -15,9 +15,27 @@
     "reference": "Your reference:",
     "sendAnother": "Send another message",
     "privacyNote": "We only use these details to reply to you.",
-    "team": { "1-10": "1–10 people", "11-50": "11–50 people", "51-200": "51–200 people", "201-1000": "201–1,000 people", "1000+": "1,000+ people" },
-    "volumes": { "lt10k": "Under ✦ 10,000 a month", "10k-100k": "✦ 10,000 – 100,000", "100k-1m": "✦ 100,000 – 1M", "gt1m": "More than ✦ 1M" },
-    "topics": { "general": "General question", "support": "Help with my account", "billing": "Billing & refunds", "press": "Press & media", "partnership": "Partnerships", "sales": "Sales / Enterprise" },
+    "team": {
+      "1-10": "1–10 people",
+      "11-50": "11–50 people",
+      "51-200": "51–200 people",
+      "201-1000": "201–1,000 people",
+      "1000+": "1,000+ people"
+    },
+    "volumes": {
+      "lt10k": "Under ✦ 10,000 a month",
+      "10k-100k": "✦ 10,000 – 100,000",
+      "100k-1m": "✦ 100,000 – 1M",
+      "gt1m": "More than ✦ 1M"
+    },
+    "topics": {
+      "general": "General question",
+      "support": "Help with my account",
+      "billing": "Billing & refunds",
+      "press": "Press & media",
+      "partnership": "Partnerships",
+      "sales": "Sales / Enterprise"
+    },
     "errors": {
       "name": "Enter your name (at least 2 characters)",
       "email": "Enter a valid email address",
@@ -43,7 +61,10 @@
     }
   },
   "enterprise": {
-    "meta": { "title": "VINOM for Enterprise", "description": "Shared credit pools, SSO, audit logs, Arabic-first localisation and volume pricing for brands and agencies." },
+    "meta": {
+      "title": "VINOM for Enterprise",
+      "description": "Shared credit pools, SSO, audit logs, Arabic-first localisation and volume pricing for brands and agencies."
+    },
     "eyebrow": "VINOM for Enterprise",
     "title": "Creative at brand scale",
     "body": "Give every team one studio for images, video and sound — with shared credits, brand controls, and security your IT team will sign off on.",
@@ -56,12 +77,30 @@
       "title": "One platform from brief to final cut",
       "body": "Replace a patchwork of tools and accounts with one workspace your whole team can use.",
       "items": {
-        "pool": { "title": "Shared credit pools", "body": "Buy credits once and allocate budgets by team, project or market. Every spend is visible." },
-        "seats": { "title": "Seats, roles and projects", "body": "Invite your team, set view or edit rights per project, and remove access in one click." },
-        "arabic": { "title": "Arabic-first, not translated", "body": "Arabic prompts, Arabic voices and right-to-left layouts — for content that sounds local in every market." },
-        "queue": { "title": "Priority render queue", "body": "Dedicated concurrency so launch-day work never waits behind the crowd." },
-        "brand": { "title": "Brand kits and characters", "body": "Lock colours, logos and consented characters so every output stays on brand." },
-        "api": { "title": "API and webhooks", "body": "Plug generation into your CMS, DAM or ad pipeline with the same credits." }
+        "pool": {
+          "title": "Shared credit pools",
+          "body": "Buy credits once and allocate budgets by team, project or market. Every spend is visible."
+        },
+        "seats": {
+          "title": "Seats, roles and projects",
+          "body": "Invite your team, set view or edit rights per project, and remove access in one click."
+        },
+        "arabic": {
+          "title": "Arabic-first, not translated",
+          "body": "Arabic prompts, Arabic voices and right-to-left layouts — for content that sounds local in every market."
+        },
+        "queue": {
+          "title": "Priority render queue",
+          "body": "Dedicated concurrency so launch-day work never waits behind the crowd."
+        },
+        "brand": {
+          "title": "Brand kits and characters",
+          "body": "Lock colours, logos and consented characters so every output stays on brand."
+        },
+        "api": {
+          "title": "API and webhooks",
+          "body": "Plug generation into your CMS, DAM or ad pipeline with the same credits."
+        }
       }
     },
     "security": {
@@ -70,14 +109,38 @@
       "body": "Enterprise workspaces come with the controls security and legal teams ask for.",
       "note": "Certifications are in progress during the preview. Security questionnaires and a DPA are available on request.",
       "items": {
-        "sso": { "title": "Single sign-on", "body": "SAML and OIDC with your identity provider, plus enforced 2FA." },
-        "rbac": { "title": "Role-based access", "body": "Owner, admin, editor and viewer roles across projects." },
-        "audit": { "title": "Audit logs", "body": "Every sign-in, export and permission change, exportable." },
-        "residency": { "title": "Data residency", "body": "Choose GCC or EU storage for content and backups." },
-        "training": { "title": "No training on your work", "body": "Your private content is never used to train models." },
-        "encryption": { "title": "Encryption", "body": "TLS in transit and AES-256 at rest." },
-        "consent": { "title": "Consent records", "body": "Likeness and voice consent captured and kept per character." },
-        "dpa": { "title": "DPA & reviews", "body": "Data processing agreement and security review support." }
+        "sso": {
+          "title": "Single sign-on",
+          "body": "SAML and OIDC with your identity provider, plus enforced 2FA."
+        },
+        "rbac": {
+          "title": "Role-based access",
+          "body": "Owner, admin, editor and viewer roles across projects."
+        },
+        "audit": {
+          "title": "Audit logs",
+          "body": "Every sign-in, export and permission change, exportable."
+        },
+        "residency": {
+          "title": "Data residency",
+          "body": "Choose GCC or EU storage for content and backups."
+        },
+        "training": {
+          "title": "No training on your work",
+          "body": "Your private content is never used to train models."
+        },
+        "encryption": {
+          "title": "Encryption",
+          "body": "TLS in transit and AES-256 at rest."
+        },
+        "consent": {
+          "title": "Consent records",
+          "body": "Likeness and voice consent captured and kept per character."
+        },
+        "dpa": {
+          "title": "DPA & reviews",
+          "body": "Data processing agreement and security review support."
+        }
       }
     },
     "pricing": {
@@ -89,9 +152,30 @@
       "talk": "Talk to us",
       "footnote": "Indicative pricing for the preview. Final terms are set in your order form.",
       "tiers": {
-        "growth": { "name": "Growth", "for": "For a single brand or team", "f0": "Up to 25 seats", "f1": "Shared credit pool and budgets", "f2": "Priority queue", "f3": "Email support, 1-day response" },
-        "scale": { "name": "Scale", "for": "For multi-market brands and agencies", "f0": "Up to 100 seats", "f1": "SSO and audit logs", "f2": "Dedicated concurrency", "f3": "Named success manager" },
-        "custom": { "name": "Custom", "for": "For networks and platforms", "f0": "Unlimited seats", "f1": "Data residency options", "f2": "Custom models and API limits", "f3": "SLA and 24/7 support" }
+        "growth": {
+          "name": "Growth",
+          "for": "For a single brand or team",
+          "f0": "Up to 25 seats",
+          "f1": "Shared credit pool and budgets",
+          "f2": "Priority queue",
+          "f3": "Email support, 1-day response"
+        },
+        "scale": {
+          "name": "Scale",
+          "for": "For multi-market brands and agencies",
+          "f0": "Up to 100 seats",
+          "f1": "SSO and audit logs",
+          "f2": "Dedicated concurrency",
+          "f3": "Named success manager"
+        },
+        "custom": {
+          "name": "Custom",
+          "for": "For networks and platforms",
+          "f0": "Unlimited seats",
+          "f1": "Data residency options",
+          "f2": "Custom models and API limits",
+          "f3": "SLA and 24/7 support"
+        }
       }
     },
     "contact": {
@@ -106,7 +190,10 @@
     }
   },
   "developers": {
-    "meta": { "title": "Developers · API", "description": "Generate images, video and audio from your own apps with the VINOM REST API, webhooks and the same credits as the app." },
+    "meta": {
+      "title": "Developers · API",
+      "description": "Generate images, video and audio from your own apps with the VINOM REST API, webhooks and the same credits as the app."
+    },
     "eyebrow": "VINOM API",
     "title": "Build with VINOM",
     "body": "One REST API for every studio. Create generations, track them with webhooks, and pay with the same ✦ credits you use in the app.",
@@ -114,14 +201,31 @@
     "readDocs": "Read the docs",
     "highlightsLabel": "API highlights",
     "highlights": {
-      "rest": { "title": "Simple REST + JSON", "body": "Bearer-token auth, predictable resources and idempotent writes." },
-      "credits": { "title": "Same credits as the app", "body": "Prices are computed on our side and reserved, captured or refunded automatically." },
-      "webhooks": { "title": "Webhooks, not polling", "body": "Get a signed callback the moment a job succeeds or fails." }
+      "rest": {
+        "title": "Simple REST + JSON",
+        "body": "Bearer-token auth, predictable resources and idempotent writes."
+      },
+      "credits": {
+        "title": "Same credits as the app",
+        "body": "Prices are computed on our side and reserved, captured or refunded automatically."
+      },
+      "webhooks": {
+        "title": "Webhooks, not polling",
+        "body": "Get a signed callback the moment a job succeeds or fails."
+      }
     },
     "mockBadge": "Preview",
     "mockNote": "These docs describe the planned API. Calls aren't live during the Phase 1 preview.",
     "docsNav": "API reference",
-    "nav": { "auth": "Authentication", "create": "Create a generation", "get": "Get a generation", "webhooks": "Webhooks", "credits": "Credits", "limits": "Rate limits", "errors": "Errors" },
+    "nav": {
+      "auth": "Authentication",
+      "create": "Create a generation",
+      "get": "Get a generation",
+      "webhooks": "Webhooks",
+      "credits": "Credits",
+      "limits": "Rate limits",
+      "errors": "Errors"
+    },
     "auth": {
       "p1": "Every request is authenticated with a secret API key sent in the Authorization header as a Bearer token.",
       "p2": "Create and revoke keys in <link>Settings → API keys</link>. A key is shown only once, so store it safely the moment you create it.",
@@ -140,7 +244,18 @@
         "webhook_url": "HTTPS URL that receives status events for this job."
       }
     },
-    "table": { "param": "Parameter", "type": "Type", "description": "Description", "required": "required", "plan": "Plan", "rpm": "Requests / min", "jobs": "Jobs at once", "status": "Status", "code": "Code", "meaning": "What it means" },
+    "table": {
+      "param": "Parameter",
+      "type": "Type",
+      "description": "Description",
+      "required": "required",
+      "plan": "Plan",
+      "rpm": "Requests / min",
+      "jobs": "Jobs at once",
+      "status": "Status",
+      "code": "Code",
+      "meaning": "What it means"
+    },
     "get": {
       "p1": "Returns the job's status, progress and — once it succeeds — signed URLs for each output.",
       "statusesLabel": "Possible statuses"
@@ -180,7 +295,11 @@
         "internal": "Something broke on our side. Safe to retry with the same Idempotency-Key."
       }
     },
-    "cta": { "title": "Ready to build?", "body": "Create a key, make your first call, and see it in your history.", "sales": "Need higher limits?" },
+    "cta": {
+      "title": "Ready to build?",
+      "body": "Create a key, make your first call, and see it in your history.",
+      "sales": "Need higher limits?"
+    },
     "copy": "Copy",
     "copiedShort": "Copied",
     "copied": "Code copied",
@@ -189,7 +308,10 @@
     "language": "Language"
   },
   "about": {
-    "meta": { "title": "About VINOM", "description": "Why we're building an Arabic-first AI studio for images, video and sound." },
+    "meta": {
+      "title": "About VINOM",
+      "description": "Why we're building an Arabic-first AI studio for images, video and sound."
+    },
     "eyebrow": "About VINOM",
     "title": "We make ideas move",
     "body": "VINOM is an AI studio for images, video and sound — built in the region, Arabic-first, and honest about what every creation costs.",
@@ -204,47 +326,111 @@
     },
     "pillars": {
       "title": "VINOM in numbers",
-      "languages": { "n": "2", "label": "first languages — Arabic and English, side by side" },
-      "balance": { "n": "1", "label": "credit balance for every studio and the API" },
-      "hidden": { "n": "0", "label": "hidden costs — you see the price before you press Generate" }
+      "languages": {
+        "n": "2",
+        "label": "first languages — Arabic and English, side by side"
+      },
+      "balance": {
+        "n": "1",
+        "label": "credit balance for every studio and the API"
+      },
+      "hidden": {
+        "n": "0",
+        "label": "hidden costs — you see the price before you press Generate"
+      }
     },
     "values": {
       "eyebrow": "What we believe",
       "title": "Four promises we design around",
       "items": {
-        "content": { "title": "The work is the hero", "body": "A calm, dark interface that steps back so your images and videos stand out." },
-        "credits": { "title": "Costs you can see", "body": "Every button that spends credits shows its price first, and failed jobs refund themselves." },
-        "arabic": { "title": "Local by default", "body": "Creators across the Arab world shape our roadmap, voices and presets." },
-        "consent": { "title": "Consent by default", "body": "Faces and voices are only used with clear permission — and can be removed at any time." }
+        "content": {
+          "title": "The work is the hero",
+          "body": "A calm, dark interface that steps back so your images and videos stand out."
+        },
+        "credits": {
+          "title": "Costs you can see",
+          "body": "Every button that spends credits shows its price first, and failed jobs refund themselves."
+        },
+        "arabic": {
+          "title": "Local by default",
+          "body": "Creators across the Arab world shape our roadmap, voices and presets."
+        },
+        "consent": {
+          "title": "Consent by default",
+          "body": "Faces and voices are only used with clear permission — and can be removed at any time."
+        }
       }
     },
     "timeline": {
       "eyebrow": "Timeline",
       "title": "How we got here",
       "items": {
-        "t2024": { "date": "2024", "title": "The first spark", "body": "A small team of designers and engineers starts testing Arabic prompts across every model they can find." },
-        "t2025a": { "date": "Early 2025", "title": "Private studio", "body": "A closed group of creators uses the first image and video studios for real client work." },
-        "t2025b": { "date": "Late 2025", "title": "Credits, rebuilt", "body": "We design the reserve-capture-refund credit model so nobody pays for a failed job." },
-        "t2026": { "date": "2026", "title": "Public preview", "body": "VINOM opens to everyone with image, video, audio, edit, marketing and film studios." },
-        "next": { "date": "Next", "title": "API and teams", "body": "Public API, enterprise workspaces and more Arabic voices and dialects." }
+        "t2024": {
+          "date": "2024",
+          "title": "The first spark",
+          "body": "A small team of designers and engineers starts testing Arabic prompts across every model they can find."
+        },
+        "t2025a": {
+          "date": "Early 2025",
+          "title": "Private studio",
+          "body": "A closed group of creators uses the first image and video studios for real client work."
+        },
+        "t2025b": {
+          "date": "Late 2025",
+          "title": "Credits, rebuilt",
+          "body": "We design the reserve-capture-refund credit model so nobody pays for a failed job."
+        },
+        "t2026": {
+          "date": "2026",
+          "title": "Public preview",
+          "body": "VINOM opens to everyone with image, video, audio, edit, marketing and film studios."
+        },
+        "next": {
+          "date": "Next",
+          "title": "API and teams",
+          "body": "Public API, enterprise workspaces and more Arabic voices and dialects."
+        }
       }
     },
-    "cta": { "title": "Make your first thing move", "body": "Start free with daily credits — no card needed.", "start": "Start free", "contact": "Contact us" }
+    "cta": {
+      "title": "Make your first thing move",
+      "body": "Start free with daily credits — no card needed.",
+      "start": "Start free",
+      "contact": "Contact us"
+    }
   },
   "contact": {
-    "meta": { "title": "Contact us", "description": "Questions about VINOM, billing, press or partnerships? Send us a message." },
-    "eyebrow": "Contact",
+    "meta": {
+      "title": "About / Contact",
+      "description": "Who runs VINOM (Rival Shop Ltd), our registered details, and how to reach support."
+    },
+    "eyebrow": "About / Contact",
     "title": "Talk to us",
     "body": "Questions, feedback or a problem with a generation? Send a message and a real person will reply.",
     "formTitle": "Send us a message",
     "channelsTitle": "Other ways to reach us",
     "channels": {
-      "help": { "title": "Help center", "body": "Instant answers to common questions" },
-      "support": { "title": "Support" },
-      "sales": { "title": "Sales & enterprise", "body": "Volume pricing, SSO and team plans" },
-      "press": { "title": "Press" },
-      "safety": { "title": "Report misuse" }
+      "help": {
+        "title": "Help center",
+        "body": "Instant answers to common questions"
+      },
+      "support": {
+        "title": "Support"
+      },
+      "sales": {
+        "title": "Sales & enterprise",
+        "body": "Volume pricing, SSO and team plans"
+      },
+      "press": {
+        "title": "Press"
+      },
+      "safety": {
+        "title": "Report misuse"
+      }
     },
-    "hours": { "title": "Support hours", "body": "Sunday to Thursday, 9:00–18:00 Gulf time. We usually reply within one business day." }
+    "hours": {
+      "title": "Support hours",
+      "body": "Sunday to Thursday, 9:00–18:00 Gulf time. We usually reply within one business day."
+    }
   }
 }

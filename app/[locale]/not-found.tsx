@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { MarketingHeader } from '@/components/layout/marketing-header';
+import { Footer } from '@/components/layout/footer';
 import { NotFoundArt } from '@/components/marketing/error-art';
 
 export default async function NotFound() {
@@ -18,6 +19,7 @@ export default async function NotFound() {
           <Button asChild variant="secondary" size="lg"><Link href="/explore">{t('404.explore')}</Link></Button>
         </div>
       </main>
+      <Footer />
     </>
   );
 }

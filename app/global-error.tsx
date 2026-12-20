@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { fontVars } from './fonts';
+import { CompanyLine } from '@/components/company/company-line';
 import './globals.css';
 
 /**
@@ -41,6 +42,18 @@ export default function GlobalError({ error, retry, reset }: { error: unknown; r
             <a href={lang === 'ar' ? '/ar' : '/en'} className="inline-flex h-12 items-center rounded-md border border-line bg-surface-2 px-6 t-label text-text hover:bg-surface-3">{c.home}</a>
           </div>
           {digest ? <p className="t-caption text-text-muted">{c.ref} <span className="font-mono" dir="ltr">{digest}</span></p> : null}
+          <footer className="mt-6 flex flex-col items-center gap-2 t-caption text-text-muted">
+            <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href={`/${lang}/legal/terms`} className="hover:text-text">{lang === 'ar' ? 'الشروط' : 'Terms'}</a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href={`/${lang}/legal/privacy`} className="hover:text-text">{lang === 'ar' ? 'الخصوصية' : 'Privacy'}</a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href={`/${lang}/legal/cookies`} className="hover:text-text">{lang === 'ar' ? 'الكوكيز' : 'Cookies'}</a>
+            </nav>
+            <span>© 2026 VINOM AI</span>
+            <CompanyLine locale={lang} className="max-w-3xl" />
+          </footer>
         </main>
       </body>
     </html>

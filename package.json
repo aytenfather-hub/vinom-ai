@@ -14,7 +14,7 @@
     "routes": "node scripts/routes.mjs > config/routes.json",
     "check:i18n": "node scripts/check-i18n.mjs",
     "i18n:scopes": "node scripts/client-namespaces.mjs",
-    "prebuild": "node scripts/client-namespaces.mjs",
+    "prebuild": "node scripts/client-namespaces.mjs && node scripts/build-legal.mjs",
     "db:test": "bash scripts/db-test-local.sh",
     "db:seed:gen": "node scripts/gen-catalog-seed.mts"
   },

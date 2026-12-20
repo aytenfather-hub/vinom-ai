@@ -6,10 +6,14 @@ import { Link } from '@/i18n/navigation';
 import { Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { NotFoundArt } from '@/components/marketing/error-art';
+import { CompanyLine } from '@/components/company/company-line';
+import { CookieSettingsLink } from '@/components/consent/cookie-settings-link';
+import { LEGAL_PATHS } from '@/config/company';
 
 /** Designed 500 for any segment under [locale]. The locale layout (providers, fonts) stays mounted. */
 export default function LocaleError({ error, retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
   const t = useTranslations('errors');
+  const tf = useTranslations('nav.footer');
   const locale = useLocale();
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
   React.useEffect(() => { console.error(error); }, [error]);
@@ -30,6 +34,18 @@ export default function LocaleError({ error, retry, reset }: { error: unknown; r
         </div>
         {digest ? <p className="t-caption text-text-muted">{t('500.ref')} <span className="font-mono" dir="ltr">{digest}</span></p> : null}
       </main>
+      <footer className="container-page flex flex-col items-center gap-2 pb-6 text-center t-caption text-text-muted" data-testid="legal-strip">
+        <nav aria-label={tf('legal')} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <Link href={LEGAL_PATHS.terms} className="hover:text-text">{tf('terms')}</Link>
+          <Link href={LEGAL_PATHS.acceptableUse} className="hover:text-text">{tf('acceptableUse')}</Link>
+          <Link href={LEGAL_PATHS.privacy} className="hover:text-text">{tf('privacy')}</Link>
+          <Link href={LEGAL_PATHS.cookies} className="hover:text-text">{tf('cookies')}</Link>
+          <Link href="/about" className="hover:text-text">{tf('about')}</Link>
+          <CookieSettingsLink label={tf('cookieSettings')} />
+        </nav>
+        <span>© 2026 VINOM AI</span>
+        <CompanyLine locale={locale} className="max-w-3xl" />
+      </footer>
     </div>
   );
 }

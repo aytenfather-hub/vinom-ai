@@ -1,11 +1,69 @@
 {
-  "eyebrow": "Legal",
-  "updated": "Last updated {date}",
-  "draftBadge": "Draft",
-  "draftNote": "This is a working draft prepared for the Phase 1 preview. It will be reviewed and finalised by a qualified lawyer before VINOM launches publicly, and may change.",
-  "onThisPage": "On this page",
-  "questionsTitle": "Questions about this document?",
-  "questionsBody": "Email our team at <email></email> and we'll get back to you within a few business days.",
-  "contactCta": "Contact us",
-  "related": "Related documents"
+  "consent": {
+    "title": "Your privacy, your choice",
+    "body": "We use only the cookies VINOM needs to work and to remember your language and theme. We don't use advertising or tracking cookies. Optional cookies stay off unless you turn them on.",
+    "policy": "Cookie Policy",
+    "accept": "Accept all",
+    "reject": "Reject all",
+    "manage": "Manage choices",
+    "manageTitle": "Cookie settings",
+    "manageBody": "Choose which cookies VINOM may use. Your choice is kept for 6 months, and you can change it any time from «Cookie settings» in the footer.",
+    "save": "Save my choices",
+    "alwaysOn": "Always on",
+    "never": "Never used",
+    "necessaryTitle": "Strictly necessary",
+    "necessaryBody": "Signing in, security, payments and remembering this choice. VINOM can't work without them.",
+    "preferencesTitle": "Preferences",
+    "preferencesBody": "Remember your language, theme and reduced-motion setting. Under UK law these don't need consent; you can clear them in your browser.",
+    "analyticsTitle": "Analytics",
+    "analyticsBody": "Aggregated, first-party statistics. We don't use any analytics cookies today; if we add them, they stay off unless you turn this on.",
+    "advertisingTitle": "Advertising and tracking",
+    "advertisingBody": "We don't use advertising, retargeting or cross-site tracking cookies."
+  },
+  "footer": {
+    "cookies": "Cookies",
+    "cookieSettings": "Cookie settings",
+    "aboutContact": "About / Contact"
+  },
+  "page": {
+    "eyebrow": "Legal",
+    "updated": "Last updated",
+    "onThisPage": "On this page",
+    "governing": "This English text is the governing version.",
+    "governingAr": "النسخة العربية ترجمة. عند أي اختلاف بين النسختين، يُعتمد النص الإنجليزي.",
+    "otherLang": "اقرأ بالعربية",
+    "pending": "Awaiting confirmation",
+    "pendingNote": "Staging only: a value in this document is still awaiting the owner's confirmation.",
+    "print": "Print or save as PDF",
+    "copyLink": "Copy link to this section",
+    "copied": "Link copied",
+    "related": "Other legal documents",
+    "questions": "Questions about this document?",
+    "questionsBody": "Email {email} — we reply within a few working days.",
+    "contact": "Contact us",
+    "docs": {
+      "terms": "Terms of Service",
+      "acceptable-use": "Acceptable Use Policy",
+      "privacy": "Privacy Policy",
+      "cookies": "Cookie Policy"
+    },
+    "descriptions": {
+      "terms": "The agreement between you and Rival Shop Ltd (VINOM) for using vinomai.com: accounts, credits, payments, cancellation, refunds, your content and our responsibilities.",
+      "acceptable-use": "What you may and may not create or upload with VINOM, and how to report content.",
+      "privacy": "How Rival Shop Ltd (VINOM) collects, uses, shares and protects your personal data, and your rights under UK GDPR.",
+      "cookies": "The cookies and storage VINOM uses on vinomai.com, and how to change your choices."
+    }
+  },
+  "company": {
+    "title": "Company details",
+    "intro": "VINOM is operated by Rival Shop Ltd, a company registered in England and Wales.",
+    "legalName": "Legal name",
+    "tradingName": "Trading name",
+    "number": "Company number",
+    "registered": "Registered in",
+    "office": "Registered office",
+    "email": "Support, privacy and legal",
+    "website": "Website",
+    "ico": "ICO registration"
+  }
 }

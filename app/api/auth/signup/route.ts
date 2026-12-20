@@ -7,12 +7,15 @@ import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
 import { linkSignup, signupAttempt } from '@/lib/server/auth/signup-guard';
+import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(200),
   password: z.string().min(8).max(200),
   locale: localeField,
+  /** The required box: 18 or older + Terms + Privacy Policy. Recorded with the version and time on the account. */
+  terms: z.literal(true),
 });
 
 export async function POST(req: Request) {
@@ -36,7 +39,7 @@ async function realSignup(d: z.infer<typeof body>) {
     const { data, error } = await sb.auth.signUp({
       email: d.email.toLowerCase(),
       password: d.password,
-      options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`), data: { name: d.name, locale: d.locale ?? 'en' } },
+      options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`), data: { name: d.name, locale: d.locale ?? 'en', terms_version: LEGAL_UPDATED, terms_accepted_at: new Date().toISOString(), age_confirmed: true } },
     });
     if (error) {
       if (error.code === 'weak_password') return fail(400, 'weak_password', 'Choose a stronger password');

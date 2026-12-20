@@ -4,6 +4,8 @@ import { Wordmark } from '@/components/brand/logo';
 import { footerNav } from '@/config/nav';
 import { InstagramIcon, TiktokIcon, XIcon, YoutubeIcon } from '@/components/ui/icon';
 import { FooterLocale } from './footer-locale';
+import { CompanyLine } from '@/components/company/company-line';
+import { CookieSettingsLink } from '@/components/consent/cookie-settings-link';
 
 export async function Footer() {
   const t = await getTranslations('nav');
@@ -28,14 +30,15 @@ export async function Footer() {
             <div className="mb-3 t-label text-text">{t(`footer.${col}`)}</div>
             <ul className="flex flex-col gap-2">
               {items.map((it) => <li key={it.key}><Link href={it.href} className="t-body text-text-muted hover:text-text">{t(`footer.${it.key}`)}</Link></li>)}
+              {col === 'legal' ? <li><CookieSettingsLink label={t('footer.cookieSettings')} className="t-body text-text-muted" /></li> : null}
             </ul>
           </div>
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="container-page flex flex-col gap-2 py-5 t-caption text-text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-page flex flex-col gap-1.5 py-5 t-caption text-text-muted">
           <span>© 2026 VINOM AI · {tc('rights')}</span>
-          <span>{tc('demoNotice')}</span>
+          <CompanyLine locale={locale} className="max-w-4xl" />
         </div>
       </div>
     </footer>

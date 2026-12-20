@@ -55,10 +55,10 @@ export const footerNav = {
     { key: 'help', href: '/help' },
   ],
   legal: [
-    { key: 'terms', href: '/terms' },
-    { key: 'privacy', href: '/privacy' },
-    { key: 'acceptableUse', href: '/acceptable-use' },
-    { key: 'refunds', href: '/refunds' },
+    { key: 'terms', href: '/legal/terms' },
+    { key: 'acceptableUse', href: '/legal/acceptable-use' },
+    { key: 'privacy', href: '/legal/privacy' },
+    { key: 'cookies', href: '/legal/cookies' },
   ],
 } as const;
 

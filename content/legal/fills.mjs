@@ -1,0 +1,97 @@
+/**
+ * Every value put into the official legal texts, in one place. The .md files under en/ and ar/ stay exactly as
+ * supplied (English = governing text, Arabic = its translation); scripts/build-legal.mjs applies these fills and
+ * writes lib/content/legal-texts.generated.ts. A [[...]] left after the fills is shown on the page as
+ * "awaiting confirmation" and is listed in PENDING below — nothing is invented to make it disappear.
+ */
+
+/** [[LAST_UPDATED]]: set to the day the texts go live. */
+export const LEGAL_UPDATED = '2026-12-20';
+
+/** The only working mailbox on vinomai.com (support@ bounces). One mailbox for every role, as the owner allowed. */
+const MAIL = 'info@vinomai.com';
+
+/** ICO line: hidden until the owner confirms the registration is active (config/company.ts holds the same flag). */
+export const ICO_SHOW = false;
+
+const fmt = (iso, locale) =>
+  new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+
+const COOKIE_TABLE = {
+  en: `| Name | Provider | Category | Purpose | Duration |
+|---|---|---|---|---|
+| \`sb-jbtlawklmzmdbatrnxlw-auth-token\` (may be split into \`.0\`, \`.1\`) | VINOM (Supabase Auth) | Strictly necessary | keeps you signed in securely; set only after you sign in | up to 400 days, renewed while you use VINOM; deleted when you sign out |
+| \`sb-jbtlawklmzmdbatrnxlw-auth-token-code-verifier\` | VINOM (Supabase Auth) | Strictly necessary | secures "Sign in with Google" and sign-in links while you sign in | until sign-in completes |
+| \`vinom_did\` | VINOM | Strictly necessary | a random code for this browser, used only to prevent sign-up abuse; not linked to your Account | 400 days |
+| \`vinom_session\` | VINOM | Strictly necessary | used only when VINOM staff open a support session; not set for customers | 30 days |
+| \`vinom_consent\` | VINOM | Strictly necessary | stores your cookie choices | 6 months |
+| \`VINOM_LOCALE\` | VINOM | Preferences | remembers your language | 1 year |
+| \`vinom_theme\` | VINOM | Preferences | remembers light, dark or system theme (only if you change it) | 1 year |
+| \`vinom_rm\` | VINOM | Preferences | remembers your reduced-motion setting (only if you change it) | 1 year |
+| \`vinom.auth-epoch\` (local storage) | VINOM | Strictly necessary | signs you out in every open tab when you sign out | until you clear it |
+| \`vinom.canvas.v1.current\`, \`vinom.canvas.v1.saved\` (local storage) | VINOM | Strictly necessary | keeps your Canvas drafts on this device, only if you use Canvas | until you delete them |
+| \`vinom_help_vote:*\` (local storage) | VINOM | Preferences | remembers your "Was this helpful?" answer in the Help Center | until you clear it |
+| \`vinom-media-v1\`, \`vinom-private-v1\` (browser cache) | VINOM | Strictly necessary | stores pages, images and videos so VINOM loads quickly and Back is instant; your private copies are deleted when you sign out | until replaced or cleared |
+| Stripe Checkout cookies | Stripe | Strictly necessary | set by Stripe on its own checkout page, for payment and fraud prevention, only when you pay | set by Stripe |
+| Google sign-in cookies | Google | Strictly necessary | only if you choose "Sign in with Google", on Google's pages | set by Google |`,
+  ar: `| الاسم | المزوّد | الفئة | الغرض | المدة |
+|---|---|---|---|---|
+| \`sb-jbtlawklmzmdbatrnxlw-auth-token\` (قد يُقسَّم إلى \`.0\` و\`.1\`) | VINOM (Supabase Auth) | ضرورية للغاية | يُبقي تسجيل دخولك آمناً؛ ولا يُوضع إلا بعد تسجيل دخولك | حتى 400 يوم، ويُجدَّد ما دمت تستخدم ڤينوم؛ ويُحذف عند تسجيل خروجك |
+| \`sb-jbtlawklmzmdbatrnxlw-auth-token-code-verifier\` | VINOM (Supabase Auth) | ضرورية للغاية | يؤمّن «تسجيل الدخول عبر Google» وروابط الدخول أثناء تسجيل دخولك | حتى اكتمال تسجيل الدخول |
+| \`vinom_did\` | VINOM | ضرورية للغاية | رمز عشوائي لهذا المتصفح يُستخدم فقط لمنع إساءة استخدام التسجيل؛ ولا يرتبط بحسابك | 400 يوم |
+| \`vinom_session\` | VINOM | ضرورية للغاية | يُستخدم فقط عندما يفتح فريق ڤينوم جلسة دعم؛ ولا يُوضع للعملاء | 30 يوماً |
+| \`vinom_consent\` | VINOM | ضرورية للغاية | يخزّن اختياراتك المتعلقة بملفات تعريف الارتباط | 6 أشهر |
+| \`VINOM_LOCALE\` | VINOM | التفضيلات | يتذكّر لغتك | سنة واحدة |
+| \`vinom_theme\` | VINOM | التفضيلات | يتذكّر المظهر الفاتح أو الداكن أو مظهر النظام (فقط إذا غيّرته) | سنة واحدة |
+| \`vinom_rm\` | VINOM | التفضيلات | يتذكّر إعداد تقليل الحركة (فقط إذا غيّرته) | سنة واحدة |
+| \`vinom.auth-epoch\` (التخزين المحلي) | VINOM | ضرورية للغاية | يسجّل خروجك من كل علامات التبويب المفتوحة عند تسجيل خروجك | حتى تحذفه |
+| \`vinom.canvas.v1.current\` و\`vinom.canvas.v1.saved\` (التخزين المحلي) | VINOM | ضرورية للغاية | يحفظ مسودات اللوحة (Canvas) على هذا الجهاز، فقط إذا استخدمت اللوحة | حتى تحذفها |
+| \`vinom_help_vote:*\` (التخزين المحلي) | VINOM | التفضيلات | يتذكّر إجابتك على «هل أفادك هذا؟» في مركز المساعدة | حتى تحذفه |
+| \`vinom-media-v1\` و\`vinom-private-v1\` (ذاكرة المتصفح المؤقتة) | VINOM | ضرورية للغاية | تحفظ الصفحات والصور والفيديوهات ليفتح ڤينوم بسرعة ويعمل زر الرجوع فوراً؛ وتُحذف نسخك الخاصة عند تسجيل خروجك | حتى تُستبدل أو تُحذف |
+| ملفات تعريف الارتباط الخاصة بـ Stripe Checkout | Stripe | ضرورية للغاية | تضعها Stripe على صفحة الدفع الخاصة بها، للدفع ومنع الاحتيال، فقط عند الدفع | تحددها Stripe |
+| ملفات تعريف الارتباط الخاصة بتسجيل الدخول عبر Google | Google | ضرورية للغاية | فقط إذا اخترت «تسجيل الدخول عبر Google»، على صفحات Google | تحددها Google |`,
+};
+
+const PROVIDERS = {
+  en: '(Replicate and the model developers it serves; fal.ai; ElevenLabs for voice and audio; Anthropic for the prompt assistant and writing helpers)',
+  ar: '(Replicate ومطوّرو النماذج التي يقدّمها؛ وfal.ai؛ وElevenLabs للصوت والتعليق الصوتي؛ وAnthropic لمساعد كتابة الأوامر وأدوات الكتابة)',
+};
+
+const ICO_SENTENCE = {
+  en: "We are registered with the UK Information Commissioner's Office (ICO) under registration number ZC004857.",
+  ar: 'نحن مسجّلون لدى مكتب مفوّض المعلومات في المملكة المتحدة (ICO) برقم التسجيل ZC004857.',
+};
+
+/** Ordered replacements: [pattern, value per locale]. Each pattern must match at least once (the build checks). */
+export function fills(locale) {
+  const L = locale === 'ar' ? 'ar' : 'en';
+  return [
+    [/\[\[LAST_UPDATED\]\]/g, fmt(LEGAL_UPDATED, L)],
+    [/\[\[(SUPPORT|PRIVACY|ABUSE|LEGAL)_EMAIL\]\]/g, MAIL],
+    // Product copy: "Monthly plan credits refresh each billing cycle" — matches the clause as written.
+    [/ \[\[CONFIRM: rollover rule\]\]/g, ''],
+    // Product: free plan = watermark + no commercial use (config/plans.ts); the clause already limits commercial use to paid plans.
+    [/ \[\[CONFIRM: free plan commercial use \/ watermark\]\]/g, ''],
+    // Owner: pornographic content is not allowed.
+    [/ \[\[CONFIRM — recommended: no adult content\]\]/g, ''],
+    // Previous versions: "available on request" (the first of the two options given).
+    [/ \[\[or: linked below\]\]/g, ''],
+    // Providers actually used (database, 60 days: Replicate 258, fal 15, ElevenLabs 9; Anthropic runs the text helpers).
+    [/\([^()]*Replicate[^()]*\) \[\[CONFIRM list\]\]/g, PROVIDERS[L]],
+    // Email is sent through Resend (lib/server/email/resend.ts).
+    [/\(Resend\) \[\[CONFIRM\]\]/g, '(Resend)'],
+    // The banner asks before anything optional, for every visitor; preferences are covered by the UK exemption.
+    [/ \[\[If visitors in the EU: ask consent for anything beyond strictly necessary\]\]/g, ''],
+    // Audit: no analytics tool on the site.
+    [/\[\[CONFIRM: which tool, or "We do not currently use analytics cookies\."\]\]/g, L === 'ar' ? 'ولا نستخدم حالياً أي ملفات تعريف ارتباط للإحصاءات.' : 'We do not currently use analytics cookies.'],
+    // Cookie table: replaced by the audited list (live site, 2026-12-20, plus keys set only by specific actions).
+    [/\| (Name|الاسم) \|[\s\S]*?\n\n\[\[SESSION MUST AUDIT:[^\]]*\]\]/g, COOKIE_TABLE[L]],
+    [/\[\[ICO_LINE[^\]]*\]\]\n\n/g, ICO_SHOW ? `${ICO_SENTENCE[L]}\n\n` : ''],
+  ];
+}
+
+/** Still waiting for the owner. Shown on the page as "awaiting confirmation"; launch is blocked until empty. */
+export const PENDING = [
+  '[[CONFIRM]]', // Terms 5.4: packs valid 12 months — the product says packs never expire while the account is active
+  '[[CONFIRM per provider]]', // Terms 9.5: no training on Inputs/Outputs — needs each provider's terms checked
+];

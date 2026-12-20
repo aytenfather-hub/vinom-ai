@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { Wordmark } from '@/components/brand/logo';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { AuthArt, AuthBackdrop } from './auth-art';
+import { LegalStrip } from '@/components/company/legal-strip';
 
 /** Minimal auth layout: logo + locale switcher, the form on dark glass over a blurred real still, art panel on desktop. */
 export async function AuthShell({ children }: { children: React.ReactNode }) {
@@ -19,12 +20,7 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
         <main id="main" className="flex flex-1 items-center justify-center px-4 py-8 md:px-8">
           <div className="vn-glass-hero w-full max-w-[440px] rounded-xl border border-line bg-surface-1 p-6 md:p-8">{children}</div>
         </main>
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 pt-2 t-caption text-text-muted md:px-8">
-          <Link href="/terms" className="hover:text-text">{t('terms')}</Link>
-          <Link href="/privacy" className="hover:text-text">{t('privacy')}</Link>
-          <Link href="/help" className="hover:text-text">{t('help')}</Link>
-          <span>© 2026 VINOM AI</span>
-        </footer>
+        <LegalStrip className="px-4 pb-6 pt-2 md:px-8" />
       </div>
       <aside className="hidden p-3 lg:block" aria-hidden>
         <div className="sticky top-3 h-[calc(100dvh-24px)]"><AuthArt /></div>

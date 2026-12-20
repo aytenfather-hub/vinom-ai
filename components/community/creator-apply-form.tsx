@@ -101,7 +101,7 @@ export function CreatorApplyForm() {
             <div className="sm:col-span-2">
               <label className="flex min-h-10 cursor-pointer items-start gap-3 t-body text-text-muted">
                 <Checkbox id="apply-terms" checked={terms} onCheckedChange={(v) => { setTerms(v === true); setErrors((e) => ({ ...e, terms: undefined })); }} className="mt-0.5" aria-invalid={!!errors.terms} />
-                <span>{t.rich('terms', { link: (c) => <Link href="/terms" className="text-text underline underline-offset-4">{c}</Link> })}</span>
+                <span>{t.rich('terms', { link: (c) => <Link href="/legal/terms" className="text-text underline underline-offset-4">{c}</Link> })}</span>
               </label>
               {errors.terms ? <p className="mt-1 t-caption text-danger" role="alert">{errors.terms}</p> : null}
             </div>

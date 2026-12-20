@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CompanyCard } from '@/components/company/company-card';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Eye, Fingerprint, Image as ImageIcon, Languages } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
@@ -109,6 +110,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </div>
         </div>
       </section>
+      <CompanyCard className="container-page py-10 md:py-16" />
     </>
   );
 }

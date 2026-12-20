@@ -151,3 +151,24 @@
 @keyframes wall-out-lite { to { opacity: .2; } }
 /* a background tab runs no decorative animation (the wall, the ember glow, shimmer, marquees…) */
 html[data-page-hidden] *, html[data-page-hidden] *::before, html[data-page-hidden] *::after { animation-play-state: paused !important; }
+
+/* Legal pages print clean: black on white, A4 margins, no site chrome, links show their address. */
+@media print {
+  @page { size: A4; margin: 18mm 16mm; }
+  html:has(.legal-page) {
+    --ink: #fff; --surface-1: #fff; --surface-2: #f2f2f2; --surface-3: #e6e6e6; --line: #bdbdbd;
+    --text: #000; --text-muted: #1a1a1a; --ember-ink: #000; --warning: #000;
+    background: #fff !important; color: #000 !important;
+  }
+  html:has(.legal-page) body { background: #fff !important; }
+  html:has(.legal-page) body > * header.sticky,
+  html:has(.legal-page) footer.mt-20,
+  html:has(.legal-page) [data-testid='consent-banner'],
+  html:has(.legal-page) [data-sonner-toaster] { display: none !important; }
+  .legal-page { padding-top: 0 !important; }
+  .legal-page article { max-width: none !important; }
+  .legal-page .lg\:grid-cols-\[260px_minmax\(0\,1fr\)\], .legal-page .xl\:grid-cols-\[280px_minmax\(0\,1fr\)\] { display: block !important; }
+  .legal-page h2, .legal-page h3 { break-after: avoid; }
+  .legal-page p, .legal-page li, .legal-page tr { break-inside: avoid; }
+  .legal-page a[href^='/']::after { content: ''; }
+}

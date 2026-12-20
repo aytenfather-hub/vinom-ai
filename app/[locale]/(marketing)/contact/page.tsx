@@ -4,6 +4,8 @@ import { ArrowUpRight, Briefcase, Clock, LifeBuoy, Mail, Newspaper, ShieldAlert 
 import { Link } from '@/i18n/navigation';
 import { PageHero } from '@/components/company/page-hero';
 import { ContactForm } from '@/components/company/contact-form';
+import { CompanyCard } from '@/components/company/company-card';
+import { COMPANY } from '@/config/company';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -13,10 +15,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const CHANNELS = [
   { key: 'help', Icon: LifeBuoy, href: '/help', internal: true },
-  { key: 'support', Icon: Mail, href: 'mailto:support@vinomai.com', value: 'support@vinomai.com' },
+  { key: 'support', Icon: Mail, href: `mailto:${COMPANY.email.support}`, value: COMPANY.email.support },
   { key: 'sales', Icon: Briefcase, href: '/enterprise#contact-sales', internal: true },
-  { key: 'press', Icon: Newspaper, href: 'mailto:press@vinomai.com', value: 'press@vinomai.com' },
-  { key: 'safety', Icon: ShieldAlert, href: 'mailto:safety@vinomai.com', value: 'safety@vinomai.com' },
+  { key: 'press', Icon: Newspaper, href: `mailto:${COMPANY.email.support}`, value: COMPANY.email.support },
+  { key: 'safety', Icon: ShieldAlert, href: `mailto:${COMPANY.email.abuse}`, value: COMPANY.email.abuse },
 ] as const;
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -58,6 +60,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
           </div>
         </aside>
       </div>
+      <CompanyCard className="container-page pb-10" />
     </>
   );
 }
