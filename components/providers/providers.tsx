@@ -7,8 +7,23 @@ import { Direction } from 'radix-ui';
 import { Toaster } from 'sonner';
 import { TooltipProvider } from '@/components/ui/menu';
 import { GlobalModals } from '@/components/credits/global-modals';
-import { DevUserSwitcher } from '@/components/layout/dev-user-switcher';
+import dynamic from 'next/dynamic';
 import { RealtimeBridge } from './realtime-bridge';
+
+// demo-mode only: never in a real site's bundle
+const DevUserSwitcher = dynamic(() => import('@/components/layout/dev-user-switcher').then((m) => m.DevUserSwitcher), { ssr: false });
+
+/** html[data-page-hidden] while the tab is in the background: CSS pauses every decorative animation (globals.css). */
+function PageVisibility() {
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => { if (document.hidden) root.dataset.pageHidden = 'true'; else delete root.dataset.pageHidden; };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
+  return null;
+}
 
 export const DemoModeContext = React.createContext(false);
 
@@ -23,6 +38,7 @@ export function Providers({ children, locale, reduceMotion, demoMode }: { childr
             <TooltipProvider delayDuration={250}>
               {children}
               <GlobalModals />
+              <PageVisibility />
               {demoMode ? <DevUserSwitcher /> : <RealtimeBridge />}
               <Toaster
                 position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}

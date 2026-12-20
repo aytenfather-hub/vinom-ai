@@ -62,11 +62,9 @@ export function SplitReveal({ children, as = 'h2', className, trigger = 'scroll'
     if (!el) return;
     const show = () => { el.style.animation = 'none'; el.style.opacity = '1'; };
     if (prefersReducedMotion()) { show(); return; }
-    // Phones/tablets: a plain CSS fade (no GSAP download or word splitting on a slow CPU).
-    if (window.matchMedia('(hover: none)').matches) {
-      if (trigger === 'load') el.style.animation = 'fade-in .5s ease .1s forwards';
-      return;
-    }
+    // Phones/tablets: a plain CSS fade that already runs from the first paint (class below) — no GSAP download,
+    // no word splitting on a slow CPU, and the headline never waits for hydration (LCP).
+    if (window.matchMedia('(hover: none)').matches) return;
     if (trigger === 'scroll' && el.getBoundingClientRect().top < window.innerHeight) return;
     let revert = () => {};
     let dead = false;
@@ -105,7 +103,7 @@ export function SplitReveal({ children, as = 'h2', className, trigger = 'scroll'
       ref={ref}
       id={id}
       className={cn(
-        trigger === 'load' && 'opacity-0 animate-[fade-in_.5s_ease_1.6s_forwards] motion-reduce:animate-none motion-reduce:opacity-100 reduce:animate-none reduce:opacity-100',
+        trigger === 'load' && 'opacity-0 animate-[fade-in_.5s_ease_1.6s_forwards] [@media(hover:none)]:animate-[fade-in_.5s_ease_.1s_forwards] motion-reduce:animate-none motion-reduce:opacity-100 reduce:animate-none reduce:opacity-100',
         className,
       )}
     >

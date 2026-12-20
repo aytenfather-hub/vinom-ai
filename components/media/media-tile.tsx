@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { reveal as revealVariants } from '@/lib/motion';
 import { useCatalog } from '@/lib/api/catalog';
 import { REAL_MEDIA_DEFAULT, realMedia, realMediaHq } from '@/lib/real-media';
-import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources } from '@/lib/showcase';
+import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
 
 /**
  * Media tile for results & galleries.
@@ -15,7 +15,7 @@ import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources } f
  * - reveal: blur → sharp with an ember scan line (signature #4) — use once when a result first appears.
  */
 export const MediaTile = React.memo(function MediaTile({
-  kind, src: srcIn, poster: posterIn, width, height, alt = '', className, mediaClassName, reveal = false, fit = 'cover', controls = false, hasAudio, rounded = true, priority = false, sources: sourcesIn, sizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw',
+  kind, src: srcIn, poster: posterIn, width, height, alt = '', className, mediaClassName, reveal = false, fit = 'cover', controls = false, hasAudio, rounded = true, priority = false, sources: sourcesIn, sizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw', item,
 }: {
   kind: 'image' | 'video' | 'audio'; src: string; poster?: string; width?: number; height?: number; alt?: string; className?: string; mediaClassName?: string;
   reveal?: boolean; fit?: 'cover' | 'contain'; controls?: boolean; hasAudio?: boolean; rounded?: boolean; priority?: boolean;
@@ -23,6 +23,8 @@ export const MediaTile = React.memo(function MediaTile({
   sources?: { src: string; type: string }[];
   /** images with top-quality renditions: the layout width hint for srcset (default: a gallery column) */
   sizes?: string;
+  /** a top-quality (v2) item given directly (its poster and renditions), when `src` is not a sample path */
+  item?: ShowcaseItem;
 }) {
   const reduce = useReducedMotionSafe();
   // placeholder samples → real results of our models (flag ui.real_media, a kill switch); anything else is shown as given.
@@ -34,17 +36,22 @@ export const MediaTile = React.memo(function MediaTile({
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = React.useState(false);
   // top-quality renditions of the same sample (v2): sized to this tile on this screen and network once measured
-  const hq = real ? realMediaHq(srcIn) : null;
-  const hqPoster = real ? realMediaHq(posterIn) : null;
+  const hq = item ?? (real ? realMediaHq(srcIn) : null);
+  const hqPoster = (real ? realMediaHq(posterIn) : null) ?? (kind === 'video' ? item ?? null : null);
   const [box, setBox] = React.useState<{ w: number; h: number; dpr: number; cap: number } | null>(null);
   React.useEffect(() => {
     if (!(hq || hqPoster) || !wrapRef.current) return;
     const r = wrapRef.current.getBoundingClientRect();
     setBox({ w: r.width, h: r.height, dpr: window.devicePixelRatio || 1, cap: heightCap(netInfo()) });
   }, [hq, hqPoster]);
-  const poster = hqPoster
-    ? posterUrl(hqPoster, box ? pickSize(hqPoster.poster, box.w, box.dpr) : pickSize(hqPoster.poster, 960))
-    : (real && realMedia(posterIn)) || posterIn;
+  // a v2 poster is a lazy <picture> under the video (AVIF/WebP, sized by srcset): a <video poster> would download at
+  // once, off-screen too, and again when the measured size changes it. Other posters stay on the element.
+  const posterPicture = kind === 'video' && !controls && hqPoster ? hqPoster : null;
+  const poster = posterPicture
+    ? undefined
+    : hqPoster
+      ? posterUrl(hqPoster, box ? pickSize(hqPoster.poster, box.w, box.dpr) : pickSize(hqPoster.poster, 960))
+      : (real && realMedia(posterIn)) || posterIn;
   const sources = sourcesIn ?? (kind === 'video' && hq?.video?.length ? videoSources(hq, box ? pickSize(hq.video, Math.min(box.w, box.h), box.dpr, box.cap) : pickSize(hq.video, 0)) : undefined);
 
   React.useEffect(() => {
@@ -65,8 +72,19 @@ export const MediaTile = React.memo(function MediaTile({
   const onLeave = () => { if (kind === 'video' && !controls) { videoRef.current?.pause(); setPlaying(false); } };
   const ratio = width && height ? `${width} / ${height}` : undefined;
 
+  const fitCls = fit === 'cover' ? 'object-cover' : 'object-contain';
+  const picture = (it: ShowcaseItem, cls: string) => (
+    <picture className={cls}>
+      <source type="image/avif" srcSet={posterSrcSet(it, 'avif')} sizes={sizes} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={posterUrl(it, pickSize(it.poster, 960))} srcSet={posterSrcSet(it, 'webp')} sizes={sizes} alt={kind === 'video' ? '' : alt} width={width} height={height} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" className={cn('size-full', fitCls, mediaClassName)} />
+    </picture>
+  );
+
   const media =
     kind === 'video' ? (
+      <>
+      {posterPicture ? picture(posterPicture, 'absolute inset-0 block size-full') : null}
       <video
         ref={videoRef}
         // a new rendition list = a new element, so the browser picks again (nothing has loaded before the first play)
@@ -78,23 +96,20 @@ export const MediaTile = React.memo(function MediaTile({
         playsInline
         controls={controls}
         // hover/scroll tiles with a poster fetch nothing until they play (real clips are remote: ~300 KB each)
-        preload={priority ? 'auto' : poster && !controls ? 'none' : 'metadata'}
-        className={cn('size-full', fit === 'cover' ? 'object-cover' : 'object-contain', mediaClassName)}
+        preload={priority ? 'auto' : (poster || posterPicture) && !controls ? 'none' : 'metadata'}
+        className={cn('size-full', posterPicture && 'relative', fitCls, mediaClassName)}
         aria-label={alt}
       >
         {sources?.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
       </video>
+      </>
     ) : kind === 'audio' ? (
       <div className="flex size-full flex-col items-center justify-center gap-3 bg-surface-2 p-4">
         <Volume2 className="size-8 text-text-muted" />
         <audio src={src} controls className="w-full max-w-xs" preload="none" />
       </div>
     ) : hq ? (
-      <picture className="block size-full">
-        <source type="image/avif" srcSet={posterSrcSet(hq, 'avif')} sizes={sizes} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={posterUrl(hq, pickSize(hq.poster, 960))} srcSet={posterSrcSet(hq, 'webp')} sizes={sizes} alt={alt} width={width} height={height} loading={priority ? 'eager' : 'lazy'} decoding="async" className={cn('size-full', fit === 'cover' ? 'object-cover' : 'object-contain', mediaClassName)} />
-      </picture>
+      picture(hq, 'block size-full')
     ) : (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={src} alt={alt} width={width} height={height} loading={priority ? 'eager' : 'lazy'} decoding="async" className={cn('size-full', fit === 'cover' ? 'object-cover' : 'object-contain', mediaClassName)} />
@@ -109,7 +124,7 @@ export const MediaTile = React.memo(function MediaTile({
       style={{ aspectRatio: ratio }}
     >
       {/* always the same wrapper: when "reveal" ends the media element is not moved, so it never reloads */}
-      <motion.div className="size-full" variants={revealVariants} initial={reveal && !reduce ? 'hidden' : false} animate="show">
+      <motion.div className="relative size-full" variants={revealVariants} initial={reveal && !reduce ? 'hidden' : false} animate="show">
         {media}
       </motion.div>
       {reveal && !reduce && (

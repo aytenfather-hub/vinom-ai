@@ -34,6 +34,8 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+// weak device or data saver → html[data-lite]: lighter glass blur and no scroll blur on the hero wall (CSS only)
+const LITE_SCRIPT = `(function(){try{var n=navigator,c=n.connection||{};if(c.saveData||(n.deviceMemory&&n.deviceMemory<4)||(n.hardwareConcurrency&&n.hardwareConcurrency<4))document.documentElement.dataset.lite='true'}catch(e){}})();`;
 const THEME_SCRIPT = `(function(){try{var d=document.documentElement;var t=d.dataset.themePref;if(t==='system'){d.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}}catch(e){}})();`;
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
@@ -49,6 +51,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} dir={dirOf(locale)} data-theme={theme} data-theme-pref={themePref} data-reduce-motion={reduceMotion ? 'true' : undefined} className={fontVars} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
         {themePref === 'system' ? <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /> : null}
       </head>
       <body>

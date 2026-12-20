@@ -5,7 +5,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   <input
     ref={ref}
     className={cn(
-      'h-11 w-full rounded-md border border-line bg-surface-2 px-3.5 t-body text-text placeholder:text-text-muted/70 outline-none transition-colors focus:border-ultra focus:ring-2 focus:ring-ultra-soft disabled:opacity-50 aria-invalid:border-danger',
+      'h-11 w-full rounded-md border border-line bg-surface-2 px-3.5 t-body text-text placeholder:text-text-muted outline-none transition-colors focus:border-ultra focus:ring-2 focus:ring-ultra-soft disabled:opacity-50 aria-invalid:border-danger',
       className,
     )}
     {...props}
@@ -17,7 +17,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
   <textarea
     ref={ref}
     className={cn(
-      'w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-3 t-body text-text placeholder:text-text-muted/70 outline-none transition-colors focus:border-ultra focus:ring-2 focus:ring-ultra-soft disabled:opacity-50',
+      'w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-3 t-body text-text placeholder:text-text-muted outline-none transition-colors focus:border-ultra focus:ring-2 focus:ring-ultra-soft disabled:opacity-50',
       className,
     )}
     {...props}

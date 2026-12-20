@@ -97,7 +97,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
         </Link>
         <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
           <div className="relative aspect-video overflow-hidden rounded-lg border border-line">
-            <ModelCover model={m} priority />
+            <ModelCover model={m} priority sizes="(min-width: 1024px) 50vw, 100vw" />
           </div>
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2">

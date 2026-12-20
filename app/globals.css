@@ -139,4 +139,10 @@
 /* scroll reveal out: the wall softens as the page scrolls past the hero (browsers with scroll timelines) */
 @supports (animation-timeline: scroll()) {
   .hero-wall { animation: wall-out linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
+  /* phones and weak devices: the same fade without re-blurring the whole wall on every scrolled frame */
+  @media (max-width: 767px) { .hero-wall { animation-name: wall-out-lite; } }
+  html[data-lite] .hero-wall { animation-name: wall-out-lite; }
 }
+@keyframes wall-out-lite { to { opacity: .2; } }
+/* a background tab runs no decorative animation (the wall, the ember glow, shimmer, marquees…) */
+html[data-page-hidden] *, html[data-page-hidden] *::before, html[data-page-hidden] *::after { animation-play-state: paused !important; }

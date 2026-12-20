@@ -36,7 +36,7 @@ export function CommunityMasonry({ count = 16, className }: { count?: number; cl
           data-reveal
         >
           <Link href="/explore" className="block size-full" aria-label={prompts[i % prompts.length]}>
-            <MediaTile kind={it.kind} src={it.src} poster={it.poster} alt={prompts[i % prompts.length]} className="size-full" />
+            <MediaTile kind={it.kind} src={it.src} poster={it.poster} alt={prompts[i % prompts.length]} sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" className="size-full" />
           </Link>
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 bg-[linear-gradient(0deg,var(--scrim),transparent)] p-3 pt-10 transition-opacity duration-200 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/fig:opacity-100">
             <span className="line-clamp-2 t-caption text-bone">{prompts[i % prompts.length]}</span>

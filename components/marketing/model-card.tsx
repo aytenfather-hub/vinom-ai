@@ -11,18 +11,21 @@ import type { ModelDef } from '@/lib/catalog/models';
 import { sampleImages, sampleVideos } from '@/lib/samples';
 import { cn, l10n } from '@/lib/utils';
 
+/** The model strip's card: 260px on phones, 300px from 768px */
+const MODEL_CARD_SIZES = '(min-width: 768px) 300px, 260px';
+
 /** Cover media for a model (sample media; audio + coming-soon use generated art). */
-export function ModelCover({ model, className, priority }: { model: ModelDef; className?: string; priority?: boolean }) {
+export function ModelCover({ model, className, priority, sizes = MODEL_CARD_SIZES }: { model: ModelDef; className?: string; priority?: boolean; sizes?: string }) {
   if (model.comingSoon) {
     return <GenArt seed={model.seed} rounded={false} className={cn('size-full opacity-60 grayscale', className)} />;
   }
   if (model.kind === 'video') {
     const v = sampleVideos[(model.order * 3) % sampleVideos.length]; // distinct sample per model
-    return <MediaTile kind="video" src={v.file} poster={v.poster} width={v.width} height={v.height} rounded={false} className={cn('size-full', className)} priority={priority} />;
+    return <MediaTile kind="video" src={v.file} poster={v.poster} width={v.width} height={v.height} rounded={false} sizes={sizes} className={cn('size-full', className)} priority={priority} />;
   }
   if (model.kind === 'image') {
     const im = sampleImages[(model.order * 5 + 2) % sampleImages.length];
-    return <MediaTile kind="image" src={im.file} width={im.width} height={im.height} rounded={false} className={cn('size-full', className)} priority={priority} />;
+    return <MediaTile kind="image" src={im.file} width={im.width} height={im.height} rounded={false} sizes={sizes} className={cn('size-full', className)} priority={priority} />;
   }
   return (
     <GenArt seed={model.seed} rounded={false} className={cn('size-full', className)}>

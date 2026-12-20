@@ -76,7 +76,11 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
                 const clip = clips && i === 1 ? W.videos[p] : undefined; // one clip per column, the rest stay stills
                 const hq = W.hq?.[p];
                 const hqClip = clip && hq?.video?.length ? videoSources(hq, pickSize(hq.video, clipH, 1, heightCap(netInfo()))) : null;
-                const loading = c < 3 && i < 2 ? 'eager' : 'lazy';
+                // the tilted wall starts a quarter above the hero, so the tiles on screen are rows 1–3: those load
+                // at once (row 1 of each phone column first); the rest wait until the drift brings them near
+                const onScreen = c < 3 && i >= 1 && i <= 3;
+                const loading = onScreen ? 'eager' : 'lazy';
+                const priority = onScreen && i === 1 ? 'high' : undefined;
                 return (
                   <div key={i} className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
                     {clip ? (
@@ -91,11 +95,11 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
                       <picture className="block size-full">
                         <source type="image/avif" srcSet={posterSrcSet(hq, 'avif')} sizes={TILE_SIZES} />
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={posterUrl(hq, pickSize(hq.poster, 640))} srcSet={posterSrcSet(hq, 'webp')} sizes={TILE_SIZES} alt="" loading={loading} decoding="async" className="size-full object-cover" />
+                        <img src={posterUrl(hq, pickSize(hq.poster, 640))} srcSet={posterSrcSet(hq, 'webp')} sizes={TILE_SIZES} alt="" loading={loading} fetchPriority={priority} decoding="async" width={640} height={800} className="size-full object-cover" />
                       </picture>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={BASE + p} alt="" loading={loading} decoding="async" className="size-full object-cover" />
+                      <img src={BASE + p} alt="" loading={loading} fetchPriority={priority} decoding="async" width={640} height={800} className="size-full object-cover" />
                     )}
                   </div>
                 );
