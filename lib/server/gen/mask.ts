@@ -74,7 +74,7 @@ export function frameSize(aspect: string, long = 1280): { w: number; h: number }
 }
 
 /**
- * A photo fitted whole into a frame of another shape (nothing cropped), on its own dominant colour, so a video
+ * A photo fitted whole into a frame of another shape (nothing cropped), over a blurred copy of itself, so a video
  * model that follows the first frame's shape makes the ad in the shape the user picked. null when it already fits.
  */
 export async function fitToFrame(bytes: Buffer, aspect: string): Promise<Buffer | null> {
@@ -84,6 +84,8 @@ export async function fitToFrame(bytes: Buffer, aspect: string): Promise<Buffer 
   const meta = await sharp(bytes).metadata();
   if (!meta.width || !meta.height) return null;
   if (Math.abs(meta.width / meta.height / (size.w / size.h) - 1) < 0.05) return null;
-  const { dominant } = await sharp(bytes).stats();
-  return sharp(bytes).rotate().resize({ width: size.w, height: size.h, fit: 'contain', background: { r: dominant.r, g: dominant.g, b: dominant.b } }).jpeg({ quality: 92 }).toBuffer();
+  // the photo whole in the middle, over a blurred, enlarged copy of itself (no flat bars for the model to keep)
+  const bg = await sharp(bytes).rotate().resize({ width: size.w, height: size.h, fit: 'cover' }).blur(28).modulate({ brightness: 0.9 }).toBuffer();
+  const fg = await sharp(bytes).rotate().resize({ width: size.w, height: size.h, fit: 'inside' }).toBuffer();
+  return sharp(bg).composite([{ input: fg, gravity: 'center' }]).jpeg({ quality: 92 }).toBuffer();
 }
