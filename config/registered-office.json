@@ -1,0 +1,4 @@
+{
+  "_note": "The company's registered office, on one line, exactly as Companies House shows it. Empty until the owner gives the new address: every place that shows it (footer line, legal pages, About/Contact, order records, emails, JSON-LD) hides it while this is empty. After changing it run: node scripts/build-legal.mjs",
+  "address": ""
+}

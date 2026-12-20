@@ -1,4 +1,12 @@
 import { LEGAL_VERSION, LEGAL_VERSIONS } from '@/lib/content/legal-version.generated';
+import registeredOffice from './registered-office.json';
+
+/**
+ * The registered office, one line, exactly as Companies House shows it. ONE value for the whole site
+ * (config/registered-office.json, also read by the legal-text build). Empty until the owner gives the new address:
+ * every place that shows it (footer line, legal pages, About/Contact, order records, emails, JSON-LD) hides it.
+ */
+export const REGISTERED_OFFICE: string = registeredOffice.address.trim();
 
 /**
  * The company behind VINOM — one source for the footer line, legal pages, emails, invoices and JSON-LD.
@@ -11,14 +19,9 @@ export const COMPANY = {
   legalName: 'Rival Shop Ltd',
   number: '16752484',
   jurisdiction: { en: 'England and Wales', ar: 'إنجلترا وويلز' },
-  address: {
-    lines: ['71-75 Shelton Street', 'Covent Garden', 'London', 'WC2H 9JQ'],
-    country: { en: 'United Kingdom', ar: 'المملكة المتحدة' },
-    countryCode: 'GB',
-    street: '71-75 Shelton Street, Covent Garden',
-    locality: 'London',
-    postalCode: 'WC2H 9JQ',
-  },
+  /** see REGISTERED_OFFICE: '' hides it everywhere */
+  address: REGISTERED_OFFICE,
+  countryCode: 'GB',
   site: 'https://vinomai.com',
   host: 'vinomai.com',
   /**
@@ -37,16 +40,16 @@ export const COMPANY = {
 
 export type CompanyLocale = 'ar' | 'en';
 
-/** The registration line, word for word as the owner wrote it. */
+/** The registration line, word for word as the owner wrote it; the registered office sentence only when there is one. */
 export const COMPANY_LINE: Record<CompanyLocale, string> = {
-  ar: 'فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484. العنوان المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ، المملكة المتحدة.',
-  en: 'VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484). Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.',
+  ar: `فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.${REGISTERED_OFFICE ? ` العنوان المسجّل: ${REGISTERED_OFFICE}.` : ''}`,
+  en: `VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484).${REGISTERED_OFFICE ? ` Registered office: ${REGISTERED_OFFICE}.` : ''}`,
 };
 
 export const companyLine = (locale: string): string => COMPANY_LINE[locale === 'ar' ? 'ar' : 'en'];
 
-/** One-line address for invoices and cards. */
-export const COMPANY_ADDRESS_ONE_LINE = '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom';
+/** One-line address for order records and cards ('' while there is none). */
+export const COMPANY_ADDRESS_ONE_LINE = REGISTERED_OFFICE;
 
 /** Where each legal document lives. */
 export const LEGAL_PATHS = {
@@ -101,13 +104,7 @@ export function organizationJsonLd() {
     logo: `${COMPANY.site}/brand/vinom-mark-1024.png`,
     email: COMPANY.email.support,
     identifier: { '@type': 'PropertyValue', propertyID: 'Companies House', value: COMPANY.number },
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: COMPANY.address.street,
-      addressLocality: COMPANY.address.locality,
-      postalCode: COMPANY.address.postalCode,
-      addressCountry: COMPANY.address.countryCode,
-    },
+    ...(REGISTERED_OFFICE ? { address: { '@type': 'PostalAddress', streetAddress: REGISTERED_OFFICE, addressCountry: COMPANY.countryCode } } : {}),
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', email: COMPANY.email.support, availableLanguage: ['English', 'Arabic'] }],
   };
 }

@@ -100,8 +100,8 @@ const stripTags = (s: string) =>
  */
 const companyLineHtml = (locale: EmailLocale) => {
   const line = escapeHtml(COMPANY_LINE[locale]);
-  if (locale !== 'ar') return line;
-  const address = escapeHtml(COMPANY.address.lines.join(', '));
+  if (locale !== 'ar' || !COMPANY.address) return line;
+  const address = escapeHtml(COMPANY.address);
   return line.replace(address, `<span dir="ltr" style="unicode-bidi:embed;">${address}</span>`);
 };
 

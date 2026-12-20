@@ -128,14 +128,14 @@ export async function renderEvidencePdf(ev: OrderEvidence, opts: { generatedAt?:
   section('Seller of the service');
   row('Company', `${COMPANY.legalName}, trading as ${COMPANY.brand} (Company No. ${COMPANY.number})`);
   row('Website', COMPANY.site, { link: COMPANY.site });
-  row('Payments', 'Processed by Stripe as merchant of record (Stripe Managed Payments). Stripe issues the official receipt.');
+  row('Payments', 'Processed through Stripe (Stripe Managed Payments). Merchant of record: Link / Lemon Squeezy LLC, a Stripe company, which issues the official receipt.');
 
   section('Order');
   const product = ev.order.kind === 'subscription'
     ? `Subscription: ${ev.order.planId ?? '?'} plan, ${ev.order.interval === 'year' ? 'billed yearly' : 'billed monthly'} (${ev.order.credits.toLocaleString('en')} credits per month)`
     : `Credit pack ${ev.order.packId ?? ''}: ${ev.order.credits.toLocaleString('en')} credits`;
   row('Product', product, { strong: true });
-  row('Price', `${money(ev.order.amountMinor, ev.order.currency)} (before any tax Stripe adds)`);
+  row('Price', `${money(ev.order.amountMinor, ev.order.currency)} (price shown, tax included)`);
   row('Status', ev.order.status);
   row('Created', fmtUtc(ev.order.createdAt));
   row('Paid', fmtUtc(ev.order.paidAt));

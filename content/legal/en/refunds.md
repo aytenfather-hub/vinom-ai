@@ -12,7 +12,7 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 1.1 This policy applies to every purchase of Credits or a subscription on vinomai.com. Some rules differ depending on whether you are a **Consumer** (an individual acting mainly outside your trade, business or profession) or a **Business User** (anyone else, including companies, agencies and freelancers).
 
-1.2 **Payments and refunds go through Stripe.** Payments are made through **Stripe**, which acts as the merchant of record (the official seller) for your purchases and issues the official payment receipt. Refunds are paid through Stripe to your original payment method.
+1.2 **Payments and refunds go through Stripe.** Payments are made through **Stripe**'s checkout. Your purchase is sold to you by **Link / Lemon Squeezy LLC**, a Stripe company, which acts as the merchant of record (the official seller) for your purchases and issues the official payment receipt. Refunds are paid through Stripe to your original payment method.
 
 1.3 **Your legal rights come first.** Nothing in this policy affects your statutory rights as a Consumer, including under the Consumer Rights Act 2015 (see section 9).
 
@@ -50,7 +50,7 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 ## 6. Refunds by our payment provider
 
-6.1 As merchant of record, **Stripe may also issue refunds** in certain cases under its own policies and the law.
+6.1 As merchant of record, **Link / Lemon Squeezy LLC** (a Stripe company) **may also issue refunds** in certain cases under its own policies and the law.
 
 6.2 If you think a charge is wrong, please contact us first at [[SUPPORT_EMAIL]] so we can fix it quickly. Disputing a valid charge with your bank is covered by section 6.9 of the Terms.
 
@@ -82,4 +82,4 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · [[SUPPORT_EMAIL]]
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[SUPPORT_EMAIL]]

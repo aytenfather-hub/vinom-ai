@@ -22,6 +22,7 @@
   "eyebrow": "Pricing",
   "title": "Pay for what you make",
   "subtitle": "Every plan includes monthly credits (✦). The cost of each generation is shown before you press Generate.",
+  "taxNote": "Prices include applicable taxes.",
   "billedYearly": "{total} billed yearly",
   "billedMonthly": "Billed monthly",
   "freeForever": "Free forever",
@@ -92,7 +93,7 @@
       },
       {
         "q": "Do I get a receipt?",
-        "a": "Yes. Stripe is the seller of record for our payments, so the official receipt (with any tax) comes from Stripe by email. We also keep an order record of every purchase in Settings → Billing, with a link to the Stripe receipt."
+        "a": "Yes. Our payments go through Stripe, and Link / Lemon Squeezy LLC (a Stripe company) is the merchant of record, so the official receipt (with any tax included) comes from them by email. We also keep an order record of every purchase in Settings → Billing, with a link to the Stripe receipt."
       },
       {
         "q": "Which payment methods do you accept?",

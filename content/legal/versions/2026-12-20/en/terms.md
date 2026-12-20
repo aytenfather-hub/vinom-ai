@@ -12,11 +12,11 @@ Please read them carefully. By creating an account, buying credits or a subscrip
 
 ## 1. Who we are
 
-1.1 The Service is provided by **Rival Shop Ltd**, a private limited company registered in England and Wales under company number **16752484**, whose registered office is at **71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom**. "VINOM" and "VINOM AI" are trading names of Rival Shop Ltd.
+1.1 The Service is provided by **Rival Shop Ltd**, a private limited company registered in England and Wales under company number **16752484**. "VINOM" and "VINOM AI" are trading names of Rival Shop Ltd.
 
 1.2 You can contact us at **info@vinomai.com** or through the contact page on vinomai.com. If we need to contact you, we will use the email address linked to your account.
 
-1.3 Applicable taxes (such as VAT or GST) may be added at checkout depending on your location; they are calculated and collected by our payment provider.
+1.3 Our prices include any applicable taxes (such as VAT or GST): the price shown on our site is the price you pay. The tax included depends on your location and is calculated and collected by the merchant of record (see 6.2).
 
 ## 2. Definitions
 
@@ -75,9 +75,9 @@ We always use the Credits that expire soonest first.
 
 ## 6. Plans, payments and billing
 
-6.1 **Prices.** Prices are shown on our pricing page and at checkout, in the currency shown. Any applicable taxes are shown at checkout before you pay (see 1.3). Any bank, currency conversion or card fees charged by your own bank are your responsibility.
+6.1 **Prices.** Prices are shown on our pricing page and at checkout, in the currency shown, and include any applicable taxes (see 1.3). Any bank, currency conversion or card fees charged by your own bank are your responsibility.
 
-6.2 **Payment processing.** Payments are made through **Stripe**, which acts as the merchant of record (the official seller) for your purchases. Stripe calculates and collects any applicable taxes and issues the official payment receipt. We remain responsible to you for providing the Service under these Terms. We do not see or store your full card number. By paying, you also agree to Stripe's applicable terms.
+6.2 **Payment processing and merchant of record.** Payments are made through **Stripe**'s checkout. Your purchase is sold to you by **Link / Lemon Squeezy LLC**, a Stripe company, which acts as the merchant of record (the official seller) for your purchases. It calculates and collects any applicable taxes and issues the official payment receipt. We remain responsible to you for providing the Service under these Terms. We do not see or store your full card number. By paying, you also agree to the merchant of record's terms shown at checkout.
 
 6.3 **Subscriptions and automatic renewal.** If you buy a subscription:
 - **it renews automatically** at the end of each billing period (monthly or yearly, as chosen) at the price then in force, and your payment method is charged, **until you cancel**;
@@ -93,7 +93,7 @@ We always use the Credits that expire soonest first.
 
 6.7 **Upgrades and downgrades.** Upgrades take effect immediately and we charge or credit the difference as shown at checkout. Downgrades take effect at the next renewal date.
 
-6.8 **Order records and receipts.** For every successful payment we keep an electronic order record in your Account (Account → Billing), with a link to the official payment receipt issued by Stripe. The order record is not a tax invoice and does not include a tax line from us; any tax is shown on Stripe's receipt. Order records cannot be altered once issued; any refund is documented by a credit note linked to the original order record.
+6.8 **Order records and receipts.** For every successful payment we keep an electronic order record in your Account (Account → Billing), with a link to the official payment receipt issued by the merchant of record (Link / Lemon Squeezy LLC, through Stripe). The order record is not a tax invoice and does not include a tax line from us; any tax is shown on that receipt. Order records cannot be altered once issued; any refund is documented by a credit note linked to the original order record.
 
 6.9 **Chargebacks.** If you think a charge is wrong, please contact us first at info@vinomai.com so we can fix it quickly. If you dispute a valid charge with your bank, we may suspend your Account while the dispute is resolved. This does not affect your legal rights.
 
@@ -126,7 +126,7 @@ We confirm your consent and acknowledgement in your order confirmation email.
 
 8.2 **Cancelling a subscription.** You can cancel a subscription at any time (see 6.3). Cancelling stops the next renewal, and your plan stays active until the end of the period you have paid for. Cancelling does not by itself refund the current period, except as set out in section 7 or this section.
 
-8.3 **Refunds by our payment provider.** As merchant of record, Stripe may also issue refunds in certain cases under its own policies and the law.
+8.3 **Refunds by the merchant of record.** As merchant of record, Link / Lemon Squeezy LLC (a Stripe company) may also issue refunds in certain cases under its own policies and the law.
 
 8.4 **Account closure.** If we close your Account, the refund rules in section 14.3 apply.
 
@@ -276,4 +276,4 @@ If you are a Business User, you will compensate us for any reasonable losses, co
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · info@vinomai.com
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · info@vinomai.com

@@ -13,7 +13,7 @@
 **Rival Shop Ltd** هي **المسؤول عن البيانات (data controller)** فيما يخص بياناتك الشخصية.
 
 - رقم الشركة: 16752484 (مسجّلة في إنجلترا وويلز)
-- المكتب المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom
+[[REGISTERED_OFFICE_ITEM]]
 - جهة الاتصال بشأن الخصوصية: **[[PRIVACY_EMAIL]]**
 
 [[ICO_LINE — enable only after the owner confirms the ICO registration is active: "We are registered with the UK Information Commissioner's Office (ICO) under registration number ZC004857."]]
@@ -72,7 +72,7 @@
 |---|---|
 | **مزوّدو الاستضافة وقواعد البيانات** (Hostinger؛ Supabase) | لاستضافة الموقع الإلكتروني، وتخزين حسابك ومحتواك |
 | **مزوّدو نماذج الذكاء الاصطناعي** (مثل Replicate ومطوّري النماذج التي يقدّمها، وغيرهم من المزوّدين المدرجين في الخدمة) [[CONFIRM list]] | لتوليد مخرجاتك من مدخلاتك |
-| **Stripe** | المدفوعات، واحتساب الضرائب وتحصيلها، والإيصالات، ومنع الاحتيال. وبصفتها البائع الرسمي (merchant of record) لعمليات الشراء التي تُجريها، تعمل Stripe بصفتها جهة مسؤولة مستقلة عن بيانات الدفع والضرائب |
+| **Stripe** (مع Link / Lemon Squeezy LLC، شركة تابعة لـStripe) | المدفوعات، واحتساب الضرائب وتحصيلها، والإيصالات، ومنع الاحتيال. وبصفتها البائع الرسمي (merchant of record) لعمليات الشراء التي تُجريها، تعمل Link / Lemon Squeezy LLC بصفتها جهة مسؤولة مستقلة عن بيانات الدفع والضرائب |
 | **مزوّد البريد الإلكتروني** (Resend) [[CONFIRM]] | لإرسال رسائل البريد الإلكتروني الخاصة بالخدمة |
 | **Google** | فقط إذا اخترت «تسجيل الدخول عبر Google» |
 | المستشارون المهنيون | المحامون والمحاسبون ومدققو الحسابات، مع التزامهم بالسرية |
@@ -130,4 +130,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · [[PRIVACY_EMAIL]]
+**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز[[REGISTERED_OFFICE_FOOTER]] · [[PRIVACY_EMAIL]]

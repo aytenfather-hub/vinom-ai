@@ -65,4 +65,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom
+**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز

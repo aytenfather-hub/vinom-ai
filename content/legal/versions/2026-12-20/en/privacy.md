@@ -13,7 +13,6 @@ This Privacy Policy explains how **Rival Shop Ltd**, trading as **VINOM** ("**we
 **Rival Shop Ltd** is the **controller** of your personal data.
 
 - Company number: 16752484 (registered in England and Wales)
-- Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom
 - Privacy contact: **info@vinomai.com**
 
 ## 2. The data we collect
@@ -70,7 +69,7 @@ We **do not sell** your personal data and do not share it for third-party advert
 |---|---|
 | **Hosting and database providers** (Hostinger; Supabase) | to host the website, store your Account and content |
 | **AI model providers** (Replicate and the model developers it serves; fal.ai; ElevenLabs for voice and audio; Anthropic for the prompt assistant and writing helpers) | to generate your outputs from your Inputs |
-| **Stripe** | payments, tax calculation and collection, receipts and fraud prevention. As merchant of record for your purchases, Stripe acts as an independent controller of payment and tax data |
+| **Stripe** (with Link / Lemon Squeezy LLC, a Stripe company) | payments, tax calculation and collection, receipts and fraud prevention. As merchant of record for your purchases, Link / Lemon Squeezy LLC acts as an independent controller of payment and tax data |
 | **Email provider** (Resend) | to send service emails |
 | **Google** | only if you choose "Sign in with Google" |
 | Professional advisers | lawyers, accountants and auditors, under confidentiality |
@@ -128,4 +127,4 @@ We may update this policy. We will post the new version here with a new "Last up
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · info@vinomai.com
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · info@vinomai.com

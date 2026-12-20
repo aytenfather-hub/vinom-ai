@@ -9,7 +9,7 @@ import { LEGAL_PENDING, LEGAL_TEXTS, LEGAL_UPDATED } from '@/lib/content/legal-t
 import { LEGAL_ARCHIVE } from '@/lib/content/legal-archive.generated';
 import { LEGAL_VERSION, LEGAL_VERSIONS } from '@/lib/content/legal-version.generated';
 import { parseInline, parseLegal, plain } from '@/lib/legal/markdown';
-import { COMPANY, COMPANY_LINE, LEGAL_PATHS, TERMS_VERSION, isLegalVersion, legalUrlFor, legalVersionPath, organizationJsonLd, termsUrlFor } from '@/config/company';
+import { COMPANY, COMPANY_LINE, REGISTERED_OFFICE, LEGAL_PATHS, TERMS_VERSION, isLegalVersion, legalUrlFor, legalVersionPath, organizationJsonLd, termsUrlFor } from '@/config/company';
 import { footerNav } from '@/config/nav';
 import { parseConsent, serializeConsent, CONSENT_MAX_AGE } from '@/components/consent/consent-store';
 
@@ -86,21 +86,24 @@ describe('Stripe as merchant of record (no VAT statements of ours)', () => {
       for (const d of DOCS) expect(fs.readFileSync(path.resolve('content/legal', l, `${d}.md`), 'utf8')).not.toMatch(bad);
     }
   });
-  it('Terms 1.3, 6.2 and 6.8 describe Stripe as merchant of record and the order record', () => {
+  it('Terms 1.3, 6.1, 6.2 and 6.8: tax-inclusive prices, Link / Lemon Squeezy LLC as merchant of record, the order record', () => {
     const en = LEGAL_TEXTS.en.terms;
-    expect(en).toContain('1.3 Applicable taxes (such as VAT or GST) may be added at checkout depending on your location; they are calculated and collected by our payment provider.');
-    expect(en).toMatch(/6\.2 \*\*Payment processing\.\*\* Payments are made through \*\*Stripe\*\*, which acts as the merchant of record/);
-    expect(en).toContain("We do not see or store your full card number. By paying, you also agree to Stripe's applicable terms.");
+    expect(en).toContain('1.3 Our prices include any applicable taxes (such as VAT or GST): the price shown on our site is the price you pay.');
+    expect(en).toMatch(/6\.1 \*\*Prices\.\*\*.*include any applicable taxes/);
+    expect(en).toMatch(/6\.2 \*\*Payment processing and merchant of record\.\*\*.*sold to you by \*\*Link \/ Lemon Squeezy LLC\*\*, a Stripe company, which acts as the merchant of record/);
     expect(en).toMatch(/6\.8 \*\*Order records and receipts\.\*\*.*not a tax invoice/);
-    expect(LEGAL_TEXTS.ar.terms).toContain('1.3 قد تُضاف الضرائب المطبّقة (مثل ضريبة القيمة المضافة VAT أو ضريبة السلع والخدمات GST) عند الدفع حسب موقعك، ويحسبها ويحصّلها مزوّد الدفع.');
-    expect(LEGAL_TEXTS.en.privacy).toMatch(/Stripe acts as an independent controller of payment and tax data/);
+    expect(en).not.toMatch(/may be added at checkout/);
+    expect(LEGAL_TEXTS.ar.terms).toContain('1.3 أسعارنا شاملة الضرائب المطبّقة');
+    expect(LEGAL_TEXTS.ar.terms).toMatch(/6\.2 \*\*معالجة المدفوعات والبائع الرسمي\.\*\*.*Link \/ Lemon Squeezy LLC/);
+    for (const l of ['en', 'ar'] as const) expect(LEGAL_TEXTS[l].refunds).toContain('Link / Lemon Squeezy LLC');
+    expect(LEGAL_TEXTS.en.privacy).toMatch(/Link \/ Lemon Squeezy LLC acts as an independent controller of payment and tax data/);
   });
 });
 
 describe('refund policy', () => {
   it('has the owner\'s rules, in both languages, with the same clauses', () => {
     const en = LEGAL_TEXTS.en.refunds;
-    for (const s of ['14 days', 'first subscription', 'not refundable', 'Business Users', 'returned to your Account automatically', 'Stripe may also issue refunds', 'without you being at fault', 'except as required by law', 'Consumer Rights Act 2015', 'stops the next renewal']) expect(en).toContain(s);
+    for (const s of ['14 days', 'first subscription', 'not refundable', 'Business Users', 'returned to your Account automatically', 'Lemon Squeezy LLC** (a Stripe company) **may also issue refunds', 'without you being at fault', 'except as required by law', 'Consumer Rights Act 2015', 'stops the next renewal']) expect(en).toContain(s);
     const p = parseLegal(en);
     expect(p.title).toBe('Refund Policy');
     expect(p.sections).toHaveLength(10);
@@ -183,15 +186,25 @@ describe('versioned legal texts', () => {
 
 describe('company identity', () => {
   it('footer line is word for word', () => {
-    expect(COMPANY_LINE.en).toBe('VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484). Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.');
-    expect(COMPANY_LINE.ar).toBe('فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484. العنوان المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ، المملكة المتحدة.');
+    // no registered office until the owner gives the new one (config/registered-office.json is empty)
+    expect(REGISTERED_OFFICE).toBe('');
+    expect(COMPANY_LINE.en).toBe('VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484).');
+    expect(COMPANY_LINE.ar).toBe('فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.');
     expect(COMPANY.ico.show).toBe(false);
   });
   it('JSON-LD Organization', () => {
     const o = organizationJsonLd();
     expect(o).toMatchObject({ '@type': 'Organization', name: 'VINOM', legalName: 'Rival Shop Ltd', url: 'https://vinomai.com' });
-    expect(o.address).toMatchObject({ postalCode: 'WC2H 9JQ', addressCountry: 'GB' });
+    expect(o).not.toHaveProperty('address'); // left out while there is no registered office
     expect(JSON.stringify(o)).not.toMatch(/vat|telephone/i);
+  });
+});
+
+describe('registered office: one value, hidden everywhere while empty', () => {
+  it('no legal text, version snapshot or generated file names the old office', () => {
+    const all = JSON.stringify([LEGAL_TEXTS, LEGAL_ARCHIVE]);
+    expect(all).not.toMatch(/Shelton|WC2H|Covent Garden|Registered office|المكتب المسجّل|ويقع مكتبها/);
+    expect(all).not.toMatch(/\[\[REGISTERED_OFFICE/);
   });
 });
 

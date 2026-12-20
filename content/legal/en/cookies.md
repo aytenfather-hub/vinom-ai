@@ -59,4 +59,4 @@ Questions about cookies: **[[PRIVACY_EMAIL]]**.
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]]

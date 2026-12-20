@@ -12,7 +12,7 @@ export async function CompanyCard({ className }: { className?: string }) {
     [t('tradingName'), <span key="b" dir="ltr">VINOM · VINOM AI</span>],
     [t('number'), <span key="c" dir="ltr" className="font-mono">{COMPANY.number}</span>],
     [t('registered'), COMPANY.jurisdiction[L]],
-    [t('office'), <bdi key="a" dir="ltr">{COMPANY.address.lines.join(', ')}, {COMPANY.address.country.en}</bdi>],
+    ...(COMPANY.address ? [[t('office'), <bdi key="a" dir="ltr">{COMPANY.address}</bdi>] as [string, React.ReactNode]] : []),
     [t('email'), <a key="e" href={`mailto:${COMPANY.email.support}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.email.support}</a>],
     [t('website'), <a key="w" href={COMPANY.site} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.host}</a>],
   ];

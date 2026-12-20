@@ -1,7 +1,7 @@
 /**
  * VINOM order records and refund records as PDF — server-side, pure JS (pdfkit + fontkit), no browser, no paid
  * service. Stripe is the merchant of record (Managed Payments) and issues the official receipt; this document is our
- * record of the order, so it has no tax line of ours: only the total Stripe charged (including any tax it added).
+ * record of the order, so it has no tax line of ours: only the total charged (prices are tax-inclusive).
  * A4, bilingual on one page: English reads left-aligned, Arabic right-aligned, Arabic shaped and in bidi order
  * (see ./pdf-text). Every value comes from the BillingDoc or COMPANY.
  */
@@ -53,8 +53,8 @@ const T = {
   totalCredit: { en: 'Total refunded by Stripe', ar: 'الإجمالي الذي أعاده Stripe' },
   inclTax: { en: '(incl. any applicable tax)', ar: '(شاملاً أي ضرائب مطبّقة)' },
   mor: {
-    en: 'Stripe is the merchant of record and issues the official receipt. This is VINOM’s record of your order.',
-    ar: 'Stripe هو البائع الرسمي ويصدر الإيصال الرسمي. هذا سجل VINOM لطلبك.',
+    en: 'Link / Lemon Squeezy LLC (a Stripe company) is the merchant of record and issues the official receipt. This is VINOM’s record of your order.',
+    ar: 'Link / Lemon Squeezy LLC (شركة تابعة لـStripe) هي البائع الرسمي وتصدر الإيصال الرسمي. هذا سجل VINOM لطلبك.',
   },
   payment: { en: 'Payment method', ar: 'وسيلة الدفع' },
   transaction: { en: 'Transaction ID', ar: 'رقم المعاملة' },
@@ -314,11 +314,11 @@ export async function renderBillingPdf(doc: BillingDoc): Promise<Uint8Array> {
   ys = pair(pdf, T.tradingAs, sx, colW, ys, S.mutedEn, S.mutedAr);
   ys = pair(pdf, T.companyNo, sx, colW, ys, S.mutedEn, S.mutedAr);
   ys += 3;
-  const a = COMPANY.address;
-  ys = drawText(pdf, `${a.lines[0]}, ${a.lines[1]}`, S.bodyEn, { x: sx, y: ys, width: colW }).next;
-  ys = drawText(pdf, `${a.locality} ${a.postalCode}`, S.bodyEn, { x: sx, y: ys, width: colW }).next;
-  ys = pair(pdf, a.country, sx, colW, ys, S.bodyEn, S.bodyAr);
-  ys += 3;
+  // registered office: shown only when config/registered-office.json has one
+  if (COMPANY.address) {
+    ys = drawText(pdf, COMPANY.address, S.bodyEn, { x: sx, y: ys, width: colW }).next;
+    ys += 3;
+  }
   ys = drawText(pdf, COMPANY.email.support, S.bodyEn, { x: sx, y: ys, link: `mailto:${COMPANY.email.support}` }).next;
   ys = drawText(pdf, COMPANY.host, S.bodyEn, { x: sx, y: ys, link: COMPANY.site }).next;
 

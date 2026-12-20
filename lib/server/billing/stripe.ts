@@ -6,25 +6,24 @@ import { appEnv, NotConfiguredError, serverSecret } from '@/lib/env';
  * Stripe over its REST API with fetch: no SDK, no extra dependency. The API version is pinned so a
  * dashboard upgrade can never change the shape of what we read. Keys come only from the environment
  * (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET); nothing here logs them.
+ *
+ * One version for every request. Managed Payments needs 2025-03-31.basil or later. Create the webhook endpoint
+ * in the Stripe Dashboard with this same API version, so the event payloads have the shapes read in service.ts.
  */
-export const STRIPE_API_VERSION = '2024-06-20';
+export const STRIPE_API_VERSION = '2025-03-31.basil';
 
 /**
- * Stripe Managed Payments: Stripe is the merchant of record and calculates, collects and remits the tax of the
- * buyer's country. Enabled per Checkout Session with `managed_payments[enabled]=true`, which needs a Managed-Payments
- * capable API version on that one request (the rest of the integration stays on STRIPE_API_VERSION, so the shapes we
- * read from webhooks, subscriptions and charges do not change).
- *
- * VERIFIED ONLY FROM STRIPE'S DOCS SEARCH SNIPPETS (docs.stripe.com could not be fetched from the build machine):
- *  - param name `managed_payments[enabled]` — docs.stripe.com/payments/managed-payments/set-up, /update-checkout
- *  - preview API version "2025-04-30.preview or later"; the update-checkout examples use 2026-03-25.preview
- *  - tax code goes in `line_items[][price_data][product_data][tax_code]` and must be an eligible digital-goods code
- *  - `automatic_tax` is not used: Managed Payments takes over tax calculation
- * Check these against the live docs (and a test-mode session) before switching payments.live on.
+ * Stripe Managed Payments (from docs.stripe.com, checked by the owner):
+ *  - `managed_payments[enabled]=true` on Checkout Session creation, for mode=payment and mode=subscription
+ *  - API version 2025-03-31.basil or later (STRIPE_API_VERSION above)
+ *  - every product carries an eligible tax code: txcd_10105001 (AIaaS – Cloud Based – Personal Use)
+ *  - fulfilment only from the webhook: checkout.session.completed, checkout.session.async_payment_succeeded,
+ *    checkout.session.async_payment_failed (never from the success page)
+ *  - the seller of record is Link / Lemon Squeezy LLC (a Stripe company)
+ * Prices are tax-inclusive (`tax_behavior=inclusive`): the buyer pays the number shown on the site.
  */
-export const MANAGED_PAYMENTS_API_VERSION = '2026-03-25.preview';
-/** Stripe tax code of every VINOM product: AIaaS – Cloud Based – Personal Use. */
 export const PRODUCT_TAX_CODE = 'txcd_10105001';
+export const PRICE_TAX_BEHAVIOR = 'inclusive';
 /** The Checkout Session parameters that turn Managed Payments on (merged into every session we create). */
 export const managedPaymentsParams = () => ({ managed_payments: { enabled: true } });
 

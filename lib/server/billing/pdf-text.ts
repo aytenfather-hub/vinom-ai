@@ -82,7 +82,7 @@ function segment(doc: PDFKit.PDFDocument, text: string, rtl: boolean, style: Tex
 }
 
 /**
- * In an RTL paragraph, wraps each Latin/number phrase ("Rival Shop Ltd", "71-75 Shelton Street, …, WC2H 9JQ")
+ * In an RTL paragraph, wraps each Latin/number phrase ("Rival Shop Ltd", a Latin street address)
  * in a left-to-right isolate (LRI … PDI), as <bdi> would on the web. Plain UBA treats digits after Arabic
  * letters as Arabic numbers, which turns "71-75" into "75-71" and splits an address into reordered pieces;
  * isolating the phrase keeps it reading as written. A phrase starts and ends on a Latin letter or digit, so

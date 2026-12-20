@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 /**
  * Every value put into the official legal texts, in one place. The .md files under en/ and ar/ stay exactly as
  * supplied (English = governing text, Arabic = its translation); scripts/build-legal.mjs applies these fills and
@@ -11,6 +13,12 @@
  * version in content/legal/versions/ and keeps the older ones untouched (see scripts/build-legal.mjs).
  */
 export const LEGAL_UPDATED = '2026-12-20';
+
+/**
+ * Registered office: one value for the whole site (config/registered-office.json). Empty until the owner gives the
+ * new address; while empty every sentence that names it is left out of the texts (no blank, no placeholder).
+ */
+export const REGISTERED_OFFICE = JSON.parse(fs.readFileSync(new URL('../../config/registered-office.json', import.meta.url), 'utf8')).address.trim();
 
 /** The only working mailbox on vinomai.com (support@ bounces). One mailbox for every role, as the owner allowed. */
 const MAIL = 'info@vinomai.com';
@@ -86,6 +94,10 @@ export function fills(locale) {
     // Cookie table: replaced by the audited list (live site, 2026-12-20, plus keys set only by specific actions).
     [/\| (Name|الاسم) \|[\s\S]*?\n\n\[\[SESSION MUST AUDIT:[^\]]*\]\]/g, COOKIE_TABLE[L]],
     [/\[\[ICO_LINE[^\]]*\]\]\n\n/g, ICO_SHOW ? `${ICO_SENTENCE[L]}\n\n` : ''],
+    // Registered office (config/registered-office.json): left out while empty.
+    [/\[\[REGISTERED_OFFICE_CLAUSE\]\]/g, REGISTERED_OFFICE ? (L === 'ar' ? `، ويقع مكتبها المسجّل في **${REGISTERED_OFFICE}**` : `, whose registered office is at **${REGISTERED_OFFICE}**`) : ''],
+    [/\[\[REGISTERED_OFFICE_ITEM\]\]\n/g, REGISTERED_OFFICE ? `- ${L === 'ar' ? 'المكتب المسجّل' : 'Registered office'}: ${REGISTERED_OFFICE}\n` : ''],
+    [/\[\[REGISTERED_OFFICE_FOOTER\]\]/g, REGISTERED_OFFICE ? ` · ${L === 'ar' ? 'المكتب المسجّل' : 'Registered office'}: ${REGISTERED_OFFICE}` : ''],
   ];
 }
 

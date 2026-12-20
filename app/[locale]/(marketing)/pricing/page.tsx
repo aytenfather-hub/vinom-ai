@@ -33,6 +33,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
         <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
         <PlanCards />
+        <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>
       </Section>
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">
@@ -43,6 +44,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section labelledBy="topup-title" className="py-12 md:py-16">
         <SectionHeader id="topup-title" title={t('topup.title')} subtitle={t('topup.subtitle')} />
         <Reveal><TopUpPacks /></Reveal>
+        <p className="mt-4 text-center t-caption text-text-muted">{t('taxNote')}</p>
       </Section>
 
       <Section labelledBy="billing-faq-title" className="max-w-4xl py-12 md:py-16">

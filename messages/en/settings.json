@@ -307,7 +307,7 @@
     "real": {
       "invoicesTitle": "Order records",
       "noDocs": "No orders yet. Each payment adds an order record here, and we email it to you.",
-      "morNote": "Stripe is the merchant of record for every purchase and sends you the official payment receipt. These are VINOM’s records of your orders.",
+      "morNote": "Link / Lemon Squeezy LLC (a Stripe company) is the merchant of record for every purchase and sends you the official payment receipt. These are VINOM’s records of your orders.",
       "receipt": "Stripe receipt",
       "kindInvoice": "Order record",
       "kindCredit": "Refund record",

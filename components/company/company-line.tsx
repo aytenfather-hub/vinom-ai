@@ -14,7 +14,7 @@ export function CompanyLine({ locale, className }: { locale: string; className?:
   );
 }
 
-/** Latin runs inside the Arabic line ("Rival Shop Ltd", "71-75 Shelton Street, … WC2H 9JQ") are isolated as LTR,
+/** Latin runs inside the Arabic line ("Rival Shop Ltd", a Latin street address) are isolated as LTR,
  *  so the browser never reorders them (without this "71-75" shows as "75-71"). The visible text is unchanged. */
 const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9 .,\-]*[A-Za-z0-9])/g;
 function LtrIslands({ text }: { text: string }) {

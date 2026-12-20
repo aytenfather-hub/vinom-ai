@@ -145,8 +145,8 @@ export function receiptEmail(
       hi(l, v.name),
       lead[v.kind][l],
       ar
-        ? 'تتم المدفوعات عبر Stripe بصفته البائع الرسمي (Merchant of Record)، ويرسل لك Stripe إيصال الدفع الرسمي. أرفقنا سجل طلبك بصيغة PDF.'
-        : 'Payments are processed by Stripe as the merchant of record, and Stripe sends you the official payment receipt. Your order record is attached as a PDF.',
+        ? 'تتم المدفوعات عبر Stripe، والبائع الرسمي (Merchant of Record) هو Link / Lemon Squeezy LLC، شركة تابعة لـStripe، وترسل لك إيصال الدفع الرسمي. أرفقنا سجل طلبك بصيغة PDF.'
+        : 'Payments are processed through Stripe. The merchant of record is Link / Lemon Squeezy LLC, a Stripe company, which sends you the official payment receipt. Your order record is attached as a PDF.',
     ],
     details: [
       { label: ar ? 'الباقة أو الرصيد' : 'Plan or pack', value: v.description[l] },

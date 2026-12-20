@@ -7,7 +7,7 @@ import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
 import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, packProduct, planProduct, type Interval, type Product } from './catalog';
-import { managedPaymentsParams, MANAGED_PAYMENTS_API_VERSION, paymentsState, PRODUCT_TAX_CODE, stripe, type StripeEvent } from './stripe';
+import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, stripe, type StripeEvent } from './stripe';
 import { termsUrlFor, type RequestMeta } from './evidence';
 
 type Locale = 'en' | 'ar';
@@ -23,13 +23,14 @@ export type CheckoutInput =
   | { kind: 'credits'; packId: string; consent: true; locale: Locale }
   | { kind: 'subscription'; planId: string; interval: Interval; consent: true; locale: Locale };
 
-/** The line item of one product: priced here, with the Managed Payments tax code. */
+/** The line item of one product: priced here (tax-inclusive, so the buyer pays the shown price), with the Managed Payments tax code. */
 export function lineItemFor(product: Product) {
   return {
     quantity: 1,
     price_data: {
       currency: 'usd',
       unit_amount: product.amountMinor,
+      tax_behavior: PRICE_TAX_BEHAVIOR,
       product_data: { name: `VINOM — ${product.name.en}`, tax_code: PRODUCT_TAX_CODE },
       ...(product.kind === 'subscription' ? { recurring: { interval: product.interval } } : {}),
     },
@@ -119,7 +120,7 @@ export async function createCheckout(user: { id: string; email: string }, input:
       custom_text: { submit: { message: COMPANY_LINE.en } },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
     },
-    { idempotencyKey: `checkout:${order.id}`, apiVersion: MANAGED_PAYMENTS_API_VERSION },
+    { idempotencyKey: `checkout:${order.id}` },
   );
   await sb.from('billing_orders').update({ stripe_session_id: session.id }).eq('id', order.id);
   return { ok: true, url: session.url, orderId: order.id };
@@ -141,6 +142,9 @@ export async function handleStripeEvent(ev: StripeEvent): Promise<string> {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':
       return onCheckoutCompleted(o, ev.livemode);
+    case 'checkout.session.async_payment_failed':
+      await db().from('billing_orders').update({ status: 'failed' }).eq('stripe_session_id', String(o.id)).eq('status', 'pending');
+      return 'payment_failed';
     case 'checkout.session.expired':
       await db().from('billing_orders').update({ status: 'expired' }).eq('stripe_session_id', String(o.id)).eq('status', 'pending');
       return 'expired';
@@ -173,6 +177,8 @@ async function onCheckoutCompleted(s: Obj, livemode: boolean): Promise<string> {
   await rememberCustomer(order.user_id, customer, str(details.name), str(obj(details.address).country));
 
   if (s.mode === 'subscription') {
+    // a delayed payment method completes the session unpaid: the order stays pending until async_payment_succeeded
+    if (s.payment_status === 'unpaid') return 'awaiting_payment';
     await db().from('billing_orders').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', order.id).eq('status', 'pending');
     const subId = idOf(s.subscription);
     if (subId) await syncSubscription(await stripe<Obj>('GET', `/subscriptions/${subId}`), false);
@@ -210,10 +216,27 @@ async function onCheckoutCompleted(s: Obj, livemode: boolean): Promise<string> {
   return 'credits_granted';
 }
 
+/** API 2025-03-31.basil: an invoice's subscription and its metadata live under parent.subscription_details. */
+const subscriptionDetailsOf = (inv: Obj) => obj(obj(inv.parent).subscription_details);
+
+/**
+ * API 2025-03-31.basil removed invoice.charge and invoice.payment_intent: the payment of an invoice is an
+ * InvoicePayment. Returns its PaymentIntent id and that intent's latest charge (for the receipt and card).
+ */
+async function invoicePaymentOf(invoiceId: string): Promise<{ pi?: string; charge: Obj }> {
+  const list = await stripe<{ data: Obj[] }>('GET', '/invoice_payments', { invoice: invoiceId, limit: 10 });
+  const paid = list.data.find((p) => p.status === 'paid') ?? list.data[0];
+  const pi = idOf(obj(paid?.payment).payment_intent);
+  if (!pi) return { charge: {} };
+  const intent = await stripe<Obj>('GET', `/payment_intents/${pi}`, { expand: ['latest_charge'] });
+  return { pi, charge: obj(intent.latest_charge) };
+}
+
 async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
-  const subId = idOf(inv.subscription);
+  const details = subscriptionDetailsOf(inv);
+  const subId = idOf(details.subscription);
   if (!subId || !num(inv.amount_paid)) return 'ignored';
-  const meta = obj(obj(inv.subscription_details).metadata);
+  const meta = obj(details.metadata);
   const userId = str(meta.user_id);
   const planId = str(meta.plan_id);
   const interval = str(meta.interval) as Interval | undefined;
@@ -231,8 +254,7 @@ async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
   await grantOnce(userId, product.monthlyCredits, 'subscription', `${product.name.en} · credits`, invoiceId);
   const line = obj((obj(inv.lines).data as Obj[] | undefined)?.[0]);
   const period = obj(line.period);
-  const chargeId = idOf(inv.charge);
-  const charge = chargeId ? await stripe<Obj>('GET', `/charges/${chargeId}`) : {};
+  const { pi: invoicePi, charge } = await invoicePaymentOf(invoiceId);
   // Stripe's official receipt: the charge receipt, else the hosted invoice page
   const receiptUrl = str(charge.receipt_url) ?? str(inv.hosted_invoice_url);
   if (first && order && receiptUrl) await db().from('billing_orders').update({ receipt_url: receiptUrl }).eq('id', order.id);
@@ -246,7 +268,7 @@ async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
     currency: (str(inv.currency)?.toUpperCase() ?? 'USD') as Currency,
     paidAt: iso(num(obj(inv.status_transitions).paid_at)) ?? new Date().toISOString(),
     period: num(period.start) && num(period.end) ? { start: iso(num(period.start))!, end: iso(num(period.end))! } : undefined,
-    payment: paymentOf(charge, idOf(inv.payment_intent) ?? invoiceId),
+    payment: paymentOf(charge, invoicePi ?? invoiceId),
     receiptKind: first ? 'subscription' : 'renewal',
     consentAt: order?.consent_at,
     termsVersion: order?.terms_version,
@@ -272,7 +294,8 @@ async function syncSubscription(s: Obj, deleted: boolean): Promise<string> {
   const item = obj((obj(s.items).data as Obj[] | undefined)?.[0]);
   const price = obj(item.price);
   const ended = deleted || status === 'canceled';
-  const periodEnd = iso(num(s.current_period_end));
+  // API 2025-03-31.basil: the billing period is on the subscription item
+  const periodEnd = iso(num(item.current_period_end) ?? num(s.current_period_end));
   await sb
     .from('subscriptions')
     .update({
@@ -291,10 +314,23 @@ async function syncSubscription(s: Obj, deleted: boolean): Promise<string> {
   return ended ? 'subscription_ended' : 'subscription_synced';
 }
 
+/** The order record a refunded charge belongs to: one-off packs are keyed by PaymentIntent, plans by invoice. */
+async function originalDocFor(pi: string | undefined) {
+  if (!pi) return null;
+  const byPi = await db().from('billing_documents').select('*').eq('stripe_ref', pi).eq('kind', 'invoice').maybeSingle();
+  if (byPi.data) return byPi.data;
+  // API 2025-03-31.basil has no charge.invoice: find the invoice this PaymentIntent paid
+  const list = await stripe<{ data: Obj[] }>('GET', '/invoice_payments', { payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 });
+  const invoiceId = idOf(list.data[0]?.invoice);
+  if (!invoiceId) return null;
+  const byInvoice = await db().from('billing_documents').select('*').eq('stripe_ref', invoiceId).eq('kind', 'invoice').maybeSingle();
+  return byInvoice.data;
+}
+
 async function onChargeRefunded(charge: Obj, livemode: boolean): Promise<string> {
-  const ref = idOf(charge.invoice) ?? idOf(charge.payment_intent);
-  if (!ref) return 'no_ref';
-  const { data: original } = await db().from('billing_documents').select('*').eq('stripe_ref', ref).eq('kind', 'invoice').maybeSingle();
+  const pi = idOf(charge.payment_intent);
+  if (!pi) return 'no_ref';
+  const original = await originalDocFor(pi);
   if (!original) return 'no_invoice';
   const refunds = await stripe<{ data: Obj[] }>('GET', '/refunds', { charge: String(charge.id), limit: 100 });
   let issued = 0;
@@ -507,5 +543,6 @@ export async function setCancelAtPeriodEnd(userId: string, cancel: boolean): Pro
   if (!sub?.stripe_subscription_id) return { ok: false, code: 'no_subscription' };
   const s = await stripe<Obj>('POST', `/subscriptions/${sub.stripe_subscription_id}`, { cancel_at_period_end: cancel });
   await syncSubscription(s, false);
-  return { ok: true, cancelAtPeriodEnd: Boolean(s.cancel_at_period_end), periodEnd: iso(num(s.current_period_end)) ?? '' };
+  const item = obj((obj(s.items).data as Obj[] | undefined)?.[0]);
+  return { ok: true, cancelAtPeriodEnd: Boolean(s.cancel_at_period_end), periodEnd: iso(num(item.current_period_end) ?? num(s.current_period_end)) ?? '' };
 }

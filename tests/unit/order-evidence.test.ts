@@ -34,7 +34,7 @@ vi.mock('next/headers', () => ({ headers: async () => reqHeaders.current }));
 
 import { metaFromHeaders, noteFirstUse, signupConsentText, termsUrlFor } from '@/lib/server/billing/evidence';
 import { createCheckout, handleStripeEvent } from '@/lib/server/billing/service';
-import { MANAGED_PAYMENTS_API_VERSION, PRODUCT_TAX_CODE } from '@/lib/server/billing/stripe';
+import { PRODUCT_TAX_CODE, STRIPE_API_VERSION } from '@/lib/server/billing/stripe';
 import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION } from '@/lib/server/billing/catalog';
 import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 import { DEMO_EVIDENCE } from '@/lib/server/billing/evidence-demo';
@@ -133,15 +133,17 @@ describe('checkout: the immediate-access box is required and its evidence is sto
       locale: 'ar', terms_version: LEGAL_UPDATED, ip: '198.51.100.23', user_agent: 'Mozilla/5.0 Checkout',
     });
 
-    // the Checkout Session: Managed Payments on, tax code on the product, preview API version on this request only
+    // the Checkout Session: Managed Payments on, tax code on the product, tax-inclusive price, basil API version
     expect(calls).toHaveLength(1);
     const body = decodeURIComponent(String(calls[0].init.body));
     expect(body).toContain('managed_payments[enabled]=true');
     expect(body).toContain(`line_items[0][price_data][product_data][tax_code]=${PRODUCT_TAX_CODE}`);
     expect(PRODUCT_TAX_CODE).toBe('txcd_10105001');
     expect(body).toContain('line_items[0][price_data][unit_amount]=2200');
+    expect(body).toContain('line_items[0][price_data][tax_behavior]=inclusive');
     expect(body).not.toContain('automatic_tax');
-    expect((calls[0].init.headers as Record<string, string>)['Stripe-Version']).toBe(MANAGED_PAYMENTS_API_VERSION);
+    expect(STRIPE_API_VERSION).toBe('2025-03-31.basil');
+    expect((calls[0].init.headers as Record<string, string>)['Stripe-Version']).toBe(STRIPE_API_VERSION);
   });
 
   it('subscriptions carry the tax code too', async () => {
@@ -153,6 +155,7 @@ describe('checkout: the immediate-access box is required and its evidence is sto
     expect(body).toContain('managed_payments[enabled]=true');
     expect(body).toContain(`line_items[0][price_data][product_data][tax_code]=${PRODUCT_TAX_CODE}`);
     expect(body).toContain('line_items[0][price_data][recurring][interval]=month');
+    expect(body).toContain('line_items[0][price_data][tax_behavior]=inclusive');
   });
 
   it('if the evidence row cannot be written, checkout does not open', async () => {
@@ -192,6 +195,75 @@ describe('webhook: order record links Stripe\'s official receipt, total = what S
     expect(snap.total).toBe(2640); // charged by Stripe, incl. any tax it added
     expect(snap.lines[0].amount).toBe(2200); // our price; no tax line of ours
     expect(JSON.stringify(snap)).not.toMatch(/tax|vat/i);
+  });
+
+  it('async_payment_failed marks the pending order failed; nothing is granted', async () => {
+    fake.tables.billing_orders = [{ id: 'o-f', user_id: 'u1', status: 'pending', stripe_session_id: 'cs_f', livemode: false }];
+    mockStripe(() => ({}));
+    const out = await handleStripeEvent({ id: 'evt_f', type: 'checkout.session.async_payment_failed', livemode: false, created: 1, data: { object: { id: 'cs_f' } } });
+    expect(out).toBe('payment_failed');
+    expect(fake.tables.billing_orders[0].status).toBe('failed');
+    expect(fake.rpcs.find((r) => r.name === 'grant_credits')).toBeUndefined();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('a subscription session completed but unpaid (delayed method) stays pending', async () => {
+    fake.tables.billing_orders = [{ id: 'o-s', user_id: 'u1', kind: 'subscription', status: 'pending', livemode: false }];
+    mockStripe(() => ({}));
+    const out = await handleStripeEvent({
+      id: 'evt_s', type: 'checkout.session.completed', livemode: false, created: 1,
+      data: { object: { id: 'cs_s', mode: 'subscription', payment_status: 'unpaid', subscription: 'sub_1', client_reference_id: 'u1', metadata: { order_id: 'o-s' }, customer_details: {} } },
+    });
+    expect(out).toBe('awaiting_payment');
+    expect(fake.tables.billing_orders[0].status).toBe('pending');
+  });
+
+  it('invoice.paid (API 2025-03-31.basil shapes): subscription from parent.subscription_details, receipt via invoice_payments', async () => {
+    fake.tables.billing_orders = [{ id: 'o-p', user_id: 'u1', kind: 'subscription', plan_id: 'pro', interval: 'month', status: 'paid', livemode: false, payment_ref: null, receipt_url: null, consent_at: '2026-12-20T09:00:00Z', terms_version: '2026-12-20' }];
+    fake.tables.subscriptions = [{ user_id: 'u1', plan_id: 'free', stripe_subscription_id: null }];
+    fake.tables.profiles = [{ user_id: 'u1', display_name: 'Layla', locale: 'en' }];
+    const issued: Record<string, unknown>[] = [];
+    rpcImpl.fn = async (name, args) => {
+      if (name === 'issue_billing_document') { issued.push(args); return { data: { id: 'doc2', kind: 'invoice', number: 'TEST-VIN-2026-000002', issued_at: '2026-12-20T09:01:00Z', verify_token: 'b'.repeat(36), snapshot: args.p_snapshot }, error: null }; }
+      return { data: 1, error: null };
+    };
+    const meta = { order_id: 'o-p', user_id: 'u1', kind: 'subscription', plan_id: 'pro', interval: 'month' };
+    mockStripe((url) => {
+      if (url.includes('/invoice_payments')) return { data: [{ id: 'inpay_1', status: 'paid', invoice: 'in_1', payment: { type: 'payment_intent', payment_intent: 'pi_sub' } }] };
+      if (url.includes('/payment_intents/pi_sub')) return { id: 'pi_sub', latest_charge: { id: 'ch_sub', receipt_url: 'https://pay.stripe.com/receipts/sub', payment_method_details: { card: { brand: 'visa', last4: '4242' } } } };
+      if (url.includes('/subscriptions/sub_1')) return { id: 'sub_1', status: 'active', metadata: meta, customer: 'cus_1', items: { data: [{ current_period_end: 1_900_000_000, price: { unit_amount: 2900, currency: 'usd' } }] } };
+      return {};
+    });
+    const out = await handleStripeEvent({
+      id: 'evt_i', type: 'invoice.paid', livemode: false, created: 1,
+      data: { object: { id: 'in_1', amount_paid: 2900, currency: 'usd', billing_reason: 'subscription_create', parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: meta } }, lines: { data: [{ period: { start: 1_800_000_000, end: 1_802_592_000 } }] }, status_transitions: { paid_at: 1_800_000_000 } } },
+    });
+    expect(out).toBe('invoice_paid');
+    expect(calls.some((c) => c.url.includes('/invoice_payments') && c.url.includes('invoice=in_1'))).toBe(true);
+    expect(fake.tables.subscriptions[0]).toMatchObject({ plan_id: 'pro', stripe_subscription_id: 'sub_1', current_period_end: new Date(1_900_000_000_000).toISOString() });
+    expect(fake.tables.billing_orders[0]).toMatchObject({ payment_ref: 'in_1', receipt_url: 'https://pay.stripe.com/receipts/sub' });
+    const snap = issued[0].p_snapshot as { receiptUrl: string; payment: { transactionId: string } };
+    expect(snap.receiptUrl).toBe('https://pay.stripe.com/receipts/sub');
+    expect(snap.payment.transactionId).toBe('pi_sub');
+  });
+
+  it('charge.refunded on a plan payment finds its order record through invoice_payments (no charge.invoice in basil)', async () => {
+    fake.tables.billing_documents = [{ id: 'doc-in', user_id: 'u1', order_id: 'o-p', kind: 'invoice', stripe_ref: 'in_1', currency: 'USD', number: 'TEST-VIN-2026-000002', issued_at: '2026-12-20T09:01:00Z', snapshot: { lines: [{ description: { en: 'Pro', ar: 'Pro' } }], payment: {} } }];
+    fake.tables.profiles = [{ user_id: 'u1', display_name: 'Layla', locale: 'en' }];
+    const issued: Record<string, unknown>[] = [];
+    rpcImpl.fn = async (name, args) => {
+      if (name === 'issue_billing_document') { issued.push(args); return { data: { id: 'doc-cn', kind: 'credit_note', number: 'TEST-VIN-CN-2026-000001', issued_at: '2026-12-21T09:01:00Z', verify_token: 'c'.repeat(36), snapshot: args.p_snapshot }, error: null }; }
+      return { data: 1, error: null };
+    };
+    mockStripe((url) => {
+      if (url.includes('/invoice_payments')) return { data: [{ invoice: 'in_1', payment: { type: 'payment_intent', payment_intent: 'pi_sub' } }] };
+      if (url.includes('/refunds')) return { data: [{ id: 're_1', status: 'succeeded', amount: 2900, created: 1_800_100_000 }] };
+      return {};
+    });
+    const out = await handleStripeEvent({ id: 'evt_r', type: 'charge.refunded', livemode: false, created: 1, data: { object: { id: 'ch_sub', payment_intent: 'pi_sub' } } });
+    expect(out).toBe('credit_notes:1');
+    expect(decodeURIComponent(calls.find((c) => c.url.includes('/invoice_payments'))!.url)).toContain('payment[payment_intent]=pi_sub');
+    expect(issued[0]).toMatchObject({ p_kind: 'credit_note', p_original: 'doc-in', p_total: 2900 });
   });
 });
 

@@ -104,13 +104,13 @@ describe('renderBillingPdf', () => {
         expect(t).toContain(doc.kind === 'invoice' ? 'Order record' : 'Refund record');
         expect(t.replace(/\s+/g, '')).toContain(doc.kind === 'invoice' ? 'TOTALCHARGEDBYSTRIPE' : 'TOTALREFUNDEDBYSTRIPE');
         expect(t).toContain('(incl. any applicable tax)');
-        expect(t).toContain('Stripe is the merchant of record');
+        expect(t.replace(/\s+/g, ' ')).toContain('Lemon Squeezy LLC (a Stripe company) is the merchant of record');
         expect(t).toContain(doc.number);
         expect(t).toContain('Rival Shop Ltd');
         expect(t).toContain('16752484');
         expect(t).toContain('$29.00');
         expect(t).toContain(doc.verifyUrl);
-        expect(t).toContain('Registered office: 71-75 Shelton Street');
+        expect(t).not.toMatch(/Registered office|Shelton/); // no address until the owner sets the new one
         if (doc.kind === 'invoice') {
           expect(t).toMatch(/Visa\s+•••• 4242/);
           expect(t).toContain('pi_test_123');
