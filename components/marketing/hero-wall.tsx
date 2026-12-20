@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { preload } from 'react-dom';
 import wall from '@/config/hero-wall.json';
 import { useCatalog } from '@/lib/api/catalog';
 import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
@@ -62,6 +63,9 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
   const cols = 5;
   const per = Math.ceil(W.posters.length / cols);
   const columns = Array.from({ length: cols }, (_, c) => W.posters.slice(c * per, c * per + per));
+  // the first tile of the first column is on every screen: fetch it from the <head>, before the wall is parsed
+  const lead = W.hq?.[columns[0][1 % columns[0].length]];
+  if (lead) preload(posterUrl(lead, pickSize(lead.poster, 640), 'avif'), { as: 'image', type: 'image/avif', imageSrcSet: posterSrcSet(lead, 'avif'), imageSizes: TILE_SIZES, fetchPriority: 'high' });
 
   return (
     <div ref={ref} aria-hidden data-testid="hero-wall" className={cn('hero-wall pointer-events-none absolute inset-0 -z-10 overflow-hidden', !visible && 'hero-wall-paused', className)}>
