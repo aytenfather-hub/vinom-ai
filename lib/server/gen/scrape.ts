@@ -55,9 +55,10 @@ async function assertPublicHost(u: URL) {
   if (addrs.some((a) => isPrivateAddress(a.address))) throw new ScrapeError('blocked_url');
 }
 
-async function readCapped(res: Response, max: number): Promise<Uint8Array> {
+/** Reads at most `max` bytes: pages are cut there (what we need is in <head>), anything else over it is refused. */
+async function readCapped(res: Response, max: number, cut: boolean): Promise<Uint8Array> {
   const len = Number(res.headers.get('content-length') ?? 0);
-  if (len > max) throw new ScrapeError('too_large');
+  if (len > max && !cut) throw new ScrapeError('too_large');
   const reader = res.body?.getReader();
   if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = [];
@@ -66,7 +67,13 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > max) { await reader.cancel().catch(() => {}); throw new ScrapeError('too_large'); }
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      if (!cut) throw new ScrapeError('too_large');
+      chunks.push(value.subarray(0, value.byteLength - (size - max)));
+      size = max;
+      break;
+    }
     chunks.push(value);
   }
   const out = new Uint8Array(size);
@@ -76,7 +83,7 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array> {
 }
 
 /** GET with the guard above on every hop. */
-export async function safeFetch(raw: string, max: number, accept: string): Promise<{ url: URL; res: Response; body: Uint8Array }> {
+export async function safeFetch(raw: string, max: number, accept: string, cut = false): Promise<{ url: URL; res: Response; body: Uint8Array }> {
   let u = parsePublicUrl(raw);
   for (let hop = 0; hop < 4; hop++) {
     await assertPublicHost(u);
@@ -88,7 +95,7 @@ export async function safeFetch(raw: string, max: number, accept: string): Promi
       continue;
     }
     if (!res.ok) throw new ScrapeError('fetch_failed');
-    return { url: u, res, body: await readCapped(res, max) };
+    return { url: u, res, body: await readCapped(res, max, cut) };
   }
   throw new ScrapeError('fetch_failed');
 }
@@ -134,7 +141,7 @@ export function parseProductHtml(html: string, pageUrl: string): PageFacts {
 }
 
 export async function fetchProductPage(rawUrl: string): Promise<PageFacts> {
-  const { url, res, body } = await safeFetch(rawUrl, MAX_HTML, 'text/html,application/xhtml+xml');
+  const { url, res, body } = await safeFetch(rawUrl, MAX_HTML, 'text/html,application/xhtml+xml', true);
   const type = res.headers.get('content-type') ?? '';
   if (!/html|xml/i.test(type)) throw new ScrapeError('not_html');
   return parseProductHtml(new TextDecoder('utf-8').decode(body), url.toString());
