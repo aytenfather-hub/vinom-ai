@@ -15,7 +15,7 @@
   "categories": {
     "getting-started": { "name": "Getting started", "body": "Your first image, video and the studio layout." },
     "credits": { "name": "Credits", "body": "How ✦ credits work, daily credits and pricing." },
-    "billing": { "name": "Plans & billing", "body": "Plans, top-ups, invoices and refunds." },
+    "billing": { "name": "Plans & billing", "body": "Plans, top-ups, receipts and refunds." },
     "studios": { "name": "Studios & prompts", "body": "Video settings, prompting in Arabic and pro tips." },
     "safety": { "name": "Safety & consent", "body": "Characters, voice cloning and what's allowed." },
     "account": { "name": "Account & API", "body": "Passwords, data, deletion and API keys." }

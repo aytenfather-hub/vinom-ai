@@ -91,8 +91,8 @@
         "a": "About 20%. You pay for 12 months up front at the lower monthly rate shown on each plan."
       },
       {
-        "q": "Do you offer invoices?",
-        "a": "Yes. Every payment gets a PDF invoice by email and in Settings → Billing. Add your company name and address there and they appear on future invoices."
+        "q": "Do I get a receipt?",
+        "a": "Yes. Stripe is the seller of record for our payments, so the official receipt (with any tax) comes from Stripe by email. We also keep an order record of every purchase in Settings → Billing, with a link to the Stripe receipt."
       },
       {
         "q": "Which payment methods do you accept?",
