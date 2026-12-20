@@ -108,4 +108,7 @@
     :where(html) .bg-surface-3 { background-color: var(--surface-3); }
     :where(html) :is(a, button).bg-surface-1:hover { transform: none; }
   }
+
+  /* the hero prompt sits over moving photos: its placeholder uses the full muted token (AA ≥ 4.5 over the bright wall frames) */
+  .vn-glass-hero textarea::placeholder { color: var(--text-muted); }
 }
