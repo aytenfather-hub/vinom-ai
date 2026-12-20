@@ -459,6 +459,12 @@ export const models: ModelDef[] = [
     capabilities: ['upscale'], tags: [], resolutions: [], aspectRatios: [], speedSec: 120, seed: 'upscale-video', order: 94, enabled: true, demo: false,
   },
   {
+    slug: 'iclight-v2', name: 'IC-Light v2', maker: 'lllyasviel', kind: 'image', provider: 'fal', utility: true,
+    description: { en: 'Relight a photo from any direction.', ar: 'أعد إضاءة الصورة من أي اتجاه.' },
+    long: { en: 'Relighting used by Edit → Relight.', ar: 'إعادة الإضاءة المستخدمة في التعديل ← إعادة الإضاءة.' },
+    capabilities: [], tags: [], resolutions: [], aspectRatios: [], speedSec: 20, seed: 'relight', order: 95, enabled: true, demo: false,
+  },
+  {
     slug: 'bg-remover', name: 'Background Remover', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,
     description: { en: 'Remove the background from an image.', ar: 'إزالة خلفية الصورة.' },
     long: { en: 'Background removal used by Edit → Remove background.', ar: 'إزالة الخلفية المستخدمة في التعديل ← إزالة الخلفية.' },
@@ -485,7 +491,7 @@ export const models: ModelDef[] = [
 ];
 
 /** Which utility model powers each edit tool (edit.image params.tool). */
-export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover', inpaint: 'flux-fill-pro', outpaint: 'bria-expand', 'upscale-video': 'topaz-video-upscale' };
+export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover', inpaint: 'flux-fill-pro', outpaint: 'bria-expand', 'upscale-video': 'topaz-video-upscale', relight: 'iclight-v2' };
 
 export const getModel = (slug: string) => models.find((m) => m.slug === slug);
 /** The exact durations a video model accepts at a resolution (the studio shows only these; the server enforces them). */

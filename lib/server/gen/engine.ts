@@ -44,7 +44,7 @@ type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
 export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run', 'edit.video']);
-const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint']);
+const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight']);
 const EDIT_VIDEO_REAL = new Set(['upscale-video']);
 /** longest clip the video upscaler takes (4K: 30 s × 13 ✦ = 390 ✦) */
 const UPSCALE_VIDEO_MAX_SEC = 30;
@@ -314,6 +314,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     params.duration = Math.max(1, Math.ceil(info.sec - 0.05));
     params.upscaleFactor = factor;
     params.sourceSize = `${info.width}x${info.height}`;
+  } else if (tool === 'edit.image' && p.tool === 'relight') {
+    // one image of the user's own; the output keeps its shape at ≤ 1 megapixel (the price is per megapixel)
+    if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
+    const size = await imageSize(user.id, inputs[0].ref, inputs[0].url);
+    if (!size) return failRes(400, 'invalid_input', 'We could not read this image. Try a JPG or PNG file.');
+    const out = relightSize(size.w, size.h);
+    params.outWidth = out.w;
+    params.outHeight = out.h;
   } else if (tool === 'edit.image' && (p.tool === 'inpaint' || p.tool === 'outpaint')) {
     // one image of the user's own; the mask / canvas is computed here from its real size, never taken from the browser
     if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
@@ -648,4 +656,11 @@ export function upscaleFactor(shortSide: number, target: string): number | null 
   const f = want / shortSide;
   if (f < 1.15) return null;
   return Math.min(4, Math.round(f * 100) / 100);
+}
+
+/** IC-Light output size: the image's own shape, at most 1 megapixel, sides a multiple of 8. */
+export function relightSize(w: number, h: number): { w: number; h: number } {
+  const k = Math.min(1, Math.sqrt(1_000_000 / (w * h)));
+  const r8 = (n: number) => Math.max(256, Math.floor((n * k) / 8) * 8);
+  return { w: r8(w), h: r8(h) };
 }

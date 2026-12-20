@@ -106,7 +106,7 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
     tool: schemaOf(slug),
     params,
     // inpaint / outpaint: the prompt goes to the model, so only what the user wrote (an empty fill matches the surroundings)
-    prompt: prompt.trim() || (slug === 'inpaint' || slug === 'outpaint' ? '' : autoPrompt),
+    prompt: prompt.trim() || (slug === 'inpaint' || slug === 'outpaint' || slug === 'relight' ? '' : autoPrompt),
     inputs: source ? [toInput(source, 'source')] : [],
     requirePrompt: false,
     requireInputs: 1,

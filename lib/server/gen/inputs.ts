@@ -323,6 +323,10 @@ export function falInput(route: Route, req: GenRequest): { endpoint: string; inp
   const img = firstImage(req);
   const endpoint = img && route.providerModelWithImage ? route.providerModelWithImage : route.providerModel;
   const ratio = str(p.aspectRatio, '1:1');
+  if (req.model === 'iclight-v2') {
+    if (!img) throw new Error('iclight-v2 needs an image');
+    return { endpoint, input: { prompt: relightPrompt(req.prompt, p), image_url: img, initial_latent: lightSide(num(p.lightX, 0.5), num(p.lightY, 0.5)), image_size: { width: num(p.outWidth, 1024), height: num(p.outHeight, 1024) }, num_images: 1, output_format: 'png', enable_safety_checker: true } };
+  }
   if (req.model === 'topaz-video-upscale') {
     const video = req.inputs.find((x) => x.kind === 'video')?.url;
     if (!video) throw new Error('topaz-video-upscale needs a video');
@@ -370,4 +374,23 @@ export function extractUrls(out: unknown): string[] {
     for (const k of ['images', 'image', 'video', 'videos', 'audio', 'audio_file', 'output']) if (k in o) return extractUrls(o[k]);
   }
   return [];
+}
+
+/** IC-Light's light side from the pad position: the edge it is nearest to, or none when it sits near the middle. */
+export function lightSide(x: number, y: number): 'None' | 'Left' | 'Right' | 'Top' | 'Bottom' {
+  const dx = x - 0.5;
+  const dy = y - 0.5;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.15) return 'None';
+  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'Left' : 'Right';
+  return dy < 0 ? 'Top' : 'Bottom';
+}
+/** The lighting description sent to IC-Light: the user's words, then the temperature and strength they set. */
+export function relightPrompt(userText: string, p: Record<string, unknown>): string {
+  const k = num(p.temperature, 5600);
+  const tone = k <= 3600 ? 'warm golden tungsten light' : k <= 4800 ? 'warm soft sunlight' : k <= 6400 ? 'neutral natural daylight' : k <= 7600 ? 'cool soft daylight' : 'cool blue light';
+  const power = num(p.intensity, 60);
+  const strength = power >= 75 ? 'strong dramatic' : power >= 40 ? 'clear' : 'gentle subtle';
+  const side = lightSide(num(p.lightX, 0.5), num(p.lightY, 0.5));
+  const from = side === 'None' ? 'from the front' : `from the ${side.toLowerCase()}`;
+  return [userText.trim(), `${strength} ${tone} ${from}`, 'same subject, natural shadows, high quality photo'].filter(Boolean).join(', ');
 }

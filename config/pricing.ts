@@ -65,6 +65,11 @@ export const toolSchemas = {
     scale: z.number().int().min(1).max(4).default(2),
     /** upscale only: GFPGAN face restore (same run, same price) */
     faceEnhance: z.boolean().default(false),
+    /** relight only: light position on the image (0–1), colour temperature (K) and strength (0–100) */
+    lightX: z.number().min(0).max(1).default(0.5),
+    lightY: z.number().min(0).max(1).default(0.5),
+    temperature: z.number().int().min(2700).max(9000).default(5600),
+    intensity: z.number().min(0).max(100).default(60),
     ...common,
   }),
   'edit.video': z.object({
