@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 import {
   AlertTriangle, Copy, Download, Expand, Heart, Info, MoreHorizontal, Pencil, Play, RotateCcw, Share2, Trash2, Maximize, Mic, StretchHorizontal, X as XIcon, Globe, PenLine,
 } from 'lucide-react';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { appealHref } from '@/lib/support/appeal';
 import { MediaTile } from '@/components/media/media-tile';
 import { MediaViewer } from '@/components/media/media-viewer';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Popover, PopoverContent, PopoverTrigger, Tooltip } from '@/components/ui/menu';
@@ -73,8 +74,12 @@ export function PendingTile({ g, ratio }: { g: Generation; ratio: string }) {
   );
 }
 
+/** A result stopped by a safety filter (ours or the model's): the user can ask a person to review it (Terms 12.2). */
+const BLOCKED_ERROR = /blocked|safety filter|not allowed/i;
+
 export function FailedTile({ g, ratio }: { g: Generation; ratio: string }) {
   const t = useTranslations('credits');
+  const ta = useTranslations('common.appeal');
   const [a, b] = ratio === 'auto' ? [16, 9] : ratio.split(':').map(Number);
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-line bg-surface-1 p-4 text-center" style={{ aspectRatio: `${a || 1} / ${b || 1}` }} data-testid="failed-tile">
@@ -82,6 +87,9 @@ export function FailedTile({ g, ratio }: { g: Generation; ratio: string }) {
       <span className="t-label text-danger">{g.status === 'canceled' ? t('status.canceled') : t('status.failed')}</span>
       <span className="t-caption text-text-muted">{t('status.refunded', { n: g.cost })}</span>
       {g.error ? <span className="line-clamp-2 t-caption text-text-muted" title={localizeServerMessage(g.error)}>{g.status === 'canceled' ? null : t('status.failedReason')}</span> : null}
+      {g.status === 'failed' && g.error && BLOCKED_ERROR.test(g.error) ? (
+        <Link href={appealHref('result', g.id)} className="t-caption text-text underline underline-offset-2 hover:text-ultra" data-testid="appeal-link">{ta('cta')}</Link>
+      ) : null}
     </div>
   );
 }

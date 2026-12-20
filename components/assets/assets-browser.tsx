@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
+import { useIsDemo } from '@/components/providers/demo-only';
 import { Download, FolderInput, FolderMinus, Heart, HeartOff, Link2, RotateCcw, Search, SlidersHorizontal, Trash2, Upload, UploadCloud, X } from 'lucide-react';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { Tabs } from '@/components/ui/tabs';
@@ -23,6 +24,7 @@ import { AssetCard } from './asset-card';
 import { AssetDrawer } from './asset-drawer';
 import { FolderNav, type FolderSel } from './folder-sidebar';
 import { downloadSequential } from './download';
+import { useAppealAction } from '@/components/feedback/appeal-action';
 
 const TABS = ['all', 'images', 'videos', 'audio', 'uploads', 'favorites', 'trash'] as const;
 type Tab = (typeof TABS)[number];
@@ -35,6 +37,7 @@ function useDebounced<T>(v: T, ms = 250) {
 }
 
 export function AssetsBrowser() {
+  const isDemo = useIsDemo();
   const t = useTranslations('assets');
   const tc = useTranslations('common');
   const sp = useSearchParams();
@@ -134,13 +137,14 @@ export function AssetsBrowser() {
     onSuccess: async (r) => {
       const url = `${window.location.origin}/s/${r.token}`;
       await navigator.clipboard?.writeText(url).catch(() => {});
-      toast.success(t('toast.shared'), { description: t('toast.sharedNote') });
+      toast.success(t('toast.shared'), isDemo ? { description: t('toast.sharedNote') } : undefined);
     },
     onError: () => toast.error(t('toast.error')),
   });
 
   // ------------------------------------------------------------------ uploads (button + drag & drop anywhere)
   const upload = useUploadAsset();
+  const appeal = useAppealAction();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const uploadFiles = async (files: File[]) => {
     const ok = files.filter((f) => /^(image|video|audio)\//.test(f.type));
@@ -150,7 +154,7 @@ export function AssetsBrowser() {
     const done: string[] = [];
     for (const f of ok) {
       try { done.push((await upload.mutateAsync(f)).id); }
-      catch (e) { toast.error(e instanceof ApiClientError && e.code === 'file_too_large' ? t('upload.tooLarge', { name: f.name }) : t('upload.failed', { name: f.name, error: e instanceof Error ? e.message : '' })); }
+      catch (e) { toast.error(e instanceof ApiClientError && e.code === 'file_too_large' ? t('upload.tooLarge', { name: f.name }) : t('upload.failed', { name: f.name, error: e instanceof Error ? e.message : '' }), { action: appeal(e) }); }
     }
     toast.dismiss(id);
     if (!done.length) return;

@@ -22,7 +22,7 @@ export type Database = {
         Row: {
           created_at: string
           dedupe_key: string | null
-          details: NonNullable<Json>
+          details: Json
           emailed_at: string | null
           id: string
           kind: string
@@ -35,7 +35,7 @@ export type Database = {
         Insert: {
           created_at?: string
           dedupe_key?: string | null
-          details?: NonNullable<Json>
+          details?: Json
           emailed_at?: string | null
           id?: string
           kind: string
@@ -47,7 +47,7 @@ export type Database = {
         Update: {
           created_at?: string
           dedupe_key?: string | null
-          details?: NonNullable<Json>
+          details?: Json
           emailed_at?: string | null
           id?: string
           kind?: string
@@ -63,7 +63,7 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: NonNullable<Json>
+          details: Json
           id: string
           ip: unknown
           reason: string | null
@@ -75,7 +75,7 @@ export type Database = {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: NonNullable<Json>
+          details?: Json
           id?: string
           ip?: unknown
           reason?: string | null
@@ -86,7 +86,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: NonNullable<Json>
+          details?: Json
           id?: string
           ip?: unknown
           reason?: string | null
@@ -96,9 +96,34 @@ export type Database = {
         Relationships: []
       }
       agent_conversations: {
-        Row: { created_at: string; data: Json; id: string; stage: string; title: string; updated_at: string; user_id: string }
-        Insert: { created_at?: string; data?: Json; id?: string; stage?: string; title?: string; updated_at?: string; user_id: string }
-        Update: { created_at?: string; data?: Json; id?: string; stage?: string; title?: string; updated_at?: string; user_id?: string }
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          stage: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: string
+          stage?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          stage?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
         Relationships: []
       }
       ai_usage: {
@@ -190,7 +215,7 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: NonNullable<Json>
+          value: Json
         }
         ComputedFields: never
         Insert: {
@@ -198,14 +223,14 @@ export type Database = {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: NonNullable<Json>
+          value: Json
         }
         Update: {
           description?: string | null
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: NonNullable<Json>
+          value?: Json
         }
         Relationships: []
       }
@@ -285,10 +310,226 @@ export type Database = {
           },
         ]
       }
-      subtitle_tracks: {
-        Row: { generation_id: string; user_id: string; source_asset_id: string | null; language: string; cues: Json; created_at: string }
-        Insert: { generation_id: string; user_id: string; source_asset_id?: string | null; language?: string; cues?: Json; created_at?: string }
-        Update: { generation_id?: string; user_id?: string; source_asset_id?: string | null; language?: string; cues?: Json; created_at?: string }
+      banned_words: {
+        Row: {
+          word: string
+        }
+        ComputedFields: never
+        Insert: {
+          word: string
+        }
+        Update: {
+          word?: string
+        }
+        Relationships: []
+      }
+      billing_counters: {
+        Row: {
+          kind: string
+          last: number
+          livemode: boolean
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          last?: number
+          livemode: boolean
+          year: number
+        }
+        Update: {
+          kind?: string
+          last?: number
+          livemode?: boolean
+          year?: number
+        }
+        Relationships: []
+      }
+      billing_documents: {
+        Row: {
+          currency: string
+          id: string
+          issued_at: string
+          kind: string
+          livemode: boolean
+          number: string
+          order_id: string | null
+          original_id: string | null
+          seq: number
+          snapshot: Json
+          stripe_ref: string | null
+          total_minor: number
+          user_id: string
+          verify_token: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          currency: string
+          id?: string
+          issued_at?: string
+          kind: string
+          livemode: boolean
+          number: string
+          order_id?: string | null
+          original_id?: string | null
+          seq: number
+          snapshot: Json
+          stripe_ref?: string | null
+          total_minor: number
+          user_id: string
+          verify_token?: string
+          year: number
+        }
+        Update: {
+          currency?: string
+          id?: string
+          issued_at?: string
+          kind?: string
+          livemode?: boolean
+          number?: string
+          order_id?: string | null
+          original_id?: string | null
+          seq?: number
+          snapshot?: Json
+          stripe_ref?: string | null
+          total_minor?: number
+          user_id?: string
+          verify_token?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_documents_original_id_fkey"
+            columns: ["original_id"]
+            isOneToOne: false
+            referencedRelation: "billing_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_orders: {
+        Row: {
+          amount_minor: number
+          consent_at: string
+          consent_text: string
+          created_at: string
+          credits: number
+          currency: string
+          id: string
+          immediate_access_consent: boolean
+          interval: Database["public"]["Enums"]["billing_interval"] | null
+          kind: string
+          livemode: boolean
+          pack_id: string | null
+          paid_at: string | null
+          plan_id: Database["public"]["Enums"]["plan_id"] | null
+          status: string
+          stripe_session_id: string | null
+          terms_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          consent_at: string
+          consent_text: string
+          created_at?: string
+          credits?: number
+          currency?: string
+          id?: string
+          immediate_access_consent: boolean
+          interval?: Database["public"]["Enums"]["billing_interval"] | null
+          kind: string
+          livemode?: boolean
+          pack_id?: string | null
+          paid_at?: string | null
+          plan_id?: Database["public"]["Enums"]["plan_id"] | null
+          status?: string
+          stripe_session_id?: string | null
+          terms_version: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          consent_at?: string
+          consent_text?: string
+          created_at?: string
+          credits?: number
+          currency?: string
+          id?: string
+          immediate_access_consent?: boolean
+          interval?: Database["public"]["Enums"]["billing_interval"] | null
+          kind?: string
+          livemode?: boolean
+          pack_id?: string | null
+          paid_at?: string | null
+          plan_id?: Database["public"]["Enums"]["plan_id"] | null
+          status?: string
+          stripe_session_id?: string | null
+          terms_version?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      billing_profiles: {
+        Row: {
+          company_address: string | null
+          company_name: string | null
+          country: string | null
+          full_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_address?: string | null
+          company_name?: string | null
+          country?: string | null
+          full_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_address?: string | null
+          company_name?: string | null
+          country?: string | null
+          full_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      billing_reminders: {
+        Row: {
+          id: string
+          kind: string
+          ref: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kind: string
+          ref: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          ref?: string
+          sent_at?: string
+          user_id?: string
+        }
         Relationships: []
       }
       brand_kits: {
@@ -326,20 +567,15 @@ export type Database = {
           use_in_prompts?: boolean
           user_id?: string
         }
-        Relationships: []
-      }
-      banned_words: {
-        Row: {
-          word: string
-        }
-        ComputedFields: never
-        Insert: {
-          word: string
-        }
-        Update: {
-          word?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brand_kits_logo_asset_id_fkey"
+            columns: ["logo_asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       character_images: {
         Row: {
@@ -368,6 +604,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "character_images_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "character_images_character_id_fkey"
             columns: ["character_id"]
@@ -661,18 +904,18 @@ export type Database = {
           finished_at: string | null
           finishing_at: string | null
           id: string
-          inputs: NonNullable<Json>
+          inputs: Json
           last_polled_at: string | null
           likes_count: number
           model_slug: string | null
           negative_prompt: string | null
-          outputs: NonNullable<Json>
-          params: NonNullable<Json>
+          outputs: Json
+          params: Json
           progress: number
           project_id: string | null
           prompt: string
           provider_id: string | null
-          provider_meta: NonNullable<Json>
+          provider_meta: Json
           provider_model: string | null
           provider_usd: number
           published: boolean
@@ -697,18 +940,18 @@ export type Database = {
           finished_at?: string | null
           finishing_at?: string | null
           id?: string
-          inputs?: NonNullable<Json>
+          inputs?: Json
           last_polled_at?: string | null
           likes_count?: number
           model_slug?: string | null
           negative_prompt?: string | null
-          outputs?: NonNullable<Json>
-          params?: NonNullable<Json>
+          outputs?: Json
+          params?: Json
           progress?: number
           project_id?: string | null
           prompt?: string
           provider_id?: string | null
-          provider_meta?: NonNullable<Json>
+          provider_meta?: Json
           provider_model?: string | null
           provider_usd?: number
           published?: boolean
@@ -732,18 +975,18 @@ export type Database = {
           finished_at?: string | null
           finishing_at?: string | null
           id?: string
-          inputs?: NonNullable<Json>
+          inputs?: Json
           last_polled_at?: string | null
           likes_count?: number
           model_slug?: string | null
           negative_prompt?: string | null
-          outputs?: NonNullable<Json>
-          params?: NonNullable<Json>
+          outputs?: Json
+          params?: Json
           progress?: number
           project_id?: string | null
           prompt?: string
           provider_id?: string | null
-          provider_meta?: NonNullable<Json>
+          provider_meta?: Json
           provider_model?: string | null
           provider_usd?: number
           published?: boolean
@@ -929,7 +1172,7 @@ export type Database = {
           coming_soon: boolean
           enabled: boolean
           kind: Database["public"]["Enums"]["media_kind"]
-          meta: NonNullable<Json>
+          meta: Json
           name: string
           provider_id: string
           provider_model: string | null
@@ -942,7 +1185,7 @@ export type Database = {
           coming_soon?: boolean
           enabled?: boolean
           kind: Database["public"]["Enums"]["media_kind"]
-          meta?: NonNullable<Json>
+          meta?: Json
           name: string
           provider_id: string
           provider_model?: string | null
@@ -954,7 +1197,7 @@ export type Database = {
           coming_soon?: boolean
           enabled?: boolean
           kind?: Database["public"]["Enums"]["media_kind"]
-          meta?: NonNullable<Json>
+          meta?: Json
           name?: string
           provider_id?: string
           provider_model?: string | null
@@ -1012,18 +1255,18 @@ export type Database = {
           commercial_use: boolean
           concurrency: number
           daily_free_credits: number
-          features: NonNullable<Json>
+          features: Json
           id: Database["public"]["Enums"]["plan_id"]
           max_resolution: string
           monthly_credits: number
-          name: NonNullable<Json>
+          name: Json
           price_month_usd: number
           price_year_usd: number
           seats: number
           sort: number
           stripe_price_month: string | null
           stripe_price_year: string | null
-          tagline: NonNullable<Json>
+          tagline: Json
           watermark: boolean
         }
         ComputedFields: never
@@ -1032,18 +1275,18 @@ export type Database = {
           commercial_use?: boolean
           concurrency: number
           daily_free_credits?: number
-          features?: NonNullable<Json>
+          features?: Json
           id: Database["public"]["Enums"]["plan_id"]
           max_resolution: string
           monthly_credits: number
-          name: NonNullable<Json>
+          name: Json
           price_month_usd: number
           price_year_usd: number
           seats?: number
           sort?: number
           stripe_price_month?: string | null
           stripe_price_year?: string | null
-          tagline?: NonNullable<Json>
+          tagline?: Json
           watermark?: boolean
         }
         Update: {
@@ -1051,18 +1294,18 @@ export type Database = {
           commercial_use?: boolean
           concurrency?: number
           daily_free_credits?: number
-          features?: NonNullable<Json>
+          features?: Json
           id?: Database["public"]["Enums"]["plan_id"]
           max_resolution?: string
           monthly_credits?: number
-          name?: NonNullable<Json>
+          name?: Json
           price_month_usd?: number
           price_year_usd?: number
           seats?: number
           sort?: number
           stripe_price_month?: string | null
           stripe_price_year?: string | null
-          tagline?: NonNullable<Json>
+          tagline?: Json
           watermark?: boolean
         }
         Relationships: []
@@ -1070,18 +1313,18 @@ export type Database = {
       preset_categories: {
         Row: {
           id: string
-          name: NonNullable<Json>
+          name: Json
           sort: number
         }
         ComputedFields: never
         Insert: {
           id: string
-          name: NonNullable<Json>
+          name: Json
           sort?: number
         }
         Update: {
           id?: string
-          name?: NonNullable<Json>
+          name?: Json
           sort?: number
         }
         Relationships: []
@@ -1089,14 +1332,14 @@ export type Database = {
       presets: {
         Row: {
           category_id: string
-          description: NonNullable<Json>
+          description: Json
           enabled: boolean
           featured: boolean
           hidden_prompt: string
           is_new: boolean
           kind: Database["public"]["Enums"]["media_kind"]
           models: string[]
-          name: NonNullable<Json>
+          name: Json
           popularity: number
           preview_path: string | null
           slug: string
@@ -1105,14 +1348,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category_id: string
-          description?: NonNullable<Json>
+          description?: Json
           enabled?: boolean
           featured?: boolean
           hidden_prompt: string
           is_new?: boolean
           kind: Database["public"]["Enums"]["media_kind"]
           models?: string[]
-          name: NonNullable<Json>
+          name: Json
           popularity?: number
           preview_path?: string | null
           slug: string
@@ -1120,14 +1363,14 @@ export type Database = {
         }
         Update: {
           category_id?: string
-          description?: NonNullable<Json>
+          description?: Json
           enabled?: boolean
           featured?: boolean
           hidden_prompt?: string
           is_new?: boolean
           kind?: Database["public"]["Enums"]["media_kind"]
           models?: string[]
-          name?: NonNullable<Json>
+          name?: Json
           popularity?: number
           preview_path?: string | null
           slug?: string
@@ -1149,7 +1392,7 @@ export type Database = {
           credits_per_unit: number
           id: string
           model_slug: string | null
-          multipliers: NonNullable<Json>
+          multipliers: Json
           provider_usd_per_unit: number
           tool: string
           unit: string
@@ -1161,7 +1404,7 @@ export type Database = {
           credits_per_unit: number
           id?: string
           model_slug?: string | null
-          multipliers?: NonNullable<Json>
+          multipliers?: Json
           provider_usd_per_unit?: number
           tool: string
           unit: string
@@ -1172,7 +1415,7 @@ export type Database = {
           credits_per_unit?: number
           id?: string
           model_slug?: string | null
-          multipliers?: NonNullable<Json>
+          multipliers?: Json
           provider_usd_per_unit?: number
           tool?: string
           unit?: string
@@ -1190,72 +1433,81 @@ export type Database = {
       }
       product_ads: {
         Row: {
-          id: string
-          user_id: string
-          title: string
-          brief: string
-          locale: string
-          tier: string
-          aspect: string
-          status: string
-          product_asset_ids: string[]
-          shots: Json
-          music: Json
-          endcard_asset_id: string | null
-          quote: number
-          watermark: boolean
-          outputs: Json
-          error: string | null
-          compose_started_at: string | null
           advancing_until: string | null
+          aspect: string
+          brief: string
+          compose_started_at: string | null
           created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
+          endcard_asset_id: string | null
+          error: string | null
+          id: string
+          locale: string
+          music: Json
+          outputs: Json
+          product_asset_ids: string[]
+          quote: number
+          shots: Json
+          status: string
+          tier: string
           title: string
-          brief?: string
-          locale?: string
-          tier?: string
-          aspect?: string
-          status?: string
-          product_asset_ids?: string[]
-          shots?: Json
-          music?: Json
-          endcard_asset_id?: string | null
-          quote?: number
-          watermark?: boolean
-          outputs?: Json
-          error?: string | null
-          compose_started_at?: string | null
+          updated_at: string
+          user_id: string
+          watermark: boolean
+        }
+        ComputedFields: never
+        Insert: {
           advancing_until?: string | null
+          aspect?: string
+          brief?: string
+          compose_started_at?: string | null
           created_at?: string
+          endcard_asset_id?: string | null
+          error?: string | null
+          id?: string
+          locale?: string
+          music?: Json
+          outputs?: Json
+          product_asset_ids?: string[]
+          quote?: number
+          shots?: Json
+          status?: string
+          tier?: string
+          title: string
           updated_at?: string
+          user_id: string
+          watermark?: boolean
         }
         Update: {
-          id?: string
-          user_id?: string
-          title?: string
-          brief?: string
-          locale?: string
-          tier?: string
-          aspect?: string
-          status?: string
-          product_asset_ids?: string[]
-          shots?: Json
-          music?: Json
-          endcard_asset_id?: string | null
-          quote?: number
-          watermark?: boolean
-          outputs?: Json
-          error?: string | null
-          compose_started_at?: string | null
           advancing_until?: string | null
+          aspect?: string
+          brief?: string
+          compose_started_at?: string | null
           created_at?: string
+          endcard_asset_id?: string | null
+          error?: string | null
+          id?: string
+          locale?: string
+          music?: Json
+          outputs?: Json
+          product_asset_ids?: string[]
+          quote?: number
+          shots?: Json
+          status?: string
+          tier?: string
+          title?: string
           updated_at?: string
+          user_id?: string
+          watermark?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "product_ads_endcard_asset_id_fkey"
+            columns: ["endcard_asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1265,10 +1517,10 @@ export type Database = {
           deletion_requested_at: string | null
           display_name: string
           is_public: boolean
-          links: NonNullable<Json>
+          links: Json
           locale: string
           onboarded_at: string | null
-          preferences: NonNullable<Json>
+          preferences: Json
           role: Database["public"]["Enums"]["user_role"]
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
@@ -1283,10 +1535,10 @@ export type Database = {
           deletion_requested_at?: string | null
           display_name?: string
           is_public?: boolean
-          links?: NonNullable<Json>
+          links?: Json
           locale?: string
           onboarded_at?: string | null
-          preferences?: NonNullable<Json>
+          preferences?: Json
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
@@ -1300,10 +1552,10 @@ export type Database = {
           deletion_requested_at?: string | null
           display_name?: string
           is_public?: boolean
-          links?: NonNullable<Json>
+          links?: Json
           locale?: string
           onboarded_at?: string | null
-          preferences?: NonNullable<Json>
+          preferences?: Json
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
@@ -1352,7 +1604,7 @@ export type Database = {
         Row: {
           cover_path: string | null
           created_at: string
-          data: NonNullable<Json>
+          data: Json
           description: string | null
           id: string
           kind: Database["public"]["Enums"]["project_kind"]
@@ -1364,7 +1616,7 @@ export type Database = {
         Insert: {
           cover_path?: string | null
           created_at?: string
-          data?: NonNullable<Json>
+          data?: Json
           description?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["project_kind"]
@@ -1375,7 +1627,7 @@ export type Database = {
         Update: {
           cover_path?: string | null
           created_at?: string
-          data?: NonNullable<Json>
+          data?: Json
           description?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["project_kind"]
@@ -1387,7 +1639,7 @@ export type Database = {
       }
       providers: {
         Row: {
-          config: NonNullable<Json>
+          config: Json
           enabled: boolean
           id: string
           last_error: string | null
@@ -1397,7 +1649,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          config?: NonNullable<Json>
+          config?: Json
           enabled?: boolean
           id: string
           last_error?: string | null
@@ -1406,7 +1658,7 @@ export type Database = {
           unavailable_until?: string | null
         }
         Update: {
-          config?: NonNullable<Json>
+          config?: Json
           enabled?: boolean
           id?: string
           last_error?: string | null
@@ -1571,14 +1823,17 @@ export type Database = {
         Row: {
           cancel_at_period_end: boolean
           created_at: string
+          currency: string | null
           current_period_end: string
           extra_concurrency: number
           id: string
           interval: Database["public"]["Enums"]["billing_interval"]
           plan_id: Database["public"]["Enums"]["plan_id"]
+          price_minor: number | null
           status: Database["public"]["Enums"]["sub_status"]
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          trial_end: string | null
           updated_at: string
           user_id: string
         }
@@ -1586,28 +1841,34 @@ export type Database = {
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
+          currency?: string | null
           current_period_end: string
           extra_concurrency?: number
           id?: string
           interval?: Database["public"]["Enums"]["billing_interval"]
           plan_id: Database["public"]["Enums"]["plan_id"]
+          price_minor?: number | null
           status?: Database["public"]["Enums"]["sub_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          trial_end?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           cancel_at_period_end?: boolean
           created_at?: string
+          currency?: string | null
           current_period_end?: string
           extra_concurrency?: number
           id?: string
           interval?: Database["public"]["Enums"]["billing_interval"]
           plan_id?: Database["public"]["Enums"]["plan_id"]
+          price_minor?: number | null
           status?: Database["public"]["Enums"]["sub_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          trial_end?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1621,6 +1882,49 @@ export type Database = {
           },
         ]
       }
+      subtitle_tracks: {
+        Row: {
+          created_at: string
+          cues: Json
+          generation_id: string
+          language: string
+          source_asset_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cues?: Json
+          generation_id: string
+          language?: string
+          source_asset_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cues?: Json
+          generation_id?: string
+          language?: string
+          source_asset_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subtitle_tracks_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: true
+            referencedRelation: "generations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subtitle_tracks_source_asset_id_fkey"
+            columns: ["source_asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_tickets: {
         Row: {
           assignee_id: string | null
@@ -1629,7 +1933,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
-          messages: NonNullable<Json>
+          messages: Json
           priority: string
           status: string
           subject: string
@@ -1643,7 +1947,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
-          messages?: NonNullable<Json>
+          messages?: Json
           priority?: string
           status?: string
           subject: string
@@ -1656,7 +1960,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
-          messages?: NonNullable<Json>
+          messages?: Json
           priority?: string
           status?: string
           subject?: string
@@ -1734,12 +2038,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_spend: {
+        Args: { p_day?: string; p_delta: number; p_provider: string }
+        Returns: undefined
+      }
       admin_grant_credits: {
-        Args: { p_actor: string; p_amount: number; p_cap?: number; p_reason: string; p_user: string }
-        Returns: { balance: number; code: string; granted_today: number }[]
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_cap?: number
+          p_reason: string
+          p_user: string
+        }
+        Returns: {
+          balance: number
+          code: string
+          granted_today: number
+        }[]
       }
       admin_list_users: {
-        Args: { p_page: number; p_plan: string; p_q: string; p_role: string; p_size: number; p_status: string }
+        Args: {
+          p_page: number
+          p_plan: string
+          p_q: string
+          p_role: string
+          p_size: number
+          p_status: string
+        }
         Returns: {
           balance: number
           created_at: string
@@ -1755,16 +2080,22 @@ export type Database = {
         }[]
       }
       admin_set_plan: {
-        Args: { p_actor: string; p_plan: Database["public"]["Enums"]["plan_id"]; p_reason: string; p_user: string }
+        Args: {
+          p_actor: string
+          p_plan: Database["public"]["Enums"]["plan_id"]
+          p_reason: string
+          p_user: string
+        }
         Returns: string
       }
       admin_set_status: {
-        Args: { p_actor: string; p_reason: string; p_status: Database["public"]["Enums"]["user_status"]; p_user: string }
+        Args: {
+          p_actor: string
+          p_reason: string
+          p_status: Database["public"]["Enums"]["user_status"]
+          p_user: string
+        }
         Returns: string
-      }
-      adjust_spend: {
-        Args: { p_day?: string; p_delta: number; p_provider: string }
-        Returns: undefined
       }
       ai_user_spend_today: { Args: { p_user: string }; Returns: number }
       auth_cancel_email_change: { Args: { p_user: string }; Returns: boolean }
@@ -1808,6 +2139,42 @@ export type Database = {
         Returns: number
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
+      issue_billing_document: {
+        Args: {
+          p_currency: string
+          p_kind: string
+          p_livemode: boolean
+          p_order: string
+          p_original: string
+          p_snapshot: Json
+          p_stripe_ref: string
+          p_total: number
+          p_user: string
+        }
+        Returns: {
+          currency: string
+          id: string
+          issued_at: string
+          kind: string
+          livemode: boolean
+          number: string
+          order_id: string | null
+          original_id: string | null
+          seq: number
+          snapshot: Json
+          stripe_ref: string | null
+          total_minor: number
+          user_id: string
+          verify_token: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       mark_generation_submitted: {
         Args: {
           p_external: string
@@ -1901,6 +2268,18 @@ export type Database = {
           p_status: Database["public"]["Enums"]["gen_status"]
         }
         Returns: undefined
+      }
+      verify_billing_document: {
+        Args: { p_token: string }
+        Returns: {
+          currency: string
+          issued_at: string
+          kind: string
+          livemode: boolean
+          number: string
+          original_number: string
+          total_minor: number
+        }[]
       }
       webhook_claim: {
         Args: {

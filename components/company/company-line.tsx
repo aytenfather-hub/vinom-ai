@@ -9,7 +9,15 @@ export function CompanyLine({ locale, className }: { locale: string; className?:
   const ar = locale === 'ar';
   return (
     <p data-testid="company-line" lang={ar ? 'ar' : 'en'} dir={ar ? 'rtl' : 'ltr'} className={cn('t-caption text-text-muted', className)}>
-      {companyLine(locale)}
+      {ar ? <LtrIslands text={companyLine(locale)} /> : companyLine(locale)}
     </p>
   );
+}
+
+/** Latin runs inside the Arabic line ("Rival Shop Ltd", "71-75 Shelton Street, … WC2H 9JQ") are isolated as LTR,
+ *  so the browser never reorders them (without this "71-75" shows as "75-71"). The visible text is unchanged. */
+const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9 .,\-]*[A-Za-z0-9])/g;
+function LtrIslands({ text }: { text: string }) {
+  const parts = text.split(LATIN_RUN);
+  return <>{parts.map((p, i) => (i % 2 === 1 && /[A-Za-z]/.test(p) ? <bdi key={i} dir="ltr">{p}</bdi> : p))}</>;
 }

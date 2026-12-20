@@ -222,7 +222,7 @@
   "ref": {
     "body": "Upload an ad you admire. We break down its structure, hook and pacing so you can make yours the same way — with your product.",
     "uploadTitle": "Upload a reference ad",
-    "uploadBody": "MP4 or MOV, up to 6 MB in this preview.",
+    "uploadBody": "MP4 or MOV, up to 6 MB.",
     "upload": "Upload or pick a video",
     "trySample": "Try with a sample",
     "another": "Use another ad",
@@ -239,7 +239,7 @@
       "slow": "Slow"
     },
     "structure": "Structure",
-    "scoreBody": "Hook strength score (demo): how quickly the ad earns attention in the first two seconds.",
+    "scoreBody": "Hook strength score (estimate): how quickly the ad earns attention in the first two seconds.",
     "makeMine": "Make mine like this"
   },
   "workspace": {

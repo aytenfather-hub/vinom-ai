@@ -29,7 +29,7 @@ You must not create or share content that:
 5. **Promotes hatred or discrimination** on the basis of race, ethnicity, nationality, religion, disability, sex, gender identity, sexual orientation, age or similar characteristics.
 6. **Depicts graphic violence, gore or cruelty** for the purpose of shock or glorification, or animal cruelty.
 7. **Infringes intellectual property**: copies protected characters, logos, artworks, brands or trademarks in a way that infringes the owner's rights, or misleads people about who made or endorsed something.
-8. **Is sexually explicit or pornographic.** VINOM is not a platform for pornographic content. [[CONFIRM — recommended: no adult content]]
+8. **Is sexually explicit or pornographic.** VINOM is not a platform for pornographic content.
 9. **Promotes illegal activity**, including illegal drugs, illegal gambling, weapons trafficking, human trafficking or exploitation.
 10. **Makes medical, legal or financial claims** presented as real professional advice or real endorsements.
 

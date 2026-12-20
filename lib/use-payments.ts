@@ -4,12 +4,22 @@ import { useCatalog } from '@/lib/api/catalog';
 import { DemoModeContext } from '@/components/providers/providers';
 
 /**
- * Can people pay yet? Real accounts: only when the `payments.live` switch is on (it is off until live payments
- * are set up — subscribe/top-up answer "coming soon" on the server meanwhile). The local demo keeps its mock checkout.
+ * Can people pay yet? Real accounts: when the server says checkout is open — the `payments.live` switch is on,
+ * or (staging only) a Stripe TEST key is set. The local demo keeps its mock checkout.
  */
 export function usePaymentsLive(): boolean {
   const demo = React.useContext(DemoModeContext);
   const catalog = useCatalog();
   if (demo) return true;
-  return catalog.data?.flags?.['payments.live'] === true;
+  return catalog.data?.payments?.open === true || catalog.data?.flags?.['payments.live'] === true;
+}
+
+/** True when checkout runs on Stripe's test mode (staging): the UI says no real money is taken. */
+export function usePaymentsTest(): boolean {
+  const catalog = useCatalog();
+  return catalog.data?.payments?.test === true;
+}
+
+export function useDemoCheckout(): boolean {
+  return React.useContext(DemoModeContext);
 }

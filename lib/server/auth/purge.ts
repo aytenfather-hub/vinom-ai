@@ -26,6 +26,14 @@ async function listAll(db: Db, bucket: string, prefix: string, depth = 0): Promi
 /** Erases one account: its files first (Storage refuses to delete a user who still owns files), then the user. */
 export async function purgeAccount(userId: string) {
   const db = createServiceClient();
+  // a paid plan still running at erasure is ended now, so the card is never charged for a deleted account
+  const { data: sub } = await db.from('subscriptions').select('stripe_subscription_id').eq('user_id', userId).maybeSingle();
+  if (sub?.stripe_subscription_id) {
+    const { stripe } = await import('@/lib/server/billing/stripe');
+    await stripe('DELETE', `/subscriptions/${sub.stripe_subscription_id}`).catch((e: { status?: number }) => {
+      if (e?.status !== 404) throw e; // already gone at Stripe
+    });
+  }
   for (const bucket of BUCKETS) {
     const paths = await listAll(db, bucket, userId);
     for (let i = 0; i < paths.length; i += 100) {

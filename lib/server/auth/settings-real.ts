@@ -14,7 +14,7 @@ const DEFAULTS: Omit<SettingsSummary, 'publicProfile' | 'twoFactorEnabled' | 're
   avatarUrl: null,
   emailSentAt: null,
   passwordChangedAt: null,
-  billing: { name: '', company: '', line1: '', line2: '', city: '', postalCode: '', country: 'SA', vatId: '' },
+  billing: { name: '', company: '', line1: '', line2: '', city: '', postalCode: '', country: 'SA' },
   region: 'SA',
   dateFormat: 'auto',
   numberFormat: 'auto',

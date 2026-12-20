@@ -103,7 +103,9 @@
     "normal": "Normal",
     "low": "Low",
     "settled": "Settled",
-    "reversed": "Reversed"
+    "reversed": "Reversed",
+    "dismissed": "Dismissed",
+    "warned": "Warned"
   },
   "errors": {
     "forbidden": "Admins only.",
@@ -169,7 +171,7 @@
     "recentAudit": "Recent admin activity",
     "noAudit": "No activity yet.",
     "viewAll": "View all",
-    "footnote": "Demo data. Provider cost is estimated from each model's provider $/unit; revenue comes from paid invoices."
+    "footnote": "Provider cost is estimated from each model's provider $/unit; revenue comes from paid invoices."
   },
   "users": {
     "title": "Users",
@@ -343,19 +345,26 @@
       "copyright": "Copyright",
       "spam": "Spam",
       "other": "Other",
-      "auto_flag": "Auto-flag"
+      "auto_flag": "Auto-flag",
+      "sexual": "Sexual content",
+      "minors": "Involves minors",
+      "non_consensual": "Real person without consent",
+      "hate": "Hate or harassment",
+      "illegal": "Illegal activity"
     },
     "actions": {
       "approve": "Approve",
       "unpublish": "Unpublish",
       "delete": "Delete",
-      "ban": "Ban author"
+      "ban": "Ban author",
+      "warn": "Warn author"
     },
     "done": {
       "approve": "Approved — the item stays public",
       "unpublish": "Unpublished",
       "delete": "Deleted",
-      "ban": "Author banned and their work unpublished"
+      "ban": "Author banned and their work unpublished",
+      "warn": "Author warned — the item stays"
     },
     "confirm": {
       "approve": {
@@ -373,6 +382,10 @@
       "ban": {
         "title": "Ban {name}?",
         "description": "The account is blocked and all of their published work is unpublished."
+      },
+      "warn": {
+        "title": "Warn {name}?",
+        "description": "The report is upheld and {name} gets a notice with a link to ask for a human review. The item stays where it is."
       }
     },
     "words": {
@@ -383,7 +396,8 @@
       "remove": "Remove {word}",
       "empty": "No banned words.",
       "saved": "Banned words saved"
-    }
+    },
+    "profileReport": "Report about a profile"
   },
   "models": {
     "title": "Models & pricing",

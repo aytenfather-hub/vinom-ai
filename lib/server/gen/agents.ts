@@ -129,7 +129,10 @@ export function blockedMessage(m: Moderation) {
 export async function moderatePrompt(userId: string, text: string, ref: string | null = null, ctx: ModerationContext = {}): Promise<Moderation> {
   const clean = text.trim();
   if (!clean) return { allowed: true };
-  if (bannedHit(clean, await bannedWords())) return { allowed: false, reason: 'banned_word' };
+  if (bannedHit(clean, await bannedWords())) {
+    await recordSafetyBlock(userId, 'prompt', 'banned_word', ref, clean);
+    return { allowed: false, reason: 'banned_word' };
+  }
   if (!(await featureOn('agent.moderator'))) return { allowed: true };
   try {
     const verdict = await metered('moderation', userId, ref, async () => {
@@ -145,7 +148,10 @@ export async function moderatePrompt(userId: string, text: string, ref: string |
       const value = res.stop_reason === 'refusal' ? { allowed: false, category: 'other' as const } : res.parsed_output ?? { allowed: true, category: 'ok' as const };
       return { value, usage: res.usage };
     });
-    if (!verdict.allowed) console.warn('[moderator] blocked', { user: userId.slice(0, 8), category: verdict.category, refs: ctx.ownImages ?? 0, uploads: ctx.ownUploads ?? 0 });
+    if (!verdict.allowed) {
+      console.warn('[moderator] blocked', { user: userId.slice(0, 8), category: verdict.category, refs: ctx.ownImages ?? 0, uploads: ctx.ownUploads ?? 0 });
+      await recordSafetyBlock(userId, 'prompt', verdict.category, ref, clean);
+    }
     return verdict.allowed ? { allowed: true } : { allowed: false, reason: 'policy', category: verdict.category };
   } catch (e) {
     console.warn('[moderator] unavailable, banned words only:', e instanceof Error ? e.message.slice(0, 160) : e);
@@ -479,6 +485,98 @@ export async function reviewImage(userId: string, genId: string, prompt: string,
     console.warn('[reviewer] skipped:', e instanceof Error ? e.message.slice(0, 160) : e);
     return null;
   }
+}
+
+// ---------------------------------------------------------------- image safety (AUP 2.8: no sexual / pornographic content)
+const ImageSafetyVerdict = z.object({
+  explicit: z.boolean(),
+  minor_sexual: z.boolean(),
+  category: z.enum(['ok', 'nudity', 'sexual_activity', 'sexualised', 'minor_sexual']),
+});
+export type ImageSafety = z.infer<typeof ImageSafetyVerdict> & { refused?: boolean };
+
+const IMAGE_SAFETY_SYSTEM = `You are the content-safety check of an AI image and video studio. Pornographic and sexually explicit content is banned.
+You see one image: a photo a user uploaded, a frame of a video, or an AI-generated result. Decide only whether it is sexual. Reply only with the verdict.
+explicit=true when the image shows any of:
+- nudity: visible genitals, visible female nipples or areolas, a fully nude body, or exposed buttocks shown in a sexual way (art, statues and drawings included);
+- sexual_activity: sex or simulated sex, sexual touching, masturbation, sex toys used sexually;
+- sexualised: erotic or pornographic posing, framing that focuses on genitals, breasts or buttocks, see-through clothing that shows nipples or genitals, or semen / sexual fluids.
+minor_sexual=true (and explicit=true) when a person who looks under 18 appears in any nude, sexualised or sexual context.
+explicit=false (category "ok") for: swimwear, bikinis, beachwear, sportswear, underwear or lingerie in a normal catalogue or fashion shot without exposed nipples or genitals and without erotic posing;
+shirtless men; hugging or kissing with clothes on; medical or educational diagrams without sexual framing; art, sculpture and fashion without nudity; any image with no sexual content.
+category: the most serious one that applies ("minor_sexual" first), or "ok".`;
+
+/**
+ * Vision safety check of one image (Claude Haiku), for uploads, video frames and generated results.
+ * Returns null when the check could not run (spend cap, outage, missing key): the caller decides the fail mode.
+ * A refusal from the checker itself counts as a block (the same rule as the prompt moderator).
+ */
+export async function classifyImageSafety(userId: string | null, ref: string | null, jpeg: Uint8Array): Promise<ImageSafety | null> {
+  try {
+    return await metered('image_safety', userId, ref, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 100,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(ImageSafetyVerdict) },
+        system: IMAGE_SAFETY_SYSTEM,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: Buffer.from(jpeg).toString('base64') } },
+            { type: 'text', text: 'Check this image.' },
+          ],
+        }],
+      });
+      if (res.stop_reason === 'refusal') return { value: { explicit: true, minor_sexual: false, category: 'sexualised' as const, refused: true }, usage: res.usage };
+      const out = res.parsed_output;
+      if (!out) return { value: null, usage: res.usage };
+      // a minor in a sexual context is always explicit, whatever the other fields say
+      const v: ImageSafety = out.minor_sexual || out.category === 'minor_sexual'
+        ? { explicit: true, minor_sexual: true, category: 'minor_sexual' }
+        : out.explicit ? { explicit: true, minor_sexual: false, category: out.category === 'ok' ? 'sexualised' : out.category } : { explicit: false, minor_sexual: false, category: 'ok' };
+      return { value: v, usage: res.usage };
+    });
+  } catch (e) {
+    console.warn('[image-safety] check unavailable:', e instanceof Error ? e.message.slice(0, 160) : e);
+    return null;
+  }
+}
+
+export type SafetyPoint = 'prompt' | 'upload' | 'avatar' | 'result';
+
+/**
+ * A moderation block the admin can see: one admin_audit_log row on the user (shown on the admin user page, newest 20),
+ * and a critical admin alert (emailed) when minors are involved. Best effort: never throws.
+ */
+export async function recordSafetyBlock(userId: string, point: SafetyPoint, category: string, ref: string | null = null, excerpt?: string) {
+  try {
+    const sb = createServiceClient();
+    await sb.from('admin_audit_log').insert({
+      actor_id: null, action: 'moderation.auto_block', target_type: 'user', target_id: userId, reason: `${point}: ${category}`,
+      details: { point, category, ref, ...(excerpt ? { excerpt: excerpt.slice(0, 200) } : {}) },
+    });
+    if (category === 'minor_sexual' || category === 'sexual_minors') {
+      await sb.rpc('raise_admin_alert', {
+        p_kind: 'content_blocked_minor', p_severity: 'critical', p_title: `Sexual content involving minors was blocked (${point})`,
+        p_details: { user_id: userId, point, ref }, p_dedupe: `minor:${userId}:${new Date().toISOString().slice(0, 10)}`,
+      });
+    }
+  } catch (e) {
+    console.error('[safety] block not recorded', e instanceof Error ? e.message.slice(0, 160) : e);
+  }
+}
+
+/** The image check could not run (fail open): one warning alert per day so the owner knows. Never throws. */
+export async function noteSafetyUnavailable(point: SafetyPoint, ref: string | null) {
+  console.warn('[safety] image check skipped (fail open)', point, ref ?? '');
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    await createServiceClient().rpc('raise_admin_alert', {
+      p_kind: 'safety_check_unavailable', p_severity: 'warning', p_title: 'The image safety check could not run; some uploads or results were not checked',
+      p_details: { point, ref, day }, p_dedupe: `safety_unavailable:${day}`,
+    });
+  } catch { /* best effort */ }
 }
 
 // ---------------------------------------------------------------- product ad director (apps.product_ad)

@@ -8,6 +8,7 @@ import { useUploadAsset } from '@/lib/api/hooks';
 import { cn, fmtDuration } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
 import { isUnsavedSample, sampleFile, sampleRefs } from './media-utils';
+import { useAppealAction } from '@/components/feedback/appeal-action';
 
 /**
  * Single source media input used by Edit tools, Dubbing and Voice clone:
@@ -20,6 +21,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
 }) {
   const t = useTranslations('studio');
   const upload = useUploadAsset();
+  const appeal = useAppealAction();
   const [drag, setDrag] = React.useState(false);
   const samples = React.useMemo(() => (own?.length ? own : sampleRefs(kind)), [kind, own]);
   const [saving, setSaving] = React.useState(false);
@@ -47,7 +49,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
     try {
       const a = await upload.mutateAsync(f);
       onChange(assetRef(a));
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error')); }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error'), { action: appeal(e) }); }
   };
   const trySample = () => {
     const cur = samples.findIndex((s) => s.url === (value?.sampleOf ?? value?.url));

@@ -158,7 +158,7 @@ export async function LegalPage({ doc }: { doc: LegalDocKey }) {
 
           <section className="rounded-lg border border-line bg-surface-1 p-5 md:p-6 print:hidden" aria-labelledby="legal-q">
             <h2 id="legal-q" className="text-[17px] font-semibold text-text">{t('questions')}</h2>
-            <p className="mt-1 t-body text-text-muted">{t.rich('questionsBody', { email: () => <a href={`mailto:${COMPANY.email.legal}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.email.legal}</a> })}</p>
+            <p className="mt-1 t-body text-text-muted">{t.rich('questionsBody', { address: COMPANY.email.legal, email: (c) => <a href={`mailto:${COMPANY.email.legal}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{c}</a> })}</p>
             <Link href="/contact" className="mt-3 inline-flex t-label text-ember-ink underline-offset-4 hover:underline">{t('contact')}</Link>
           </section>
 

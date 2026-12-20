@@ -55,8 +55,8 @@ export function extrasFor(userId: string): SettingsExtras {
       publicProfile: true,
       recoveryCodeHashes: [],
       billing: userId === 'u_pro'
-        ? { name: profile?.displayName ?? '', company: 'Haddad Creative Studio', line1: 'King Fahd Road 1200', line2: 'Office 14', city: 'Riyadh', postalCode: '12211', country: 'SA', vatId: '' }
-        : { name: profile?.displayName ?? '', company: '', line1: '', line2: '', city: '', postalCode: '', country: 'SA', vatId: '' },
+        ? { name: profile?.displayName ?? '', company: 'Haddad Creative Studio', line1: 'King Fahd Road 1200', line2: 'Office 14', city: 'Riyadh', postalCode: '12211', country: 'SA' }
+        : { name: profile?.displayName ?? '', company: '', line1: '', line2: '', city: '', postalCode: '', country: 'SA' },
       region: 'SA',
       dateFormat: 'auto',
       numberFormat: 'auto',

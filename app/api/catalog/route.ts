@@ -5,6 +5,7 @@ import { models } from '@/lib/catalog/models';
 import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
+import { paymentsState } from '@/lib/server/billing/stripe';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
@@ -40,6 +41,8 @@ export async function GET() {
       ),
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
       flags: Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])),
+      // checkout state: open with the live switch, or with a Stripe TEST key on the staging site only
+      payments: (({ open, livemode }) => ({ open, test: open && !livemode }))(paymentsState(flagValues[PUBLIC_FLAGS.indexOf('payments.live')] === true)),
     },
     { headers: { 'Cache-Control': 'private, no-cache' } }, // switches must show within seconds; no shared/CDN copy
   );

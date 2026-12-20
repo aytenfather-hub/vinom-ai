@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import { AD_ASPECTS, frameSize, type AdAspect } from '@/lib/server/compose/ad-args';
 import { composeAd } from '@/lib/server/compose/compose';
 import { sniff } from '@/lib/server/media/sniff';
+import { labelAiOutput } from '@/lib/server/media/provenance';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { markBox, markPng } from '@/lib/server/gen/watermark';
 import type { AdShot } from './types';
@@ -95,7 +96,8 @@ export async function composeAndStore(adId: string): Promise<{ ok: true; outputs
 
     const outputs: Record<string, string> = {};
     for (const m of made) {
-      const bytes = new Uint8Array(await readFile(m.file));
+      // machine-readable AI label (XMP uuid box appended; no re-encode) — lib/server/media/provenance.ts
+      const bytes = labelAiOutput(new Uint8Array(await readFile(m.file))).bytes;
       const s = sniff(bytes);
       if (!s || s.kind !== 'video') throw new Error('compose produced an unreadable file');
       if (bytes.byteLength > MAX_BYTES) throw new Error('the ad is too large to store');

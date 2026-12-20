@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -11,7 +12,7 @@ import { ConfirmDialog, Dialog, DialogBody, DialogContent, DialogDescription, Di
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { Credits } from '@/components/ui/spark';
 import { plans } from '@/config/plans';
-import { useMe, useSubscribe } from '@/lib/api/hooks';
+import { qk, useMe, useSubscribe } from '@/lib/api/hooks';
 import { useBilling, useBillingActions, useSettings } from '@/lib/api/settings';
 import type { BillingInterval, Invoice, PaymentMethod, PlanId } from '@/lib/types';
 import { COUNTRIES, billingAddressSchema, cardBrand, cardSchema, type BillingAddressForm } from './schemas';
@@ -19,6 +20,10 @@ import { invoicePdf } from './invoice-pdf';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingsCard, downloadBlob, useErrorText, useSaver, useSettingsForm, useToastError, useUnsavedGuard } from './kit';
 import { cn, fmtDate, fmtMoney, isOpenEnded, l10n } from '@/lib/utils';
 import { useSystemText } from '@/lib/i18n/system-text';
+import { useDemoCheckout } from '@/lib/use-payments';
+import { useUi } from '@/lib/stores/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { CheckoutReturnNote, RealDetailsCard, RealInvoicesCard, setPlanCancel } from './billing-real';
 
 const BRAND_LABEL: Record<PaymentMethod['brand'], string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', mada: 'mada', applepay: 'Apple Pay' };
 
@@ -82,7 +87,7 @@ function ChangePlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               );
             })}
           </div>
-          <p className="t-caption text-text-muted">{t('billing.mockNote')}</p>
+          <DemoOnly><p className="t-caption text-text-muted">{t('billing.mockNote')}</p></DemoOnly>
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
@@ -153,7 +158,7 @@ function AddCardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             <label className="col-span-2 flex items-center gap-2 t-label text-text-muted">
               <Checkbox checked={makeDefault} onCheckedChange={(c) => setMakeDefault(c === true)} />{t('billing.makeDefault')}
             </label>
-            <p className="col-span-2 t-caption text-text-muted">{t('billing.testCard')}</p>
+            <DemoOnly><p className="col-span-2 t-caption text-text-muted">{t('billing.testCard')}</p></DemoOnly>
           </form>
         </DialogBody>
         <DialogFooter>
@@ -198,7 +203,6 @@ function AddressCard({ source, email }: { source: BillingAddressForm; email: str
         <Field label={t('billing.country')}>
           <Select ariaLabel={t('billing.country')} value={v.country} onValueChange={(c) => form.set('country', c as BillingAddressForm['country'])} options={COUNTRIES.map((c) => ({ value: c, label: regionNames.of(c) ?? c }))} />
         </Field>
-        {f('vatId', t('billing.vat'), { dir: 'ltr', className: 'text-start font-mono uppercase', placeholder: 'SA300000000000003' })}
       </div>
       <SaveBar dirty={form.dirty} saving={saveAddress.isPending} onSave={onSave} onDiscard={form.reset} testId="address-save" />
       {guard}
@@ -220,6 +224,24 @@ export function BillingSection() {
   const [cardOpen, setCardOpen] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [removeCard, setRemoveCard] = React.useState<PaymentMethod | null>(null);
+  const demo = useDemoCheckout();
+  const openModal = useUi((s) => s.openModal);
+  const qc = useQueryClient();
+  const tr = useTranslations('settings.billing.real');
+  const [realBusy, setRealBusy] = React.useState(false);
+  const realCancel = async (cancel: boolean) => {
+    setRealBusy(true);
+    try {
+      const r = await setPlanCancel(cancel);
+      await qc.invalidateQueries({ queryKey: qk.me });
+      toast.success(cancel ? tr('cancelDone', { date: fmtDate(r.periodEnd, locale) }) : tr('resumeDone'));
+      setCancelOpen(false);
+    } catch {
+      toast.error(tr('actionError'));
+    } finally {
+      setRealBusy(false);
+    }
+  };
 
   if (!me || !settings) return <><SectionHeader title={t('nav.billing')} description={t('billing.subtitle')} /><SectionSkeleton /></>;
   const sub = me.subscription;
@@ -236,6 +258,7 @@ export function BillingSection() {
   return (
     <div className="flex flex-col gap-4">
       <SectionHeader title={t('nav.billing')} description={t('billing.subtitle')} />
+      {!demo && <React.Suspense fallback={null}><CheckoutReturnNote /></React.Suspense>}
 
       <SettingsCard testId="billing-plan">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -256,12 +279,12 @@ export function BillingSection() {
           </div>
           <div className="flex flex-wrap gap-2">
             {free ? (
-              <Button variant="primary" onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.upgrade')}</Button>
+              <Button variant="primary" onClick={() => (demo ? setPlanOpen(true) : openModal('upgrade'))} data-testid="change-plan">{t('billing.upgrade')}</Button>
             ) : (
               <>
-                <Button onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.changePlan')}</Button>
+                {demo ? <Button onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.changePlan')}</Button> : null}
                 {sub.cancelAtPeriodEnd ? (
-                  <Button variant="outline" disabled={actions.resume.isPending} onClick={async () => { try { await actions.resume.mutateAsync(); toast.success(t('billing.resumed')); } catch (e) { toastError(e); } }} data-testid="resume-plan">{t('billing.resume')}</Button>
+                  <Button variant="outline" disabled={actions.resume.isPending || realBusy} onClick={async () => { if (!demo) return realCancel(false); try { await actions.resume.mutateAsync(); toast.success(t('billing.resumed')); } catch (e) { toastError(e); } }} data-testid="resume-plan">{t('billing.resume')}</Button>
                 ) : (
                   <Button variant="ghost" onClick={() => setCancelOpen(true)} data-testid="cancel-plan">{t('billing.cancelPlan')}</Button>
                 )}
@@ -271,6 +294,14 @@ export function BillingSection() {
         </div>
       </SettingsCard>
 
+      {!demo ? (
+        <>
+          {!free && <p className="t-caption text-text-muted">{tr('changeViaSupport')}</p>}
+          <RealInvoicesCard />
+          <RealDetailsCard />
+        </>
+      ) : (
+      <>
       <SettingsCard title={t('billing.paymentMethods')} actions={<Button size="sm" variant="outline" onClick={() => setCardOpen(true)} data-testid="add-card"><Plus />{t('billing.addCard')}</Button>} testId="billing-cards">
         {billing.isLoading ? <div className="h-16" /> : (billing.data?.paymentMethods.length ?? 0) === 0 ? (
           <p className="t-body text-text-muted">{t('billing.noCards')}</p>
@@ -341,6 +372,8 @@ export function BillingSection() {
       </SettingsCard>
 
       <AddressCard source={settings.billing} email={me.user.email} />
+      </>
+      )}
 
       <ChangePlanDialog open={planOpen} onOpenChange={setPlanOpen} />
       <AddCardDialog open={cardOpen} onOpenChange={setCardOpen} />
@@ -352,8 +385,8 @@ export function BillingSection() {
         confirmLabel={t('billing.cancelPlan')}
         cancelLabel={t('billing.keepPlan')}
         danger
-        pending={subscribe.isPending}
-        onConfirm={async () => { try { await subscribe.mutateAsync({ planId: plan.id, interval: sub.interval, cancel: true }); toast.success(t('billing.canceled')); setCancelOpen(false); } catch (e) { toastError(e); } }}
+        pending={subscribe.isPending || realBusy}
+        onConfirm={async () => { if (!demo) return realCancel(true); try { await subscribe.mutateAsync({ planId: plan.id, interval: sub.interval, cancel: true }); toast.success(t('billing.canceled')); setCancelOpen(false); } catch (e) { toastError(e); } }}
       />
       <ConfirmDialog
         open={!!removeCard}

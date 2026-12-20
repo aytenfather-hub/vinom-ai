@@ -319,7 +319,7 @@ export function seed(): DB {
     );
   }
   db.tickets.set('tkt_1', { id: 'tkt_1', userId: DEMO_USERS.pro, subject: 'Video stuck at 90%', status: 'open', priority: 'high', createdAt: ago(120), messages: [{ from: 'user', author: 'Layla Haddad', body: 'My 8s video has been at 90% for a while.', at: ago(120) }] });
-  db.tickets.set('tkt_2', { id: 'tkt_2', userId: 'u_c4', subject: 'Invoice with VAT number', status: 'pending', priority: 'normal', createdAt: ago(60 * 26), messages: [{ from: 'user', author: 'Lina Motion', body: 'Can you add my VAT number to last invoice?', at: ago(60 * 26) }, { from: 'staff', author: 'Omar', body: 'Sure — please add it in Billing and we will reissue.', at: ago(60 * 20) }] });
+  db.tickets.set('tkt_2', { id: 'tkt_2', userId: 'u_c4', subject: 'Company name on invoice', status: 'pending', priority: 'normal', createdAt: ago(60 * 26), messages: [{ from: 'user', author: 'Lina Motion', body: 'Can you add my company name to my next invoice?', at: ago(60 * 26) }, { from: 'staff', author: 'Omar', body: 'Sure — add it in Billing and it will appear on your next invoice.', at: ago(60 * 20) }] });
   db.tickets.set('tkt_3', { id: 'tkt_3', userId: 'u_c8', subject: 'How to clone my voice?', status: 'closed', priority: 'low', createdAt: ago(60 * 24 * 3), messages: [{ from: 'user', author: 'Reem Creates', body: 'Where is voice clone?', at: ago(60 * 24 * 3) }] });
   [
     ['canvas_v2', 'New node editor for Canvas', true, 25],

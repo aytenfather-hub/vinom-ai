@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AnimatePresence } from 'motion/react';
@@ -188,7 +189,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
               options={[{ value: 'viewer', label: t('roles.viewer') }, { value: 'editor', label: t('roles.editor') }]} />
             <Button type="submit" variant="secondary" disabled={m.invite.isPending || !email.trim()} data-testid="invite-submit">{t('invite.submit')}</Button>
           </div>
-          <p className="t-caption text-text-muted">{t('invite.demoNote')}</p>
+          <DemoOnly><p className="t-caption text-text-muted">{t('invite.demoNote')}</p></DemoOnly>
         </form>
       ) : (
         <p className="mt-4 border-t border-line pt-4 t-caption text-text-muted">{t('invite.ownerOnly')}</p>

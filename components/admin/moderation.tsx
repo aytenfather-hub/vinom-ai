@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { Ban, Check, EyeOff, Plus, Trash2, X } from 'lucide-react';
+import { Ban, Check, EyeOff, Plus, ShieldAlert, Trash2, UserRound, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,8 @@ import { useAdmin, useAdminAction, type AdminGeneration, type FlaggedItem, type 
 import { ErrorState, Mono, PageHeader, ReasonDialog, Section, StatusBadge, When } from './kit';
 import { GenThumb, GenerationDialog, modelName } from './generations';
 
-type Data = { reports: ModerationReport[]; flagged: FlaggedItem[]; bannedWords: string[] };
-type Action = 'approve' | 'unpublish' | 'delete' | 'ban';
+type Data = { reports: ModerationReport[]; flagged: FlaggedItem[]; bannedWords: string[]; real?: boolean };
+type Action = 'approve' | 'warn' | 'unpublish' | 'delete' | 'ban';
 type Pending = { action: Action; reportId?: string; generationId?: string; name: string } | null;
 
 export function ModerationPage() {
@@ -31,20 +31,26 @@ export function ModerationPage() {
 
   const run = (p: NonNullable<Pending>, reason?: string) => act.mutateAsync({ action: p.action, reportId: p.reportId, generationId: p.generationId, reason }).then(() => setPending(null)).catch(() => undefined);
 
-  const actions = (r: { reportId?: string; generationId?: string; name: string; authorBanned?: boolean }) => (
-    <div className="flex flex-wrap gap-1.5">
-      <Button size="sm" variant="secondary" onClick={() => run({ action: 'approve', ...r })} disabled={act.isPending} data-testid="mod-approve"><Check />{t('actions.approve')}</Button>
-      <Button size="sm" variant="outline" onClick={() => setPending({ action: 'unpublish', ...r })}><EyeOff />{t('actions.unpublish')}</Button>
-      <Button size="sm" variant="outline" onClick={() => setPending({ action: 'delete', ...r })}><Trash2 />{t('actions.delete')}</Button>
-      {!r.authorBanned ? <Button size="sm" variant="danger" onClick={() => setPending({ action: 'ban', ...r })} data-testid="mod-ban"><Ban />{t('actions.ban')}</Button> : null}
-    </div>
-  );
+  const actions = (r: { reportId?: string; generationId?: string; name: string; authorBanned?: boolean; profileOnly?: boolean }) => {
+    const { profileOnly, authorBanned, ...target } = r;
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        <Button size="sm" variant="secondary" onClick={() => run({ action: 'approve', ...target })} disabled={act.isPending} data-testid="mod-approve"><Check />{t('actions.approve')}</Button>
+        <Button size="sm" variant="outline" onClick={() => setPending({ action: 'warn', ...target })} data-testid="mod-warn"><ShieldAlert />{t('actions.warn')}</Button>
+        {!profileOnly ? <Button size="sm" variant="outline" onClick={() => setPending({ action: 'unpublish', ...target })}><EyeOff />{t('actions.unpublish')}</Button> : null}
+        {!profileOnly ? <Button size="sm" variant="outline" onClick={() => setPending({ action: 'delete', ...target })}><Trash2 />{t('actions.delete')}</Button> : null}
+        {!authorBanned ? <Button size="sm" variant="danger" onClick={() => setPending({ action: 'ban', ...target })} data-testid="mod-ban"><Ban />{t('actions.ban')}</Button> : null}
+      </div>
+    );
+  };
+  const reasonLabel = (reason: string) => (t.has(`reasons.${reason}`) ? t(`reasons.${reason}`) : reason);
 
   const card = (g: AdminGeneration | null, meta: React.ReactNode, controls: React.ReactNode, key: string) => (
     <li key={key} className="flex flex-col gap-3 rounded-lg border border-line bg-surface-1 p-3 sm:flex-row sm:items-center">
       {g ? <button type="button" onClick={() => setGen(g)} aria-label={t('view')} className="shrink-0"><GenThumb gen={g} className="size-20 rounded-md" /></button> : null}
+      {!g ? <span className="grid size-20 shrink-0 place-items-center rounded-md bg-surface-2 text-text-muted" aria-hidden><UserRound className="size-6" /></span> : null}
       <div className="min-w-0 flex-1">
-        <p dir="auto" className="line-clamp-2 text-start t-body text-text">{g?.prompt ?? '—'}</p>
+        <p dir="auto" className="line-clamp-2 text-start t-body text-text">{g?.prompt ?? t('profileReport')}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 t-caption text-text-muted">{meta}</div>
       </div>
       <div className="shrink-0">{controls}</div>
@@ -74,14 +80,15 @@ export function ModerationPage() {
             {open.map((r) => card(
               r.generation,
               <>
-                <Badge variant={r.reason === 'auto_flag' ? 'pro' : 'warning'}>{t(`reasons.${r.reason}`)}</Badge>
-                {r.generation ? <Link href={`/admin/users/${r.generation.userId}`} className="hover:text-text">{r.generation.author.displayName}</Link> : null}
+                <Badge variant={r.reason === 'auto_flag' ? 'pro' : r.reason === 'minors' || r.reason === 'non_consensual' ? 'danger' : 'warning'}>{reasonLabel(r.reason)}</Badge>
+                {r.generation ? <Link href={`/admin/users/${r.generation.userId}`} className="hover:text-text">{r.generation.author.displayName}</Link>
+                  : r.target ? <Link href={`/admin/users/${r.target.id}`} className="hover:text-text" dir="ltr">@{r.target.username}</Link> : null}
                 {r.generation ? <span>· {modelName(r.generation.model)}</span> : null}
                 <span>· {r.reporter ? t('reportedBy', { name: r.reporter }) : t('system')}</span>
                 {r.note ? <span>· “{r.note}”</span> : null}
                 <span>·</span><When iso={r.createdAt} relative />
               </>,
-              actions({ reportId: r.id, name: r.generation?.author.displayName ?? '', authorBanned: r.authorStatus === 'banned' }),
+              actions({ reportId: r.id, name: r.generation?.author.displayName ?? r.target?.displayName ?? '', authorBanned: r.authorStatus === 'banned', profileOnly: !r.generation }),
               r.id,
             ))}
           </ul>
@@ -110,7 +117,7 @@ export function ModerationPage() {
           <ul className="flex flex-col gap-2">
             {resolved.map((r) => card(
               r.generation,
-              <><StatusBadge status={r.status} /><Badge variant="outline">{t(`reasons.${r.reason}`)}</Badge>{r.generation ? <span>{r.generation.author.displayName}</span> : null}<When iso={r.createdAt} relative /></>,
+              <><StatusBadge status={r.status} /><Badge variant="outline">{reasonLabel(r.reason)}</Badge>{r.generation ? <span>{r.generation.author.displayName}</span> : r.target ? <span dir="ltr">@{r.target.username}</span> : null}{r.note ? <span>· “{r.note}”</span> : null}<When iso={r.createdAt} relative /></>,
               <Mono>{r.id}</Mono>,
               r.id,
             ))}

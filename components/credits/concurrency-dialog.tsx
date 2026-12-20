@@ -9,13 +9,15 @@ import { multipliers } from '@/config/price-table';
 import { useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { fmtMoney } from '@/lib/utils';
+import { useIsDemo } from '@/components/providers/demo-only';
 
-/** "Increase concurrent generations" and "Boost speed" explainer dialogs (mock purchase). */
+/** "Increase concurrent generations" and "Boost speed" explainer dialogs. Add-ons are not sold on their own yet: on a real site the choice opens the plan upgrade. */
 export function ConcurrencyDialog({ open, onOpenChange, kind }: { open: boolean; onOpenChange: (v: boolean) => void; kind: 'concurrency' | 'boost' }) {
   const t = useTranslations('credits');
   const locale = useLocale();
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
+  const isDemo = useIsDemo();
   if (kind === 'boost') {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,7 +43,7 @@ export function ConcurrencyDialog({ open, onOpenChange, kind }: { open: boolean;
         </DialogHeader>
         <DialogBody className="flex flex-col gap-2">
           {concurrencyAddOns.map((a) => (
-            <button key={a.id} type="button" onClick={() => { toast.success(t('concurrency.added', { n: a.extra })); onOpenChange(false); }} className="flex items-center justify-between rounded-md border border-line p-3 text-start hover:bg-surface-2">
+            <button key={a.id} type="button" onClick={() => { onOpenChange(false); if (isDemo) toast.success(t('concurrency.added', { n: a.extra })); else openModal('upgrade'); }} className="flex items-center justify-between rounded-md border border-line p-3 text-start hover:bg-surface-2">
               <span className="t-label">{t('concurrency.addon', { n: a.extra })}</span>
               <span className="t-caption text-text-muted">{fmtMoney(a.priceUsd, locale)}{t('concurrency.perMonth')}</span>
             </button>

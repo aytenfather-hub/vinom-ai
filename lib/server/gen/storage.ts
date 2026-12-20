@@ -1,6 +1,7 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { mp4Info, sniff, type Sniffed } from '@/lib/server/media/sniff';
+import { labelAiOutput } from '@/lib/server/media/provenance';
 import type { MediaKind } from './types';
 
 /**
@@ -90,10 +91,17 @@ export interface StoredAsset {
   sizeBytes: number;
 }
 
-/** Check + upload one file. Throws when the bytes are not the media kind we expect. */
-export async function storeFile(userId: string, genId: string, index: number, bytes: Uint8Array, expect: MediaKind, durationSec?: number): Promise<StoredAsset> {
-  const s: Sniffed | null = sniff(bytes);
+/**
+ * Check + upload one file. Throws when the bytes are not the media kind we expect.
+ * Every stored result carries the machine-readable AI label (XMP DigitalSourceType / ID3 / RIFF comment), added
+ * without re-encoding and keeping the provider's own metadata (lib/server/media/provenance.ts).
+ */
+export async function storeFile(userId: string, genId: string, index: number, raw: Uint8Array, expect: MediaKind, durationSec?: number): Promise<StoredAsset> {
+  const s: Sniffed | null = sniff(raw);
   if (!s || s.kind !== expect) throw new Error(`output_type_mismatch:${s?.mime ?? 'unknown'}`);
+  const label = labelAiOutput(raw);
+  if (!label.labelled && label.reason?.startsWith('error')) console.warn('[provenance] label skipped', genId, label.format, label.reason);
+  const bytes = label.bytes;
   const path = `${userId}/${genId}/${index}.${s.ext}`;
   const { error } = await createServiceClient().storage.from(GEN_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: true });
   if (error) throw new Error(`storage_upload: ${error.message}`);

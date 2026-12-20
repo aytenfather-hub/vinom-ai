@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { useBlockActions, useBlocked, usePrivacyActions, useSettings } from '@/lib/api/settings';
 import { SectionHeader, SectionSkeleton, SettingRow, SettingsCard, apiErrorKey, downloadBlob, useErrorText, useToastError } from './kit';
 import { fmtDate } from '@/lib/utils';
+import { DemoModeContext } from '@/components/providers/providers';
 
 export function PrivacySection() {
   const t = useTranslations('settings');
@@ -25,12 +26,15 @@ export function PrivacySection() {
   const [blockName, setBlockName] = React.useState('');
   const [blockErr, setBlockErr] = React.useState<string>();
   const [wipeOpen, setWipeOpen] = React.useState(false);
+  // real accounts: the JSON download is the export (GET, built from the database); the emailed archive is demo-only
+  const demoMode = React.useContext(DemoModeContext);
   if (!settings) return <><SectionHeader title={t('nav.privacy')} description={t('privacy.subtitle')} /><SectionSkeleton /></>;
 
   const download = async () => {
     setDownloading(true);
     try {
       const res = await fetch('/api/settings/privacy/export', { credentials: 'same-origin', cache: 'no-store' });
+      if (res.status === 429) { toast.error(t('privacy.exportRateLimited')); return; }
       if (!res.ok) throw new Error(String(res.status));
       downloadBlob(await res.blob(), `vinom-my-data-${new Date().toISOString().slice(0, 10)}.json`);
       toast.success(t('privacy.downloaded'));
@@ -54,9 +58,11 @@ export function PrivacySection() {
       <SettingsCard title={t('privacy.export')} description={t('privacy.exportHint')} testId="privacy-export">
         <div className="flex flex-wrap gap-2">
           <Button onClick={download} disabled={downloading} data-testid="download-data">{downloading ? <Loader2 className="animate-spin" /> : <Download />}{t('privacy.downloadJson')}</Button>
-          <Button variant="outline" onClick={async () => { try { await p.requestExport.mutateAsync(); toast.success(t('privacy.requested')); } catch (e) { toastError(e); } }} disabled={p.requestExport.isPending} data-testid="request-export">
-            {t('privacy.emailArchive')}
-          </Button>
+          {demoMode ? (
+            <Button variant="outline" onClick={async () => { try { await p.requestExport.mutateAsync(); toast.success(t('privacy.requested')); } catch (e) { toastError(e); } }} disabled={p.requestExport.isPending} data-testid="request-export">
+              {t('privacy.emailArchive')}
+            </Button>
+          ) : null}
         </div>
         {settings.exportRequestedAt ? (
           <p className="mt-3 inline-flex items-start gap-2 t-caption text-success" data-testid="export-requested"><MailCheck className="mt-px size-3.5 shrink-0" />{t('privacy.requestedOn', { date: fmtDate(settings.exportRequestedAt, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>

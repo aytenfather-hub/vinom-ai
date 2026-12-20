@@ -11,6 +11,7 @@ export interface CatalogData {
   notices?: { audio?: { paused: boolean; resetAt: string | null } };
   /** public on/off switches for new studio features (admin → Flags); everything new starts off */
   flags?: Record<string, boolean>;
+  payments?: { open: boolean; test: boolean };
 }
 
 export function useCatalog() {

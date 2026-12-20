@@ -6,14 +6,15 @@ import { toast } from 'sonner';
 import { Check, Minus } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { usePaymentsLive } from '@/lib/use-payments';
+import { useDemoCheckout, usePaymentsLive } from '@/lib/use-payments';
+import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/billing/checkout-dialog';
 import { Segmented } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { plans } from '@/config/plans';
-import { useMe, useSubscribe } from '@/lib/api/hooks';
+import { useMe } from '@/lib/api/hooks';
 import { cn, fmtMoney, l10n } from '@/lib/utils';
-import type { BillingInterval } from '@/lib/types';
+import type { BillingInterval, PlanId } from '@/lib/types';
 
 /** Paywall / plan comparison. Shown on locked features, low credits, or header "Upgrade". */
 export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; onOpenChange: (v: boolean) => void; reason?: string }) {
@@ -22,20 +23,17 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
   const locale = useLocale();
   const { data: me } = useMe();
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
-  const sub = useSubscribe();
   const live = usePaymentsLive();
-  const choose = async (planId: string) => {
+  const demo = useDemoCheckout();
+  const [checkout, setCheckout] = React.useState<CheckoutItem | null>(null);
+  const choose = (planId: string) => {
     if (!me) { window.location.href = pathPrefix(locale) + '/signup'; return; }
-    try {
-      await sub.mutateAsync({ planId, interval });
-      toast.success(t('upgrade.success'));
-      onOpenChange(false);
-    } catch {
-      toast.error(t('upgrade.error'));
-    }
+    setCheckout({ kind: 'subscription', planId: planId as PlanId, interval });
   };
   const paid = plans.filter((p) => p.id !== 'free');
   return (
+    <>
+    <CheckoutDialog item={checkout} open={!!checkout} onOpenChange={(v) => { if (!v) setCheckout(null); }} onDone={() => { toast.success(t('upgrade.success')); onOpenChange(false); }} />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl">
         <DialogHeader>
@@ -64,16 +62,18 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
                     <li className="flex items-center gap-2">{p.boostSpeed ? <Check className="size-3.5 text-success" /> : <Minus className="size-3.5" />}{tp('feat.boost')}</li>
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.noWatermark')}</li>
                   </ul>
-                  <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current || !live || sub.isPending} onClick={() => choose(p.id)}>
+                  <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current || !live} onClick={() => choose(p.id)}>
                     {current ? tp('current') : !live ? tp('soon') : tp('choose', { plan: l10n(p.name, locale) })}
                   </Button>
                 </div>
               );
             })}
           </div>
-          <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>
+          {demo && <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>}
+          <ProviderLine className="mt-4" />
         </DialogBody>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

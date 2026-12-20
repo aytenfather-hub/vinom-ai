@@ -261,11 +261,13 @@ export type NotificationKind =
   | 'comment_reply'
   | 'product_update'
   | 'follow';
+/** Moderation notices (content removed / warning): always delivered, not a preference. */
+export type ModerationNoticeKind = 'content_removed' | 'content_warning';
 
 export interface Notification {
   id: ID;
   userId: ID;
-  kind: NotificationKind;
+  kind: NotificationKind | ModerationNoticeKind;
   title: string;
   body: string;
   href?: string;
@@ -367,13 +369,22 @@ export interface AuditEntry {
   createdAt: ISODate;
 }
 
+/** What a user can pick in the Report dialog (AUP categories). Stored as `reports.reason`. */
+export const REPORT_REASONS = ['sexual', 'minors', 'non_consensual', 'hate', 'violence', 'illegal', 'copyright', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
 export interface Report {
   id: ID;
+  /** the reported item; empty for a report on a profile */
   generationId: ID;
+  /** the reported account (owner of the item, or the profile) */
+  targetUserId?: ID;
   reporterId?: ID;
-  reason: 'nsfw' | 'violence' | 'copyright' | 'spam' | 'other' | 'auto_flag';
+  /** legacy demo reasons + the AUP reasons users pick today */
+  reason: 'nsfw' | 'spam' | 'auto_flag' | ReportReason;
   note?: string;
-  status: 'pending' | 'approved' | 'removed' | 'banned';
+  /** pending = open; approved = kept (demo); dismissed = no breach; warned = owner warned, item kept; removed; banned (demo) */
+  status: 'pending' | 'approved' | 'removed' | 'banned' | 'dismissed' | 'warned';
   createdAt: ISODate;
 }
 

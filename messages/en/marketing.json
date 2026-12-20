@@ -34,7 +34,8 @@
       "billing": "Billing & refunds",
       "press": "Press & media",
       "partnership": "Partnerships",
-      "sales": "Sales / Enterprise"
+      "sales": "Sales / Enterprise",
+      "appeal": "Ask for a human review (appeal)"
     },
     "errors": {
       "name": "Enter your name (at least 2 characters)",
@@ -58,6 +59,17 @@
       "submit": "Talk to sales",
       "successTitle": "We'll be in touch",
       "successBody": "Thanks! A solutions specialist will email {email} within one business day to book a call."
+    },
+    "appeal": {
+      "prefill": "I would like a person to review this decision: {what}.\nReference: {ref}\n\nWhy I think it was wrong:\n",
+      "kinds": {
+        "prompt": "my prompt was blocked",
+        "upload": "my upload was blocked",
+        "result": "my result was blocked",
+        "removed": "my content was removed",
+        "warning": "I received a warning",
+        "account": "a decision about my account"
+      }
     }
   },
   "enterprise": {
@@ -107,7 +119,7 @@
       "eyebrow": "Security & compliance",
       "title": "Your content stays yours",
       "body": "Enterprise workspaces come with the controls security and legal teams ask for.",
-      "note": "Certifications are in progress during the preview. Security questionnaires and a DPA are available on request.",
+      "note": "Certifications are in progress. Security questionnaires and a DPA are available on request.",
       "items": {
         "sso": {
           "title": "Single sign-on",
@@ -150,7 +162,7 @@
       "perYear": "credits per year",
       "getQuote": "Get a quote",
       "talk": "Talk to us",
-      "footnote": "Indicative pricing for the preview. Final terms are set in your order form.",
+      "footnote": "Indicative pricing. Final terms are set in your order form.",
       "tiers": {
         "growth": {
           "name": "Growth",
@@ -214,8 +226,8 @@
         "body": "Get a signed callback the moment a job succeeds or fails."
       }
     },
-    "mockBadge": "Preview",
-    "mockNote": "These docs describe the planned API. Calls aren't live during the Phase 1 preview.",
+    "mockBadge": "Coming soon",
+    "mockNote": "These docs describe the planned API. Calls aren't live yet.",
     "docsNav": "API reference",
     "nav": {
       "auth": "Authentication",

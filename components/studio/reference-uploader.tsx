@@ -9,6 +9,7 @@ import { PillTabs } from '@/components/ui/tabs';
 import { useAssets, useUploadAsset } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
 import type { Asset, MediaKind } from '@/lib/types';
+import { useAppealAction } from '@/components/feedback/appeal-action';
 
 export interface RefItem { id: string; url: string; kind: MediaKind; name?: string; thumbUrl?: string; width?: number; height?: number; durationSec?: number; /** library file this item is (sent as `asset:<id>`) */ assetId?: string; /** the demo sample this item was copied from */ sampleOf?: string }
 
@@ -29,6 +30,7 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
   const uploads = useAssets({ kind, source: 'upload', limit: 30 });
   const gens = useAssets({ kind, source: 'generation', limit: 30 });
   const upload = useUploadAsset();
+  const appeal = useAppealAction();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [checked, setChecked] = React.useState<Record<string, boolean | 'checking'>>({});
   const eligible = (r: RefItem) => (r.kind === 'video' ? (r.durationSec ?? 5) >= 1 && (r.durationSec ?? 5) <= 10 : Math.min(r.width ?? 1024, r.height ?? 1024) >= 300);
@@ -46,7 +48,7 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
       onPick(assetRef(a));
       setOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('toast.error'));
+      toast.error(e instanceof Error ? e.message : t('toast.error'), { action: appeal(e) });
     }
   };
   return (
@@ -85,6 +87,7 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
 export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', label, compact }: { value: RefItem[]; onChange: (v: RefItem[]) => void; max?: number; kind?: MediaKind; label?: string; compact?: boolean }) {
   const t = useTranslations('studio');
   const upload = useUploadAsset();
+  const appeal = useAppealAction();
   const [drag, setDrag] = React.useState(false);
   const add = React.useCallback((r: RefItem) => onChange([...value.filter((x) => x.id !== r.id), r].slice(0, max)), [value, onChange, max]);
   const onFiles = React.useCallback(async (files: FileList | File[]) => {
@@ -93,9 +96,9 @@ export function ReferenceUploader({ value, onChange, max = 4, kind = 'image', la
       try {
         const a = await upload.mutateAsync(f);
         add(assetRef(a));
-      } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error')); }
+      } catch (e) { toast.error(e instanceof Error ? e.message : t('toast.error'), { action: appeal(e) }); }
     }
-  }, [add, kind, max, upload, value.length, t]);
+  }, [add, kind, max, upload, value.length, t, appeal]);
 
   // paste from clipboard while the studio is focused
   React.useEffect(() => {

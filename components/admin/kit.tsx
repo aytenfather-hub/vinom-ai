@@ -139,7 +139,7 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
 const TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral' | 'pro' | 'outline'> = {
   active: 'success', succeeded: 'success', paid: 'success', approved: 'success', won: 'success', enabled: 'success', closed: 'neutral',
   suspended: 'warning', pending: 'warning', queued: 'neutral', running: 'pro', open: 'pro', under_review: 'warning', needs_response: 'warning', disputed: 'warning',
-  banned: 'danger', failed: 'danger', refunded: 'outline', removed: 'danger', lost: 'danger', canceled: 'outline', disabled: 'outline',
+  banned: 'danger', failed: 'danger', refunded: 'outline', removed: 'danger', dismissed: 'outline', warned: 'warning', lost: 'danger', canceled: 'outline', disabled: 'outline',
   high: 'danger', normal: 'neutral', low: 'outline', admin: 'pro', settled: 'success', reversed: 'outline',
 };
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

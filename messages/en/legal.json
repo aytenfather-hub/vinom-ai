@@ -39,7 +39,7 @@
     "copied": "Link copied",
     "related": "Other legal documents",
     "questions": "Questions about this document?",
-    "questionsBody": "Email {email} — we reply within a few working days.",
+    "questionsBody": "Email <email>{address}</email> — we reply within a few working days.",
     "contact": "Contact us",
     "docs": {
       "terms": "Terms of Service",
@@ -65,5 +65,24 @@
     "email": "Support, privacy and legal",
     "website": "Website",
     "ico": "ICO registration"
+  },
+  "verify": {
+    "eyebrow": "Document check",
+    "title": "Invoice verification",
+    "metaTitle": "Verify an invoice",
+    "validTitle": "This document is genuine",
+    "validBody": "It was issued by Rival Shop Ltd (trading as VINOM) and matches our records.",
+    "invalidTitle": "No matching document",
+    "invalidBody": "We could not find a document for this link. Check that you scanned the full QR code, or contact us.",
+    "testBadge": "Test document — no real payment",
+    "kind": {
+      "invoice": "Invoice",
+      "credit_note": "Credit note"
+    },
+    "number": "Number",
+    "issued": "Issued",
+    "total": "Total",
+    "original": "Original invoice",
+    "privacy": "For privacy, this page shows no personal details."
   }
 }

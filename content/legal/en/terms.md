@@ -67,8 +67,8 @@ In these Terms:
 
 5.4 **Types of Credits and expiry.**
 - **Welcome / free Credits** given at sign-up or in promotions have no monetary value, may expire as stated when they are given, and may be withdrawn if obtained through abuse.
-- **Subscription Credits** are added at the start of each billing period and, unless your plan says otherwise, expire at the end of that billing period. [[CONFIRM: rollover rule]]
-- **Purchased Credit packs** remain valid for **12 months** from purchase [[CONFIRM]] while your Account is active.
+- **Subscription Credits** (your monthly plan Credits) are added at the start of each billing period and renew every billing cycle.
+- **Purchased Credit packs** do not expire while your Account is active.
 We always use the Credits that expire soonest first.
 
 5.5 **Pricing changes.** We may change the Credit cost of a feature or model, for example when a provider changes its price. A change never affects a generation you have already confirmed.

@@ -12,7 +12,7 @@ export async function CompanyCard({ className }: { className?: string }) {
     [t('tradingName'), <span key="b" dir="ltr">VINOM · VINOM AI</span>],
     [t('number'), <span key="c" dir="ltr" className="font-mono">{COMPANY.number}</span>],
     [t('registered'), COMPANY.jurisdiction[L]],
-    [t('office'), <span key="a" dir="ltr" className="block">{COMPANY.address.lines.join(', ')}, {COMPANY.address.country.en}</span>],
+    [t('office'), <bdi key="a" dir="ltr">{COMPANY.address.lines.join(', ')}, {COMPANY.address.country.en}</bdi>],
     [t('email'), <a key="e" href={`mailto:${COMPANY.email.support}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.email.support}</a>],
     [t('website'), <a key="w" href={COMPANY.site} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.host}</a>],
   ];

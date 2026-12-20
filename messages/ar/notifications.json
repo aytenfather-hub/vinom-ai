@@ -56,6 +56,14 @@
     "follow": {
       "title": "متابع جديد",
       "body": "{value}"
+    },
+    "content_removed": {
+      "title": "حذفنا محتوى لمخالفته القواعد — اضغط لطلب مراجعة بشرية",
+      "body": "{value}"
+    },
+    "content_warning": {
+      "title": "تحذير بخصوص محتواك — اضغط لطلب مراجعة بشرية",
+      "body": "{value}"
     }
   }
 }

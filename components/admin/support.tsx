@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -120,7 +121,7 @@ function Thread({ ticket, staff, onBack }: { ticket: AdminTicket; staff: Staff[]
       <form className="flex flex-col gap-2 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); send(false); }}>
         <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('replyPlaceholder')} aria-label={t('reply')} maxLength={4000} data-testid="ticket-reply" />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="t-caption text-text-muted">{t('mockNote')}</span>
+          <DemoOnly><span className="t-caption text-text-muted">{t('mockNote')}</span></DemoOnly>
           <div className="flex gap-2">
             <Button variant="outline" disabled={!body.trim() || reply.isPending} onClick={() => send(true)}>{t('sendClose')}</Button>
             <Button type="submit" variant="secondary" disabled={!body.trim() || reply.isPending} data-testid="ticket-send"><Send className="rtl:-scale-x-100" />{t('send')}</Button>

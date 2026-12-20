@@ -4,7 +4,7 @@ import { changelog } from '@/lib/content/changelog';
 import type { Notification } from '@/lib/types';
 
 /** Kinds whose body is text written by another user (shown as-is, never translated). */
-const UGC_BODY = new Set(['comment_reply', 'follow']);
+const UGC_BODY = new Set(['comment_reply', 'follow', 'content_removed', 'content_warning']);
 
 /** Renders a notification localized by kind (server stores kind + a data body). */
 export function NotificationText({ n }: { n: Notification }) {

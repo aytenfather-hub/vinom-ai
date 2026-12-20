@@ -37,7 +37,8 @@ export async function watermarkImage(bytes: Uint8Array): Promise<Uint8Array> {
   if (!meta.width || !meta.height) return bytes;
   const { w, h, margin } = markBox(meta.width, meta.height);
   const mark = await markPng(w);
-  const out = img.composite([{ input: mark, left: meta.width - w - margin, top: meta.height - h - margin }]);
+  // keepXmp: the provider's own XMP (e.g. its AI DigitalSourceType) survives the re-encode; our label is merged in later (storeFile)
+  const out = img.composite([{ input: mark, left: meta.width - w - margin, top: meta.height - h - margin }]).keepXmp();
   const fmt = meta.format === 'jpeg' ? out.jpeg({ quality: 92 }) : meta.format === 'webp' ? out.webp({ quality: 92 }) : out.png();
   return new Uint8Array(await fmt.toBuffer());
 }

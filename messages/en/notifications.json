@@ -56,6 +56,14 @@
     "follow": {
       "title": "New follower",
       "body": "{value}"
+    },
+    "content_removed": {
+      "title": "Content removed under our rules — tap to ask for a human review",
+      "body": "{value}"
+    },
+    "content_warning": {
+      "title": "Warning about your content — tap to ask for a human review",
+      "body": "{value}"
     }
   }
 }

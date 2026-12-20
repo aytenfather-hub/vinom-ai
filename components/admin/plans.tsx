@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -57,7 +58,7 @@ export function PlansPage() {
       <PageHeader title={t('title')} description={t('subtitle')} />
       {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : null}
       <Section title={t('plansTitle')} className="mb-4">
-        <p className="mb-3 t-caption text-text-muted">{t('plansHint')}</p>
+        <DemoOnly><p className="mb-3 t-caption text-text-muted">{t('plansHint')}</p></DemoOnly>
         <DataTable columns={planCols} rows={q.data?.plans} rowKey={(p) => p.id} loading={q.isLoading} minWidth={720} />
       </Section>
       <Section

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AiBadge } from './ai-badge';
 
 /**
  * Full-size viewer for one result (lightbox). The media keeps its own shape (9:16, 1:1, 16:9 …) and is
@@ -54,6 +55,7 @@ export function MediaViewer({ kind, src, poster, width, height, alt = '', classN
             data-testid="media-viewer-image"
           />
         )}
+        <AiBadge className="absolute start-2 top-2 z-10" />
       </div>
     </div>
   );

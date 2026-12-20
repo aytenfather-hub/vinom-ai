@@ -5,6 +5,7 @@ import { sniff } from '@/lib/server/media/sniff';
 import type { Asset } from '@/lib/types';
 import type { Database } from '@/lib/supabase/types';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from './storage';
+import { checkMediaSafety, UPLOAD_BLOCKED_MESSAGE } from './safety';
 
 /**
  * Files library on Supabase (real mode): the caller's own rows only, private buckets, signed URLs.
@@ -89,6 +90,11 @@ export async function uploadAsset(userId: string, d: { name: string; dataUrl: st
   if (d.folderId) {
     const { data: f } = await sb.from('folders').select('id').eq('id', d.folderId).eq('user_id', userId).maybeSingle();
     if (!f) return { ok: false, status: 404, code: 'folder_not_found', message: 'Folder not found.' };
+  }
+  // AUP 2.8: images (and one frame of a video) are checked before anything is stored; fail open if the check cannot run
+  if (s.kind === 'image' || s.kind === 'video') {
+    const safety = await checkMediaSafety(userId, 'upload', null, s.kind, [bytes]);
+    if (safety.blocked) return { ok: false, status: 422, code: 'upload_blocked', message: UPLOAD_BLOCKED_MESSAGE };
   }
   const path = `${userId}/${randomUUID()}.${s.ext}`;
   const up = await sb.storage.from(UPLOAD_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: false });

@@ -28,9 +28,13 @@ export const LIMITS = {
   'characters:user': { limit: 20, windowSec: 10 * 60 },
   'contact:ip': { limit: 5, windowSec: 60 * 60 },
   'support:user': { limit: 30, windowSec: 60 * 60 },
+  'checkout:user': { limit: 10, windowSec: 10 * 60 },
+  'billing:pdf': { limit: 60, windowSec: 10 * 60 },
   'support:ip': { limit: 12, windowSec: 60 * 60 },
   'agent:user': { limit: 120, windowSec: 60 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },
+  'report:user': { limit: 10, windowSec: 60 * 60 },
+  'export:user': { limit: 5, windowSec: 60 * 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

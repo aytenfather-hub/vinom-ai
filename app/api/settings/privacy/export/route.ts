@@ -1,10 +1,23 @@
 import { NextResponse } from 'next/server';
-import { latency, ok, withUser } from '@/lib/server/http';
+import { fail, latency, ok, withUser } from '@/lib/server/http';
 import { getDb } from '@/lib/server/db';
 import { extrasFor, nowIso, summaryFor } from '@/lib/server/settings';
+import { isRealData } from '@/lib/env';
+import { rateLimit } from '@/lib/server/rate-limit';
+import { exportUserDataReal } from '@/lib/server/privacy-export';
+
+const download = (data: unknown, userId: string) => new NextResponse(JSON.stringify(data, null, 2), {
+  headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="vinom-data-${userId}.json"`, 'cache-control': 'no-store' },
+});
 
 /** GET — download a JSON copy of the signed-in user's own data (no secrets, no other users' data). */
 export const GET = withUser(async (user) => {
+  if (isRealData()) {
+    // the owner only: an admin viewing as this user cannot download their data
+    if (user.impersonator) return fail(403, 'impersonating', 'Not available while viewing as another user');
+    if (!(await rateLimit('export:user', user.id))) return fail(429, 'rate_limited', 'Too many downloads. Try again in an hour.');
+    return download(await exportUserDataReal(user), user.id);
+  }
   await latency(300, 700);
   const db = getDb();
   const mine = <T extends { userId: string }>(rows: Iterable<T>) => [...rows].filter((r) => r.userId === user.id);
@@ -34,10 +47,8 @@ export const GET = withUser(async (user) => {
     sessions: mine(db.sessions).map(strip),
     notifications: mine(db.notifications).map(strip),
   };
-  return new NextResponse(JSON.stringify(data, null, 2), {
-    headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="vinom-data-${user.id}.json"`, 'cache-control': 'no-store' },
-  });
-});
+  return download(data, user.id);
+}, { real: true });
 
 /** POST — request a full archive by email (mock). */
 export const POST = withUser(async (user) => {

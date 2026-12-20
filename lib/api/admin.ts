@@ -57,7 +57,8 @@ export type AdminPreset = {
   id: string; category: string; kind: 'video' | 'image'; seed: string; popularity: number; isNew: boolean; name: { en: string; ar: string };
   enabled: boolean; featured: boolean; overridden: boolean;
 };
-export type ModerationReport = Report & { reporter: string | null; generation: AdminGeneration | null; authorStatus: string | null };
+/** `target` = the reported account (owner of the item, or the reported profile). */
+export type ModerationReport = Report & { reporter: string | null; generation: AdminGeneration | null; authorStatus: string | null; target?: { id: string; displayName: string; username: string } | null };
 export type FlaggedItem = AdminGeneration & { matched: string };
 export type AdminInvoice = Invoice & { customer: Person; email: string };
 export type DisputeStatus = 'needs_response' | 'under_review' | 'won' | 'lost';

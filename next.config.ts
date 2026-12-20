@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   env: { VINOM_COMMIT: buildCommit(), VINOM_BUILT_AT: new Date().toISOString() },
   reactStrictMode: true,
   // the ffmpeg binary ships inside this package (product-ad compose); load it from node_modules, never bundle it
-  serverExternalPackages: ['@ffmpeg-installer/ffmpeg'],
+  serverExternalPackages: ['@ffmpeg-installer/ffmpeg', 'pdfkit', 'fontkit'],
   images: { formats: ['image/avif', 'image/webp'] },
   // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
   // child-process loader runtime (PostCSS) needs. Worker threads work everywhere.

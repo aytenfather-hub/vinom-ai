@@ -11,6 +11,7 @@ import { useUi } from '@/lib/stores/ui';
 import { patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
 import type { GenerateState } from './generate-button';
+import { useAppealAction } from '@/components/feedback/appeal-action';
 
 /**
  * One hook per studio: live cost preview + submit + tracking the job it started.
@@ -35,6 +36,7 @@ export function useStudioGenerate({
   pricedAs?: { tool: string; params: Record<string, unknown> } | null;
 }) {
   const t = useTranslations('studio');
+  const appeal = useAppealAction();
   const { data: me } = useMe();
   const { quote, error } = useCostPreview(pricedAs?.tool ?? tool, pricedAs?.params ?? params);
   const create = useCreateGeneration();
@@ -99,7 +101,7 @@ export function useStudioGenerate({
         } else if (e.code === 'prompt_blocked') {
           // the server says why (category); a known reason gets its own sentence, anything else the general line
           const reason = typeof e.data?.reason === 'string' ? e.data.reason : '';
-          toast.error(t('toast.blocked'), { description: reason && t.has(`toast.blockedReason.${reason}`) ? t(`toast.blockedReason.${reason}`) : undefined });
+          toast.error(t('toast.blocked'), { description: reason && t.has(`toast.blockedReason.${reason}`) ? t(`toast.blockedReason.${reason}`) : undefined, action: appeal(e, 'prompt') });
         }
         else if (KNOWN_CODES.has(e.code)) {
           toast.error(t(`toast.codes.${e.code}`));
@@ -109,7 +111,7 @@ export function useStudioGenerate({
       } else toast.error(t('toast.error'));
       return null;
     }
-  }, [create, tool, prompt, negativePrompt, params, inputs, projectId, onCreated, t, qc]);
+  }, [create, tool, prompt, negativePrompt, params, inputs, projectId, onCreated, t, qc, appeal]);
 
   // the button shows the most recent running job
   const active = running.length ? running[running.length - 1] : null;

@@ -60,6 +60,8 @@ const AR: Record<string, string> = {
   'The model took too long. Your credits were refunded.': 'الموديل تأخر كثير. رجّعنا رصيدك.',
   'The model’s safety filter refused this request. Your credits were refunded.': 'فلتر الأمان في الموديل رفض الطلب. رجّعنا رصيدك.',
   'The result could not be saved. Your credits were refunded.': 'ما قدرنا نحفظ النتيجة. رجّعنا رصيدك.',
+  'The result was blocked because it contained sexual or nude content, which is not allowed. Your credits were refunded.': 'حجبنا النتيجة لأنها فيها محتوى جنسي أو عُري، وهذا غير مسموح. رجّعنا رصيدك.',
+  'This file was not uploaded: sexual or nude content is not allowed (Acceptable Use Policy 2.8).': 'ما رفعنا هذا الملف: المحتوى الجنسي أو العاري غير مسموح (سياسة الاستخدام المقبول، البند 2.8).',
   'The subtitles could not be saved. Your credits were refunded.': 'ما قدرنا نحفظ الترجمة. رجّعنا رصيدك.',
   'This account is not active': 'هذا الحساب غير مفعّل',
   'This email already has an account': 'هذا البريد له حساب من قبل',

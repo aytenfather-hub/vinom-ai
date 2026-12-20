@@ -13,7 +13,8 @@ import { FormField } from '@/components/auth/form-field';
 import { fieldErrors } from '@/components/auth/schemas';
 import { fadeUp } from '@/lib/motion';
 
-const TOPICS = ['general', 'support', 'billing', 'press', 'partnership', 'sales'] as const;
+const TOPICS = ['general', 'support', 'billing', 'appeal', 'press', 'partnership', 'sales'] as const;
+const APPEAL_KINDS = ['prompt', 'upload', 'result', 'removed', 'warning', 'account'] as const;
 const TEAM = ['1-10', '11-50', '51-200', '201-1000', '1000+'] as const;
 const VOLUME = ['lt10k', '10k-100k', '100k-1m', 'gt1m'] as const;
 
@@ -38,13 +39,19 @@ export function ContactForm({ variant }: { variant: 'contact' | 'enterprise' }) 
   }, [me]);
   React.useEffect(() => { if (ticket) doneRef.current?.focus(); }, [ticket]);
   // "Send the question to the team" from the help assistant: /contact?topic=support&message=…
+  // "Ask for a human review" from a block or removal notice: /contact?topic=appeal&kind=prompt|upload|result|removed|warning&ref=…
   React.useEffect(() => {
     if (sales) return;
     const sp = new URLSearchParams(window.location.search);
     const topic = sp.get('topic');
-    const message = sp.get('message')?.slice(0, 4000);
+    let message = sp.get('message')?.slice(0, 4000);
+    if (topic === 'appeal' && !message) {
+      const kind = APPEAL_KINDS.find((k) => k === sp.get('kind')) ?? 'account';
+      const ref = (sp.get('ref') ?? '').replace(/[^\w@.:-]/g, '').slice(0, 80);
+      message = t('appeal.prefill', { what: t(`appeal.kinds.${kind}`), ref: ref || '—' });
+    }
     setValues((v) => ({ ...v, topic: TOPICS.includes(topic as Values['topic']) ? (topic as Values['topic']) : v.topic, message: v.message || message || '' }));
-  }, [sales]);
+  }, [sales, t]);
 
   const schema = React.useMemo(() => z.object({
     name: z.string().trim().min(2, { error: t('errors.name') }).max(80, { error: t('errors.name') }),

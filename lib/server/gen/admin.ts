@@ -183,7 +183,7 @@ async function authors(ids: string[]) {
   return new Map((data ?? []).map((p) => [p.user_id, { displayName: p.display_name || p.username, username: p.username, avatarSeed: p.user_id }]));
 }
 
-async function toAdmin(rows: GenRow[]) {
+export async function toAdmin(rows: GenRow[]) {
   const [gens, who] = await Promise.all([toGenerations(rows), authors(rows.map((r) => r.user_id))]);
   return gens.map((g: Generation, i) => {
     const r = rows[i];

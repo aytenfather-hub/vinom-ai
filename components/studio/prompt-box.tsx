@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ApiClientError } from '@/lib/api/client';
 import { useEnhancePrompt } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
+import { useAppealAction } from '@/components/feedback/appeal-action';
 
 export interface MentionItem { handle: string; label: string; thumb?: string; kind?: 'character' | 'element' | 'asset' }
 
@@ -23,6 +24,7 @@ export function PromptBox({
   mentionsAbove?: boolean;
 }) {
   const t = useTranslations('studio');
+  const appeal = useAppealAction();
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const enhance = useEnhancePrompt();
   const [mq, setMq] = React.useState<string | null>(null);
@@ -75,7 +77,7 @@ export function PromptBox({
     } catch (e) {
       const code = e instanceof ApiClientError ? e.code : '';
       if (code === 'enhance_limit') toast.warning(t('enhanceLimit'));
-      else if (code === 'prompt_blocked') toast.error(t('toast.blocked'));
+      else if (code === 'prompt_blocked') toast.error(t('toast.blocked'), { action: appeal(e, 'prompt') });
       else if (code === 'coming_soon') toast.message(t('toast.codes.coming_soon'));
       else toast.error(t('enhanceUnavailable'));
     }

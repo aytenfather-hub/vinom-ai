@@ -11,7 +11,8 @@ const body = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(200),
   company: z.string().trim().max(120).optional(),
-  topic: z.enum(['general', 'support', 'billing', 'press', 'partnership', 'sales']).default('general'),
+  // appeal = "ask for a human review" of a block or removal (Terms 12.2 / 14.4): a high-priority ticket
+  topic: z.enum(['general', 'support', 'billing', 'appeal', 'press', 'partnership', 'sales']).default('general'),
   teamSize: z.enum(['1-10', '11-50', '51-200', '201-1000', '1000+']).optional(),
   volume: z.enum(['lt10k', '10k-100k', '100k-1m', 'gt1m']).optional(),
   message: z.string().trim().min(10).max(4000),
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
       const ticketId = await createRealTicket({
         userId: user?.id ?? null, name: d.name, email: d.email, category: isSales ? 'enterprise' : d.topic,
         subject: isSales ? `[Sales] ${d.company || d.name}` : `[${d.topic}] ${d.message.slice(0, 60)}`,
-        body: `${header}\n\n${d.message}`, priority: isSales ? 'high' : d.topic === 'billing' || d.topic === 'support' ? 'normal' : 'low',
+        body: `${header}\n\n${d.message}`, priority: isSales || d.topic === 'appeal' ? 'high' : d.topic === 'billing' || d.topic === 'support' ? 'normal' : 'low',
       });
       return ok({ ok: true, ticketId });
     } catch (e) {
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     userId: user?.id ?? 'guest',
     subject: isSales ? `[Sales] ${d.company || d.name}` : `[${d.topic}] ${d.message.slice(0, 60)}`,
     status: 'open',
-    priority: isSales ? 'high' : d.topic === 'billing' || d.topic === 'support' ? 'normal' : 'low',
+    priority: isSales || d.topic === 'appeal' ? 'high' : d.topic === 'billing' || d.topic === 'support' ? 'normal' : 'low',
     createdAt: nowIso(),
     messages: [{ from: 'user', author: d.name, body: `${header}\n\n${d.message}`, at: nowIso() }],
   });

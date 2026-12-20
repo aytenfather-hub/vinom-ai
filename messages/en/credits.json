@@ -107,5 +107,33 @@
       "failed": "generation failed",
       "canceled": "canceled"
     }
+  },
+  "checkout": {
+    "title": "Review and pay",
+    "subtitle": "Check the details before you go to the secure payment page.",
+    "item": "Item",
+    "price": "Price",
+    "total": "Total today",
+    "subBox": {
+      "title": "Your subscription",
+      "price": "Price",
+      "billing": "Billing",
+      "monthly": "Every month",
+      "yearly": "Every year",
+      "renews": "Renews automatically",
+      "renewsBody": "Your card is charged at the end of each billing period until you cancel.",
+      "next": "Next renewal",
+      "cancel": "How to cancel",
+      "cancelBody": "Account → Billing → Cancel plan, at any time. You keep your plan until the end of the period you paid for."
+    },
+    "consent": "I request immediate access, and I understand that I lose my 14-day right to cancel once I start using the credits.",
+    "consentRequired": "Please tick the box to continue.",
+    "provider": "The service is provided by Rival Shop Ltd (trading as VINOM). By paying you agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>.",
+    "pay": "Continue to payment · {price}",
+    "redirecting": "Opening the secure payment page…",
+    "testMode": "Test mode: use a Stripe test card. No real money is taken.",
+    "error": "The payment page could not be opened. Please try again.",
+    "hasSubscription": "You already have a plan. Cancel it first, or contact support to change it.",
+    "secure": "Payments are processed securely by Stripe. We never see your full card number."
   }
 }

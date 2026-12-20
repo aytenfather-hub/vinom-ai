@@ -13,8 +13,10 @@ import { DemoTag } from '@/components/ui/badge';
 import { getModel } from '@/lib/catalog/models';
 import { fmtDate } from '@/lib/utils';
 import type { ExploreItem } from '@/lib/types';
+import { AiBadge } from '@/components/media/ai-badge';
 import { LikeButton } from './like-button';
 import { exploreVtName } from './explore-card';
+import { ReportButton } from './report-button';
 
 /** Studio deep link that reproduces an item: prompt + model + aspect ratio (+ duration / resolution). */
 export function recreateHref(item: ExploreItem) {
@@ -38,7 +40,8 @@ async function copyText(text: string) {
 export function ExploreHero({ item }: { item: ExploreItem }) {
   return (
     <ViewTransition name={exploreVtName(item.id)} share="auto" default="none">
-      <div className="overflow-hidden rounded-lg border border-line bg-surface-1">
+      <div className="relative overflow-hidden rounded-lg border border-line bg-surface-1">
+        <AiBadge className="absolute start-3 top-3 z-10" />
         {item.kind === 'audio' ? (
           <GenArt seed={item.id} rounded={false} className="aspect-video w-full">
             <div className="flex aspect-video items-end p-4 sm:p-6">
@@ -144,6 +147,7 @@ export function ExploreDetailPanel({ item }: { item: ExploreItem }) {
         </Button>
         <LikeButton id={item.id} liked={item.liked} likes={item.likes} variant="button" />
         <Button variant="secondary" onClick={onShare} data-testid="explore-share"><Link2 />{tc('share')}</Button>
+        <ReportButton target={{ generationId: item.id }} ownerUsername={item.author.username} variant="icon" />
       </div>
       <p className="t-caption text-text-muted">{t('recreateHint')}</p>
     </div>

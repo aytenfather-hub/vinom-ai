@@ -147,7 +147,9 @@ export async function createGeneration(user: User, rawBody: unknown): Promise<Cr
 function notify(userId: string, n: Omit<Notification, 'id' | 'userId' | 'read' | 'createdAt'>) {
   const db = getDb();
   const prefs = db.preferences.get(userId);
-  if (prefs && prefs.notifications[n.kind] && !prefs.notifications[n.kind].inApp) return;
+  const byKind = prefs?.notifications as Record<string, { inApp: boolean } | undefined> | undefined;
+  const pref = byKind?.[n.kind];
+  if (pref && !pref.inApp) return; // moderation notices have no preference: always delivered
   db.notifications.unshift({ id: newId('ntf'), userId, read: false, createdAt: nowIso(), ...n });
 }
 

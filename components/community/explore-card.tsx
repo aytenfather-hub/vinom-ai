@@ -12,6 +12,7 @@ import { getModel } from '@/lib/catalog/models';
 import { cn, fmtDuration } from '@/lib/utils';
 import type { ExploreItem } from '@/lib/types';
 import { LikeButton } from './like-button';
+import { ReportButton } from './report-button';
 
 /** Shared view-transition name: the card media morphs into the detail hero. */
 export const exploreVtName = (id: string) => `xp-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -61,6 +62,7 @@ export function ExploreCard({ item, priority }: { item: ExploreItem; priority?: 
           <DemoTag label={tc('demo')} className="pointer-events-auto" />
           <div className="pointer-events-auto flex items-center gap-1.5">
             {item.durationSec ? <span className="inline-flex h-8 items-center rounded-sm bg-scrim px-2 font-mono text-[11px] text-bone backdrop-blur-sm" dir="ltr">{fmtDuration(item.durationSec)}</span> : null}
+            <ReportButton target={{ generationId: item.id }} ownerUsername={item.author.username} variant="overlay" className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/card:opacity-100 max-md:opacity-100" />
             <LikeButton id={item.id} liked={item.liked} likes={item.likes} />
           </div>
         </div>

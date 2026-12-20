@@ -23,7 +23,7 @@ export function invoicePdf(inv: Invoice, opts: { billTo: BillingAddressForm; ema
 
   text(50, 715, 'BILLED TO', 8, true, true);
   const b = opts.billTo;
-  const lines = [b.name, b.company, b.line1, b.line2, [b.postalCode, b.city].filter(Boolean).join(' '), b.country, opts.email, b.vatId ? `VAT ID: ${b.vatId}` : ''].filter(Boolean);
+  const lines = [b.name, b.company, b.line1, b.line2, [b.postalCode, b.city].filter(Boolean).join(' '), b.country, opts.email].filter(Boolean);
   lines.forEach((l, i) => text(50, 700 - i * 14, l, 10));
 
   text(360, 715, 'DETAILS', 8, true, true);

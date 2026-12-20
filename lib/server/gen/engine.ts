@@ -22,6 +22,7 @@ import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
+import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from './safety';
 import { fitToFrame, outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
@@ -264,6 +265,7 @@ export async function startGeneration(
   }
 
   // characters: @handle adds that character's own photos as references (first), and the prompt says who is who
+  let characterText = '';
   if (tool === 'image.create' && hasMention(prompt)) {
     const chars = await mentionedCharacters(user.id, prompt);
     if (chars.length) {
@@ -275,6 +277,8 @@ export async function startGeneration(
       body = { ...body, inputs: [...charInputs, ...(body.inputs ?? [])] };
       providerPrompt = characterPrompt(providerPrompt, chars, plan.picks.map((p) => p.length), userRefs);
       params.characters = chars.map((c) => c.handle);
+      // the characters' saved names and descriptions go into the provider prompt: the moderator reads them too
+      characterText = chars.map((c) => `${c.name} ${c.description}`.trim()).join('\n');
     }
   } else if (tool === 'video.create' && hasMention(prompt) && (await mentionedCharacters(user.id, prompt)).length) {
     return failRes(400, 'character_image_only', 'Characters work in Image for now: make a picture with the character, then animate it.');
@@ -408,7 +412,7 @@ export async function startGeneration(
   // songs: the lyrics are sung out loud, so they are checked with the style
   // the moderator is told which reference images are the user's own (keeping your own face is a normal edit)
   const refImages = inputs.filter((i) => i.kind === 'image');
-  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}${typeof params.lyrics === 'string' ? `\n${params.lyrics}` : ''}`, null, {
+  const mod = await moderatePrompt(user.id, `${prompt}\n${body.negativePrompt ?? ''}${typeof params.lyrics === 'string' ? `\n${params.lyrics}` : ''}${characterText ? `\n${characterText}` : ''}`, null, {
     ownImages: refImages.length, ownUploads: refImages.filter((i) => i.source === 'upload').length,
   });
   if (!mod.allowed) return { ok: false, status: 422, code: 'prompt_blocked', message: blockedMessage(mod), reason: mod.category ?? mod.reason };
@@ -545,8 +549,9 @@ function userMessage(e: ProviderError | Error): string {
   return 'The model is unavailable right now. Your credits were refunded.';
 }
 
-async function finishFailed(genId: string, message: string, status: 'failed' | 'canceled' = 'failed') {
-  await createServiceClient().rpc('finish_generation', { p_gen: genId, p_status: status, p_outputs: [] as Json, p_error: message, p_actual_usd: 0, p_assets: [] as Json });
+async function finishFailed(genId: string, message: string, status: 'failed' | 'canceled' = 'failed'): Promise<boolean> {
+  const { data } = await createServiceClient().rpc('finish_generation', { p_gen: genId, p_status: status, p_outputs: [] as Json, p_error: message, p_actual_usd: 0, p_assets: [] as Json });
+  return data === true;
 }
 
 /** Subtitles: save the cues (owner-only table), then finish (capture). Nothing recognised → refund. */
@@ -655,9 +660,32 @@ async function finishWithKept(genId: string): Promise<boolean> {
   return true;
 }
 
+/**
+ * A result blocked by the safety check: nothing is stored or delivered. During a reviewer re-run the first image
+ * (already checked) stands; otherwise the generation fails and finish_generation releases the credit hold (refund).
+ * The provider was still paid, so its cost is booked back on today's spend cap (an abuser cannot run past the cap).
+ */
+async function finishBlocked(genId: string) {
+  if (await finishWithKept(genId)) return;
+  const sb = createServiceClient();
+  const { data: g } = await sb.from('generations').select('spend_usd, spend_provider, provider_id').eq('id', genId).maybeSingle();
+  const finished = await finishFailed(genId, RESULT_BLOCKED_MESSAGE);
+  const usd = Number(g?.spend_usd) || 0;
+  if (finished && usd > 0) await sb.rpc('adjust_spend', { p_provider: g?.spend_provider ?? g?.provider_id ?? 'replicate', p_delta: usd }).then(undefined, () => undefined);
+}
+
 /** Store checked files and finish the generation (capture). Any bad output → refund instead. */
 async function completeWithFiles(userId: string, genId: string, kind: MediaKind, files: Uint8Array[], actualUsd: number | null) {
   const sb = createServiceClient();
+  // AUP 2.8: every image result (all tools, every output) and one frame of every video result is checked before it is
+  // stored, so a blocked result is never delivered. Fail open when the check cannot run (see safety.ts).
+  if ((kind === 'image' || kind === 'video') && files.length) {
+    const safety = await checkMediaSafety(userId, 'result', genId, kind, files);
+    if (safety.blocked) {
+      await finishBlocked(genId);
+      return;
+    }
+  }
   if (kind === 'image' && files.length) {
     try {
       if (await reviewStep(userId, genId, files[0])) return;

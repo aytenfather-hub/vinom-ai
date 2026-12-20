@@ -68,12 +68,9 @@ export function fills(locale) {
   return [
     [/\[\[LAST_UPDATED\]\]/g, fmt(LEGAL_UPDATED, L)],
     [/\[\[(SUPPORT|PRIVACY|ABUSE|LEGAL)_EMAIL\]\]/g, MAIL],
-    // Product copy: "Monthly plan credits refresh each billing cycle" — matches the clause as written.
-    [/ \[\[CONFIRM: rollover rule\]\]/g, ''],
     // Product: free plan = watermark + no commercial use (config/plans.ts); the clause already limits commercial use to paid plans.
     [/ \[\[CONFIRM: free plan commercial use \/ watermark\]\]/g, ''],
     // Owner: pornographic content is not allowed.
-    [/ \[\[CONFIRM — recommended: no adult content\]\]/g, ''],
     // Previous versions: "available on request" (the first of the two options given).
     [/ \[\[or: linked below\]\]/g, ''],
     // Providers actually used (database, 60 days: Replicate 258, fal 15, ElevenLabs 9; Anthropic runs the text helpers).
@@ -92,6 +89,5 @@ export function fills(locale) {
 
 /** Still waiting for the owner. Shown on the page as "awaiting confirmation"; launch is blocked until empty. */
 export const PENDING = [
-  '[[CONFIRM]]', // Terms 5.4: packs valid 12 months — the product says packs never expire while the account is active
   '[[CONFIRM per provider]]', // Terms 9.5: no training on Inputs/Outputs — needs each provider's terms checked
 ];

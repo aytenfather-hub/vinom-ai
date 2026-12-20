@@ -1,8 +1,10 @@
 {
-  "meta": { "title": "VINOM AI — Make it move", "description": "Create images, video and audio with AI. Arabic-first, credit-transparent, built for creators and brands." },
+  "meta": {
+    "title": "VINOM AI — Make it move",
+    "description": "Create images, video and audio with AI. Arabic-first, credit-transparent, built for creators and brands."
+  },
   "tagline": "Make it move. Images, video and sound from one idea.",
   "rights": "All rights reserved.",
-  "demoNotice": "Phase 1 preview — demo data, mock generation and mock payments.",
   "demo": "Demo",
   "close": "Close",
   "cancel": "Cancel",
@@ -60,5 +62,45 @@
   "less": "Less",
   "free": "Free",
   "perMonth": "/mo",
-  "or": "or"
+  "or": "or",
+  "report": {
+    "action": "Report",
+    "title": "Report this content",
+    "subtitle": "Tell us what is wrong. Our team reviews every report; the creator is not told who reported it.",
+    "signedOut": "Sign in to report from here, or email our safety team with the link and what is wrong.",
+    "emailUs": "Email the safety team",
+    "emailSubject": "Report: {ref}",
+    "reasonLabel": "Why are you reporting this?",
+    "reasons": {
+      "sexual": "Sexual or nude content",
+      "minors": "Involves a minor (under 18)",
+      "non_consensual": "A real person without their consent",
+      "hate": "Hate, harassment or bullying",
+      "violence": "Graphic violence or threats",
+      "illegal": "Illegal activity, fraud or dangerous content",
+      "copyright": "Copyright, trademark or someone else’s work",
+      "other": "Spam or something else"
+    },
+    "detailsLabel": "Details (optional)",
+    "detailsPlaceholder": "Anything that helps us review it faster",
+    "emergency": "If someone is in immediate danger, contact the police first.",
+    "pickReason": "Choose a reason",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "sent": "Report sent",
+    "sentBody": "Thank you. Our team will review it.",
+    "errors": {
+      "rateLimited": "You have sent many reports. Try again in an hour.",
+      "notFound": "This content is no longer available.",
+      "self": "You cannot report your own content.",
+      "generic": "Could not send the report. Please try again."
+    }
+  },
+  "ai": {
+    "badge": "AI",
+    "label": "Made with AI"
+  },
+  "appeal": {
+    "cta": "Ask for a human review"
+  }
 }

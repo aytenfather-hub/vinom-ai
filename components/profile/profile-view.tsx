@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/card';
 import { ExploreMasonry, MasonrySkeleton } from '@/components/library/explore-masonry';
 import { useExplore } from '@/lib/api/hooks';
 import { useFollow, useFollowList, useLikedBy, useProfile, type PublicProfile } from '@/lib/api/library';
+import { ReportButton } from '@/components/community/report-button';
 import { fmtDate, fmtNumber } from '@/lib/utils';
 
 export function ProfileView({ initial, signedIn }: { initial: PublicProfile; signedIn: boolean }) {
@@ -81,6 +82,7 @@ export function ProfileView({ initial, signedIn }: { initial: PublicProfile; sig
             <Button asChild variant="secondary" className="border-transparent bg-text text-ink hover:bg-text hover:opacity-90"><Link href={`/login?next=${encodeURIComponent(pathname)}`} data-testid="follow-signin"><UserPlus />{t('signInToFollow')}</Link></Button>
           )}
           <Button variant="outline" size="icon" onClick={share} aria-label={t('share')}><Share2 /></Button>
+          {!p.isSelf ? <ReportButton target={{ username: p.username }} ownerUsername={p.username} variant="icon" /> : null}
         </div>
       </header>
 

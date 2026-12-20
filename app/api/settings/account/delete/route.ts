@@ -7,6 +7,7 @@ import { isRealData } from '@/lib/env';
 import { getRealAuth } from '@/lib/server/auth/real';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/server/rate-limit';
+import { setCancelAtPeriodEnd } from '@/lib/server/billing/service';
 
 const body = z.object({ confirm: z.string().max(60) });
 
@@ -26,6 +27,8 @@ export const POST = withUser(async (user, req) => {
     if (!a?.profile || parsed.data.confirm !== a.profile.username) return fail(400, 'invalid', 'confirmMismatch');
     const { error } = await createServiceClient().from('profiles').update({ deletion_requested_at: new Date().toISOString() }).eq('user_id', user.id);
     if (error) throw error;
+    // Terms 14.1: deleting the account cancels any paid plan at the end of the period already paid for
+    await setCancelAtPeriodEnd(user.id, true).catch((e) => console.error('[account-delete] plan not cancelled', (e as Error).message?.slice(0, 120)));
     await a.sb.auth.signOut({ scope: 'global' });
     await clearSession();
     return ok({ ok: true });

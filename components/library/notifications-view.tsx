@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, CheckCheck, MessageCircle, MoreHorizontal, Receipt, Settings, Sparkles, Trash2, UserPlus, Mail, MailOpen } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CheckCheck, MessageCircle, MoreHorizontal, Receipt, Settings, ShieldAlert, Sparkles, Trash2, UserPlus, Mail, MailOpen } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
@@ -14,10 +14,10 @@ import { NotificationText } from '@/components/layout/notification-text';
 import { PageHeader } from '@/components/library/page-header';
 import { useNotificationList, useNotificationMutations } from '@/lib/api/library';
 import { cn, fmtDate } from '@/lib/utils';
-import type { Notification, NotificationKind } from '@/lib/types';
+import type { Notification } from '@/lib/types';
 
 import { useSessionState } from '@/lib/use-session-state';
-const kindIcon: Record<NotificationKind, { icon: React.ReactNode; tone: string }> = {
+const kindIcon: Record<Notification['kind'], { icon: React.ReactNode; tone: string }> = {
   generation_done: { icon: <CheckCircle2 />, tone: 'text-success' },
   generation_failed: { icon: <AlertTriangle />, tone: 'text-danger' },
   low_credits: { icon: <Spark />, tone: 'text-warning' },
@@ -25,6 +25,8 @@ const kindIcon: Record<NotificationKind, { icon: React.ReactNode; tone: string }
   comment_reply: { icon: <MessageCircle />, tone: 'text-text-muted' },
   product_update: { icon: <Sparkles />, tone: 'text-ultra' },
   follow: { icon: <UserPlus />, tone: 'text-text-muted' },
+  content_removed: { icon: <ShieldAlert />, tone: 'text-danger' },
+  content_warning: { icon: <AlertTriangle />, tone: 'text-warning' },
 };
 
 function dayKey(iso: string) {

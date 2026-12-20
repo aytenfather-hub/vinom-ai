@@ -90,7 +90,7 @@
   },
   "toast": {
     "downloading": "Downloading {n, plural, one {# file} other {# files}}…",
-    "zip": "Packing {n} files into vinom-assets.zip… (demo: files download one by one)",
+    "zip": "Downloading {n} files, one by one…",
     "moved": "{n, plural, one {# item moved} other {# items moved}} to “{folder}”",
     "movedOut": "{n, plural, one {# item removed} other {# items removed}} from folders",
     "shared": "Share link copied",

@@ -9,8 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { Segmented } from '@/components/ui/controls';
 import { Credits } from '@/components/ui/spark';
 import { plans } from '@/config/plans';
-import { useMe, useSubscribe } from '@/lib/api/hooks';
-import { usePaymentsLive } from '@/lib/use-payments';
+import { useMe } from '@/lib/api/hooks';
+import { useDemoCheckout, usePaymentsLive } from '@/lib/use-payments';
+import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/billing/checkout-dialog';
 import type { BillingInterval, Plan } from '@/lib/types';
 import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
 
@@ -28,25 +29,21 @@ export function PlanCards() {
   const t = useTranslations('pricing');
   const locale = useLocale();
   const { data: me } = useMe();
-  const sub = useSubscribe();
   const live = usePaymentsLive();
+  const demo = useDemoCheckout();
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
-  const [pending, setPending] = React.useState<string | null>(null);
+  const [checkout, setCheckout] = React.useState<(CheckoutItem & { name: string }) | null>(null);
 
-  const choose = async (p: Plan) => {
-    setPending(p.id);
-    try {
-      await sub.mutateAsync({ planId: p.id, interval });
-      toast.success(t('subscribed', { plan: l10n(p.name, locale) }));
-    } catch {
-      toast.error(t('subscribeError'));
-    } finally {
-      setPending(null);
-    }
-  };
+  const choose = (p: Plan) => setCheckout({ kind: 'subscription', planId: p.id, interval, name: l10n(p.name, locale) });
 
   return (
     <div className="flex flex-col items-center gap-8">
+      <CheckoutDialog
+        item={checkout}
+        open={!!checkout}
+        onOpenChange={(v) => { if (!v) setCheckout(null); }}
+        onDone={() => toast.success(t('subscribed', { plan: checkout?.name ?? '' }))}
+      />
       <Segmented
         value={interval}
         onChange={setInterval}
@@ -114,11 +111,11 @@ export function PlanCards() {
                     variant={p.popular && !current ? 'primary' : 'secondary'}
                     size="lg"
                     className="w-full"
-                    disabled={current || sub.isPending}
+                    disabled={current}
                     onClick={() => choose(p)}
                     data-testid={`plan-cta-${p.id}`}
                   >
-                    {current ? t('current') : pending === p.id ? t('switching') : t('choose', { plan: name })}
+                    {current ? t('current') : t('choose', { plan: name })}
                   </Button>
                 )}
               </div>
@@ -126,7 +123,8 @@ export function PlanCards() {
           );
         })}
       </div>
-      <p className="t-caption text-text-muted">{t('mockNotice')}</p>
+      {demo && <p className="t-caption text-text-muted">{t('mockNotice')}</p>}
+      <ProviderLine className="text-center" />
     </div>
   );
 }

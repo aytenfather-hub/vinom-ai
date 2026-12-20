@@ -5,6 +5,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { getPlan } from '@/config/plans';
 import { getModel } from '@/lib/catalog/models';
 import { sniff } from '@/lib/server/media/sniff';
+import { checkMediaSafety } from '@/lib/server/gen/safety';
 import type { PreferencesPatch, ProfileForm } from '@/components/settings/schemas';
 
 /**
@@ -50,6 +51,8 @@ export async function updateRealProfile(userId: string, d: Partial<ProfileForm> 
       const bytes = new Uint8Array(Buffer.from(d.avatar.slice(d.avatar.indexOf(',') + 1), 'base64'));
       const s = sniff(bytes);
       if (!s || s.kind !== 'image' || !['png', 'jpg', 'webp'].includes(s.ext)) return no(415, 'avatarType', 'avatarType');
+      // public profile picture: the same AUP 2.8 image check as library uploads (fail open if it cannot run)
+      if ((await checkMediaSafety(userId, 'avatar', null, 'image', [bytes])).blocked) return no(422, 'avatarBlocked', 'avatarBlocked');
       const path = `${userId}/${randomUUID()}.${s.ext}`;
       const up = await sb.storage.from(AVATARS).upload(path, bytes, { contentType: s.mime, upsert: false });
       if (up.error) throw up.error;

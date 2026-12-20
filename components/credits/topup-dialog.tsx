@@ -5,11 +5,12 @@ import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { usePaymentsLive } from '@/lib/use-payments';
+import { useDemoCheckout, usePaymentsLive } from '@/lib/use-payments';
+import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/billing/checkout-dialog';
 import { Credits } from '@/components/ui/spark';
 import { Badge } from '@/components/ui/badge';
 import { topUpPacks } from '@/config/plans';
-import { useMe, useTopUp } from '@/lib/api/hooks';
+import { useMe } from '@/lib/api/hooks';
 import { cn, fmtMoney } from '@/lib/utils';
 import { useUi } from '@/lib/stores/ui';
 
@@ -20,19 +21,19 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
   const locale = useLocale();
   const { data: me } = useMe();
   const [sel, setSel] = React.useState<string>('pack-500');
-  const topUp = useTopUp();
+  const demo = useDemoCheckout();
+  const [checkout, setCheckout] = React.useState<CheckoutItem | null>(null);
   const openModal = useUi((s) => s.openModal);
   const pack = topUpPacks.find((p) => p.id === sel)!;
-  const buy = async () => {
-    try {
-      await topUp.mutateAsync(sel);
-      toast.success(t('topup.success', { n: pack.credits + pack.bonus }));
-      onOpenChange(false);
-    } catch {
-      toast.error(t('topup.error'));
-    }
-  };
+  const buy = () => setCheckout({ kind: 'credits', packId: sel });
   return (
+    <>
+    <CheckoutDialog
+      item={checkout}
+      open={!!checkout}
+      onOpenChange={(v) => { if (!v) setCheckout(null); }}
+      onDone={() => { toast.success(t('topup.success', { n: pack.credits + pack.bonus })); onOpenChange(false); }}
+    />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
@@ -60,16 +61,18 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
               </button>
             ))}
           </div>
-          <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>
+          {demo && <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>}
+          <ProviderLine className="mt-4" />
           <button type="button" className="mt-2 t-label text-ember-ink hover:underline" onClick={() => openModal('upgrade')}>{t('topup.orUpgrade')}</button>
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
-          <Button variant="primary" onClick={buy} disabled={!live || topUp.isPending} data-testid="topup-buy">
-            {!live ? tp('topup.soon') : topUp.isPending ? t('topup.processing') : t('topup.buy', { price: fmtMoney(pack.priceUsd, locale) })}
+          <Button variant="primary" onClick={buy} disabled={!live} data-testid="topup-buy">
+            {!live ? tp('topup.soon') : t('topup.buy', { price: fmtMoney(pack.priceUsd, locale) })}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

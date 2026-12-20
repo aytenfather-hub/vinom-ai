@@ -54,6 +54,7 @@
     "usernameTaken": "That username is taken.",
     "avatarType": "Use a PNG, JPG or WebP image.",
     "avatarLarge": "That image is too large.",
+    "avatarBlocked": "This picture is not allowed: sexual or nude images are banned.",
     "email": "Enter a valid email address.",
     "emailSame": "That's already your email.",
     "emailTaken": "Another account uses this email.",
@@ -72,7 +73,6 @@
     "setupFirst": "Start the setup again.",
     "currentSession": "Use Sign out in the account menu for this device.",
     "postal": "Use letters, numbers, spaces or dashes.",
-    "vat": "Enter a valid VAT ID (e.g. SA300000000000003).",
     "cardNumber": "That card number isn't valid.",
     "cardBrand": "We accept Visa, Mastercard, Amex and mada.",
     "cardExp": "Use MM/YY.",
@@ -303,8 +303,33 @@
     "city": "City",
     "postal": "Postal code",
     "country": "Country",
-    "vat": "VAT ID",
-    "addressSaved": "Billing details saved"
+    "addressSaved": "Billing details saved",
+    "real": {
+      "invoicesTitle": "Invoices and credit notes",
+      "noDocs": "No invoices yet. Each payment adds one here, and we email it to you.",
+      "kindInvoice": "Invoice",
+      "kindCredit": "Credit note",
+      "test": "Test",
+      "open": "PDF",
+      "detailsTitle": "Invoice details",
+      "detailsHint": "Shown on your future invoices. Invoices already issued never change.",
+      "fullName": "Full name",
+      "country": "Country (2 letters, e.g. GB)",
+      "companyName": "Company name",
+      "companyAddress": "Company address",
+      "optional": "Optional",
+      "save": "Save details",
+      "saved": "Invoice details saved",
+      "saveError": "Could not save. Check the fields and try again.",
+      "cardsNote": "Your card is stored securely by Stripe at checkout. We never see the full number.",
+      "successTitle": "Payment received",
+      "successBody": "Thank you. Your credits or plan will appear within a minute, and your invoice is on its way by email.",
+      "cancelledNote": "Checkout was cancelled. Nothing was charged.",
+      "cancelDone": "Your plan will end on {date}. You keep it until then.",
+      "resumeDone": "Your plan will renew as usual.",
+      "actionError": "Something went wrong. Please try again.",
+      "changeViaSupport": "To change your plan, cancel the current one or contact support."
+    }
   },
   "credits": {
     "subtitle": "Your balance, where credits go, and every movement in your ledger.",
@@ -515,7 +540,7 @@
       "earned": "Credits earned"
     },
     "inviteTitle": "Invite by email",
-    "inviteHint": "We'll send them your link (demo — no real email is sent).",
+    "inviteHint": "Invite a friend with your personal link.",
     "send": "Send invite",
     "invited": "Invite sent to {email}",
     "history": "Your referrals",
@@ -554,7 +579,8 @@
     "wipeButton": "Delete all",
     "wipeTitle": "Delete all your generations?",
     "wipeBody": "Type DELETE to confirm. Published work is removed from Explore. Credits are not refunded.",
-    "wiped": "{n, plural, one {# generation deleted} other {# generations deleted}}"
+    "wiped": "{n, plural, one {# generation deleted} other {# generations deleted}}",
+    "exportRateLimited": "You have downloaded your data several times. Try again in an hour."
   },
   "team": {
     "subtitle": "Share one credit pool and invoice with your team.",
@@ -571,7 +597,7 @@
     "pool": "Shared credit pool",
     "poolUsed": "✦ {n} used by members this month",
     "invite": "Invite a teammate",
-    "inviteHint": "They'll get an email to join your workspace (demo).",
+    "inviteHint": "Invite someone to join your workspace.",
     "email": "Email",
     "role": "Role",
     "roles": {
