@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { usePaymentsLive } from '@/lib/use-payments';
 import { Credits } from '@/components/ui/spark';
 import { Badge } from '@/components/ui/badge';
 import { topUpPacks } from '@/config/plans';
@@ -14,6 +15,8 @@ import { useUi } from '@/lib/stores/ui';
 
 export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onOpenChange: (v: boolean) => void; needed?: number }) {
   const t = useTranslations('credits');
+  const tp = useTranslations('pricing');
+  const live = usePaymentsLive();
   const locale = useLocale();
   const { data: me } = useMe();
   const [sel, setSel] = React.useState<string>('pack-500');
@@ -62,8 +65,8 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
-          <Button variant="primary" onClick={buy} disabled={topUp.isPending} data-testid="topup-buy">
-            {topUp.isPending ? t('topup.processing') : t('topup.buy', { price: fmtMoney(pack.priceUsd, locale) })}
+          <Button variant="primary" onClick={buy} disabled={!live || topUp.isPending} data-testid="topup-buy">
+            {!live ? tp('topup.soon') : topUp.isPending ? t('topup.processing') : t('topup.buy', { price: fmtMoney(pack.priceUsd, locale) })}
           </Button>
         </DialogFooter>
       </DialogContent>

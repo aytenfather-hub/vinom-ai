@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { topUpPacks } from '@/config/plans';
 import { useMe } from '@/lib/api/hooks';
+import { usePaymentsLive } from '@/lib/use-payments';
 import { useUi } from '@/lib/stores/ui';
 import { cn, fmtMoney, fmtNumber } from '@/lib/utils';
 
@@ -14,6 +15,7 @@ export function TopUpPacks() {
   const t = useTranslations('pricing.topup');
   const locale = useLocale();
   const { data: me } = useMe();
+  const live = usePaymentsLive();
   const openModal = useUi((s) => s.openModal);
   return (
     <div className="grid gap-4 xs:grid-cols-2 lg:grid-cols-4">
@@ -30,7 +32,9 @@ export function TopUpPacks() {
               <span className="font-mono text-[20px] font-semibold">{fmtMoney(p.priceUsd, locale)}</span>
               <span className="t-caption text-text-muted">{t('perCredit', { price: fmtMoney((p.priceUsd / (p.credits + p.bonus)) * 100, locale) })}</span>
             </div>
-            {me ? (
+            {!live ? (
+              <Button variant="secondary" className="mt-auto w-full" disabled data-testid={`pack-buy-${p.id}`}>{t('soon')}</Button>
+            ) : me ? (
               <Button variant="secondary" className="mt-auto w-full" onClick={() => openModal('topup')} data-testid={`pack-buy-${p.id}`}>{t('buy')}</Button>
             ) : (
               <Button asChild variant="secondary" className="mt-auto w-full" data-testid={`pack-buy-${p.id}`}><Link href="/login">{t('login')}</Link></Button>

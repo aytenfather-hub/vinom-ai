@@ -27,6 +27,7 @@
   "freeForever": "Free forever",
   "dailyCredits": "{n} credits every day",
   "startFree": "Start free",
+  "soon": "Subscriptions coming soon",
   "getPlan": "Get {plan}",
   "switching": "Updating…",
   "subscribed": "You're on {plan} now. Credits added to your balance.",
@@ -65,7 +66,7 @@
     "subtitle": "Top up any time. Credit packs never expire while your account is active.",
     "bonus": "+{n} bonus",
     "buy": "Buy credits",
-    "login": "Log in to buy",
+    "login": "Log in to buy", "soon": "Credit packs coming soon",
     "best": "Best value",
     "perCredit": "{price} per 100 ✦"
   },

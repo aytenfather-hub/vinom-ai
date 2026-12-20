@@ -10,6 +10,7 @@ import { Segmented } from '@/components/ui/controls';
 import { Credits } from '@/components/ui/spark';
 import { plans } from '@/config/plans';
 import { useMe, useSubscribe } from '@/lib/api/hooks';
+import { usePaymentsLive } from '@/lib/use-payments';
 import type { BillingInterval, Plan } from '@/lib/types';
 import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
 
@@ -28,6 +29,7 @@ export function PlanCards() {
   const locale = useLocale();
   const { data: me } = useMe();
   const sub = useSubscribe();
+  const live = usePaymentsLive();
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const [pending, setPending] = React.useState<string | null>(null);
 
@@ -100,7 +102,10 @@ export function PlanCards() {
                 {p.teamSeats > 1 ? <Feature ok>{t('featSeats', { n: p.teamSeats })}</Feature> : null}
               </ul>
               <div className="mt-auto pt-1">
-                {!me ? (
+                {!live && p.id !== 'free' ? (
+                  // paid plans are not on sale yet: same button, same place, says so
+                  <Button variant="secondary" size="lg" className="w-full" disabled data-testid={`plan-cta-${p.id}`}>{t('soon')}</Button>
+                ) : !me ? (
                   <Button asChild variant={p.popular ? 'primary' : 'secondary'} size="lg" className="w-full" data-testid={`plan-cta-${p.id}`}>
                     <Link href={p.id === 'free' ? '/signup' : `/signup?plan=${p.id}&interval=${interval}`}>{p.id === 'free' ? t('startFree') : t('getPlan', { plan: name })}</Link>
                   </Button>

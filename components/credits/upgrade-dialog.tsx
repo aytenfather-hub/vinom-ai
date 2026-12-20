@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Check, Minus } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { usePaymentsLive } from '@/lib/use-payments';
 import { Segmented } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
@@ -22,6 +23,7 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
   const { data: me } = useMe();
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const sub = useSubscribe();
+  const live = usePaymentsLive();
   const choose = async (planId: string) => {
     if (!me) { window.location.href = pathPrefix(locale) + '/signup'; return; }
     try {
@@ -62,8 +64,8 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
                     <li className="flex items-center gap-2">{p.boostSpeed ? <Check className="size-3.5 text-success" /> : <Minus className="size-3.5" />}{tp('feat.boost')}</li>
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.noWatermark')}</li>
                   </ul>
-                  <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current || sub.isPending} onClick={() => choose(p.id)}>
-                    {current ? tp('current') : tp('choose', { plan: l10n(p.name, locale) })}
+                  <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current || !live || sub.isPending} onClick={() => choose(p.id)}>
+                    {current ? tp('current') : !live ? tp('soon') : tp('choose', { plan: l10n(p.name, locale) })}
                   </Button>
                 </div>
               );
