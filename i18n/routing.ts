@@ -10,6 +10,8 @@ export const routing = defineRouting({
   // saved language (cookie), else the browser's. Before, English had no prefix, so the Arabic cookie took it over.
   localePrefix: 'always',
   localeCookie: { name: 'VINOM_LOCALE', maxAge: 60 * 60 * 24 * 365 },
+  // hreflang comes from proxy.ts (always vinomai.com); the library's own links would name whatever host served the page
+  alternateLinks: false,
 });
 
 export const rtlLocales: Locale[] = ['ar'];
