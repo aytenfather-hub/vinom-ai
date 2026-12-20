@@ -11,7 +11,7 @@ import { Field, Input } from '@/components/ui/input';
 import { SettingsCard } from './kit';
 import { qk } from '@/lib/api/hooks';
 
-type Doc = { id: string; kind: 'invoice' | 'credit_note'; number: string; issued_at: string; currency: string; total_minor: number; livemode: boolean };
+type Doc = { id: string; kind: 'invoice' | 'credit_note'; number: string; issued_at: string; currency: string; total_minor: number; livemode: boolean; receipt_url?: string | null };
 type Profile = { fullName: string; country: string; companyName: string; companyAddress: string };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -52,6 +52,7 @@ export function RealInvoicesCard() {
   const list = docs.data?.documents ?? [];
   return (
     <SettingsCard id="invoices" title={t('invoicesTitle')} bodyClassName="px-0 md:px-0" testId="billing-documents">
+      <p className="px-4 pb-3 t-caption text-text-muted md:px-6" data-testid="billing-mor-note">{t('morNote')}</p>
       {docs.isLoading ? <div className="h-24" /> : list.length === 0 ? (
         <p className="px-4 t-body text-text-muted md:px-6">{t('noDocs')}</p>
       ) : (
@@ -68,6 +69,11 @@ export function RealInvoicesCard() {
                 <p className="t-caption text-text-muted">{fmtDate(d.issued_at)}</p>
               </div>
               <span className="font-mono text-text" dir="ltr">{d.kind === 'credit_note' ? '−' : ''}{fmtAmt(d.total_minor, d.currency)}</span>
+              {d.receipt_url && /^https:\/\//.test(d.receipt_url) ? (
+                <Button asChild size="sm" variant="ghost">
+                  <a href={d.receipt_url} target="_blank" rel="noopener noreferrer" data-testid={`doc-receipt-${d.number}`}>{t('receipt')}</a>
+                </Button>
+              ) : null}
               <Button asChild size="sm" variant="ghost">
                 <a href={`/api/billing/documents/${d.id}/pdf`} target="_blank" rel="noopener" data-testid={`doc-pdf-${d.number}`}>{t('open')}</a>
               </Button>

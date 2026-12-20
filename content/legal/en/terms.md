@@ -16,7 +16,7 @@ Please read them carefully. By creating an account, buying credits or a subscrip
 
 1.2 You can contact us at **[[SUPPORT_EMAIL]]** or through the contact page on vinomai.com. If we need to contact you, we will use the email address linked to your account.
 
-1.3 We are not registered for VAT. Prices do not include VAT and no VAT is charged by us.
+1.3 Applicable taxes (such as VAT or GST) may be added at checkout depending on your location; they are calculated and collected by our payment provider.
 
 ## 2. Definitions
 
@@ -75,9 +75,9 @@ We always use the Credits that expire soonest first.
 
 ## 6. Plans, payments and billing
 
-6.1 **Prices.** Prices are shown on our pricing page and at checkout, in the currency shown. Any bank, currency conversion or card fees charged by your own bank are your responsibility.
+6.1 **Prices.** Prices are shown on our pricing page and at checkout, in the currency shown. Any applicable taxes are shown at checkout before you pay (see 1.3). Any bank, currency conversion or card fees charged by your own bank are your responsibility.
 
-6.2 **Payment processing.** Payments are processed by our payment provider, **Stripe**. We do not see or store your full card number. By paying, you also agree to Stripe's applicable terms.
+6.2 **Payment processing.** Payments are made through **Stripe**, which acts as the merchant of record (the official seller) for your purchases. Stripe calculates and collects any applicable taxes and issues the official payment receipt. We remain responsible to you for providing the Service under these Terms. We do not see or store your full card number. By paying, you also agree to Stripe's applicable terms.
 
 6.3 **Subscriptions and automatic renewal.** If you buy a subscription:
 - **it renews automatically** at the end of each billing period (monthly or yearly, as chosen) at the price then in force, and your payment method is charged, **until you cancel**;
@@ -93,13 +93,13 @@ We always use the Credits that expire soonest first.
 
 6.7 **Upgrades and downgrades.** Upgrades take effect immediately and we charge or credit the difference as shown at checkout. Downgrades take effect at the next renewal date.
 
-6.8 **Invoices.** We issue an electronic invoice for every successful payment. You can download your invoices from Account → Invoices. Invoices cannot be altered once issued; any refund is documented by a credit note linked to the original invoice.
+6.8 **Order records and receipts.** For every successful payment we keep an electronic order record in your Account (Account → Billing), with a link to the official payment receipt issued by Stripe. The order record is not a tax invoice and does not include a tax line from us; any tax is shown on Stripe's receipt. Order records cannot be altered once issued; any refund is documented by a credit note linked to the original order record.
 
 6.9 **Chargebacks.** If you think a charge is wrong, please contact us first at [[SUPPORT_EMAIL]] so we can fix it quickly. If you dispute a valid charge with your bank, we may suspend your Account while the dispute is resolved. This does not affect your legal rights.
 
 ## 7. Your right to cancel (Consumers)
 
-7.1 **14-day cancellation right.** If you are a Consumer, you normally have the right to cancel a purchase of Credits or a subscription within **14 days** of the day you buy it, without giving a reason.
+7.1 **14-day cancellation right.** If you are a Consumer, you normally have the right to cancel a purchase of Credits, or your first subscription, within **14 days** of the day you buy it, without giving a reason. Subscription renewals are covered by section 8.
 
 7.2 **When the right ends.** Credits and generations are digital content and services supplied immediately. At checkout we ask you to **expressly request immediate access** and to **acknowledge that you lose your 14-day right to cancel once supply begins**. If you give that consent and acknowledgement:
 - your right to cancel ends once you **start using** what you bought (for example, by spending any Credits from that purchase or subscription period); and
@@ -111,20 +111,30 @@ We confirm your consent and acknowledgement in your order confirmation email.
 
 > *To Rival Shop Ltd (VINOM), [[SUPPORT_EMAIL]]: I hereby give notice that I cancel my contract for the following: [order / plan], ordered on [date], name, account email, date.*
 
-7.4 **Refund timing.** We refund you using the same payment method within **14 days** of receiving your cancellation.
+7.4 **Refund timing.** We refund you using the same payment method within **14 days** of receiving your cancellation. The refund is made through our payment provider, Stripe.
 
 7.5 **Your legal rights are not affected.** Nothing in these Terms affects your statutory rights under the Consumer Rights Act 2015. If digital content or a service we supply is **faulty, not as described, or not supplied with reasonable care and skill**, you are entitled to a repair or replacement, or, if that is not possible or not done within a reasonable time, a price reduction or refund, as the law provides. For example, if a generation fails because of our error, we return the Credits (see 5.3).
 
 ## 8. Refunds (all users)
 
-8.1 Beyond your legal rights above:
-- **Unused purchases.** If you have not used any Credits from a purchase or subscription period, you may request a full refund within **14 days** of purchase.
-- **Renewals.** Subscription renewals are not refundable once Credits from the new period have been used, except where the law requires otherwise or we made an error.
-- **Service problems.** If a serious and prolonged problem with the Service prevents you from using what you paid for, contact us and we will offer a fair remedy, such as restored Credits, an extension, or a partial refund.
+8.1 **Refund Policy.** Our [Refund Policy](/legal/refunds) forms part of these Terms and explains how refunds work in practice. In summary:
+- **Consumers, first purchase or first subscription:** the 14-day right to cancel in section 7 applies. If you have not used any Credits from that purchase or subscription period within the 14 days, you receive a full refund.
+- **Subscription renewals (monthly or yearly):** not refundable, except where the Service is faulty or we made an error, or where the law requires otherwise.
+- **Business Users:** purchases are not refundable, except where the Service is faulty or we made an error, or as required by law or by our payment provider.
+- **Failed generations:** if a generation fails because of us or our provider, the Credits are returned to your Account automatically (see 5.3).
+- **Service problems:** if a serious and prolonged problem with the Service prevents you from using what you paid for, contact us and we will offer a fair remedy, such as restored Credits, an extension, or a partial refund.
 
-8.2 We do not charge any "service fee" or deduction on refunds we owe you.
+8.2 **Cancelling a subscription.** You can cancel a subscription at any time (see 6.3). Cancelling stops the next renewal, and your plan stays active until the end of the period you have paid for. Cancelling does not by itself refund the current period, except as set out in section 7 or this section.
 
-8.3 Refunds are paid only to the original payment method. Credits from a refunded purchase are removed from your Account.
+8.3 **Refunds by our payment provider.** As merchant of record, Stripe may also issue refunds in certain cases under its own policies and the law.
+
+8.4 **Account closure.** If we close your Account, the refund rules in section 14.3 apply.
+
+8.5 We do not charge any "service fee" or deduction on refunds we owe you.
+
+8.6 Refunds are paid only to the original payment method. Credits from a refunded purchase are removed from your Account.
+
+8.7 **Your legal rights.** Nothing in this section affects your statutory rights as a Consumer, including under the Consumer Rights Act 2015 (see 7.5).
 
 ## 9. Your Content and ownership
 
@@ -230,7 +240,7 @@ If you are a Business User, you will compensate us for any reasonable losses, co
 
 18.2 For **material changes**, we will notify you by email and/or in the Service at least **30 days** before they take effect (or sooner where required by law or for security reasons). If you do not agree, you can cancel before the change takes effect and receive a pro-rata refund of any prepaid, unused subscription period. If you continue to use the Service after the change takes effect, the new Terms apply.
 
-18.3 Previous versions of these Terms are available on request [[or: linked below]].
+18.3 Each version of these Terms is identified by its "Last updated" date and has its own permanent link. Previous versions remain available and are listed at the end of this page. Your order confirmation links to the version in force when you placed your order.
 
 ## 19. Complaints and disputes
 

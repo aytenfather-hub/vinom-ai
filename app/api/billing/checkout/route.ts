@@ -3,6 +3,7 @@ import { fail, findClientPriceKey, ok, readJson, withUser } from '@/lib/server/h
 import { rateLimit } from '@/lib/server/rate-limit';
 import { createCheckout } from '@/lib/server/billing/service';
 import { StripeError } from '@/lib/server/billing/stripe';
+import { metaFromHeaders } from '@/lib/server/billing/evidence';
 
 const body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('credits'), packId: z.string().max(40), consent: z.literal(true), locale: z.enum(['en', 'ar']) }),
@@ -24,7 +25,8 @@ export const POST = withUser(
     }
     if (!(await rateLimit('checkout:user', user.id))) return fail(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');
     try {
-      const r = await createCheckout({ id: user.id, email: user.email }, parsed.data);
+      // dispute evidence: IP + user agent from the request headers (never from the body)
+      const r = await createCheckout({ id: user.id, email: user.email }, parsed.data, metaFromHeaders(req.headers));
       return r.ok ? ok({ url: r.url, orderId: r.orderId }) : fail(r.status, r.code, r.message);
     } catch (e) {
       if (e instanceof StripeError) {

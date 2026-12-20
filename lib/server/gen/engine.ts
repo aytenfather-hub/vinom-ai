@@ -35,6 +35,7 @@ import { mentionedCharacters } from './characters-real';
 import { liveOrAdmin } from './characters-gate';
 import { AD_DURATIONS, AD_MODEL, adAspect, adProviderPrompt } from '@/lib/catalog/ad-styles';
 import { characterPrompt, hasMention, planCharacterRefs } from '@/lib/characters/prompt';
+import { noteFirstUse } from '@/lib/server/billing/evidence';
 
 /**
  * Real generation pipeline (step 2.4).
@@ -574,6 +575,7 @@ async function completeWithCues(userId: string, req: GenRequest, cues: Cue[], us
     return;
   }
   await sb.rpc('finish_generation', { p_gen: req.generationId, p_status: 'succeeded', p_outputs: [] as Json, p_error: '', p_actual_usd: usd as number, p_assets: [] as Json });
+  await noteFirstUse(userId); // dispute evidence (never throws)
 }
 
 /**
@@ -647,7 +649,7 @@ const keptOf = (params: unknown): Kept | null => {
 /** The reviewer's re-run failed: finish with the first image (charged once, as a normal success). */
 async function finishWithKept(genId: string): Promise<boolean> {
   const sb = createServiceClient();
-  const { data: g } = await sb.from('generations').select('params, provider_id, spend_usd').eq('id', genId).maybeSingle();
+  const { data: g } = await sb.from('generations').select('params, provider_id, spend_usd, user_id').eq('id', genId).maybeSingle();
   const rv = keptOf(g?.params);
   if (!g || !rv?.keep) return false;
   const a = rv.keep;
@@ -657,6 +659,7 @@ async function finishWithKept(genId: string): Promise<boolean> {
     p_assets: [a] as unknown as Json,
   });
   if (rv.extraUsd) await sb.rpc('adjust_spend', { p_provider: g.provider_id ?? 'replicate', p_delta: -rv.extraUsd }); // already booked by reserve_spend
+  await noteFirstUse(g.user_id); // dispute evidence (never throws)
   return true;
 }
 
@@ -726,6 +729,7 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
   });
   if (rv?.extraUsd) await sb.rpc('adjust_spend', { p_provider: fin?.provider_id ?? 'replicate', p_delta: -rv.extraUsd });
   if (rv?.keep) await sb.storage.from(GEN_BUCKET).remove([rv.keep.path]).then(undefined, () => undefined); // the first image is no longer needed
+  await noteFirstUse(userId); // dispute evidence: first use of a paid order's credits (never throws)
 }
 
 /** Apply a provider status to a generation (from a webhook or a poll). Idempotent. */

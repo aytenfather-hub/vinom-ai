@@ -8,6 +8,26 @@ import { appEnv, NotConfiguredError, serverSecret } from '@/lib/env';
  * (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET); nothing here logs them.
  */
 export const STRIPE_API_VERSION = '2024-06-20';
+
+/**
+ * Stripe Managed Payments: Stripe is the merchant of record and calculates, collects and remits the tax of the
+ * buyer's country. Enabled per Checkout Session with `managed_payments[enabled]=true`, which needs a Managed-Payments
+ * capable API version on that one request (the rest of the integration stays on STRIPE_API_VERSION, so the shapes we
+ * read from webhooks, subscriptions and charges do not change).
+ *
+ * VERIFIED ONLY FROM STRIPE'S DOCS SEARCH SNIPPETS (docs.stripe.com could not be fetched from the build machine):
+ *  - param name `managed_payments[enabled]` — docs.stripe.com/payments/managed-payments/set-up, /update-checkout
+ *  - preview API version "2025-04-30.preview or later"; the update-checkout examples use 2026-03-25.preview
+ *  - tax code goes in `line_items[][price_data][product_data][tax_code]` and must be an eligible digital-goods code
+ *  - `automatic_tax` is not used: Managed Payments takes over tax calculation
+ * Check these against the live docs (and a test-mode session) before switching payments.live on.
+ */
+export const MANAGED_PAYMENTS_API_VERSION = '2026-03-25.preview';
+/** Stripe tax code of every VINOM product: AIaaS – Cloud Based – Personal Use. */
+export const PRODUCT_TAX_CODE = 'txcd_10105001';
+/** The Checkout Session parameters that turn Managed Payments on (merged into every session we create). */
+export const managedPaymentsParams = () => ({ managed_payments: { enabled: true } });
+
 const BASE = 'https://api.stripe.com/v1';
 
 export class StripeError extends Error {
@@ -40,7 +60,7 @@ export async function stripe<T = Record<string, unknown>>(
   method: 'GET' | 'POST' | 'DELETE',
   path: string,
   params: Record<string, Param> = {},
-  opts: { idempotencyKey?: string; timeoutMs?: number } = {},
+  opts: { idempotencyKey?: string; timeoutMs?: number; apiVersion?: string } = {},
 ): Promise<T> {
   const body = formEncode(params);
   const url = method === 'GET' && body ? `${BASE}${path}?${body}` : `${BASE}${path}`;
@@ -48,7 +68,7 @@ export async function stripe<T = Record<string, unknown>>(
     method,
     headers: {
       Authorization: `Bearer ${secretKey()}`,
-      'Stripe-Version': STRIPE_API_VERSION,
+      'Stripe-Version': opts.apiVersion ?? STRIPE_API_VERSION,
       ...(method === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
       ...(opts.idempotencyKey ? { 'Idempotency-Key': opts.idempotencyKey } : {}),
     },

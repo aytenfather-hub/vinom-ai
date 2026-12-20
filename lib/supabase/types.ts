@@ -430,7 +430,9 @@ export type Database = {
           livemode: boolean
           pack_id: string | null
           paid_at: string | null
+          payment_ref: string | null
           plan_id: Database["public"]["Enums"]["plan_id"] | null
+          receipt_url: string | null
           status: string
           stripe_session_id: string | null
           terms_version: string
@@ -451,7 +453,9 @@ export type Database = {
           livemode?: boolean
           pack_id?: string | null
           paid_at?: string | null
+          payment_ref?: string | null
           plan_id?: Database["public"]["Enums"]["plan_id"] | null
+          receipt_url?: string | null
           status?: string
           stripe_session_id?: string | null
           terms_version: string
@@ -471,13 +475,151 @@ export type Database = {
           livemode?: boolean
           pack_id?: string | null
           paid_at?: string | null
+          payment_ref?: string | null
           plan_id?: Database["public"]["Enums"]["plan_id"] | null
+          receipt_url?: string | null
           status?: string
           stripe_session_id?: string | null
           terms_version?: string
           user_id?: string
         }
         Relationships: []
+      }
+      legal_consents: {
+        Row: {
+          accepted_at: string
+          consent_text: string
+          id: string
+          ip: string | null
+          locale: string
+          privacy_version: string
+          source: string
+          terms_version: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          consent_text: string
+          id?: string
+          ip?: string | null
+          locale: string
+          privacy_version: string
+          source: string
+          terms_version: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          consent_text?: string
+          id?: string
+          ip?: string | null
+          locale?: string
+          privacy_version?: string
+          source?: string
+          terms_version?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      order_consents: {
+        Row: {
+          consent_checked: boolean
+          consent_text: string
+          consent_text_version: string
+          consented_at: string
+          created_at: string
+          ip: string | null
+          locale: string
+          order_id: string
+          terms_version: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_checked: boolean
+          consent_text: string
+          consent_text_version: string
+          consented_at: string
+          created_at?: string
+          ip?: string | null
+          locale: string
+          order_id: string
+          terms_version: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          consent_checked?: boolean
+          consent_text?: string
+          consent_text_version?: string
+          consented_at?: string
+          created_at?: string
+          ip?: string | null
+          locale?: string
+          order_id?: string
+          terms_version?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_consents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_first_use: {
+        Row: {
+          captured_at: string | null
+          credits_spent: number | null
+          first_used_at: string
+          generation_id: string
+          model_slug: string | null
+          order_id: string
+          recorded_at: string
+          tool: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string | null
+          credits_spent?: number | null
+          first_used_at: string
+          generation_id: string
+          model_slug?: string | null
+          order_id: string
+          recorded_at?: string
+          tool?: string | null
+          user_id: string
+        }
+        Update: {
+          captured_at?: string | null
+          credits_spent?: number | null
+          first_used_at?: string
+          generation_id?: string
+          model_slug?: string | null
+          order_id?: string
+          recorded_at?: string
+          tool?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_first_use_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       billing_profiles: {
         Row: {
@@ -2139,6 +2281,7 @@ export type Database = {
         Returns: number
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
+      record_order_first_use: { Args: { p_user: string }; Returns: number }
       issue_billing_document: {
         Args: {
           p_currency: string

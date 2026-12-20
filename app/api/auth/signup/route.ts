@@ -8,6 +8,7 @@ import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
 import { linkSignup, signupAttempt } from '@/lib/server/auth/signup-guard';
 import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
+import { recordLegalConsent, requestMeta } from '@/lib/server/billing/evidence';
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
@@ -36,10 +37,11 @@ async function realSignup(d: z.infer<typeof body>) {
     const guard = await signupAttempt('email');
     if (!guard.allowed) return fail(429, 'signup_limit', 'Too many new accounts from this network or device today. Try again tomorrow.');
     const sb = await createUserClient();
+    const acceptedAt = new Date().toISOString();
     const { data, error } = await sb.auth.signUp({
       email: d.email.toLowerCase(),
       password: d.password,
-      options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`), data: { name: d.name, locale: d.locale ?? 'en', terms_version: LEGAL_UPDATED, terms_accepted_at: new Date().toISOString(), age_confirmed: true } },
+      options: { emailRedirectTo: authCallbackUrl(`${prefixFor(d.locale)}/onboarding`), data: { name: d.name, locale: d.locale ?? 'en', terms_version: LEGAL_UPDATED, terms_accepted_at: acceptedAt, age_confirmed: true } },
     });
     if (error) {
       if (error.code === 'weak_password') return fail(400, 'weak_password', 'Choose a stronger password');
@@ -50,7 +52,11 @@ async function realSignup(d: z.infer<typeof body>) {
       return fail(400, 'signup_failed', 'We could not create the account');
     }
     // a new account (not an existing email, which Auth answers with an empty identities list)
-    if (guard.eventId && data.user?.id && (data.user.identities?.length ?? 0) > 0) await linkSignup(guard.eventId, data.user.id);
+    if (data.user?.id && (data.user.identities?.length ?? 0) > 0) {
+      if (guard.eventId) await linkSignup(guard.eventId, data.user.id);
+      // dispute evidence: Terms + Privacy acceptance with version, time, IP and user agent (append-only, 6 years)
+      await recordLegalConsent({ userId: data.user.id, source: 'signup_email', locale: d.locale === 'ar' ? 'ar' : 'en', meta: await requestMeta(), at: acceptedAt });
+    }
     return ok({ ok: true, needsConfirmation: !data.session });
   } catch (e) {
     if (e instanceof NotConfiguredError) return fail(503, 'not_configured', 'Sign-up is not set up yet');

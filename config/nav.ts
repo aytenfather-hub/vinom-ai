@@ -59,6 +59,7 @@ export const footerNav = {
     { key: 'acceptableUse', href: '/legal/acceptable-use' },
     { key: 'privacy', href: '/legal/privacy' },
     { key: 'cookies', href: '/legal/cookies' },
+    { key: 'refunds', href: '/legal/refunds' },
   ],
 } as const;
 
@@ -68,5 +69,5 @@ export const settingsNav = [
 export type SettingsSection = (typeof settingsNav)[number];
 
 export const adminNav = [
-  'dashboard', 'users', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'content', 'flags', 'support', 'audit',
+  'dashboard', 'users', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'orders', 'content', 'flags', 'support', 'audit',
 ] as const;

@@ -2,12 +2,13 @@ import 'server-only';
 import { escapeHtml, type EmailContent, type EmailLocale } from './templates';
 
 /**
- * Account and billing emails (welcome, receipts, reminders, credits, credit notes) in Arabic and
+ * Account and billing emails (welcome, order confirmations, reminders, credits, refund records) in Arabic and
  * English. Pure builders: they return EmailContent for renderLayout, which adds the brand and the
  * footer. None of these is marketing, so none carries an unsubscribe link.
  *
  * Money arrives already formatted (amountText, e.g. "£12.00"). Dates are formatted here with Intl
- * ('en-GB' / 'ar-u-nu-latn', Western digits, UK time). There is no VAT: never mention it.
+ * ('en-GB' / 'ar-u-nu-latn', Western digits, UK time). Stripe is the merchant of record and handles any tax:
+ * these emails never show a tax line of ours.
  */
 
 type Text = { en: string; ar: string };
@@ -69,25 +70,46 @@ export function welcomeEmail(l: EmailLocale, v: { name?: string | null; appUrl: 
 
 export type ReceiptKind = 'subscription' | 'renewal' | 'credits';
 
+/** The sentence every order confirmation repeats when the buyer ticked the immediate-access box (owner's wording). */
+export const IMMEDIATE_ACCESS_ACK: Text = {
+  en: 'You requested immediate access and acknowledged that you lose your 14-day right to cancel once you start using the credits.',
+  ar: 'طلبت البدء الفوري وأقررت بأنك تفقد حق الإلغاء خلال 14 يوماً بمجرد بدء الاستعمال.',
+};
+
+/** A link whose visible text is the URL itself, so the plain-text version keeps it. */
+const urlLink = (url: string) => `<a href="${escapeHtml(url)}" dir="ltr" style="unicode-bidi:embed;">${escapeHtml(url)}</a>`;
+
+/**
+ * Order confirmation (subject keeps "receipt" wording out: Stripe, the merchant of record, sends the official receipt).
+ * Carries the amount, the plan or pack, the immediate-access acknowledgement and the exact Terms version of the order.
+ */
 export function receiptEmail(
   l: EmailLocale,
   v: {
     name?: string | null;
     kind: ReceiptKind;
+    /** the plan or credit pack */
     description: Text;
+    /** what Stripe charged, formatted */
     amountText: string;
-    invoiceNumber: string;
+    /** our order record number (VIN-…) */
+    recordNumber: string;
     paidAt: DateInput;
-    invoiceUrl: string;
-    /** The buyer asked for immediate access and waived the 14-day cancellation right (credits). */
+    /** Account → Billing, where the order record PDF is */
+    recordUrl: string;
+    /** Stripe's official receipt for this payment */
+    stripeReceiptUrl?: string;
+    /** The buyer asked for immediate access and acknowledged losing the 14-day right once they start using the credits. */
     immediateAccessConsent?: { at: DateInput };
+    /** The Terms version that applied to this order, and its permanent link. */
+    terms?: { version: string; url: string };
   },
 ): EmailContent {
   const ar = l === 'ar';
   const subject: Record<ReceiptKind, Text> = {
-    subscription: { en: 'Your VINOM subscription receipt', ar: 'إيصال اشتراكك في ڤينوم' },
-    renewal: { en: 'Your VINOM renewal receipt', ar: 'إيصال تجديد اشتراكك في ڤينوم' },
-    credits: { en: 'Your VINOM credits receipt', ar: 'إيصال شراء الرصيد في ڤينوم' },
+    subscription: { en: 'Your VINOM order confirmation', ar: 'تأكيد طلبك في ڤينوم' },
+    renewal: { en: 'Your VINOM plan has renewed', ar: 'تم تجديد اشتراكك في ڤينوم' },
+    credits: { en: 'Your VINOM credits order', ar: 'تأكيد طلب الرصيد في ڤينوم' },
   };
   const heading: Record<ReceiptKind, Text> = {
     subscription: { en: 'Thanks, your plan is active', ar: 'شكراً، اشتراكك فعّال الآن' },
@@ -101,32 +123,41 @@ export function receiptEmail(
   };
   const paid = formatEmailDate(l, v.paidAt);
   const consent = v.immediateAccessConsent
-    ? ar
-      ? `طلبت الوصول الفوري وأكّدت أنك تفهم أنك تفقد حقك في الإلغاء خلال 14 يوماً بمجرد أن تبدأ باستخدام رصيدك (تم التأكيد في ${escapeHtml(formatEmailDate(l, v.immediateAccessConsent.at))}).`
-      : `You asked for immediate access and confirmed you understand you lose your 14-day right to cancel once you start using your credits (confirmed on ${escapeHtml(formatEmailDate(l, v.immediateAccessConsent.at))}).`
+    ? `${escapeHtml(IMMEDIATE_ACCESS_ACK[l])} ${
+        ar ? `(تم التأكيد في ${escapeHtml(formatEmailDate(l, v.immediateAccessConsent.at))}.)` : `(Confirmed on ${escapeHtml(formatEmailDate(l, v.immediateAccessConsent.at))}.)`
+      }`
     : undefined;
+  const notes: string[] = [];
+  if (v.stripeReceiptUrl) notes.push(ar ? `إيصال الدفع الرسمي من Stripe: ${urlLink(v.stripeReceiptUrl)}` : `Stripe’s official payment receipt: ${urlLink(v.stripeReceiptUrl)}`);
+  if (v.terms)
+    notes.push(
+      ar
+        ? `الشروط التي طُبّقت على هذا الطلب (النسخة ${bl(v.terms.version)}): ${urlLink(v.terms.url)}`
+        : `The Terms that applied to this order (version ${b(v.terms.version)}): ${urlLink(v.terms.url)}`,
+    );
+  notes.push(ar ? `تجد كل سجلات طلباتك في ${b(BILLING_PATH.ar)}.` : `All your order records are in ${b(BILLING_PATH.en)}.`, QUESTIONS[l]);
   return {
-    eyebrow: ar ? 'إيصال' : 'Receipt',
-    subject: `${subject[v.kind][l]} · ${v.invoiceNumber}`,
-    preheader: ar ? `دفعت ${v.amountText}. الفاتورة مرفقة بصيغة PDF.` : `You paid ${v.amountText}. Your PDF invoice is attached.`,
+    eyebrow: ar ? 'تأكيد الطلب' : 'Order confirmation',
+    subject: `${subject[v.kind][l]} · ${v.recordNumber}`,
+    preheader: ar ? `دفعت ${v.amountText}. سجل الطلب مرفق بصيغة PDF.` : `You paid ${v.amountText}. Your order record is attached as a PDF.`,
     heading: heading[v.kind][l],
     paragraphs: [
       hi(l, v.name),
       lead[v.kind][l],
-      ar ? 'أرفقنا فاتورتك بصيغة PDF مع هذا البريد، ويمكنك فتحها أيضاً من الزر أدناه.' : 'Your invoice is attached to this email as a PDF. You can also open it with the button below.',
+      ar
+        ? 'تتم المدفوعات عبر Stripe بصفته البائع الرسمي (Merchant of Record)، ويرسل لك Stripe إيصال الدفع الرسمي. أرفقنا سجل طلبك بصيغة PDF.'
+        : 'Payments are processed by Stripe as the merchant of record, and Stripe sends you the official payment receipt. Your order record is attached as a PDF.',
     ],
     details: [
-      { label: ar ? 'الوصف' : 'Description', value: v.description[l] },
+      { label: ar ? 'الباقة أو الرصيد' : 'Plan or pack', value: v.description[l] },
       { label: ar ? 'المبلغ المدفوع' : 'Amount paid', value: v.amountText, ltr: true },
-      { label: ar ? 'رقم الفاتورة' : 'Invoice number', value: v.invoiceNumber, ltr: true },
+      { label: ar ? 'رقم سجل الطلب' : 'Order record no.', value: v.recordNumber, ltr: true },
       { label: ar ? 'تاريخ الدفع' : 'Paid on', value: paid },
+      ...(v.terms ? [{ label: ar ? 'نسخة الشروط' : 'Terms version', value: v.terms.version, ltr: true }] : []),
     ],
     callout: consent,
-    button: { label: ar ? 'عرض الفاتورة' : 'View invoice', url: v.invoiceUrl, fallback: false },
-    note: [
-      ar ? `تجد كل فواتيرك في ${b(BILLING_PATH.ar)}.` : `All your invoices are in ${b(BILLING_PATH.en)}.`,
-      QUESTIONS[l],
-    ],
+    button: { label: ar ? 'عرض سجل الطلب' : 'View order record', url: v.recordUrl, fallback: false },
+    note: notes,
     reason: BILLING_REASON[l],
   };
 }
@@ -248,30 +279,30 @@ export function creditsExhaustedEmail(l: EmailLocale, v: { name?: string | null;
 
 export function creditNoteEmail(
   l: EmailLocale,
-  v: { name?: string | null; creditNoteNumber: string; invoiceNumber: string; amountText: string; url: string },
+  v: { name?: string | null; creditNoteNumber: string; invoiceNumber: string; amountText: string; url: string; stripeReceiptUrl?: string },
 ): EmailContent {
   const ar = l === 'ar';
   return {
-    eyebrow: ar ? 'إشعار دائن' : 'Credit note',
-    subject: ar ? `إشعار دائن ${v.creditNoteNumber} من ڤينوم` : `Your VINOM credit note ${v.creditNoteNumber}`,
-    preheader: ar ? `${v.amountText} على الفاتورة ${v.invoiceNumber}.` : `${v.amountText} against invoice ${v.invoiceNumber}.`,
-    heading: ar ? 'أصدرنا لك إشعاراً دائناً' : 'We’ve issued a credit note',
+    eyebrow: ar ? 'سجل استرداد' : 'Refund record',
+    subject: ar ? `سجل الاسترداد ${v.creditNoteNumber} من ڤينوم` : `Your VINOM refund record ${v.creditNoteNumber}`,
+    preheader: ar ? `${v.amountText} عن الطلب ${v.invoiceNumber}.` : `${v.amountText} for order ${v.invoiceNumber}.`,
+    heading: ar ? 'تم استرداد المبلغ' : 'Your refund is on its way',
     paragraphs: [
       hi(l, v.name),
       ar
-        ? `أصدرنا الإشعار الدائن ${bl(v.creditNoteNumber)} بمبلغ ${bl(v.amountText)} على الفاتورة ${bl(v.invoiceNumber)}.`
-        : `We’ve issued credit note ${b(v.creditNoteNumber)} for ${b(v.amountText)} against invoice ${b(v.invoiceNumber)}.`,
+        ? `أعاد Stripe مبلغ ${bl(v.amountText)} عن الطلب ${bl(v.invoiceNumber)}. رقم سجل الاسترداد ${bl(v.creditNoteNumber)}.`
+        : `Stripe has refunded ${b(v.amountText)} for order ${b(v.invoiceNumber)}. Refund record ${b(v.creditNoteNumber)}.`,
       ar
         ? 'إذا كان المبلغ مستردّاً، فسيعود إلى وسيلة الدفع التي استخدمتها، وعادةً يظهر خلال 5 إلى 10 أيام عمل حسب البنك.'
         : 'If it’s a refund, it goes back to the payment method you used. Banks usually take 5 to 10 working days to show it.',
     ],
     details: [
-      { label: ar ? 'رقم الإشعار' : 'Credit note', value: v.creditNoteNumber, ltr: true },
-      { label: ar ? 'الفاتورة الأصلية' : 'Original invoice', value: v.invoiceNumber, ltr: true },
+      { label: ar ? 'رقم سجل الاسترداد' : 'Refund record', value: v.creditNoteNumber, ltr: true },
+      { label: ar ? 'الطلب الأصلي' : 'Original order', value: v.invoiceNumber, ltr: true },
       { label: ar ? 'المبلغ' : 'Amount', value: v.amountText, ltr: true },
     ],
-    button: { label: ar ? 'عرض الإشعار الدائن' : 'View credit note', url: v.url, fallback: false },
-    note: [QUESTIONS[l]],
+    button: { label: ar ? 'عرض سجل الاسترداد' : 'View refund record', url: v.url, fallback: false },
+    note: [...(v.stripeReceiptUrl ? [ar ? `إيصال Stripe الرسمي: ${urlLink(v.stripeReceiptUrl)}` : `Stripe’s official receipt: ${urlLink(v.stripeReceiptUrl)}`] : []), QUESTIONS[l]],
     reason: BILLING_REASON[l],
   };
 }

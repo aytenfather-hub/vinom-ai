@@ -5,6 +5,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { safePath } from '@/lib/server/auth/links';
 import { grantDailyCredits } from '@/lib/server/auth/credits-real';
 import { noteOAuthSignup } from '@/lib/server/auth/signup-guard';
+import { metaFromHeaders, recordLegalConsent } from '@/lib/server/billing/evidence';
 import type { User } from '@supabase/supabase-js';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
@@ -44,7 +45,15 @@ export async function GET(req: Request) {
     } else error = new Error('missing_token');
     if (error) return NextResponse.redirect(`${base}${failTo}`);
     // Google/Apple create the account on the first sign-in: count it against the daily sign-up limit
-    if (oauthUser && oauthUser.app_metadata?.provider !== 'email') await noteOAuthSignup(oauthUser);
+    if (oauthUser && oauthUser.app_metadata?.provider !== 'email') {
+      await noteOAuthSignup(oauthUser);
+      // first sign-in with Google/Apple = sign-up under "By signing up — with Google or email — you agree…":
+      // record that acceptance (version, time, IP, user agent). Only for an account created in the last 10 minutes.
+      const created = oauthUser.created_at ? Date.parse(oauthUser.created_at) : 0;
+      if (created && Date.now() - created <= 10 * 60_000) {
+        await recordLegalConsent({ userId: oauthUser.id, source: 'signup_oauth', locale: prefix === '/ar' ? 'ar' : 'en', meta: metaFromHeaders(req.headers) });
+      }
+    }
     if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
     return NextResponse.redirect(`${base}${next}`);
   } catch (e) {

@@ -5,7 +5,11 @@
  * "awaiting confirmation" and is listed in PENDING below — nothing is invented to make it disappear.
  */
 
-/** [[LAST_UPDATED]]: set to the day the texts go live. */
+/**
+ * [[LAST_UPDATED]]: the day the texts go live. It is also the version id of the whole legal pack (terms_version on
+ * every signup and order). Any change to a published text needs a new date here: the build stores a snapshot per
+ * version in content/legal/versions/ and keeps the older ones untouched (see scripts/build-legal.mjs).
+ */
 export const LEGAL_UPDATED = '2026-12-20';
 
 /** The only working mailbox on vinomai.com (support@ bounces). One mailbox for every role, as the owner allowed. */
@@ -71,8 +75,6 @@ export function fills(locale) {
     // Product: free plan = watermark + no commercial use (config/plans.ts); the clause already limits commercial use to paid plans.
     [/ \[\[CONFIRM: free plan commercial use \/ watermark\]\]/g, ''],
     // Owner: pornographic content is not allowed.
-    // Previous versions: "available on request" (the first of the two options given).
-    [/ \[\[or: linked below\]\]/g, ''],
     // Providers actually used (database, 60 days: Replicate 258, fal 15, ElevenLabs 9; Anthropic runs the text helpers).
     [/\([^()]*Replicate[^()]*\) \[\[CONFIRM list\]\]/g, PROVIDERS[L]],
     // Email is sent through Resend (lib/server/email/resend.ts).

@@ -1,6 +1,9 @@
+import { LEGAL_VERSION, LEGAL_VERSIONS } from '@/lib/content/legal-version.generated';
+
 /**
  * The company behind VINOM — one source for the footer line, legal pages, emails, invoices and JSON-LD.
- * Facts only as given by the owner. No VAT number exists: never print a VAT line.
+ * Facts only as given by the owner. No VAT number exists: never print a VAT line. Tax is calculated and collected by
+ * Stripe as merchant of record (Stripe Managed Payments) and shown on Stripe's receipt, never by us.
  * Never add here: UTR, bank details, telephone.
  */
 export const COMPANY = {
@@ -51,8 +54,39 @@ export const LEGAL_PATHS = {
   acceptableUse: '/legal/acceptable-use',
   privacy: '/legal/privacy',
   cookies: '/legal/cookies',
+  refunds: '/legal/refunds',
   about: '/contact',
 } as const;
+
+/**
+ * Version of the legal texts in force: their "Last updated" date (content/legal/fills.mjs). Store it with every signup
+ * and order (terms_version). Every change to the texts is a new version; old ones stay public at their own URL.
+ */
+export const TERMS_VERSION: string = LEGAL_VERSION;
+
+/** Every published version of the legal texts, newest first, with the documents each one contains. */
+export const LEGAL_VERSION_LIST = LEGAL_VERSIONS;
+
+/** Is this a version we published (and can show)? */
+export const isLegalVersion = (version: string): boolean => LEGAL_VERSIONS.some((v) => v.version === version);
+
+/** Path (no language prefix) of a legal document as it was in a given version: '/legal/terms/v/2026-12-20'. */
+export const legalVersionPath = (doc: string, version: string): string => `/legal/${doc}/v/${version}`;
+
+/**
+ * Absolute link to the Terms exactly as they were in `version` (for order emails, receipts and dispute evidence):
+ * termsUrlFor('2026-12-20', 'ar') → 'https://vinomai.com/ar/legal/terms/v/2026-12-20'. An unknown version falls back
+ * to the current one, so a link is never broken.
+ */
+export function termsUrlFor(version: string | null | undefined, locale?: string | null): string {
+  return legalUrlFor('terms', version, locale);
+}
+
+/** Same as termsUrlFor, for any legal document ('terms', 'refunds', 'privacy', 'acceptable-use', 'cookies'). */
+export function legalUrlFor(doc: string, version: string | null | undefined, locale?: string | null): string {
+  const v = version && isLegalVersion(version) ? version : LEGAL_VERSION;
+  return `${COMPANY.site}/${locale === 'ar' ? 'ar' : 'en'}${legalVersionPath(doc, v)}`;
+}
 
 /** schema.org Organization for search engines (rendered on every page). */
 export function organizationJsonLd() {

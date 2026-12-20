@@ -15,7 +15,7 @@ Files: 01_terms.md, 02_acceptable_use.md, 03_privacy.md, 04_cookies.md (English 
 3. Cancel subscription from Account → Billing in ≤ the number of steps used to subscribe. Renewal reminder email for yearly plans and before any trial converts.
 4. Failed generation → credits auto-returned (server side).
 5. Credit cost shown before confirming each generation.
-6. Invoices + credit notes (no VAT line).
+6. Order records + credit notes in the account (no tax line from us; Stripe, as merchant of record, issues the official receipt and handles tax).
 7. "Report" button on content + abuse mailbox; human review/appeal path.
 8. Account → Settings: download my data, delete my account.
 9. Cookie banner: "Accept all" / "Reject all" equal size and colour + "Manage"; nothing optional pre-ticked; no optional cookies before choice; "Cookie settings" link in footer; consent logged 6 months.

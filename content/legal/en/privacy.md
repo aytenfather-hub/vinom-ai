@@ -27,7 +27,7 @@ This Privacy Policy explains how **Rival Shop Ltd**, trading as **VINOM** ("**we
 | Account data | name, email address, password (stored only as a secure hash by our authentication provider), language, profile picture |
 | Sign-in with Google | your name, email address and profile picture from Google, if you choose this option |
 | Your Content | prompts, uploaded images, video and audio, reference files, settings, and the outputs generated for you |
-| Billing data | billing name, country, optional company name and address for invoices, purchase history, invoices. Your card details are collected directly by **Stripe**; we only see the card brand, last 4 digits and expiry |
+| Billing data | billing name, country, optional company name and address for your order records, purchase history and order records. Your card details are collected directly by **Stripe**; we only see the card brand, last 4 digits and expiry |
 | Communications | messages to support, reports, complaints, survey answers |
 
 **b) Data collected automatically**
@@ -50,7 +50,7 @@ If you upload photos or videos of people, they may contain faces and other perso
 |---|---|
 | Create and manage your Account; let you sign in | Contract |
 | Generate, store and deliver your outputs | Contract |
-| Take payments, issue invoices and credit notes, handle refunds | Contract; Legal obligation (tax and accounting records) |
+| Take payments, issue order records and credit notes, handle refunds | Contract; Legal obligation (tax and accounting records) |
 | Send service emails (verification, password reset, receipts, important changes) | Contract; Legitimate interests |
 | Customer support and complaints | Contract; Legitimate interests |
 | Safety and moderation: detect and prevent illegal or harmful content, fraud, abuse and security threats | Legitimate interests; Legal obligation |
@@ -72,14 +72,14 @@ We **do not sell** your personal data and do not share it for third-party advert
 |---|---|
 | **Hosting and database providers** (Hostinger; Supabase) | to host the website, store your Account and content |
 | **AI model providers** (such as Replicate and the model developers it serves, and other providers listed in the Service) [[CONFIRM list]] | to generate your outputs from your Inputs |
-| **Stripe** | payment processing, fraud prevention, invoicing data |
+| **Stripe** | payments, tax calculation and collection, receipts and fraud prevention. As merchant of record for your purchases, Stripe acts as an independent controller of payment and tax data |
 | **Email provider** (Resend) [[CONFIRM]] | to send service emails |
 | **Google** | only if you choose "Sign in with Google" |
 | Professional advisers | lawyers, accountants and auditors, under confidentiality |
 | Authorities | police, courts, regulators where we are legally required, or to protect people from serious harm |
 | A buyer of our business | if our business is sold or merged, under this policy |
 
-These providers act on our instructions (processors) or under their own privacy terms where they act as independent controllers (for example Stripe for fraud prevention, Google for sign-in). We require them to protect your data. A current list of our sub-processors is available on request.
+These providers act on our instructions (processors) or under their own privacy terms where they act as independent controllers (for example Stripe for payments, tax and fraud prevention, Google for sign-in). We require them to protect your data. A current list of our sub-processors is available on request.
 
 ## 6. International transfers
 

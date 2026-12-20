@@ -1,7 +1,9 @@
 /**
- * VINOM invoices and credit notes as PDF — server-side, pure JS (pdfkit + fontkit), no browser, no paid service.
+ * VINOM order records and refund records as PDF — server-side, pure JS (pdfkit + fontkit), no browser, no paid
+ * service. Stripe is the merchant of record (Managed Payments) and issues the official receipt; this document is our
+ * record of the order, so it has no tax line of ours: only the total Stripe charged (including any tax it added).
  * A4, bilingual on one page: English reads left-aligned, Arabic right-aligned, Arabic shaped and in bidi order
- * (see ./pdf-text). Every value comes from the BillingDoc or COMPANY; there is no VAT line (none exists).
+ * (see ./pdf-text). Every value comes from the BillingDoc or COMPANY.
  */
 import 'server-only';
 import PDFDocument from 'pdfkit';
@@ -29,26 +31,31 @@ const CONTENT_BOTTOM = FOOT_TOP - 18;
 
 /* ── copy (labels only; values come from the document) ─────────────────────────────────────────────────── */
 const T = {
-  invoice: { en: 'Invoice', ar: 'فاتورة' },
-  creditNote: { en: 'Credit note', ar: 'إشعار دائن' },
-  invoiceNo: { en: 'Invoice no.', ar: 'رقم الفاتورة' },
-  creditNo: { en: 'Credit note no.', ar: 'رقم الإشعار' },
+  invoice: { en: 'Order record', ar: 'سجل الطلب' },
+  creditNote: { en: 'Refund record', ar: 'سجل الاسترداد' },
+  invoiceNo: { en: 'Order record no.', ar: 'رقم سجل الطلب' },
+  creditNo: { en: 'Refund record no.', ar: 'رقم سجل الاسترداد' },
   issued: { en: 'Issue date', ar: 'تاريخ الإصدار' },
   paid: { en: 'Payment date', ar: 'تاريخ الدفع' },
   period: { en: 'Period', ar: 'فترة الاشتراك' },
-  credits: { en: 'Credits invoice', ar: 'يخص الفاتورة' },
+  credits: { en: 'For order', ar: 'يخص الطلب' },
   reason: { en: 'Reason', ar: 'السبب' },
-  from: { en: 'From', ar: 'من' },
-  billedTo: { en: 'Billed to', ar: 'فاتورة إلى' },
-  issuedTo: { en: 'Issued to', ar: 'صادر إلى' },
+  from: { en: 'Issued by', ar: 'صادر عن' },
+  billedTo: { en: 'Customer', ar: 'العميل' },
+  issuedTo: { en: 'Customer', ar: 'العميل' },
   tradingAs: { en: `trading as ${COMPANY.brand}`, ar: `تتداول باسم ${COMPANY.brand}` },
   companyNo: { en: `Company No. ${COMPANY.number}`, ar: `رقم الشركة ${COMPANY.number}` },
   description: { en: 'Description', ar: 'الوصف' },
   qty: { en: 'Qty', ar: 'الكمية' },
   unit: { en: 'Unit price', ar: 'سعر الوحدة' },
   amount: { en: 'Amount', ar: 'المبلغ' },
-  total: { en: 'Total', ar: 'الإجمالي' },
-  totalCredit: { en: 'Total credited', ar: 'إجمالي المبلغ الدائن' },
+  total: { en: 'Total charged by Stripe', ar: 'الإجمالي الذي حصّله Stripe' },
+  totalCredit: { en: 'Total refunded by Stripe', ar: 'الإجمالي الذي أعاده Stripe' },
+  inclTax: { en: '(incl. any applicable tax)', ar: '(شاملاً أي ضرائب مطبّقة)' },
+  mor: {
+    en: 'Stripe is the merchant of record and issues the official receipt. This is VINOM’s record of your order.',
+    ar: 'Stripe هو البائع الرسمي ويصدر الإيصال الرسمي. هذا سجل VINOM لطلبك.',
+  },
   payment: { en: 'Payment method', ar: 'وسيلة الدفع' },
   transaction: { en: 'Transaction ID', ar: 'رقم المعاملة' },
   verify: { en: 'Verify this document', ar: 'تحقّق من هذا المستند' },
@@ -177,8 +184,8 @@ function metaCell(pdf: Pdf, label: L10nText, value: L10nText | string, x: number
   return b.lastBaseline + 4;
 }
 
-/** Brand header: EN lockup (mark + VINOM) at left, the Arabic wordmark at right. Returns the bottom y. */
-function header(pdf: Pdf, compact = false): number {
+/** Brand header: EN lockup (mark + VINOM) at left, the Arabic wordmark at right. Returns the bottom y. Also used by the evidence PDF. */
+export function header(pdf: Pdf, compact = false): number {
   pdf.rect(0, 0, PW, 4).fill(EMBER);
   const top = compact ? 26 : 34;
   const h = compact ? 20 : 28; // mark height in pt
@@ -391,13 +398,22 @@ export async function renderBillingPdf(doc: BillingDoc): Promise<Uint8Array> {
   const amountStyle: TextStyle = { size: 20, weight: 600, color: INK, tnum: true, tracking: -0.3 };
   const tLabelEn: TextStyle = { ...S.labelEn, size: 7.2, color: INK };
   const tLabelAr: TextStyle = { ...S.labelAr, size: 9, color: INK, weight: 600 };
-  const labelW = Math.max(measureText(pdf, totalLabel.en.toUpperCase(), tLabelEn), measureText(pdf, totalLabel.ar, tLabelAr, 'rtl'));
-  const totalX = Math.min(unitR - 40, amountR - measureText(pdf, amountText, amountStyle) - 18 - labelW);
+  const qualEn: TextStyle = { ...S.mutedEn, size: 6.8 };
+  const qualAr: TextStyle = { ...S.mutedAr, size: 7.6 };
+  // the total is a right-aligned stack: label (EN, AR), amount, currency + "incl. any applicable tax" (EN, AR)
+  const blockW = Math.max(
+    measureText(pdf, totalLabel.en.toUpperCase(), tLabelEn),
+    measureText(pdf, totalLabel.ar, tLabelAr, 'rtl'),
+    measureText(pdf, amountText, amountStyle),
+    measureText(pdf, `${cur}  ${T.inclTax.en}`, qualEn),
+  );
+  const totalX = Math.min(unitR - 40, amountR - blockW - 12);
   pdf.save().moveTo(totalX, tTop + 2).lineTo(R, tTop + 2).lineWidth(1.2).strokeColor(INK).stroke().restore();
-  drawText(pdf, amountText, amountStyle, { x: amountR, y: tTop + 30, align: 'right' });
-  drawText(pdf, cur, { size: 7, weight: 600, color: MUTED, tracking: 1.2 }, { x: amountR, y: tTop + 44, align: 'right' });
-  drawText(pdf, totalLabel.en.toUpperCase(), tLabelEn, { x: totalX, y: tTop + 22 });
-  drawText(pdf, totalLabel.ar, tLabelAr, { x: totalX, y: tTop + 37, dir: 'rtl', align: 'left' });
+  drawText(pdf, totalLabel.en.toUpperCase(), tLabelEn, { x: amountR, y: tTop + 16, align: 'right' });
+  drawText(pdf, totalLabel.ar, tLabelAr, { x: amountR, y: tTop + 29, align: 'right', dir: 'rtl' });
+  drawText(pdf, amountText, amountStyle, { x: amountR, y: tTop + 54, align: 'right' });
+  drawText(pdf, `${cur}  ${T.inclTax.en}`, qualEn, { x: amountR, y: tTop + 66, align: 'right' });
+  drawText(pdf, T.inclTax.ar, qualAr, { x: amountR, y: tTop + 77, align: 'right', dir: 'rtl' });
 
   const pay = doc.payment;
   const card = pay ? cardLabel(pay.brand, pay.last4) : null;
@@ -431,11 +447,16 @@ export async function renderBillingPdf(doc: BillingDoc): Promise<Uint8Array> {
     drawText(pdf, word.ar, { size: 12.5, weight: 600, color, opacity: 0.9 }, { x: scx, y: scy + 20, align: 'center', dir: 'rtl' });
     pdf.restore();
   }
-  y = Math.max(tTop + 96, yp);
+  y = Math.max(tTop + 88, yp);
+
+  /* merchant of record + Stripe's official receipt */
+  hairline(pdf, L, R, y);
+  y = pair(pdf, T.mor, L, W, y + 14, S.mutedEn, S.mutedAr);
+  if (doc.receiptUrl) y = drawText(pdf, doc.receiptUrl, { size: 8.2, weight: 500, color: EMBER }, { x: L, y: y + 1, width: W, link: doc.receiptUrl }).next;
 
   /* verify (QR) — pinned above the footer on the last page */
   const qr = 78;
-  let vTop = Math.max(y + 24, CONTENT_BOTTOM - qr);
+  let vTop = Math.max(y + 16, CONTENT_BOTTOM - qr);
   if (vTop + qr > CONTENT_BOTTOM) {
     pdf.addPage({ size: 'A4', margin: 0 });
     header(pdf, true);

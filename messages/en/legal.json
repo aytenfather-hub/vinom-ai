@@ -45,13 +45,28 @@
       "terms": "Terms of Service",
       "acceptable-use": "Acceptable Use Policy",
       "privacy": "Privacy Policy",
-      "cookies": "Cookie Policy"
+      "cookies": "Cookie Policy",
+      "refunds": "Refund Policy"
     },
     "descriptions": {
       "terms": "The agreement between you and Rival Shop Ltd (VINOM) for using vinomai.com: accounts, credits, payments, cancellation, refunds, your content and our responsibilities.",
       "acceptable-use": "What you may and may not create or upload with VINOM, and how to report content.",
       "privacy": "How Rival Shop Ltd (VINOM) collects, uses, shares and protects your personal data, and your rights under UK GDPR.",
-      "cookies": "The cookies and storage VINOM uses on vinomai.com, and how to change your choices."
+      "cookies": "The cookies and storage VINOM uses on vinomai.com, and how to change your choices.",
+      "refunds": "When you can cancel and get a refund for VINOM credits and subscriptions: the 14-day right to cancel, renewals, business purchases, failed generations and your legal rights."
+    },
+    "archive": {
+      "title": "Archived version",
+      "body": "This is the text that was in force from {date} until it was replaced on {replaced}. It is kept as a record and no longer applies to new purchases.",
+      "currentTitle": "Permanent link to this version",
+      "currentBody": "This is the text in force since {date}, and it is the current version. This link will always show this exact text, even after the document changes.",
+      "readCurrent": "Read the current version",
+      "metaTitle": "{doc} — version of {date}"
+    },
+    "versions": {
+      "title": "Versions of this document",
+      "note": "Every change is published as a new version. Each version keeps its own permanent link.",
+      "current": "Current"
     }
   },
   "company": {

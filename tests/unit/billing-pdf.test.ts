@@ -31,6 +31,7 @@ const invoice: BillingDoc = {
     companyAddress: 'Office 1204, Al Shatha Tower\nDubai Media City, Dubai',
   },
   payment: { brand: 'visa', last4: '4242', transactionId: 'pi_test_123' },
+  receiptUrl: 'https://pay.stripe.com/receipts/payment/test_receipt_123',
   verifyUrl: 'https://vinomai.com/verify/inv_7f3k9q2m8x',
 };
 
@@ -94,11 +95,16 @@ describe('renderBillingPdf', () => {
         expect(raw).not.toMatch(/\/BaseFont \/Helvetica/);
       });
 
-      it.skipIf(!pdftotext)('has selectable text with no VAT line', async () => {
+      it.skipIf(!pdftotext)('is an order/refund record: Stripe is merchant of record, no tax line of ours', async () => {
         const { file } = await render(doc, name);
         const t = text(file);
         expect(t).not.toMatch(/VAT/i);
         expect(t).not.toMatch(/ضريبة/);
+        expect(t).not.toMatch(/\bInvoice\b/);
+        expect(t).toContain(doc.kind === 'invoice' ? 'Order record' : 'Refund record');
+        expect(t.replace(/\s+/g, '')).toContain(doc.kind === 'invoice' ? 'TOTALCHARGEDBYSTRIPE' : 'TOTALREFUNDEDBYSTRIPE');
+        expect(t).toContain('(incl. any applicable tax)');
+        expect(t).toContain('Stripe is the merchant of record');
         expect(t).toContain(doc.number);
         expect(t).toContain('Rival Shop Ltd');
         expect(t).toContain('16752484');
@@ -110,6 +116,7 @@ describe('renderBillingPdf', () => {
           expect(t).toContain('pi_test_123');
           expect(t).toContain('20 December 2026');
           expect(t).toContain('Haddad Studio FZ-LLC');
+          expect(t).toContain('https://pay.stripe.com/receipts/payment/test_receipt_123');
         } else {
           expect(t).toContain('VIN-2026-000001');
           expect(t).not.toContain('Haddad Studio');

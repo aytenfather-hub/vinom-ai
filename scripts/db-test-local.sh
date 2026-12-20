@@ -32,6 +32,9 @@ done
 echo "▸ RLS + credits tests"
 "${PSQL[@]}" -f "$ROOT/supabase/tests/rls.test.sql" | grep -v '^$'
 
+echo "▸ order evidence (first-use attribution, append-only records)"
+"${PSQL[@]}" -f "$ROOT/supabase/tests/order_evidence.test.sql" | grep -v '^$'
+
 echo "▸ concurrency: 40 parallel reserves of 1 credit against a balance of 20"
 U='00000000-0000-4000-8000-0000000000dd'
 "${PSQL[@]}" -c "insert into auth.users (id, email) values ('$U', 'race@test.local');" \

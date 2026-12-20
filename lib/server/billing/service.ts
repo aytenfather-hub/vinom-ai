@@ -2,13 +2,13 @@ import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { siteUrl } from '@/lib/env';
 import { pathPrefix } from '@/i18n/routing';
-import { COMPANY_LINE } from '@/config/company';
-import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
+import { COMPANY_LINE, TERMS_VERSION } from '@/config/company';
 import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
 import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, packProduct, planProduct, type Interval, type Product } from './catalog';
-import { paymentsState, stripe, type StripeEvent } from './stripe';
+import { managedPaymentsParams, MANAGED_PAYMENTS_API_VERSION, paymentsState, PRODUCT_TAX_CODE, stripe, type StripeEvent } from './stripe';
+import { termsUrlFor, type RequestMeta } from './evidence';
 
 type Locale = 'en' | 'ar';
 const db = () => createServiceClient();
@@ -23,14 +23,29 @@ export type CheckoutInput =
   | { kind: 'credits'; packId: string; consent: true; locale: Locale }
   | { kind: 'subscription'; planId: string; interval: Interval; consent: true; locale: Locale };
 
+/** The line item of one product: priced here, with the Managed Payments tax code. */
+export function lineItemFor(product: Product) {
+  return {
+    quantity: 1,
+    price_data: {
+      currency: 'usd',
+      unit_amount: product.amountMinor,
+      product_data: { name: `VINOM — ${product.name.en}`, tax_code: PRODUCT_TAX_CODE },
+      ...(product.kind === 'subscription' ? { recurring: { interval: product.interval } } : {}),
+    },
+  };
+}
+
 export type CheckoutResult = { ok: true; url: string; orderId: string } | { ok: false; status: number; code: string; message: string };
 
 /**
- * Opens a Stripe Checkout page for a product priced here. The order row (with the immediate-access
- * consent, its time, its exact words and the Terms version) is written before Stripe is called, so
- * every payment has its consent on record.
+ * Opens a Stripe Checkout page (Managed Payments: Stripe is the merchant of record) for a product priced here.
+ * The order row and its evidence row (the exact immediate-access words shown, that the box was ticked, time, Terms
+ * version, IP and user agent from the request headers) are written before Stripe is called: no evidence, no payment.
  */
-export async function createCheckout(user: { id: string; email: string }, input: CheckoutInput): Promise<CheckoutResult> {
+export async function createCheckout(user: { id: string; email: string }, input: CheckoutInput, evidence: RequestMeta = { ip: null, userAgent: null }): Promise<CheckoutResult> {
+  // the route already refuses a missing box; this is the same rule where the order is made
+  if ((input as { consent?: unknown }).consent !== true) return { ok: false, status: 400, code: 'consent_required', message: 'Please tick the box to continue' };
   const state = await currentPaymentsState();
   if (!state.open) return { ok: false, status: 503, code: state.reason === 'not_configured' ? 'not_configured' : 'coming_soon', message: 'Payments are not open yet' };
   const product = input.kind === 'credits' ? packProduct(input.packId) : planProduct(input.planId, input.interval);
@@ -57,12 +72,26 @@ export async function createCheckout(user: { id: string; email: string }, input:
       immediate_access_consent: true,
       consent_at: now,
       consent_text: `${IMMEDIATE_ACCESS_VERSION} | ${input.locale} | ${IMMEDIATE_ACCESS_TEXT[input.locale]}`,
-      terms_version: LEGAL_UPDATED,
+      terms_version: TERMS_VERSION,
       livemode: state.livemode,
     })
     .select('id')
     .single();
   if (error || !order) throw error ?? new Error('order_insert_failed');
+  // dispute evidence: append-only, kept 6 years. If it cannot be written the checkout does not open.
+  const { error: evErr } = await sb.from('order_consents').insert({
+    order_id: order.id,
+    user_id: user.id,
+    consented_at: now,
+    consent_checked: true,
+    consent_text: IMMEDIATE_ACCESS_TEXT[input.locale],
+    consent_text_version: IMMEDIATE_ACCESS_VERSION,
+    locale: input.locale,
+    terms_version: TERMS_VERSION,
+    ip: evidence.ip,
+    user_agent: evidence.userAgent,
+  });
+  if (evErr) throw evErr;
 
   const base = `${siteUrl()}${pathPrefix(input.locale)}/app/settings/billing`;
   const meta = {
@@ -71,21 +100,13 @@ export async function createCheckout(user: { id: string; email: string }, input:
     kind: product.kind,
     ...(product.kind === 'subscription' ? { plan_id: product.planId, interval: product.interval } : { pack_id: product.packId }),
   };
-  const lineItem = {
-    quantity: 1,
-    price_data: {
-      currency: 'usd',
-      unit_amount: product.amountMinor,
-      product_data: { name: `VINOM — ${product.name.en}` },
-      ...(product.kind === 'subscription' ? { recurring: { interval: product.interval } } : {}),
-    },
-  };
   const session = await stripe<{ id: string; url: string }>(
     'POST',
     '/checkout/sessions',
     {
       mode: product.kind === 'subscription' ? 'subscription' : 'payment',
-      line_items: [lineItem],
+      line_items: [lineItemFor(product)],
+      ...managedPaymentsParams(),
       client_reference_id: user.id,
       ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : { customer_email: user.email }),
       ...(product.kind === 'credits' && !sub?.stripe_customer_id ? { customer_creation: 'always' } : {}),
@@ -98,7 +119,7 @@ export async function createCheckout(user: { id: string; email: string }, input:
       custom_text: { submit: { message: COMPANY_LINE.en } },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
     },
-    { idempotencyKey: `checkout:${order.id}` },
+    { idempotencyKey: `checkout:${order.id}`, apiVersion: MANAGED_PAYMENTS_API_VERSION },
   );
   await sb.from('billing_orders').update({ stripe_session_id: session.id }).eq('id', order.id);
   return { ok: true, url: session.url, orderId: order.id };
@@ -161,12 +182,15 @@ async function onCheckoutCompleted(s: Obj, livemode: boolean): Promise<string> {
   if (s.payment_status !== 'paid') return 'awaiting_payment';
   const pi = idOf(s.payment_intent);
   if (!pi) return 'no_payment_intent';
-  await db().from('billing_orders').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', order.id).eq('status', 'pending');
+  // payment_ref = the credit_ledger ref of this order's grant (first-use attribution)
+  await db().from('billing_orders').update({ status: 'paid', paid_at: new Date().toISOString(), payment_ref: pi }).eq('id', order.id).eq('status', 'pending');
   const product = order.pack_id ? packProduct(order.pack_id) : null;
   if (!product || product.kind !== 'credits') return 'unknown_pack';
   await grantOnce(order.user_id, order.credits, 'purchase', `Credits · ${product.name.en}`, pi);
   const intent = await stripe<Obj>('GET', `/payment_intents/${pi}`, { expand: ['latest_charge'] });
   const charge = obj(intent.latest_charge);
+  const receiptUrl = str(charge.receipt_url);
+  if (receiptUrl) await db().from('billing_orders').update({ receipt_url: receiptUrl }).eq('id', order.id);
   await issueInvoice({
     userId: order.user_id,
     orderId: order.id,
@@ -179,6 +203,9 @@ async function onCheckoutCompleted(s: Obj, livemode: boolean): Promise<string> {
     payment: paymentOf(charge, pi),
     receiptKind: 'credits',
     consentAt: order.consent_at,
+    termsVersion: order.terms_version,
+    receiptUrl,
+    listAmountMinor: order.amount_minor,
   });
   return 'credits_granted';
 }
@@ -198,6 +225,7 @@ async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
   const order = first ? await orderFor(str(meta.order_id), userId) : null;
   if (first && order && order.livemode !== livemode) return 'mode_mismatch';
 
+  if (first && order) await db().from('billing_orders').update({ payment_ref: invoiceId }).eq('id', order.id).is('payment_ref', null);
   await syncSubscription(await stripe<Obj>('GET', `/subscriptions/${subId}`), false);
   // plan credits for this period (yearly plans: the first month now, the rest monthly from the billing cron)
   await grantOnce(userId, product.monthlyCredits, 'subscription', `${product.name.en} · credits`, invoiceId);
@@ -205,6 +233,9 @@ async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
   const period = obj(line.period);
   const chargeId = idOf(inv.charge);
   const charge = chargeId ? await stripe<Obj>('GET', `/charges/${chargeId}`) : {};
+  // Stripe's official receipt: the charge receipt, else the hosted invoice page
+  const receiptUrl = str(charge.receipt_url) ?? str(inv.hosted_invoice_url);
+  if (first && order && receiptUrl) await db().from('billing_orders').update({ receipt_url: receiptUrl }).eq('id', order.id);
   await issueInvoice({
     userId,
     orderId: order?.id ?? null,
@@ -218,6 +249,9 @@ async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
     payment: paymentOf(charge, idOf(inv.payment_intent) ?? invoiceId),
     receiptKind: first ? 'subscription' : 'renewal',
     consentAt: order?.consent_at,
+    termsVersion: order?.terms_version,
+    receiptUrl,
+    listAmountMinor: product.amountMinor,
   });
   return 'invoice_paid';
 }
@@ -268,7 +302,7 @@ async function onChargeRefunded(charge: Obj, livemode: boolean): Promise<string>
     if (r.status !== 'succeeded' || !num(r.amount)) continue;
     const before = await db().from('billing_documents').select('id', { count: 'exact', head: true }).eq('stripe_ref', String(r.id));
     if ((before.count ?? 0) > 0) continue;
-    await issueCreditNote({ original, refundId: String(r.id), amountMinor: num(r.amount)!, livemode, at: iso(num(r.created)) });
+    await issueCreditNote({ original, refundId: String(r.id), amountMinor: num(r.amount)!, livemode, at: iso(num(r.created)), receiptUrl: str(charge.receipt_url) });
     issued++;
   }
   return `credit_notes:${issued}`;
@@ -359,6 +393,10 @@ async function issueInvoice(a: {
   payment: BillingDoc['payment'];
   receiptKind: 'credits' | 'subscription' | 'renewal';
   consentAt?: string | null;
+  termsVersion?: string | null;
+  receiptUrl?: string;
+  /** our price of the product; `amountMinor` is what Stripe charged (incl. any tax it added) */
+  listAmountMinor: number;
 }) {
   const sb = db();
   const { data: existing } = await sb.from('billing_documents').select('id').eq('stripe_ref', a.stripeRef).maybeSingle();
@@ -369,10 +407,11 @@ async function issueInvoice(a: {
     paidAt: a.paidAt,
     ...(a.period ? { period: a.period } : {}),
     currency: a.currency,
-    lines: [lineFor(a.product, a.amountMinor)],
+    lines: [lineFor(a.product, a.listAmountMinor)],
     total: a.amountMinor,
     customer,
     payment: a.payment,
+    ...(a.receiptUrl ? { receiptUrl: a.receiptUrl } : {}),
   };
   const { data: doc, error } = await sb.rpc('issue_billing_document', {
     p_kind: 'invoice', p_livemode: a.livemode, p_user: a.userId, p_order: a.orderId as string, p_original: null as unknown as string,
@@ -380,12 +419,12 @@ async function issueInvoice(a: {
   });
   if (error || !doc) throw error ?? new Error('issue_failed');
   const row = doc as unknown as { id: string; kind: string; number: string; issued_at: string; verify_token: string; snapshot: Json };
-  await mailDocument(row, null, locale, customer.email, a.product.name, a.receiptKind, a.consentAt ?? undefined).catch((e) =>
+  await mailDocument(row, null, locale, customer.email, a.product.name, a.receiptKind, a.consentAt ?? undefined, a.termsVersion ?? undefined).catch((e) =>
     console.warn('[billing] receipt email not sent', row.number, (e as Error).message?.slice(0, 120)),
   );
 }
 
-async function issueCreditNote(a: { original: { id: string; user_id: string; order_id: string | null; currency: string; number: string; issued_at: string; snapshot: Json }; refundId: string; amountMinor: number; livemode: boolean; at?: string }) {
+async function issueCreditNote(a: { original: { id: string; user_id: string; order_id: string | null; currency: string; number: string; issued_at: string; snapshot: Json }; refundId: string; amountMinor: number; livemode: boolean; at?: string; receiptUrl?: string }) {
   const snapOrig = a.original.snapshot as unknown as DocSnapshot;
   const { locale, customer } = await customerOf(a.original.user_id);
   const base = snapOrig.lines[0];
@@ -396,7 +435,8 @@ async function issueCreditNote(a: { original: { id: string; user_id: string; ord
     total: a.amountMinor,
     customer,
     payment: { ...snapOrig.payment, transactionId: a.refundId },
-    reason: { en: 'Refund of the original invoice', ar: 'استرداد مبلغ الفاتورة الأصلية' },
+    reason: { en: 'Refund of the original order (refunded by Stripe)', ar: 'استرداد مبلغ الطلب الأصلي (أعاده Stripe)' },
+    ...(a.receiptUrl ? { receiptUrl: a.receiptUrl } : {}),
   };
   const { data: doc, error } = await db().rpc('issue_billing_document', {
     p_kind: 'credit_note', p_livemode: a.livemode, p_user: a.original.user_id, p_order: a.original.order_id as string, p_original: a.original.id,
@@ -418,6 +458,7 @@ export async function mailDocument(
   name?: L10nText,
   receiptKind: 'credits' | 'subscription' | 'renewal' = 'credits',
   consentAt?: string,
+  termsVersion?: string,
 ) {
   if (!to) return;
   const [{ renderBillingPdf }, { sendEmail }, { renderLayout }, tpl] = await Promise.all([
@@ -437,12 +478,14 @@ export async function mailDocument(
           kind: receiptKind,
           description: name ?? doc.lines[0]!.description,
           amountText,
-          invoiceNumber: doc.number,
+          recordNumber: doc.number,
           paidAt: doc.paidAt ?? doc.issuedAt,
-          invoiceUrl: url,
+          recordUrl: url,
+          ...(doc.receiptUrl ? { stripeReceiptUrl: doc.receiptUrl } : {}),
           ...(consentAt ? { immediateAccessConsent: { at: consentAt } } : {}),
+          ...(termsVersion ? { terms: { version: termsVersion, url: termsUrlFor(termsVersion, locale) } } : {}),
         })
-      : tpl.creditNoteEmail(locale, { name: doc.customer.name, creditNoteNumber: doc.number, invoiceNumber: original?.number ?? '', amountText, url });
+      : tpl.creditNoteEmail(locale, { name: doc.customer.name, creditNoteNumber: doc.number, invoiceNumber: original?.number ?? '', amountText, url, ...(doc.receiptUrl ? { stripeReceiptUrl: doc.receiptUrl } : {}) });
   const mail = renderLayout(locale, siteUrl(), content);
   await sendEmail(
     {

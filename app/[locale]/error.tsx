@@ -40,6 +40,7 @@ export default function LocaleError({ error, retry, reset }: { error: unknown; r
           <Link href={LEGAL_PATHS.acceptableUse} className="hover:text-text">{tf('acceptableUse')}</Link>
           <Link href={LEGAL_PATHS.privacy} className="hover:text-text">{tf('privacy')}</Link>
           <Link href={LEGAL_PATHS.cookies} className="hover:text-text">{tf('cookies')}</Link>
+          <Link href={LEGAL_PATHS.refunds} className="hover:text-text">{tf('refunds')}</Link>
           <Link href="/about" className="hover:text-text">{tf('about')}</Link>
           <CookieSettingsLink label={tf('cookieSettings')} />
         </nav>

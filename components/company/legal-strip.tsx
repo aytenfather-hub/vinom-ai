@@ -11,7 +11,7 @@ export async function LegalStrip({ className, align = 'center' }: { className?: 
   const locale = await getLocale();
   const links: [string, string][] = [
     [LEGAL_PATHS.terms, t('terms')], [LEGAL_PATHS.acceptableUse, t('acceptableUse')], [LEGAL_PATHS.privacy, t('privacy')],
-    [LEGAL_PATHS.cookies, t('cookies')], ['/about', t('about')], ['/contact', t('contact')],
+    [LEGAL_PATHS.cookies, t('cookies')], [LEGAL_PATHS.refunds, t('refunds')], ['/about', t('about')], ['/contact', t('contact')],
   ];
   return (
     <footer data-testid="legal-strip" className={cn('flex flex-col gap-2 t-caption text-text-muted', align === 'center' ? 'items-center text-center' : 'items-start', className)}>

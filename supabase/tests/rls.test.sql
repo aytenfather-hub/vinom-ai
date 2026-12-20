@@ -105,6 +105,7 @@ select tests.throws('select public.is_admin()', 'does not exist', 'anon: role he
 select tests.ok((select count(*) from pg_policies where schemaname = 'public' and qual ~ 'auth\.uid\(\)' and qual !~ 'SELECT auth\.uid\(\)') = 0, 'policies evaluate auth.uid() once per query');
 select tests.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                   where n.nspname = 'public' and p.prosecdef
+                    and p.proname <> 'verify_billing_document' -- public on purpose: /verify/<token> (returns no personal data)
                     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))) = 0,
                 'no SECURITY DEFINER function in public is callable by clients');
 select tests.ok((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace

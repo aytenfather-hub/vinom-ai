@@ -205,19 +205,21 @@ function allEmails(l: EmailLocale): Record<string, EmailContent> {
       kind: 'credits',
       description: { en: '1,000 credits', ar: '1,000 رصيد' },
       amountText: '£12.00',
-      invoiceNumber: 'VIN-2026-000123',
+      recordNumber: 'VIN-2026-000123',
       paidAt: '2026-12-18T09:31:00Z',
-      invoiceUrl: `${SITE2}/${l}/app/billing/invoices/VIN-2026-000123`,
+      recordUrl: `${SITE2}/${l}/app/settings/billing#invoices`,
+      stripeReceiptUrl: 'https://pay.stripe.com/receipts/payment/test_abc',
       immediateAccessConsent: { at: consentAt },
+      terms: { version: '2026-12-20', url: `${SITE2}/${l}/legal/terms/v/2026-12-20` },
     }),
     receipt_subscription: receiptEmail(l, {
       name,
       kind: 'subscription',
       description: { en: 'Pro plan, monthly', ar: 'خطة Pro، شهري' },
       amountText: '£19.00',
-      invoiceNumber: 'VIN-2026-000124',
+      recordNumber: 'VIN-2026-000124',
       paidAt: '2026-12-18T09:31:00Z',
-      invoiceUrl: `${SITE2}/${l}/app/billing/invoices/VIN-2026-000124`,
+      recordUrl: `${SITE2}/${l}/app/settings/billing#invoices`,
     }),
     renewal_reminder: renewalReminderEmail(l, { name, planName: 'Pro', amountText: '£190.00', renewsOn: '2027-01-15', interval: 'yearly', manageUrl: `${SITE2}/${l}/app/settings/billing` }),
     trial_ending: trialEndingEmail(l, { name, planName: 'Pro', amountText: '£19.00', chargesOn: '2026-12-27', manageUrl: `${SITE2}/${l}/app/settings/billing` }),
@@ -282,17 +284,27 @@ describe('one footer on every email', () => {
 });
 
 describe('billing emails', () => {
-  it('receipt with immediate-access consent repeats the consent, in both languages', () => {
+  it('order confirmation repeats the immediate-access sentence, amount, pack and the versioned Terms link, in both languages', () => {
     const en = renderLayout('en', SITE2, allEmails('en').receipt);
     const date = formatEmailDate('en', consentAt);
     expect(date).toBe('18 December 2026');
-    expect(en.text).toContain(
-      `You asked for immediate access and confirmed you understand you lose your 14-day right to cancel once you start using your credits (confirmed on ${date}).`,
-    );
-    expect(en.html).toContain('confirmed on 18 December 2026');
+    expect(en.text).toContain('You requested immediate access and acknowledged that you lose your 14-day right to cancel once you start using the credits.');
+    expect(en.text).toContain(`(Confirmed on ${date}.)`);
+    expect(en.text).toContain('£12.00');
+    expect(en.text).toContain('1,000 credits');
+    expect(en.text).toContain(`${SITE2}/en/legal/terms/v/2026-12-20`);
+    expect(en.html).toContain(`href="${SITE2}/en/legal/terms/v/2026-12-20"`);
+    expect(en.text).toContain('https://pay.stripe.com/receipts/payment/test_abc');
+    expect(en.text).toMatch(/merchant of record/);
+    expect(en.subject).toContain('order');
     expect(en.text).toMatch(/PDF/);
     const ar = renderLayout('ar', SITE2, allEmails('ar').receipt);
-    expect(ar.text).toContain('طلبت الوصول الفوري وأكّدت أنك تفهم أنك تفقد حقك في الإلغاء خلال 14 يوماً بمجرد أن تبدأ باستخدام رصيدك (تم التأكيد في 18 ديسمبر 2026).');
+    expect(ar.text).toContain('طلبت البدء الفوري وأقررت بأنك تفقد حق الإلغاء خلال 14 يوماً بمجرد بدء الاستعمال.');
+    expect(ar.text).toContain('(تم التأكيد في 18 ديسمبر 2026.)');
+    expect(ar.text).toContain('£12.00');
+    expect(ar.text).toContain('1,000 رصيد');
+    expect(ar.text).toContain(`${SITE2}/ar/legal/terms/v/2026-12-20`);
+    expect(ar.html).toContain(`href="${SITE2}/ar/legal/terms/v/2026-12-20"`);
     expect(ar.text).toContain('PDF');
   });
 

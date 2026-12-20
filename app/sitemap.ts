@@ -6,7 +6,7 @@ import { helpArticles } from '@/lib/content/help';
 import { models } from '@/lib/catalog/models';
 import { TOOL_CATEGORIES } from '@/components/marketing/tools-directory';
 
-const STATIC = ['', '/pricing', '/models', '/tools', '/explore', '/presets', '/creators', '/blog', '/changelog', '/help', '/about', '/contact', '/developers', '/enterprise', '/referral', '/legal/terms', '/legal/acceptable-use', '/legal/privacy', '/legal/cookies'];
+const STATIC = ['', '/pricing', '/models', '/tools', '/explore', '/presets', '/creators', '/blog', '/changelog', '/help', '/about', '/contact', '/developers', '/enterprise', '/referral', '/legal/terms', '/legal/acceptable-use', '/legal/privacy', '/legal/cookies', '/legal/refunds'];
 
 /** Every public page in Arabic and English, each with hreflang alternates. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -6,6 +6,11 @@ create role anon nologin noinherit;
 create role authenticated nologin noinherit;
 create role service_role nologin noinherit bypassrls;
 
+-- Supabase installs pgcrypto in the `extensions` schema (billing_documents uses extensions.gen_random_bytes)
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
+
 -- ------------------------------------------------------------------ auth
 create schema auth;
 create table auth.users (

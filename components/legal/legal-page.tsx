@@ -1,20 +1,37 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ChevronDown, FileText, Scale } from 'lucide-react';
+import { Archive, ChevronDown, FileText, History, Scale } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { LEGAL_TEXTS, LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 import { parseLegal, type Block, type Inline } from '@/lib/legal/markdown';
-import { COMPANY } from '@/config/company';
+import { COMPANY, LEGAL_VERSION_LIST, TERMS_VERSION, legalVersionPath } from '@/config/company';
 import { cn } from '@/lib/utils';
 import { LegalToc } from '@/components/company/legal-toc';
 import { ClauseLink, PrintButton } from './legal-actions';
 
-export const LEGAL_DOCS = ['terms', 'acceptable-use', 'privacy', 'cookies'] as const;
+export const LEGAL_DOCS = ['terms', 'acceptable-use', 'privacy', 'cookies', 'refunds'] as const;
 export type LegalDocKey = (typeof LEGAL_DOCS)[number];
 export const isLegalDoc = (d: string): d is LegalDocKey => (LEGAL_DOCS as readonly string[]).includes(d);
 
 export function legalDoc(doc: LegalDocKey, locale: string) {
   return parseLegal(LEGAL_TEXTS[locale === 'ar' ? 'ar' : 'en'][doc]);
 }
+
+/** Versions (newest first) that contain this document. */
+export const versionsOf = (doc: LegalDocKey) => LEGAL_VERSION_LIST.filter((v) => v.docs.includes(doc)).map((v) => v.version);
+
+/** '2026-12-20' → '20 December 2026' / '20 ديسمبر 2026' (same format as the texts' "Last updated"). */
+export function formatLegalDate(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** In an archived text, links to other legal documents point to the same version (when that version has them). */
+export function pinLinksToVersion(md: string, version: string) {
+  const docs = LEGAL_VERSION_LIST.find((v) => v.version === version)?.docs ?? [];
+  return md.replace(/\]\(\/legal\/([a-z-]+)\)/g, (m, d: string) => (docs.includes(d) ? `](${legalVersionPath(d, version)})` : m));
+}
+
+/** An archived version of a document: its frozen text (content/legal/versions). */
+export interface LegalVersionSource { version: string; md: string }
 
 function Inl({ c, pendingLabel }: { c: Inline[]; pendingLabel: string }) {
   return (
@@ -95,11 +112,17 @@ function Blocks({ blocks, pendingLabel, copyLabel }: { blocks: Block[]; pendingL
   );
 }
 
-export async function LegalPage({ doc }: { doc: LegalDocKey }) {
+export async function LegalPage({ doc, source }: { doc: LegalDocKey; source?: LegalVersionSource }) {
   const t = await getTranslations('legal.page');
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const d = legalDoc(doc, locale);
+  const d = source ? parseLegal(pinLinksToVersion(source.md, source.version)) : legalDoc(doc, locale);
+  const version = source?.version ?? TERMS_VERSION;
+  const versions = versionsOf(doc);
+  const isCurrent = version === TERMS_VERSION;
+  const replacedOn = versions[versions.indexOf(version) - 1];
+  const selfHref = source ? legalVersionPath(doc, version) : `/legal/${doc}`;
+  const docHref = (x: LegalDocKey) => (source && LEGAL_VERSION_LIST.find((v) => v.version === version)?.docs.includes(x) ? legalVersionPath(x, version) : `/legal/${x}`);
   const pendingLabel = t('pending');
   const copyLabel = t('copyLink');
   const hasPending = JSON.stringify(d).includes('"pending"');
@@ -110,14 +133,25 @@ export async function LegalPage({ doc }: { doc: LegalDocKey }) {
         <span className="inline-flex items-center gap-2 t-label text-text-muted"><Scale className="size-4" aria-hidden />{t('eyebrow')} · VINOM</span>
         <h1 className="t-display-l">{d.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 t-body text-text-muted">
-          <span data-testid="legal-updated">{t('updated')}: <time dateTime={LEGAL_UPDATED} className="font-semibold text-text">{d.updated}</time></span>
+          <span data-testid="legal-updated">{t('updated')}: <time dateTime={source ? version : LEGAL_UPDATED} className="font-semibold text-text">{d.updated}</time></span>
           <span aria-hidden className="hidden sm:inline">·</span>
-          <Link href={`/legal/${doc}`} locale={ar ? 'en' : 'ar'} lang={ar ? 'en' : 'ar'} className="font-semibold text-text underline underline-offset-4 print:hidden">{t('otherLang')}</Link>
+          <Link href={selfHref} locale={ar ? 'en' : 'ar'} lang={ar ? 'en' : 'ar'} className="font-semibold text-text underline underline-offset-4 print:hidden">{t('otherLang')}</Link>
           <PrintButton label={t('print')} />
         </div>
         <div role="note" data-testid="legal-governing" className="rounded-md border border-line bg-surface-2 p-4 t-body text-text">
           {ar ? <p>{t('governingAr')}</p> : <p>{t('governing')} <span lang="ar" dir="rtl" className="block pt-1 text-text-muted">{t('governingAr')}</span></p>}
         </div>
+        {source ? (
+          <div role="note" data-testid="legal-archived" data-version={version} className={cn('flex flex-col gap-2 rounded-md border p-4 t-body print:border-black print:text-black', isCurrent ? 'border-line bg-surface-2 text-text' : 'border-warning/50 bg-warning/10 text-text')}>
+            <p className="inline-flex items-center gap-2 font-semibold"><Archive className="size-4 shrink-0" aria-hidden />{isCurrent ? t('archive.currentTitle') : t('archive.title')}</p>
+            <p className="text-text-muted print:text-black">
+              {isCurrent
+                ? t('archive.currentBody', { date: formatLegalDate(version, locale) })
+                : t('archive.body', { date: formatLegalDate(version, locale), replaced: formatLegalDate(replacedOn ?? TERMS_VERSION, locale) })}
+            </p>
+            <Link href={`/legal/${doc}`} data-testid="legal-archived-current" className="w-fit font-semibold text-text underline underline-offset-4 print:hidden">{t('archive.readCurrent')}</Link>
+          </div>
+        ) : null}
         {hasPending ? (
           <p role="note" data-testid="legal-pending-note" className="rounded-md border border-warning/50 bg-warning/10 p-3 t-caption font-semibold text-warning print:hidden">{t('pendingNote')}</p>
         ) : null}
@@ -162,12 +196,27 @@ export async function LegalPage({ doc }: { doc: LegalDocKey }) {
             <Link href="/contact" className="mt-3 inline-flex t-label text-ember-ink underline-offset-4 hover:underline">{t('contact')}</Link>
           </section>
 
+          <section aria-labelledby="legal-versions" data-testid="legal-versions" className="print:hidden">
+            <h2 id="legal-versions" className="mb-1 inline-flex items-center gap-2 t-label text-text"><History className="size-4" aria-hidden />{t('versions.title')}</h2>
+            <p className="mb-3 t-caption text-text-muted">{t('versions.note')}</p>
+            <ul className="flex flex-col gap-1.5">
+              {versions.map((v) => (
+                <li key={v} className="flex flex-wrap items-center gap-x-3 gap-y-1 t-body">
+                  <Link href={legalVersionPath(doc, v)} aria-current={v === version && source ? 'page' : undefined} className={cn('font-semibold underline underline-offset-4', v === version && source ? 'text-ember-ink' : 'text-text')}>
+                    <time dateTime={v}>{formatLegalDate(v, locale)}</time>
+                  </Link>
+                  {v === TERMS_VERSION ? <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 t-caption text-text-muted">{t('versions.current')}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <nav aria-label={t('related')} className="print:hidden">
             <p className="mb-3 t-label text-text">{t('related')}</p>
-            <ul className="grid gap-2 sm:grid-cols-3">
+            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {LEGAL_DOCS.filter((x) => x !== doc).map((x) => (
                 <li key={x}>
-                  <Link href={`/legal/${x}`} className="flex h-full items-center gap-3 rounded-md border border-line bg-surface-1 p-3 t-label text-text hover:bg-surface-2">
+                  <Link href={docHref(x)} className="flex h-full items-center gap-3 rounded-md border border-line bg-surface-1 p-3 t-label text-text hover:bg-surface-2">
                     <FileText className="size-4 shrink-0 text-text-muted" aria-hidden />{t(`docs.${x}`)}
                   </Link>
                 </li>
