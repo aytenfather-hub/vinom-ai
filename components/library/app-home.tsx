@@ -11,6 +11,7 @@ import { PillTabs } from '@/components/ui/tabs';
 import { Icon } from '@/components/ui/icon';
 import { Credits } from '@/components/ui/spark';
 import { GenArt } from '@/components/media/gen-art';
+import { ToolCardMedia } from '@/components/marketing/tool-card-media';
 import { MediaTile } from '@/components/media/media-tile';
 import { FailedTile, PendingTile, genCaption } from '@/components/studio/result-card';
 import { useExplore, useGenerations, useMe } from '@/lib/api/hooks';
@@ -125,12 +126,13 @@ function FeaturedTools() {
       <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" data-testid="featured-tools">
         {featured.map((tool) => (
           <Link key={tool.slug} href={tool.href} className="group w-[200px] shrink-0 snap-start overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:border-text-muted md:w-[220px]">
-            <GenArt seed={tool.seed} rounded={false} className="aspect-[16/10]">
-              <div className="flex aspect-[16/10] items-start justify-between p-3">
+            <div className="relative aspect-[16/10] overflow-hidden">
+              <ToolCardMedia slug={tool.slug} seed={tool.seed} alt={l10n(tool.name, locale)} />
+              <div className="relative flex items-start justify-between p-3">
                 <span className="grid size-9 place-items-center rounded-md bg-scrim text-bone backdrop-blur-sm"><Icon name={tool.icon} className="size-4" /></span>
                 {tool.tags?.[0] ? <Badge variant={tool.tags[0] === 'new' ? 'new' : tool.tags[0] === 'pro' ? 'pro' : 'neutral'}>{t(`tags.${tool.tags[0]}`)}</Badge> : null}
               </div>
-            </GenArt>
+            </div>
             <div className="p-3">
               <p className="truncate t-label text-text">{l10n(tool.name, locale)}</p>
               <p className="mt-0.5 line-clamp-2 min-h-[2.6em] t-caption text-text-muted">{l10n(tool.description, locale)}</p>

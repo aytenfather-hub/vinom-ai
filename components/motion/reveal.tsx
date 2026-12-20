@@ -1,11 +1,22 @@
 'use client';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { loadGsap, onIdle, prefersReducedMotion } from './gsap';
+import { loadGsap, prefersReducedMotion } from './gsap';
+
+/** fires `run` once, just before `el` scrolls into view (120px early). Content is never hidden before that. */
+function onNearView(el: Element, run: () => void): () => void {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { io.disconnect(); run(); }
+  }, { rootMargin: '0px 0px 120px 0px' });
+  io.observe(el);
+  return () => io.disconnect();
+}
 
 /**
- * Scroll reveal (GSAP ScrollTrigger, lazy). Animates `[data-reveal]` descendants (or direct children)
- * that start BELOW the fold, so nothing visible ever flashes. No-op with reduced motion and on touch devices.
+ * Scroll reveal. Children that start below the fold rise in as they reach the screen.
+ * Content is visible by default: nothing is hidden until the moment it enters, and the Web Animations API
+ * restores it on its own when the animation ends, so a still capture, a crawler or a fast scroll never
+ * sees an empty block. No-op with reduced motion and on touch devices.
  */
 export function Reveal({ children, className, stagger = 0.08, y = 28, as = 'div', id }: {
   children: React.ReactNode; className?: string; stagger?: number; y?: number; as?: 'div' | 'section' | 'ul'; id?: string;
@@ -13,29 +24,25 @@ export function Reveal({ children, className, stagger = 0.08, y = 28, as = 'div'
   const ref = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
     const el = ref.current;
-    // touch devices skip scroll reveals (like Lenis): content is simply there, no GSAP on a phone CPU
-    if (!el || prefersReducedMotion() || window.matchMedia('(hover: none)').matches) return;
-    let revert = () => {};
-    let dead = false;
-    const cancel = onIdle(() => {
-      loadGsap().then(({ gsap, ScrollTrigger }) => {
-        if (dead) return;
-        const marked = el.querySelectorAll<HTMLElement>('[data-reveal]');
-        const all = marked.length ? Array.from(marked) : (Array.from(el.children) as HTMLElement[]);
-        const targets = all.filter((n) => n.getBoundingClientRect().top > window.innerHeight);
-        if (!targets.length) return;
-        const ctx = gsap.context(() => {
-          gsap.set(targets, { opacity: 0, y });
-          ScrollTrigger.batch(targets, {
-            start: 'top 92%',
-            once: true,
-            onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.8, stagger, ease: 'power3.out', overwrite: true, clearProps: 'transform' }),
-          });
-        }, el);
-        revert = () => ctx.revert();
-      });
-    });
-    return () => { dead = true; cancel(); revert(); };
+    if (!el || prefersReducedMotion() || window.matchMedia('(hover: none)').matches || typeof IntersectionObserver === 'undefined') return;
+    const marked = el.querySelectorAll<HTMLElement>('[data-reveal]');
+    const all = marked.length ? Array.from(marked) : (Array.from(el.children) as HTMLElement[]);
+    const targets = all.filter((n) => n.getBoundingClientRect().top > window.innerHeight);
+    if (!targets.length) return;
+    const anims: Animation[] = [];
+    const io = new IntersectionObserver((entries) => {
+      let i = 0;
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        anims.push((e.target as HTMLElement).animate(
+          [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }],
+          { duration: 700, delay: Math.min(i++, 6) * stagger * 1000, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
+        ));
+      }
+    }, { rootMargin: '0px 0px 120px 0px' });
+    targets.forEach((t) => io.observe(t));
+    return () => { io.disconnect(); anims.forEach((a) => a.cancel()); };
   }, [stagger, y]);
   const Tag = as as 'div';
   return <Tag ref={ref as React.Ref<HTMLDivElement>} id={id} className={className}>{children}</Tag>;
@@ -81,14 +88,15 @@ export function SplitReveal({ children, as = 'h2', className, trigger = 'scroll'
             stagger: 0.07,
             delay,
             ease: 'power4.out',
-            scrollTrigger: trigger === 'scroll' ? { trigger: el, start: 'top 88%', once: true } : undefined,
           }),
       });
       revert = () => split.revert();
     });
     let cancel = () => {};
+    // scroll headings stay visible until they are about to enter the screen, then split and rise
     if (trigger === 'load') run();
-    else cancel = onIdle(run);
+    else if (typeof IntersectionObserver === 'undefined') return;
+    else cancel = onNearView(el, run);
     return () => { dead = true; cancel(); revert(); };
   }, [trigger, delay]);
   const Tag = as;
