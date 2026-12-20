@@ -1,4 +1,6 @@
 'use client';
+import { sectionSoon } from '@/config/availability';
+import { REAL_ADS } from './types';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'motion/react';
@@ -66,7 +68,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <Tip on={compact} content={t('nav.newProject')}>
-          <button type="button" onClick={newProject} disabled={create.isPending} data-testid="mstudio-new-project"
+          <button type="button" onClick={newProject} disabled={REAL_ADS || create.isPending} title={REAL_ADS ? t('soonProjects') : undefined} data-testid="mstudio-new-project"
             className={cn('mb-1 flex h-10 items-center gap-2.5 rounded-md border border-dashed border-line text-text-muted hover:bg-surface-2 hover:text-text disabled:opacity-60 [&_svg]:size-4', compact ? 'justify-center' : 'px-3')}
             aria-label={t('nav.newProject')}>
             {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
@@ -132,6 +134,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 }
 
 function NavLink({ it, label, active, compact }: { it: NavItem; label: string; active: boolean; compact: boolean }) {
+  const tc = useTranslations('common');
   return (
     <Tip on={compact} content={label}>
       <Link href={it.href} aria-current={active ? 'page' : undefined} aria-label={compact ? label : undefined}
@@ -139,6 +142,7 @@ function NavLink({ it, label, active, compact }: { it: NavItem; label: string; a
         {active && <span className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-ember" aria-hidden />}
         {it.icon}
         {!compact && <span className="truncate">{label}</span>}
+        {!compact && sectionSoon(it.href) && <span className="ms-auto rounded-full bg-surface-3 px-1.5 py-px text-[10px] font-medium leading-4 text-text-muted" data-testid="nav-soon">{tc('comingSoon')}</span>}
       </Link>
     </Tip>
   );

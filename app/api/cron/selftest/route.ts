@@ -1,3 +1,4 @@
+import { scrapeRealProduct } from '@/lib/server/gen/mstudio-real';
 import { createRealCharacter, listRealCharacters } from '@/lib/server/gen/characters-real';
 import { fail, ok } from '@/lib/server/http';
 import { cronGuard } from '@/lib/server/cron';
@@ -45,6 +46,8 @@ type Queued = {
   song?: { idea: string; template: SongTemplate; dialect: SongDialect };
   /** save (or reuse) one of the admin's own characters from library photos before `jobs` run (real characters, @handle) */
   character?: { name: string; handle: string; description?: string; assetIds: string[] };
+  /** marketing studio: read one public product page as the admin (real scrape → Claude → photos into the library) */
+  scrape?: { url: string; locale?: 'ar' | 'en' };
   /** several generations in one run (same admin, same normal path); `assetId` per job = its start frame, else text only */
   jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string }[];
   /** copy finished generations of this admin into the public `site-media` bucket (marketing pages, flag ui.real_media) */
@@ -184,6 +187,11 @@ export async function POST(req: Request) {
     const draft = await writeSong(user.id, q.song).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
     await auditReal(user, 'selftest.song_lyrics', 'user', user.id, { input: q.song, ok: !('error' in draft) });
     return ok({ ran: true, draft });
+  }
+
+  if (q.scrape) {
+    const r = await scrapeRealProduct(user.id, q.scrape.url, q.scrape.locale === 'ar' ? 'ar' : 'en');
+    return ok({ ran: true, scrape: r.ok ? { ...r.product, images: r.product.images.length } : r });
   }
 
   let character: unknown;

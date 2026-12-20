@@ -4,9 +4,13 @@ export type AdType = 'tv-spot' | 'ugc' | 'unboxing' | 'hyper-motion' | 'commerci
 export const AD_TYPES: AdType[] = ['tv-spot', 'ugc', 'unboxing', 'hyper-motion', 'commercial'];
 export const HOOKS = ['problem', 'claim', 'question', 'beforeAfter', 'reveal', 'testimonial'] as const;
 export const SETTINGS = ['studio', 'kitchen', 'street', 'desert', 'office', 'beach', 'majlis', 'gym'] as const;
-export const DURATIONS = [5, 10, 15, 20, 30] as const;
+import { isRealData } from '@/lib/env';
+
+/** Real accounts: one Seedance Lite shot (5 or 10 s, up to 1080p). Demo: the full mock range. */
+export const REAL_ADS = isRealData();
+export const DURATIONS = (REAL_ADS ? [5, 10] : [5, 10, 15, 20, 30]) as readonly number[];
 export const ASPECTS = ['9:16', '1:1', '4:5', '16:9'] as const;
-export const RESOLUTIONS = ['720p', '1080p', '4K'] as const;
+export const RESOLUTIONS = (REAL_ADS ? ['720p', '1080p'] : ['720p', '1080p', '4K']) as readonly ('720p' | '1080p' | '4K')[];
 export const LANGUAGES = ['en', 'ar', 'fr', 'es', 'tr', 'hi'] as const;
 export const BEATS = ['hook', 'problem', 'demo', 'benefit', 'proof', 'cta', 'custom'] as const;
 
@@ -56,7 +60,7 @@ export interface MProject {
   demo?: boolean;
   data: MarketingData;
 }
-export interface ScrapedProduct { url: string; host: string; name: string; price: string; currency: string; images: string[]; benefits: string[] }
+export interface ScrapedProduct { url: string; host: string; name: string; price: string; currency: string; images: string[]; benefits: string[]; /** real: the photos copied into the user's library, same order as images */ assetIds?: string[] }
 export interface AdAnalysis {
   id: string;
   durationSec: number;

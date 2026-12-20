@@ -31,7 +31,8 @@ import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
 import { mentionedCharacters } from './characters-real';
-import { charactersOn } from './characters-gate';
+import { liveOrAdmin } from './characters-gate';
+import { AD_DURATIONS, AD_MODEL, adAspect, adProviderPrompt } from '@/lib/catalog/ad-styles';
 import { characterPrompt, hasMention, planCharacterRefs } from '@/lib/characters/prompt';
 
 /**
@@ -46,7 +47,7 @@ import { characterPrompt, hasMention, planCharacterRefs } from '@/lib/characters
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run', 'edit.video']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run', 'edit.video', 'mstudio.ad']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight']);
 const EDIT_VIDEO_REAL = new Set(['upscale-video']);
 /** longest clip the video upscaler takes (4K: 30 s × 13 ✦ = 390 ✦) */
@@ -230,14 +231,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'apps.run' || tool === 'edit.image' || tool === 'edit.video' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'apps.run' || tool === 'mstudio.ad' || tool === 'edit.image' || tool === 'edit.video' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   let providerPrompt = app ? app.prompt : [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[priceTool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
   const p = sp.data as Record<string, unknown>;
-  const model = app ? app.model : tool === 'edit.image' || tool === 'edit.video' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
+  const model = app ? app.model : tool === 'mstudio.ad' ? AD_MODEL : tool === 'edit.image' || tool === 'edit.video' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
   params.model = model;
   const def = getModel(model);
   const live = await liveCatalog();
@@ -253,11 +254,19 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
 
+  if (tool === 'mstudio.ad') {
+    if (!opts.testModelOff && !(await liveOrAdmin('mstudio.live', user))) return failRes(503, 'coming_soon', 'Coming soon');
+    if (!(AD_DURATIONS as readonly number[]).includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${AD_DURATIONS.join(', ')} seconds.`);
+    if ((body.inputs ?? []).length > 1 || (body.inputs ?? []).some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Add one product photo.');
+    params.aspectRatio = adAspect(String(p.aspectRatio));
+    providerPrompt = adProviderPrompt(String(p.adType), prompt);
+  }
+
   // characters: @handle adds that character's own photos as references (first), and the prompt says who is who
   if (tool === 'image.create' && hasMention(prompt)) {
     const chars = await mentionedCharacters(user.id, prompt);
     if (chars.length) {
-      if (!opts.testModelOff && !(await charactersOn(user))) return failRes(503, 'coming_soon', 'Characters are coming soon.');
+      if (!opts.testModelOff && !(await liveOrAdmin('characters.live', user))) return failRes(503, 'coming_soon', 'Characters are coming soon.');
       const userRefs = (body.inputs ?? []).filter((i) => i.kind === 'image').length;
       const plan = planCharacterRefs(model, chars, userRefs);
       if (!plan.ok) return failRes(400, plan.code, plan.message);

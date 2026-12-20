@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import type { Quote } from '@/config/pricing';
 import { promoWas, useCreateMProject, usePromo, useScrape, useServerQuoteSum } from './api';
 import { adTypeIcon, useComposePrompt } from './editor';
-import { AD_TYPES, ASPECTS, defaultBrief, adParams, type AdBrief, type AdType, type ScrapedProduct } from './types';
+import { AD_TYPES, ASPECTS, DURATIONS, REAL_ADS, defaultBrief, adParams, type AdBrief, type AdType, type ScrapedProduct } from './types';
 
 const STEPS = ['open', 'details', 'images', 'benefits'] as const;
 
@@ -68,7 +68,7 @@ export function UrlToAd() {
   const briefFor = (adType: AdType): AdBrief => ({
     ...defaultBrief(), adType, aspectRatio: aspect, duration, productName: product?.name ?? '',
     description: product ? `${product.name} — ${product.price} ${product.currency}. ${product.benefits.join(' · ')}` : '',
-    productImage: product?.images[cover] ?? null, hook: 'claim',
+    productImage: product?.assetIds?.[cover] ? `asset:${product.assetIds[cover]}` : (product?.images[cover] ?? null), hook: 'claim',
   });
   const paramList = variants.map((v) => adParams(briefFor(v)));
   const sum = useServerQuoteSum('mstudio.ad', product ? paramList : []);
@@ -146,7 +146,7 @@ export function UrlToAd() {
           <div className="space-y-4 rounded-lg border border-line bg-surface-1 p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[18px] font-semibold">{t('url.product')}</h2>
-              <div className="flex items-center gap-2"><span className="truncate t-caption text-text-muted" dir="ltr">{product.host}</span><DemoTag label={t('demo')} /></div>
+              <div className="flex items-center gap-2"><span className="truncate t-caption text-text-muted" dir="ltr">{product.host}</span>{REAL_ADS ? null : <DemoTag label={t('demo')} />}</div>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {product.images.map((src, i) => (
@@ -197,13 +197,13 @@ export function UrlToAd() {
               })}
             </div>
             <div><div className="mb-1.5 t-label text-text-muted">{t('editor.aspect')}</div><AspectRatioPicker value={aspect} onChange={setAspect} options={[...ASPECTS]} /></div>
-            <div><div className="mb-1.5 t-label text-text-muted">{t('editor.duration')}</div><OptionChips value={duration} onChange={setDuration} options={[5, 10, 15]} ariaLabel={t('editor.duration')} format={(v) => `${v}s`} /></div>
+            <div><div className="mb-1.5 t-label text-text-muted">{t('editor.duration')}</div><OptionChips value={duration} onChange={setDuration} options={DURATIONS.filter((d) => d <= 15)} ariaLabel={t('editor.duration')} format={(v) => `${v}s`} /></div>
             <p className="t-caption text-text-muted">{t('url.costNote', { n: variants.length })}</p>
             <GenerateButton quote={quote} state={state} onGenerate={generate} label={t('url.generate', { n: variants.length })}
               strikeCost={state === 'ready' ? promoWas(quote?.total, promo.data) : null}
               onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} testId="url-generate" />
             <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={toProject} disabled={createProject.isPending}><FolderPlus />{t('editor.openAsProject')}</Button>
+              <Button variant="outline" className="flex-1" onClick={toProject} disabled={REAL_ADS || createProject.isPending} title={REAL_ADS ? t('soonProjects') : undefined}><FolderPlus />{t('editor.openAsProject')}</Button>
               <Button variant="ghost" size="icon" onClick={() => { setProduct(null); setCreated([]); }} aria-label={t('url.startOver')}><RotateCcw /></Button>
             </div>
           </div>

@@ -2,7 +2,9 @@ import 'server-only';
 import { flagOn } from '@/lib/server/admin-users';
 import type { User } from '@/lib/types';
 
-/** Characters (real mode) are on for everyone once `characters.live` is on; admins can use them before, to test. */
-export async function charactersOn(user: User) {
-  return user.role === 'admin' || (await flagOn('characters.live', user));
+/** A new real feature is on for everyone once its flag is on; admins can use it before, to test it. */
+export async function liveOrAdmin(flag: string, user: User) {
+  return user.role === 'admin' || (await flagOn(flag, user));
 }
+
+export const charactersOn = (user: User) => liveOrAdmin('characters.live', user);

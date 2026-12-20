@@ -16,7 +16,7 @@ import { cn, fmtDate } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { promoWas, useCreateMProject, usePromo, useServerQuote, useLockedResolutions, useHydrated } from './api';
 import { AvatarSlot, presenterById, presenterRef } from './presenters';
-import { AD_TYPES, ASPECTS, DURATIONS, HOOKS, LANGUAGES, RESOLUTIONS, SETTINGS, adParams, type AdBrief, type AdType } from './types';
+import { AD_TYPES, ASPECTS, DURATIONS, HOOKS, LANGUAGES, REAL_ADS, RESOLUTIONS, SETTINGS, adParams, type AdBrief, type AdType } from './types';
 
 export const adTypeIcon: Record<AdType, React.ReactNode> = {
   'tv-spot': <Tv />, ugc: <Users />, unboxing: <PackageOpen />, 'hyper-motion': <Zap />, commercial: <Clapperboard />,
@@ -154,7 +154,7 @@ export function AdEditor({ brief, setBrief, onCreated }: { brief: AdBrief; setBr
             <div className="mb-2.5 t-label text-text-muted">{t('editor.slots')}</div>
             <div className="grid grid-cols-2 gap-2">
               <ProductSlot value={brief.productImage} onChange={(v) => set('productImage', v)} label={brief.mode === 'app' ? t('editor.appScreen') : t('editor.productImage')} />
-              <AvatarSlot value={brief.avatarId} onChange={(v) => set('avatarId', v)} />
+              {REAL_ADS ? null : <AvatarSlot value={brief.avatarId} onChange={(v) => set('avatarId', v)} />}
             </div>
           </div>
           <div className="space-y-3 rounded-md bg-surface-2 p-3">
@@ -186,7 +186,7 @@ export function AdEditor({ brief, setBrief, onCreated }: { brief: AdBrief; setBr
           <GenerateButton {...g.buttonProps} state={hydrated ? g.state : 'invalid'} quote={shownQuote} strikeCost={hydrated && (g.state === 'ready' || g.state === 'invalid') ? was : null}
             disabledReason={t('editor.needDescription')} testId="mstudio-generate" />
           {!brief.description.trim() && <p className="t-caption text-text-muted">{t('editor.needDescription')}</p>}
-          <Button variant="outline" className="w-full" onClick={saveAsProject} disabled={createProject.isPending} data-testid="save-as-project">
+          <Button variant="outline" className="w-full" onClick={saveAsProject} disabled={REAL_ADS || createProject.isPending} title={REAL_ADS ? t('soonProjects') : undefined} data-testid="save-as-project">
             {createProject.isPending ? <Loader2 className="animate-spin" /> : <FolderPlus />}{t('editor.openAsProject')}
           </Button>
         </div>
