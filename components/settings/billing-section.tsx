@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -82,7 +83,7 @@ function ChangePlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               );
             })}
           </div>
-          <p className="t-caption text-text-muted">{t('billing.mockNote')}</p>
+          <DemoOnly><p className="t-caption text-text-muted">{t('billing.mockNote')}</p></DemoOnly>
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
@@ -198,7 +199,6 @@ function AddressCard({ source, email }: { source: BillingAddressForm; email: str
         <Field label={t('billing.country')}>
           <Select ariaLabel={t('billing.country')} value={v.country} onValueChange={(c) => form.set('country', c as BillingAddressForm['country'])} options={COUNTRIES.map((c) => ({ value: c, label: regionNames.of(c) ?? c }))} />
         </Field>
-        {f('vatId', t('billing.vat'), { dir: 'ltr', className: 'text-start font-mono uppercase', placeholder: 'SA300000000000003' })}
       </div>
       <SaveBar dirty={form.dirty} saving={saveAddress.isPending} onSave={onSave} onDiscard={form.reset} testId="address-save" />
       {guard}
@@ -271,6 +271,7 @@ export function BillingSection() {
         </div>
       </SettingsCard>
 
+      <DemoOnly>
       <SettingsCard title={t('billing.paymentMethods')} actions={<Button size="sm" variant="outline" onClick={() => setCardOpen(true)} data-testid="add-card"><Plus />{t('billing.addCard')}</Button>} testId="billing-cards">
         {billing.isLoading ? <div className="h-16" /> : (billing.data?.paymentMethods.length ?? 0) === 0 ? (
           <p className="t-body text-text-muted">{t('billing.noCards')}</p>
@@ -300,6 +301,7 @@ export function BillingSection() {
           </ul>
         )}
       </SettingsCard>
+      </DemoOnly>
 
       <SettingsCard title={t('billing.invoices')} actions={me.user.demo ? <DemoTag label={t('demo')} /> : null} bodyClassName="px-0 md:px-0" testId="billing-invoices">
         {billing.isLoading ? <div className="h-24" /> : (billing.data?.invoices.length ?? 0) === 0 ? (
@@ -343,7 +345,7 @@ export function BillingSection() {
       <AddressCard source={settings.billing} email={me.user.email} />
 
       <ChangePlanDialog open={planOpen} onOpenChange={setPlanOpen} />
-      <AddCardDialog open={cardOpen} onOpenChange={setCardOpen} />
+      <DemoOnly><AddCardDialog open={cardOpen} onOpenChange={setCardOpen} /></DemoOnly>
       <ConfirmDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}

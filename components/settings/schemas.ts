@@ -82,7 +82,6 @@ export const billingAddressSchema = z.object({
   city: z.string().trim().min(2, 'required').max(60, 'tooLong'),
   postalCode: z.string().trim().max(12, 'tooLong').regex(/^[A-Za-z0-9 -]*$/, 'postal'),
   country: z.enum(COUNTRIES),
-  vatId: z.string().trim().toUpperCase().max(20, 'tooLong').regex(/^([A-Z]{0,2}[0-9A-Z]{8,18})?$/, 'vat'),
 });
 export type BillingAddressForm = z.infer<typeof billingAddressSchema>;
 

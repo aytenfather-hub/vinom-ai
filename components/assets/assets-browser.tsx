@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
+import { useIsDemo } from '@/components/providers/demo-only';
 import { Download, FolderInput, FolderMinus, Heart, HeartOff, Link2, RotateCcw, Search, SlidersHorizontal, Trash2, Upload, UploadCloud, X } from 'lucide-react';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { Tabs } from '@/components/ui/tabs';
@@ -35,6 +36,7 @@ function useDebounced<T>(v: T, ms = 250) {
 }
 
 export function AssetsBrowser() {
+  const isDemo = useIsDemo();
   const t = useTranslations('assets');
   const tc = useTranslations('common');
   const sp = useSearchParams();
@@ -134,7 +136,7 @@ export function AssetsBrowser() {
     onSuccess: async (r) => {
       const url = `${window.location.origin}/s/${r.token}`;
       await navigator.clipboard?.writeText(url).catch(() => {});
-      toast.success(t('toast.shared'), { description: t('toast.sharedNote') });
+      toast.success(t('toast.shared'), isDemo ? { description: t('toast.sharedNote') } : undefined);
     },
     onError: () => toast.error(t('toast.error')),
   });

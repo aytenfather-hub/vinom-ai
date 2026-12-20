@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Undo2 } from 'lucide-react';
@@ -70,7 +71,7 @@ export function PaymentsPage() {
       ) : (
         <DataTable columns={dcols} rows={d?.disputes} rowKey={(x) => x.invoiceId} loading={query.isLoading} empty={t('noDisputes')} minWidth={860} />
       )}
-      <p className="mt-3 t-caption text-text-muted">{t('mockNote')}</p>
+      <DemoOnly><p className="mt-3 t-caption text-text-muted">{t('mockNote')}</p></DemoOnly>
       <ReasonDialog
         open={!!refund}
         onOpenChange={(v) => !v && setRefund(null)}

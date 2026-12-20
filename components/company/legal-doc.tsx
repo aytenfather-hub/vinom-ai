@@ -64,7 +64,7 @@ export async function LegalDocument({ id }: { id: LegalDocId }) {
 
           <section className="rounded-lg border border-line bg-surface-1 p-5 md:p-6" aria-labelledby="legal-contact">
             <h2 id="legal-contact" className="text-[17px] font-semibold text-text">{t('questionsTitle')}</h2>
-            <p className="mt-1 t-body text-text-muted">{t.rich('questionsBody', { email: () => <a href="mailto:legal@vinomai.com" className="font-semibold text-text underline underline-offset-4" dir="ltr">legal@vinomai.com</a> })}</p>
+            <p className="mt-1 t-body text-text-muted">{t.rich('questionsBody', { email: () => <a href="mailto:info@vinomai.com" className="font-semibold text-text underline underline-offset-4" dir="ltr">info@vinomai.com</a> })}</p>
             <Link href="/contact" className="mt-3 inline-flex t-label text-ember-ink underline-offset-4 hover:underline">{t('contactCta')}</Link>
           </section>
 

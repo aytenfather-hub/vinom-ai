@@ -66,7 +66,8 @@
     "subtitle": "Top up any time. Credit packs never expire while your account is active.",
     "bonus": "+{n} bonus",
     "buy": "Buy credits",
-    "login": "Log in to buy", "soon": "Credit packs coming soon",
+    "login": "Log in to buy",
+    "soon": "Credit packs coming soon",
     "best": "Best value",
     "perCredit": "{price} per 100 ✦"
   },
@@ -90,12 +91,8 @@
         "a": "About 20%. You pay for 12 months up front at the lower monthly rate shown on each plan."
       },
       {
-        "q": "Do you offer invoices and VAT details?",
-        "a": "Yes. Add your company name, address and VAT number in Settings → Billing and they appear on every invoice."
-      },
-      {
         "q": "Which payment methods do you accept?",
-        "a": "Major cards and local methods will be supported at launch. In this preview, checkout is simulated."
+        "a": "Major cards, through Stripe's secure checkout page. We never store your card details on our servers."
       }
     ]
   },

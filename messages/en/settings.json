@@ -72,7 +72,6 @@
     "setupFirst": "Start the setup again.",
     "currentSession": "Use Sign out in the account menu for this device.",
     "postal": "Use letters, numbers, spaces or dashes.",
-    "vat": "Enter a valid VAT ID (e.g. SA300000000000003).",
     "cardNumber": "That card number isn't valid.",
     "cardBrand": "We accept Visa, Mastercard, Amex and mada.",
     "cardExp": "Use MM/YY.",
@@ -303,7 +302,6 @@
     "city": "City",
     "postal": "Postal code",
     "country": "Country",
-    "vat": "VAT ID",
     "addressSaved": "Billing details saved"
   },
   "credits": {
@@ -515,7 +513,7 @@
       "earned": "Credits earned"
     },
     "inviteTitle": "Invite by email",
-    "inviteHint": "We'll send them your link (demo — no real email is sent).",
+    "inviteHint": "Invite a friend with your personal link.",
     "send": "Send invite",
     "invited": "Invite sent to {email}",
     "history": "Your referrals",
@@ -571,7 +569,7 @@
     "pool": "Shared credit pool",
     "poolUsed": "✦ {n} used by members this month",
     "invite": "Invite a teammate",
-    "inviteHint": "They'll get an email to join your workspace (demo).",
+    "inviteHint": "Invite someone to join your workspace.",
     "email": "Email",
     "role": "Role",
     "roles": {

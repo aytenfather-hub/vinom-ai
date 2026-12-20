@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const CHANNELS = [
   { key: 'help', Icon: LifeBuoy, href: '/help', internal: true },
-  { key: 'support', Icon: Mail, href: 'mailto:support@vinomai.com', value: 'support@vinomai.com' },
+  { key: 'support', Icon: Mail, href: 'mailto:info@vinomai.com', value: 'info@vinomai.com' },
   { key: 'sales', Icon: Briefcase, href: '/enterprise#contact-sales', internal: true },
-  { key: 'press', Icon: Newspaper, href: 'mailto:press@vinomai.com', value: 'press@vinomai.com' },
-  { key: 'safety', Icon: ShieldAlert, href: 'mailto:safety@vinomai.com', value: 'safety@vinomai.com' },
+  { key: 'press', Icon: Newspaper, href: 'mailto:info@vinomai.com', value: 'info@vinomai.com' },
+  { key: 'safety', Icon: ShieldAlert, href: 'mailto:info@vinomai.com', value: 'info@vinomai.com' },
 ] as const;
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {

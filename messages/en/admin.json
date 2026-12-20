@@ -169,7 +169,7 @@
     "recentAudit": "Recent admin activity",
     "noAudit": "No activity yet.",
     "viewAll": "View all",
-    "footnote": "Demo data. Provider cost is estimated from each model's provider $/unit; revenue comes from paid invoices."
+    "footnote": "Provider cost is estimated from each model's provider $/unit; revenue comes from paid invoices."
   },
   "users": {
     "title": "Users",

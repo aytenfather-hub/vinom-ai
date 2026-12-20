@@ -1,8 +1,10 @@
 {
-  "meta": { "title": "VINOM AI — Make it move", "description": "Create images, video and audio with AI. Arabic-first, credit-transparent, built for creators and brands." },
+  "meta": {
+    "title": "VINOM AI — Make it move",
+    "description": "Create images, video and audio with AI. Arabic-first, credit-transparent, built for creators and brands."
+  },
   "tagline": "Make it move. Images, video and sound from one idea.",
   "rights": "All rights reserved.",
-  "demoNotice": "Phase 1 preview — demo data, mock generation and mock payments.",
   "demo": "Demo",
   "close": "Close",
   "cancel": "Cancel",

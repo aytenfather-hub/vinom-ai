@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -126,7 +127,7 @@ export function PlanCards() {
           );
         })}
       </div>
-      <p className="t-caption text-text-muted">{t('mockNotice')}</p>
+      <DemoOnly><p className="t-caption text-text-muted">{t('mockNotice')}</p></DemoOnly>
     </div>
   );
 }

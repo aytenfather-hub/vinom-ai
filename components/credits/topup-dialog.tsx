@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -60,7 +61,7 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
               </button>
             ))}
           </div>
-          <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>
+          <DemoOnly><p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p></DemoOnly>
           <button type="button" className="mt-2 t-label text-ember-ink hover:underline" onClick={() => openModal('upgrade')}>{t('topup.orUpgrade')}</button>
         </DialogBody>
         <DialogFooter>

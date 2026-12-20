@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import { pathPrefix } from '@/i18n/routing';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -71,7 +72,7 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
               );
             })}
           </div>
-          <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>
+          <DemoOnly><p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p></DemoOnly>
         </DialogBody>
       </DialogContent>
     </Dialog>

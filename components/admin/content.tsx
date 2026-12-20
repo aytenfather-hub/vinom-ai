@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -57,7 +58,7 @@ export function ContentPage() {
       {(tab === 'blog' || tab === 'changelog') ? (
         <>
           <DataTable columns={postCols} rows={d?.posts.filter((p) => p.kind === tab)} rowKey={(p) => p.id} loading={q.isLoading} minWidth={640} />
-          <p className="mt-3 t-caption text-text-muted">{t('postsNote')}</p>
+          <DemoOnly><p className="mt-3 t-caption text-text-muted">{t('postsNote')}</p></DemoOnly>
         </>
       ) : null}
       {tab === 'banners' ? (

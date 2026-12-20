@@ -35,7 +35,6 @@ export async function Footer() {
       <div className="border-t border-line">
         <div className="container-page flex flex-col gap-2 py-5 t-caption text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 VINOM AI · {tc('rights')}</span>
-          <span>{tc('demoNotice')}</span>
         </div>
       </div>
     </footer>

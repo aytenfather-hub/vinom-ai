@@ -68,7 +68,7 @@
       "eyebrow": "Security & compliance",
       "title": "Your content stays yours",
       "body": "Enterprise workspaces come with the controls security and legal teams ask for.",
-      "note": "Certifications are in progress during the preview. Security questionnaires and a DPA are available on request.",
+      "note": "Certifications are in progress. Security questionnaires and a DPA are available on request.",
       "items": {
         "sso": { "title": "Single sign-on", "body": "SAML and OIDC with your identity provider, plus enforced 2FA." },
         "rbac": { "title": "Role-based access", "body": "Owner, admin, editor and viewer roles across projects." },
@@ -87,7 +87,7 @@
       "perYear": "credits per year",
       "getQuote": "Get a quote",
       "talk": "Talk to us",
-      "footnote": "Indicative pricing for the preview. Final terms are set in your order form.",
+      "footnote": "Indicative pricing. Final terms are set in your order form.",
       "tiers": {
         "growth": { "name": "Growth", "for": "For a single brand or team", "f0": "Up to 25 seats", "f1": "Shared credit pool and budgets", "f2": "Priority queue", "f3": "Email support, 1-day response" },
         "scale": { "name": "Scale", "for": "For multi-market brands and agencies", "f0": "Up to 100 seats", "f1": "SSO and audit logs", "f2": "Dedicated concurrency", "f3": "Named success manager" },
@@ -118,8 +118,8 @@
       "credits": { "title": "Same credits as the app", "body": "Prices are computed on our side and reserved, captured or refunded automatically." },
       "webhooks": { "title": "Webhooks, not polling", "body": "Get a signed callback the moment a job succeeds or fails." }
     },
-    "mockBadge": "Preview",
-    "mockNote": "These docs describe the planned API. Calls aren't live during the Phase 1 preview.",
+    "mockBadge": "Coming soon",
+    "mockNote": "These docs describe the planned API. Calls aren't live yet.",
     "docsNav": "API reference",
     "nav": { "auth": "Authentication", "create": "Create a generation", "get": "Get a generation", "webhooks": "Webhooks", "credits": "Credits", "limits": "Rate limits", "errors": "Errors" },
     "auth": {

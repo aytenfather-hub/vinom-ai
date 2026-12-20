@@ -1,4 +1,5 @@
 'use client';
+import { DemoOnly, useIsDemo } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AnimatePresence } from 'motion/react';
@@ -127,6 +128,7 @@ export function ProjectDetail({ id }: { id: string }) {
 }
 
 function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
+  const isDemo = useIsDemo();
   const t = useTranslations('projects');
   const tc = useTranslations('common');
   const m = useProjectMutations(p.id);
@@ -142,7 +144,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
     const v = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setError(t('invite.invalid')); return; }
     m.invite.mutate({ email: v, role }, {
-      onSuccess: () => { setEmail(''); toast.success(t('invite.sent', { email: v }), { description: t('invite.demoNote') }); },
+      onSuccess: () => { setEmail(''); toast.success(t('invite.sent', { email: v }), isDemo ? { description: t('invite.demoNote') } : undefined); },
       onError: (err) => setError(err instanceof ApiClientError && err.code === 'already_member' ? t('invite.exists') : err instanceof ApiClientError && err.code === 'invalid_email' ? t('invite.invalid') : tc('errorGeneric')),
     });
   };
@@ -188,7 +190,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
               options={[{ value: 'viewer', label: t('roles.viewer') }, { value: 'editor', label: t('roles.editor') }]} />
             <Button type="submit" variant="secondary" disabled={m.invite.isPending || !email.trim()} data-testid="invite-submit">{t('invite.submit')}</Button>
           </div>
-          <p className="t-caption text-text-muted">{t('invite.demoNote')}</p>
+          <DemoOnly><p className="t-caption text-text-muted">{t('invite.demoNote')}</p></DemoOnly>
         </form>
       ) : (
         <p className="mt-4 border-t border-line pt-4 t-caption text-text-muted">{t('invite.ownerOnly')}</p>

@@ -147,8 +147,8 @@ const acceptableUse: LegalDoc = {
         ['Don\'t scrape the site or attack our systems.', 'لا تستخرج بيانات الموقع آلياً ولا تهاجم أنظمتنا.'],
       )),
     s('enforcement', 'Enforcement and reporting', 'التطبيق والإبلاغ',
-      p('We use automated checks and human review. Depending on severity, we may block a prompt, remove content, restrict features or close an account. Report content from any result\'s menu, or email safety@vinomai.com. You can appeal decisions through the Help center.',
-        'نعتمد على فحوصات آلية ومراجعة بشرية. وبحسب خطورة المخالفة، قد نحظر الوصف أو نزيل المحتوى أو نقيّد الميزات أو نغلق الحساب. أبلغ عن أي محتوى من قائمة النتيجة، أو راسل safety@vinomai.com. وتقدر الاعتراض على القرارات عبر مركز المساعدة.')),
+      p('We use automated checks and human review. Depending on severity, we may block a prompt, remove content, restrict features or close an account. Report content from any result\'s menu, or email info@vinomai.com. You can appeal decisions through the Help center.',
+        'نعتمد على فحوصات آلية ومراجعة بشرية. وبحسب خطورة المخالفة، قد نحظر الوصف أو نزيل المحتوى أو نقيّد الميزات أو نغلق الحساب. أبلغ عن أي محتوى من قائمة النتيجة، أو راسل info@vinomai.com. وتقدر الاعتراض على القرارات عبر مركز المساعدة.')),
   ],
 };
 
