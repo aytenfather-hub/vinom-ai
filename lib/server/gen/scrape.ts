@@ -148,14 +148,17 @@ export async function fetchProductPage(rawUrl: string): Promise<PageFacts> {
 }
 
 /** One page image as a data URL, only if its bytes are a real still image. */
-export async function fetchImageDataUrl(rawUrl: string): Promise<string | null> {
+export async function fetchImageDataUrl(rawUrl: string): Promise<{ dataUrl: string; width: number; height: number } | null> {
   try {
     const { body } = await safeFetch(rawUrl, MAX_IMAGE, 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.5');
     const s = sniff(body);
     if (!s || s.kind !== 'image' || !/jpe?g|png|webp/.test(s.mime)) return null;
     if ((s.width ?? 0) < 200 || (s.height ?? 0) < 200) return null;
-    return `data:${s.mime};base64,${Buffer.from(body).toString('base64')}`;
+    return { dataUrl: `data:${s.mime};base64,${Buffer.from(body).toString('base64')}`, width: s.width ?? 0, height: s.height ?? 0 };
   } catch {
     return null;
   }
 }
+
+/** 1200×630-style link-preview cards (≈1.91:1) are usually a logo or banner, not the product. */
+export const isShareCard = (w: number, h: number) => h > 0 && Math.abs(w / h - 1.905) < 0.06;

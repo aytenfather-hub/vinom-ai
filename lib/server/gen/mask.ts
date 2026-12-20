@@ -64,3 +64,26 @@ export function outpaintCanvas(w: number, h: number, ratio: string, amount: numb
   const y = dir === 'up' ? ch - ih : dir === 'down' ? 0 : cy;
   return { canvas: [cw, ch] as [number, number], size: [iw, ih] as [number, number], location: [x, y] as [number, number] };
 }
+
+/** Canvas size for a frame of `aspect` (e.g. '9:16') with its long side at `long` px, both sides even. */
+export function frameSize(aspect: string, long = 1280): { w: number; h: number } | null {
+  const r = RATIO[aspect];
+  if (!r) return null;
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  return r >= 1 ? { w: even(long), h: even(long / r) } : { w: even(long * r), h: even(long) };
+}
+
+/**
+ * A photo fitted whole into a frame of another shape (nothing cropped), on its own dominant colour, so a video
+ * model that follows the first frame's shape makes the ad in the shape the user picked. null when it already fits.
+ */
+export async function fitToFrame(bytes: Buffer, aspect: string): Promise<Buffer | null> {
+  const size = frameSize(aspect);
+  if (!size) return null;
+  const sharp = (await import('sharp')).default;
+  const meta = await sharp(bytes).metadata();
+  if (!meta.width || !meta.height) return null;
+  if (Math.abs(meta.width / meta.height / (size.w / size.h) - 1) < 0.05) return null;
+  const { dominant } = await sharp(bytes).stats();
+  return sharp(bytes).rotate().resize({ width: size.w, height: size.h, fit: 'contain', background: { r: dominant.r, g: dominant.g, b: dominant.b } }).jpeg({ quality: 92 }).toBuffer();
+}

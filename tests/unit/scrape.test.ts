@@ -41,3 +41,25 @@ describe('product page reader', () => {
     expect(p).toContain('No on-screen text');
   });
 });
+
+describe('ad frame', () => {
+  it('sizes frames and spots share cards', async () => {
+    const { frameSize } = await import('@/lib/server/gen/mask');
+    const { isShareCard } = await import('@/lib/server/gen/scrape');
+    expect(frameSize('9:16')).toEqual({ w: 720, h: 1280 });
+    expect(frameSize('16:9')).toEqual({ w: 1280, h: 720 });
+    expect(frameSize('3:4')).toEqual({ w: 960, h: 1280 });
+    expect(isShareCard(1200, 630)).toBe(true);
+    expect(isShareCard(1000, 1000)).toBe(false);
+  });
+  it('fits a wide photo into a tall frame without cropping', async () => {
+    const sharp = (await import('sharp')).default;
+    const { fitToFrame } = await import('@/lib/server/gen/mask');
+    const wide = await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#c86428' } }).jpeg().toBuffer();
+    const out = await fitToFrame(wide, '9:16');
+    const m = await sharp(out!).metadata();
+    expect([m.width, m.height]).toEqual([720, 1280]);
+    const square = await sharp({ create: { width: 900, height: 1600, channels: 3, background: '#fff' } }).jpeg().toBuffer();
+    expect(await fitToFrame(square, '9:16')).toBeNull();
+  });
+});

@@ -1,5 +1,5 @@
 import 'server-only';
-import { fetchImageDataUrl, fetchProductPage, ScrapeError } from './scrape';
+import { fetchImageDataUrl, fetchProductPage, isShareCard, ScrapeError } from './scrape';
 import { readProductPage } from './agents';
 import { uploadAsset } from './assets';
 import type { ScrapedProduct } from '@/components/mstudio/types';
@@ -21,13 +21,19 @@ export async function scrapeRealProduct(userId: string, url: string, lang: 'ar' 
     benefits: page.description.split(/(?<=[.!؟?])\s+/).map((x) => x.trim()).filter((x) => x.length > 8).slice(0, 4),
   }));
 
+  // product photos first; link-preview cards (often the shop's logo) only if nothing else is there
+  const got: { dataUrl: string; card: boolean; i: number }[] = [];
+  for (const [i, src] of page.images.entries()) {
+    if (got.filter((g) => !g.card).length >= 3) break;
+    const img = await fetchImageDataUrl(src);
+    if (img) got.push({ dataUrl: img.dataUrl, card: isShareCard(img.width, img.height), i });
+  }
+  const real = got.filter((g) => !g.card);
+  const pick = (real.length ? real : got).slice(0, 3);
   const images: string[] = [];
   const assetIds: string[] = [];
-  for (const [i, src] of page.images.entries()) {
-    if (assetIds.length >= 3) break;
-    const dataUrl = await fetchImageDataUrl(src);
-    if (!dataUrl) continue;
-    const up = await uploadAsset(userId, { name: `${page.host}-${i + 1}`.slice(0, 160), dataUrl });
+  for (const g of pick) {
+    const up = await uploadAsset(userId, { name: `${page.host}-${g.i + 1}`.slice(0, 160), dataUrl: g.dataUrl });
     if (!up.ok) continue;
     assetIds.push(up.asset.id);
     images.push(up.asset.url);

@@ -22,7 +22,7 @@ import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
-import { outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
+import { fitToFrame, outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
 import { DUB_MODEL, dubProblem } from '@/lib/catalog/dub';
@@ -284,6 +284,18 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
   /** provider-only inputs made here (an inpaint mask): sent with the job, not kept as library references */
   const providerExtra: { kind: MediaKind; url: string; label?: string }[] = [];
+  if (tool === 'mstudio.ad' && inputs[0]?.kind === 'image') {
+    // the product photo is fitted (not cropped) into the ad's frame: Seedance follows the first frame's shape
+    const res = await fetch(inputs[0].url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    const framed = res?.ok ? await fitToFrame(Buffer.from(await res.arrayBuffer()), String(params.aspectRatio)).catch(() => null) : null;
+    if (framed) {
+      const path = `${user.id}/frames/${crypto.randomUUID()}.jpg`;
+      const up = await createServiceClient().storage.from(GEN_BUCKET).upload(path, framed, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+      const { data: sf } = await createServiceClient().storage.from(GEN_BUCKET).createSignedUrl(path, 2 * 3600);
+      if (sf?.signedUrl) inputs[0].url = sf.signedUrl; // provider only; the stored input stays the library photo
+    }
+  }
   if ((NEEDS_IMAGE.has(model) || app?.needsImage) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
   if (app && inputs.length > (app.needsImage ? 1 : 0)) return failRes(400, 'invalid_input', 'This app takes one photo.');
   if (app?.endOnInput && inputs[0]) {
