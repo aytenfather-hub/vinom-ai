@@ -30,6 +30,8 @@ type Queued = {
   assetId: string; inputMode?: 'asset' | 'signed'; label?: string; tool: string; prompt?: string; params: Record<string, unknown>; requestedAt: string;
   /** test a model that is still off (the only way a new model gets its first real run) */
   modelOff?: boolean;
+  /** reviewer agent test: the first check of each image job counts as failed, so the one re-run path really runs */
+  reviewFail?: boolean;
   /** optional second file of the same admin, sent as the end frame */
   endAssetId?: string;
   /** optional voice file of the same admin (lip-sync), sent as the audio input */
@@ -206,7 +208,7 @@ export async function POST(req: Request) {
     const out: unknown[] = [];
     for (const j of q.jobs.slice(0, 40)) {
       const inputs = j.assetId ? [{ kind: 'image', url: `asset:${j.assetId}`, label: 'start' }] : [];
-      const r = await startGeneration(user, { tool: j.tool, prompt: j.prompt, params: j.params, inputs }, { testModelOff: q.modelOff === true });
+      const r = await startGeneration(user, { tool: j.tool, prompt: j.prompt, params: j.params, inputs }, { testModelOff: q.modelOff === true, testReviewFail: q.reviewFail === true });
       out.push(r.ok ? { id: r.generation.id, cost: r.generation.cost } : { error: r.code, message: r.message });
     }
     await auditReal(user, 'selftest.jobs', 'user', user.id, { count: out.length, results: out });

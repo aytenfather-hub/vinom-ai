@@ -14,7 +14,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE, relightEditPrompt } from './inputs';
 import { parseInputRef } from './input-ref';
-import { blockedMessage, featureOn, moderatePrompt } from './agents';
+import { blockedMessage, featureOn, moderatePrompt, reviewImage, type ReviewResult } from './agents';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
@@ -192,7 +192,7 @@ async function canFileInto(userId: string, projectId: string) {
  * `opts.testModelOff`: ONLY the cron self-test (Bearer CRON_SECRET, admin's own file) sets this, to run one real
  * test of a model that is still switched off — that is how a new model earns being switched on. Users never can.
  */
-export async function startGeneration(user: User, rawBody: unknown, opts: { testModelOff?: boolean } = {}): Promise<StartResult> {
+export async function startGeneration(user: User, rawBody: unknown, opts: { testModelOff?: boolean; testReviewFail?: boolean } = {}): Promise<StartResult> {
   const priceKey = findClientPriceKey(rawBody);
   if (priceKey) return failRes(400, 'client_cost_forbidden', `Field "${priceKey}" is not allowed: cost is computed by the server.`);
   const parsed = createGenerationBody.safeParse(rawBody);
@@ -419,6 +419,10 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   // Free-plan watermark (flag gen.watermark): decided here on the server, never taken from the client
   delete params._wm;
   if (plan.watermark && kind !== 'audio' && (await flagOn('gen.watermark', user))) params._wm = true;
+  // Reviewer state is server-owned: never taken from the client. `_rvt` (self-test only) makes the first check count as failed.
+  delete params._rv;
+  delete params._rvt;
+  if (opts.testReviewFail) params._rvt = true;
   let q;
   try {
     q = quote(priceTool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
@@ -565,9 +569,100 @@ async function completeWithCues(userId: string, req: GenRequest, cues: Cue[], us
   await sb.rpc('finish_generation', { p_gen: req.generationId, p_status: 'succeeded', p_outputs: [] as Json, p_error: '', p_actual_usd: usd as number, p_assets: [] as Json });
 }
 
+/**
+ * Reviewer agent (flag agent.reviewer): Claude looks at the first image of a finished text-to-image job. On a clear defect
+ * it re-runs the same request once on the same generation — the user is charged once, the platform pays the second run
+ * (booked against the daily spend cap first; no room → no retry). Never blocks or fails a result: any error → finish as is.
+ * Returns true when the job was re-submitted (the provider's next result finishes it).
+ */
+async function reviewStep(userId: string, genId: string, first: Uint8Array): Promise<boolean> {
+  const sb = createServiceClient();
+  const { data: g } = await sb.from('generations').select('tool, prompt, negative_prompt, params, inputs, model_slug, provider_id, spend_usd').eq('id', genId).maybeSingle();
+  if (!g || g.tool !== 'image.create') return false;
+  const { data: prof } = await sb.from('profiles').select('role').eq('user_id', userId).maybeSingle();
+  if (!(await liveOrAdmin('agent.reviewer', { id: userId, role: prof?.role ?? 'user' } as User))) return false;
+  const params = { ...((g.params as Record<string, unknown> | null) ?? {}) };
+  const rv = (params._rv as { first?: ReviewResult | null; retried?: boolean; second?: ReviewResult | null } | undefined) ?? {};
+  const sharp = (await import('sharp')).default;
+  const jpeg = new Uint8Array(await sharp(Buffer.from(first)).resize(768, 768, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer());
+  const verdict = await reviewImage(userId, genId, g.prompt, jpeg);
+  if (rv.retried) {
+    params._rv = { ...rv, second: verdict };
+    await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
+    return false;
+  }
+  const forced = params._rvt === true;
+  const failed = forced || (verdict !== null && !verdict.pass);
+  const inputs = Array.isArray(g.inputs) ? g.inputs : [];
+  // only plain text-to-image is re-run as is (references, characters and presets rebuild their provider request)
+  const rerunnable = failed && inputs.length === 0 && !params.characters && !!g.model_slug;
+  if (!rerunnable) {
+    params._rv = { first: verdict };
+    await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
+    return false;
+  }
+  const extraUsd = Number(g.spend_usd) || 0;
+  const provider = g.provider_id ?? 'replicate';
+  const { data: room } = await sb.rpc('reserve_spend', { p_provider: provider, p_usd: extraUsd });
+  if (room !== true) {
+    params._rv = { first: verdict, retried: false, capped: true };
+    await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
+    return false;
+  }
+  // keep the first image: if the re-run fails, the user still gets it (and pays once, as before)
+  const keepBytes = params._wm === true ? (await applyWatermark('image', first, (() => { const x = sniff(first); return x ? { width: x.width, height: x.height } : undefined; })())).bytes : first;
+  const keep = await storeFile(userId, genId, 9, keepBytes, 'image');
+  params._rv = { first: verdict, retried: true, forced, extraUsd, keep };
+  await sb.from('generations').update({ params: params as NonNullable<Json>, finishing_at: null, progress: 50 }).eq('id', genId);
+  const clean = { ...params };
+  delete clean._rv;
+  delete clean._rvt;
+  const req: GenRequest = { generationId: genId, tool: g.tool, model: g.model_slug!, kind: 'image', prompt: g.prompt, negativePrompt: g.negative_prompt ?? undefined, params: clean, inputs: [] };
+  console.info('[reviewer] re-run', genId, verdict?.issue ?? 'forced');
+  try {
+    const { route, result } = await submitWithFallback(await routesFor(g.model_slug!), req, webhookBase());
+    await sb.rpc('mark_generation_submitted', { p_gen: genId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: { ...result.meta, reviewer_rerun: true } as Json });
+    if (result.mode === 'sync' && !result.cues) await completeWithFiles(userId, genId, 'image', result.files.map((f) => f.bytes), null);
+    return true;
+  } catch (e) {
+    console.warn('[reviewer] re-run submit failed', genId, (e as Error).message?.slice(0, 160));
+    await finishWithKept(genId);
+    return true;
+  }
+}
+
+type Kept = { retried?: boolean; extraUsd?: number; keep?: StoredAsset };
+const keptOf = (params: unknown): Kept | null => {
+  const rv = params && typeof params === 'object' ? ((params as Record<string, unknown>)._rv as Kept | undefined) : undefined;
+  return rv?.retried && rv.keep ? rv : null;
+};
+
+/** The reviewer's re-run failed: finish with the first image (charged once, as a normal success). */
+async function finishWithKept(genId: string): Promise<boolean> {
+  const sb = createServiceClient();
+  const { data: g } = await sb.from('generations').select('params, provider_id, spend_usd').eq('id', genId).maybeSingle();
+  const rv = keptOf(g?.params);
+  if (!g || !rv?.keep) return false;
+  const a = rv.keep;
+  await sb.rpc('finish_generation', {
+    p_gen: genId, p_status: 'succeeded', p_error: '', p_actual_usd: +((Number(g.spend_usd) || 0) + (rv.extraUsd ?? 0)).toFixed(6),
+    p_outputs: [{ id: `${genId}-0`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec }] as Json,
+    p_assets: [a] as unknown as Json,
+  });
+  if (rv.extraUsd) await sb.rpc('adjust_spend', { p_provider: g.provider_id ?? 'replicate', p_delta: -rv.extraUsd }); // already booked by reserve_spend
+  return true;
+}
+
 /** Store checked files and finish the generation (capture). Any bad output → refund instead. */
 async function completeWithFiles(userId: string, genId: string, kind: MediaKind, files: Uint8Array[], actualUsd: number | null) {
   const sb = createServiceClient();
+  if (kind === 'image' && files.length) {
+    try {
+      if (await reviewStep(userId, genId, files[0])) return;
+    } catch (e) {
+      console.warn('[reviewer] step skipped', genId, (e as Error).message?.slice(0, 160));
+    }
+  }
   let stored: StoredAsset[];
   try {
     stored = [];
@@ -587,14 +682,20 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
     return;
   }
   const outputs = stored.map((a, i) => ({ id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec }));
+  // reviewer re-run: the row's real cost is both provider runs; the second was already booked against the cap
+  const { data: fin } = await sb.from('generations').select('params, provider_id, spend_usd').eq('id', genId).maybeSingle();
+  const rv = keptOf(fin?.params);
+  const usd = rv ? +((actualUsd ?? (Number(fin?.spend_usd) || 0)) + (rv.extraUsd ?? 0)).toFixed(6) : actualUsd;
   await sb.rpc('finish_generation', {
     p_gen: genId,
     p_status: 'succeeded',
     p_outputs: outputs as Json,
     p_error: '',
-    p_actual_usd: actualUsd as number,
+    p_actual_usd: usd as number,
     p_assets: stored as unknown as Json,
   });
+  if (rv?.extraUsd) await sb.rpc('adjust_spend', { p_provider: fin?.provider_id ?? 'replicate', p_delta: -rv.extraUsd });
+  if (rv?.keep) await sb.storage.from(GEN_BUCKET).remove([rv.keep.path]).then(undefined, () => undefined); // the first image is no longer needed
 }
 
 /** Apply a provider status to a generation (from a webhook or a poll). Idempotent. */
@@ -618,6 +719,7 @@ export async function applyPoll(row: GenRow, r: PollResult) {
     }
     return;
   }
+  if (r.status !== 'canceled' && (await finishWithKept(row.id))) return; // reviewer re-run failed → the first image stands
   await finishFailed(row.id, r.status === 'canceled' ? 'Canceled.' : `The model could not finish: ${(r.error ?? 'unknown error').slice(0, 200)}. Your credits were refunded.`, r.status === 'canceled' ? 'canceled' : 'failed');
 }
 
