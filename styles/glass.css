@@ -35,6 +35,16 @@
   --glass-lift: translateY(-2px);
 }
 
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-theme='light']):not([data-reduce-motion='true']) { --line: var(--glass-line); }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  /* back to the solid night hairline (tokens.css --line) */
+  html:not([data-theme='light']):not([data-reduce-motion='true']) { --line: #2E2A36; }
+}
+
 @layer utilities {
   /* ambient light behind everything (night only) */
   :where(html:not([data-theme='light'])) body {
@@ -47,23 +57,18 @@
       background: var(--glass-edge) top / 100% 1px no-repeat, var(--glass-noise), var(--glass-bg);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-      border-color: var(--glass-line);
+    }
+    /* depth only where the element has no shadow or ring of its own (featured plans, selected cards, focus rings) */
+    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .bg-surface-1:where(:not([class*='shadow-'], [class*='ring-'])) {
       box-shadow: var(--glass-shadow), var(--glass-glow);
     }
-    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .bg-surface-2 {
-      background-color: var(--glass-bg-inner);
-      border-color: var(--glass-line);
-    }
-    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .bg-surface-3 {
-      background-color: var(--glass-bg-raised);
-      border-color: var(--glass-line);
-    }
+    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .bg-surface-2 { background-color: var(--glass-bg-inner); }
+    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .bg-surface-3 { background-color: var(--glass-bg-raised); }
     /* floating layers: denser smoked glass, so text over busy pictures keeps its contrast */
     :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) :is(.bg-surface-1, .bg-surface-2, .bg-surface-3).shadow-pop {
       background: var(--glass-edge) top / 100% 1px no-repeat, var(--glass-noise), var(--glass-bg-float);
       -webkit-backdrop-filter: blur(var(--glass-blur-float)) saturate(var(--glass-saturate));
       backdrop-filter: blur(var(--glass-blur-float)) saturate(var(--glass-saturate));
-      border-color: var(--glass-line);
       box-shadow: var(--vn-shadow-pop), var(--glass-glow);
     }
     /* the hero prompt over the video wall: the wall shows through, blurred */
@@ -78,10 +83,10 @@
     :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) :is(a, button).bg-surface-1 {
       transition: transform 0.35s var(--ease-brand), box-shadow 0.35s var(--ease-brand), border-color 0.35s var(--ease-brand), background-position 0.9s var(--ease-brand);
     }
+    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) :is(a, button).bg-surface-1:where(.border-line):hover { border-color: var(--glass-line-hover); }
+    :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) :is(a, button).bg-surface-1:where(:not([class*='shadow-'], [class*='ring-'])):hover { box-shadow: var(--glass-shadow), var(--glass-glow-hover); }
     :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) :is(a, button).bg-surface-1:hover {
       transform: var(--glass-lift);
-      border-color: var(--glass-line-hover);
-      box-shadow: var(--glass-shadow), var(--glass-glow-hover);
       background: var(--glass-edge) top / 100% 1px no-repeat, var(--glass-sheen) 0 0 / 250% 100% no-repeat, var(--glass-noise), var(--glass-bg);
     }
   }
