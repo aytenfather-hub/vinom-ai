@@ -15,6 +15,7 @@ describe('«soon» tags follow the data mode', () => {
     expect(editToolSoon('inpaint')).toBe(false);
     expect(editToolSoon('outpaint')).toBe(false);
     expect(editToolSoon('upscale-video')).toBe(false);
+    expect(editToolSoon('relight')).toBe(false);
     expect(editToolSoon('stabilize')).toBe(true);
   });
   it('demo shows everything untagged', () => {

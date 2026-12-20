@@ -20,10 +20,13 @@ const KEEP = 'Keep the main subject exactly as in the photo: same shape, colours
 const q = (t: string) => t.replace(/["«»]/g, '').trim();
 const pick = <T,>(arr: T[], i: number) => arr[Math.min(Math.max(0, i), arr.length - 1)];
 
+/** photo apps never add captions of their own (a real run wrote "Greetings from …" on a postcard) */
+const NO_TEXT = 'Do not add any text, captions, titles or watermarks.';
+
 /** image → image apps: Nano Banana (identity-keeping edits, $0.039) */
 const edit = (styles: string[], tail = ''): AppRecipe => ({
   tool: 'image.create', model: 'nano-banana', params: { numImages: 1, resolution: '1K' },
-  prompt: (s, t) => [pick(styles, s), t ? `Context from the user: ${q(t)}.` : '', tail].filter(Boolean).join(' '),
+  prompt: (s, t) => [pick(styles, s), t ? `Context from the user: ${q(t)}.` : '', tail, NO_TEXT].filter(Boolean).join(' '),
 });
 
 export const APP_RECIPES: Record<string, AppRecipe> = {
@@ -76,11 +79,12 @@ export const APP_RECIPES: Record<string, AppRecipe> = {
     'Redesign this room as a traditional Najdi heritage majlis: carved wooden doors, floor cushions with red patterns, warm lamp light.',
     'Redesign this room in a calm minimal style: clean lines, light wood, white walls, a few plants.',
   ], 'Keep the room’s layout, walls, windows and camera angle exactly the same.'),
+  // Nano Banana 3: the speech bubble is often Arabic, which v1 misspelled in a real run
   'comic-panel': {
-    tool: 'image.create', model: 'nano-banana', params: { numImages: 1, resolution: '1K' },
+    tool: 'image.create', model: 'nano-banana-3', params: { numImages: 1, resolution: '1K' },
     prompt: (s, t) => [
       pick(['Turn this photo into a black-and-white manga panel with screentone shading and speed lines.', 'Turn this photo into a classic American comic book panel with bold ink lines and halftone colours.'], s),
-      t ? `Add one speech bubble that says exactly: "${q(t)}".` : 'No text.',
+      t ? `Add one speech bubble that says exactly: "${q(t)}". Spell every letter exactly as given; no other text.` : 'No text.',
       KEEP,
     ].join(' '),
   },
