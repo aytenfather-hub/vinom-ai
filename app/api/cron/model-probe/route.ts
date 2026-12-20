@@ -59,6 +59,19 @@ export async function POST(req: Request) {
       res.pageStatus = p.status;
       if (p.ok) res.price = priceLines(await p.text()).slice(0, 12);
     } catch (e) { res.pageError = (e as Error).message.slice(0, 200); }
+    // public OpenAPI of the endpoint: input fields only (names, types, enums, defaults) — no key, nothing run
+    try {
+      const o = await fetch(`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=${encodeURIComponent(m)}`, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+      res.schemaStatus = o.status;
+      if (o.ok) {
+        const doc = (await o.json()) as { components?: { schemas?: Record<string, { properties?: Record<string, Record<string, unknown>>; required?: string[] }> } };
+        const schemas = doc.components?.schemas ?? {};
+        const inName = Object.keys(schemas).find((k) => /Input$/.test(k));
+        const props = inName ? schemas[inName].properties ?? {} : {};
+        res.input = Object.fromEntries(Object.entries(props).slice(0, 30).map(([k, v]) => [k, { type: v.type ?? (v.anyOf ? 'anyOf' : v.allOf ? 'allOf' : undefined), enum: v.enum, default: v.default, max: v.maximum, min: v.minimum, desc: typeof v.description === 'string' ? v.description.slice(0, 140) : undefined }]));
+        res.required = inName ? schemas[inName].required ?? [] : [];
+      }
+    } catch (e) { res.schemaError = (e as Error).message.slice(0, 200); }
     await sb.from('app_settings').upsert({ key: `probe.fal.${m}`, value: res as unknown as NonNullable<Json> });
     done.push(`fal:${m}`);
   }
