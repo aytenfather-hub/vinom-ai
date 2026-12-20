@@ -82,6 +82,10 @@
 | التطبيقات (16) | `apps.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/apps | 15 نجحوا حقيقياً (6 ✦ للصور)؛ clay-figure ما نجح ولا مرة بعد |
 | الشخصيات (@handle) | `characters.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/characters | @yousef مع Nano Banana / NB3 (6 ✦)؛ المعالج ما انضغط بحساب حقيقي؛ الفيديو قريباً |
 | استوديو التسويق: رابط → إعلان | `mstudio.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/marketing/url-to-ad | Ridge: 30 ✦ · $0.18؛ بدون صوت؛ المشاريع والمراجع قريباً |
+| إعلان المنتج (خطة → لقطات → تجميع) | `apps.product_ad` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/apps | فروت بوكس 9:16 16.5 ث ≈ $1.47؛ سعر قديم 409، فشل المزوّد يرجّع الرصيد، حد إعلانين 429. العلامة المائية ما اتجرّبت |
+| المخرج الذكي (يقرأ الرسالة ويرد بلهجتك) | `agent.smart_director` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/agent | الحالات السبع صُنّفت صح |
+| صور وفيديوهات العرض v2 (4K/1080/720، AV1 + H.264، AVIF/WebP) | — | ✅ | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar | 738 ملف، 0 أخطاء، كل الصفحات العامة بتحمّل v2. تكلفة $14.71 |
+| Dark Glass (CSS فقط) | — | ✅ | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/pricing | AA ≥ 5.10 فوق الجدار؛ بديل صلب للفاتح وتقليل الحركة والشفافية |
 | استوديو الأفلام | — | ❌ قريباً | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/film | ما انبنى |
 | reframe / stabilize / color / compress | — | ❌ قريباً | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/edit | ما في مزوّد رسمي بسعر منشور |
 
