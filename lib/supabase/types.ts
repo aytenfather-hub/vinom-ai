@@ -1207,6 +1207,7 @@ export type Database = {
           outputs: Json
           error: string | null
           compose_started_at: string | null
+          advancing_until: string | null
           created_at: string
           updated_at: string
         }
@@ -1228,6 +1229,7 @@ export type Database = {
           outputs?: Json
           error?: string | null
           compose_started_at?: string | null
+          advancing_until?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -1249,6 +1251,7 @@ export type Database = {
           outputs?: Json
           error?: string | null
           compose_started_at?: string | null
+          advancing_until?: string | null
           created_at?: string
           updated_at?: string
         }

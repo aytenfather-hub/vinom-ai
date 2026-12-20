@@ -17,6 +17,7 @@ export const LIMITS = {
   'email:change': { limit: 5, windowSec: 60 * 60 },
   'gen:user': { limit: 12, windowSec: 60 },
   'gen:user:day': { limit: 400, windowSec: 24 * 60 * 60 },
+  'ad:plan': { limit: 12, windowSec: 60 * 60 },
   'enhance:user': { limit: 30, windowSec: 24 * 60 * 60 },
   'writer:user': { limit: 40, windowSec: 24 * 60 * 60 },
   'auto:user': { limit: 40, windowSec: 24 * 60 * 60 },

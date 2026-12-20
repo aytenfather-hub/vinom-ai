@@ -192,7 +192,15 @@ async function canFileInto(userId: string, projectId: string) {
  * `opts.testModelOff`: ONLY the cron self-test (Bearer CRON_SECRET, admin's own file) sets this, to run one real
  * test of a model that is still switched off — that is how a new model earns being switched on. Users never can.
  */
-export async function startGeneration(user: User, rawBody: unknown, opts: { testModelOff?: boolean; testReviewFail?: boolean } = {}): Promise<StartResult> {
+/** Shortest Seedance Lite shot a product ad orders (server-side only; the studios keep 5 / 10 s). */
+export const AD_PART_SEEDANCE_SEC = 3;
+
+export async function startGeneration(
+  user: User,
+  rawBody: unknown,
+  /** server-only switches (never read from the request body). `adPart`: a shot or frame of a product ad. */
+  opts: { testModelOff?: boolean; testReviewFail?: boolean; adPart?: boolean } = {},
+): Promise<StartResult> {
   const priceKey = findClientPriceKey(rawBody);
   if (priceKey) return failRes(400, 'client_cost_forbidden', `Field "${priceKey}" is not allowed: cost is computed by the server.`);
   const parsed = createGenerationBody.safeParse(rawBody);
@@ -250,7 +258,8 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   if (tool === 'image.create' && Number(p.numImages ?? 1) > maxImagesFor(model)) return failRes(400, 'invalid_params', `This model makes ${maxImagesFor(model)} image per request.`);
   if (kind === 'video' && priceTool === 'video.create') {
     const allowed = durationsFor(def, String(p.resolution));
-    if (allowed.length && !allowed.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
+    const adShort = opts.adPart && model === 'seedance-1-lite' && Number(p.duration) === AD_PART_SEEDANCE_SEC;
+    if (allowed.length && !allowed.includes(Number(p.duration)) && !adShort) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
   }
   if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
 
@@ -418,7 +427,8 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const plan = getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
   // Free-plan watermark (flag gen.watermark): decided here on the server, never taken from the client
   delete params._wm;
-  if (plan.watermark && kind !== 'audio' && (await flagOn('gen.watermark', user))) params._wm = true;
+  // product-ad parts are marked once, on the joined ad (a mark on each frame would be animated and zoomed)
+  if (plan.watermark && kind !== 'audio' && !opts.adPart && (await flagOn('gen.watermark', user))) params._wm = true;
   // Reviewer state is server-owned: never taken from the client. `_rvt` (self-test only) makes the first check count as failed.
   delete params._rv;
   delete params._rvt;

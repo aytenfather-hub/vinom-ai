@@ -2,6 +2,9 @@ import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Section, SectionHeader } from '@/components/marketing/section';
+import { ProductAdFeature } from '@/components/apps/product-ad-feature';
+import { isRealData } from '@/lib/env';
+import { featureOn } from '@/lib/server/gen/agents';
 import { TOOL_CATEGORIES, ToolCategoryNav, ToolCategorySection } from '@/components/marketing/tools-directory';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -14,10 +17,12 @@ export default async function ToolsPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('tools');
+  const showAd = isRealData() ? await featureOn('apps.product_ad').catch(() => false) : false;
   return (
     <Section className="pt-12 md:pt-16">
       <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} className="md:mb-8" />
       <ToolCategoryNav active="all" />
+      {showAd ? <ProductAdFeature className="mb-16" /> : null}
       <div className="flex flex-col gap-16 md:gap-20">
         {TOOL_CATEGORIES.map((c) => <ToolCategorySection key={c} category={c} />)}
       </div>

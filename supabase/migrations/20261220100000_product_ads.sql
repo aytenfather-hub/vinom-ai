@@ -34,3 +34,6 @@ revoke insert, update, delete on public.product_ads from anon, authenticated;
 insert into public.feature_flags(key, description, enabled, rollout_pct)
 values ('apps.product_ad', 'Apps: Product Ad (7 shots + music + server compose); admins before a real staging run', false, 0)
 on conflict (key) do nothing;
+
+-- short lease: only one server call moves a running ad at a time (no paid step can start twice)
+alter table public.product_ads add column if not exists advancing_until timestamptz;
