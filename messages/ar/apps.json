@@ -17,6 +17,7 @@
   "input": { "image": "إدخال صورة", "text": "إدخال نص" },
   "category": { "seasonal": "مواسم", "product": "منتجات", "portrait": "بورتريه", "art": "فن وخط", "photo": "صور", "video": "فيديو" },
   "perOutput": "نتيجة",
+  "perRun": "تشغيل",
   "back": "كل التطبيقات",
   "more": "تطبيقات أخرى",
   "runner": {

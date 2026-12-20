@@ -18,7 +18,7 @@ import type { GenerateState } from './generate-button';
  * The cost shown is a preview; the server recomputes and NEVER accepts a cost from here.
  */
 export function useStudioGenerate({
-  tool, params, prompt = '', negativePrompt, inputs, requirePrompt = true, requireInputs = 0, projectId, onCreated, extraValid = true,
+  tool, params, prompt = '', negativePrompt, inputs, requirePrompt = true, requireInputs = 0, projectId, onCreated, extraValid = true, pricedAs,
 }: {
   tool: string;
   params: Record<string, unknown>;
@@ -30,10 +30,12 @@ export function useStudioGenerate({
   projectId?: string;
   onCreated?: (g: Generation) => void;
   extraValid?: boolean;
+  /** price preview as another tool (mini-apps are priced as the model they run; the server does the same) */
+  pricedAs?: { tool: string; params: Record<string, unknown> } | null;
 }) {
   const t = useTranslations('studio');
   const { data: me } = useMe();
-  const { quote, error } = useCostPreview(tool, params);
+  const { quote, error } = useCostPreview(pricedAs?.tool ?? tool, pricedAs?.params ?? params);
   const create = useCreateGeneration();
   const openModal = useUi((s) => s.openModal);
   const qc = useQueryClient();

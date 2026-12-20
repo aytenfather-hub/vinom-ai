@@ -17,6 +17,7 @@
   "input": { "image": "Photo input", "text": "Text input" },
   "category": { "seasonal": "Seasonal", "product": "Product", "portrait": "Portrait", "art": "Art & type", "photo": "Photo", "video": "Video" },
   "perOutput": "result",
+  "perRun": "run",
   "back": "All apps",
   "more": "More apps",
   "runner": {

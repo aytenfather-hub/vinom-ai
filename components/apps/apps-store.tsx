@@ -7,9 +7,18 @@ import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
-import { toolBase } from '@/config/pricing';
+import { quote, toolBase } from '@/config/pricing';
+import { appJob } from '@/lib/catalog/app-recipes';
+import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
 import { appCategories, miniApps, type AppCategory, type MiniApp } from './catalog';
+
+/** real data: the app's own model price (one run); demo: the flat app price */
+function appPrice(slug: string) {
+  const j = isRealData() ? appJob(slug, undefined, '') : null;
+  if (!j) return toolBase['apps.run'].perUnit;
+  try { return quote(j.tool, j.params, { planId: 'free', planMaxResolution: '720p', planBoostIncluded: false }).total; } catch { return toolBase['apps.run'].perUnit; }
+}
 
 export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
   const t = useTranslations('apps');
@@ -34,7 +43,7 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
             {app.input !== 'image' ? <Type className="size-3.5" aria-label={t('input.text')} /> : null}
             <span>{t(`category.${app.category}`)}</span>
           </span>
-          <Credits value={toolBase['apps.run'].perUnit} className="text-[12px] text-ember-ink" />
+          <Credits value={appPrice(app.slug)} className="text-[12px] text-ember-ink" />
         </div>
       </div>
     </Link>

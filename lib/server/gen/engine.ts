@@ -26,6 +26,7 @@ import { outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from '
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
 import { DUB_MODEL, dubProblem } from '@/lib/catalog/dub';
+import { appJob } from '@/lib/catalog/app-recipes';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
@@ -42,7 +43,7 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint']);
 /** Wan Animate: the output is as long as the motion clip */
 const MOTION_MAX_SEC = 10;
@@ -201,6 +202,17 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   // server-owned params: never trust the client for anything that changes the price
   const params: Record<string, unknown> = { ...body.params };
   const prompt = body.prompt.trim();
+  // mini-apps: the browser sends app, style and the user's text; the server builds the real job and prices it as
+  // the underlying model (the record keeps tool 'apps.run' so the app's history finds it)
+  const app = tool === 'apps.run' ? appJob(String(params.app ?? ''), params.style, prompt) : null;
+  if (tool === 'apps.run') {
+    if (!app) return failRes(503, 'coming_soon', 'Coming soon');
+    if (!opts.testModelOff && !(await featureOn('apps.live'))) return failRes(503, 'coming_soon', 'Coming soon');
+    if (app.textRequired && !prompt) return failRes(400, 'prompt_required', 'Write the text first.');
+    for (const k of Object.keys(params)) if (k !== 'app' && k !== 'style') delete params[k];
+    Object.assign(params, app.params, { outputs: 1 });
+  }
+  const priceTool = (app ? app.tool : tool) as ToolId;
   if (tool === 'audio.tts' || tool === 'audio.clone') {
     if (!prompt) return failRes(400, 'prompt_required', 'Write the text to speak.');
     params.chars = prompt.length; // billed on the real text, not on what the browser says
@@ -212,14 +224,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'apps.run' || tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
-  const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
-  const schema = toolSchemas[tool];
+  const providerPrompt = app ? app.prompt : [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
+  const schema = toolSchemas[priceTool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
   const p = sp.data as Record<string, unknown>;
-  const model = tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
+  const model = app ? app.model : tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
   params.model = model;
   const def = getModel(model);
   const live = await liveCatalog();
@@ -229,7 +241,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
 
   // per-model limits
   if (tool === 'image.create' && Number(p.numImages ?? 1) > maxImagesFor(model)) return failRes(400, 'invalid_params', `This model makes ${maxImagesFor(model)} image per request.`);
-  if (kind === 'video' && tool === 'video.create') {
+  if (kind === 'video' && priceTool === 'video.create') {
     const allowed = durationsFor(def, String(p.resolution));
     if (allowed.length && !allowed.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
   }
@@ -240,7 +252,8 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
   /** provider-only inputs made here (an inpaint mask): sent with the job, not kept as library references */
   const providerExtra: { kind: MediaKind; url: string; label?: string }[] = [];
-  if (NEEDS_IMAGE.has(model) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
+  if ((NEEDS_IMAGE.has(model) || app?.needsImage) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
+  if (app && inputs.length > (app.needsImage ? 1 : 0)) return failRes(400, 'invalid_input', 'This app takes one photo.');
   if (tool === 'edit.subtitles') {
     if (!opts.testModelOff && !(await featureOn('studio.video_editor'))) return failRes(503, 'coming_soon', 'Coming soon');
     // one video of the user's own; the billed length is measured here, never taken from the browser
@@ -340,7 +353,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   if (plan.watermark && kind !== 'audio' && (await flagOn('gen.watermark', user))) params._wm = true;
   let q;
   try {
-    q = quote(tool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
+    q = quote(priceTool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
   } catch (e) {
     if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' ? 402 : 400, e.code, e.message);
     throw e;
