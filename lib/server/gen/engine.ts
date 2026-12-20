@@ -41,8 +41,10 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
+/** Wan Animate: the output is as long as the motion clip */
+const MOTION_MAX_SEC = 10;
 
 const kindOfTool = (tool: string): MediaKind => (tool.startsWith('video') || tool.startsWith('mstudio') || tool.startsWith('film') ? 'video' : tool.startsWith('audio') ? 'audio' : 'image');
 export const toolsOfKind = (kind: string) => Object.keys(toolSchemas).filter((t) => kindOfTool(t) === kind);
@@ -196,7 +198,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   const providerPrompt = [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[tool];
@@ -208,7 +210,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const def = getModel(model);
   const live = await liveCatalog();
   const lm = live.models[model];
-  if (!def || !lm || (!lm.enabled && !opts.testModelOff) || lm.comingSoon) return failRes(400, 'model_unavailable', 'This model is not available yet.');
+  if (!def || !lm || (!lm.enabled && !opts.testModelOff) || (lm.comingSoon && !opts.testModelOff)) return failRes(400, 'model_unavailable', 'This model is not available yet.');
   const kind = def.kind;
 
   // per-model limits
@@ -251,6 +253,16 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const problem = dubProblem({ sec: info?.sec ?? 0, bytes: info?.bytes ?? 0 }, String(params.sourceLang ?? 'auto'), String(params.targetLang ?? ''));
     if (problem) return failRes(400, 'invalid_params', problem);
     params.duration = Math.max(1, Math.ceil((info?.sec ?? 1) - 0.05));
+  } else if (tool === 'video.motion') {
+    // one character image + one motion clip, both the user's own; the output is as long as the clip, measured here
+    const vid = inputs.filter((i) => i.kind === 'video');
+    const img = inputs.filter((i) => i.kind === 'image');
+    if (inputs.length !== 2 || vid.length !== 1 || img.length !== 1) return failRes(400, 'invalid_input', 'Choose one character image and one motion video.');
+    const sec = await serverVideoSeconds(user.id, vid[0].ref);
+    if (!sec) return failRes(400, 'invalid_input', 'We could not read this video’s length. Try an MP4 file.');
+    if (sec > MOTION_MAX_SEC + 0.5) return failRes(400, 'invalid_params', `The motion video can be up to ${MOTION_MAX_SEC} seconds.`);
+    params.duration = Math.min(MOTION_MAX_SEC, Math.max(3, Math.ceil(sec - 0.05)));
+    params.resolution = '720p';
   } else if (tool === 'audio.clone') {
     // exactly one voice sample of the user's own, small enough to send as-is
     if (inputs.length !== 1 || inputs[0].kind !== 'audio') return failRes(400, 'invalid_input', 'Choose one voice sample.');

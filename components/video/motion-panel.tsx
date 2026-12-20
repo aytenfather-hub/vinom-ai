@@ -44,7 +44,7 @@ export function MotionPanel({ s, set, lockedRes, onLocked }: { s: MotionState; s
       </SettingGroup>
 
       <SettingGroup label={t('resolution')} hint={lockedRes.includes('1080p') ? t('resLockedHint') : undefined}>
-        <OptionChips value={s.resolution} onChange={(v) => set({ resolution: v })} options={['720p', '1080p'] as ('720p' | '1080p')[]} ariaLabel={t('resolution')} locked={lockedRes as ('720p' | '1080p')[]} onLocked={onLocked} />
+        <OptionChips value={s.resolution} onChange={(v) => set({ resolution: v })} options={['720p'] as '720p'[]} ariaLabel={t('resolution')} />
       </SettingGroup>
     </>
   );

@@ -45,7 +45,7 @@ export const modelBase: Record<string, ModelPrice> = {
     perUnit: 23, unit: 'second', providerUsdPerUnit: 0.15, real: true,
     res: { '720p': { perUnit: 23, providerUsdPerUnit: 0.15 }, '1080p': { perUnit: 23, providerUsdPerUnit: 0.15 } },
   },
-  'wan-animate': { perUnit: 8, unit: 'second', providerUsdPerUnit: 0.05, real: true },
+  'wan-animate': { perUnit: 32, unit: 'second', providerUsdPerUnit: 0.2, real: true }, // billed by Replicate run time; 0.2/s is a safe ceiling
   // ---- newest generation (Replicate list prices probed 2026-12-19 from the official model pages; where a promo
   // price was shown, the list price is used). Image models priced per image by resolution.
   'nano-banana-3': { perUnit: 6, unit: 'image', providerUsdPerUnit: 0.0336, real: true, res: { '1K': { perUnit: 6, providerUsdPerUnit: 0.0336 }, '2K': { perUnit: 8, providerUsdPerUnit: 0.0504 }, '4K': { perUnit: 18, providerUsdPerUnit: 0.1134 } } },

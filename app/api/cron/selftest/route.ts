@@ -32,6 +32,10 @@ type Queued = {
   endAssetId?: string;
   /** optional voice file of the same admin (lip-sync), sent as the audio input */
   audioAssetId?: string;
+  /** optional video of the same admin (motion transfer), sent as the video input */
+  videoAssetId?: string;
+  /** send these inputs exactly as given (public API shapes: {ref, kind}, plain "asset:<id>"); ownership checked by the engine */
+  rawInputs?: unknown[];
   /** instead of a generation: one real «تلقائي ✨» pick for this admin (works while studio.auto_pick is off) */
   autoPick?: AutoNeed;
   /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
@@ -252,7 +256,8 @@ export async function POST(req: Request) {
   const inputs: { kind: string; url: string; label?: string }[] = [{ kind: asset.kind, url, label: q.label ?? 'start' }];
   if (q.endAssetId) inputs.push({ kind: 'image', url: `asset:${q.endAssetId}`, label: 'end' }); // ownership checked by the engine
   if (q.audioAssetId) inputs.push({ kind: 'audio', url: `asset:${q.audioAssetId}` }); // ownership checked by the engine
-  const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs };
+  if (q.videoAssetId) inputs.push({ kind: 'video', url: `asset:${q.videoAssetId}` }); // ownership checked by the engine
+  const body = { tool: q.tool, prompt: q.prompt ?? '', params: q.params, inputs: Array.isArray(q.rawInputs) ? q.rawInputs : inputs };
   const r = await startGeneration(user, body, { testModelOff: q.modelOff === true });
   await auditReal(user, 'selftest.generation', 'generation', r.ok ? r.generation.id : q.assetId, {
     assetId: asset.id, inputMode: q.inputMode ?? 'asset', tool: q.tool, model: q.params.model, modelOff: q.modelOff === true, ok: r.ok, ...(r.ok ? { cost: r.generation.cost } : { code: r.code, message: r.message }),

@@ -269,6 +269,16 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         ...opt('negative_prompt', req.negativePrompt),
         ...opt('image', startFrame(req)),
       };
+    case 'wan-animate':
+      // motion transfer: the character image re-performs the motion clip (schema probed 2026-12-20)
+      return {
+        video: req.inputs.find((i) => i.kind === 'video')?.url,
+        character_image: img,
+        resolution: '720',
+        go_fast: true,
+        merge_audio: true,
+        frames_per_second: 24,
+      };
     case 'real-esrgan':
       return { image: img, scale: num(p.scale, 2) >= 4 ? 4 : 2, face_enhance: false };
     case 'bg-remover':
