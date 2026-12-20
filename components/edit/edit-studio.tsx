@@ -28,6 +28,7 @@ import { LightPad, PointPad } from './pads';
 import { SourcePicker } from './source-picker';
 import { closestRatio, ratioValue, refFromUrl, toInput, useMediaMeta } from './media-utils';
 import { bgSwatches, checkerboard, cropRect, editToolKind, luts, schemaOf } from './tool-config';
+import { sampleStillUrl } from '@/components/media/sample-media';
 
 type Dir = 'all' | 'left' | 'right' | 'up' | 'down';
 interface S {
@@ -295,7 +296,7 @@ function ToolControls({ slug, s, set, locked, onLocked, source, origMb, targetMb
             {luts.map((l) => (
               <button key={l.id} type="button" role="radio" aria-checked={s.lut === l.id} onClick={() => set({ lut: l.id })} className={cn('group flex flex-col gap-1 rounded-sm p-1 text-start', s.lut === l.id ? 'bg-surface-3 ring-1 ring-text/40' : 'hover:bg-surface-3')}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={source?.thumbUrl ?? '/samples/videos/vid-01.jpg'} alt="" className="aspect-square w-full rounded-[6px] object-cover" style={{ filter: l.filter(1) }} />
+                <img src={source?.thumbUrl ?? sampleStillUrl('/samples/videos/vid-01.jpg', 240)} alt="" loading="lazy" className="aspect-square w-full rounded-[6px] object-cover" style={{ filter: l.filter(1) }} />
                 <span className={cn('truncate text-[11px] font-semibold', s.lut === l.id ? 'text-text' : 'text-text-muted')}>{t(`color.luts.${l.id}`)}</span>
               </button>
             ))}

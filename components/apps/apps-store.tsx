@@ -12,6 +12,7 @@ import { appJob } from '@/lib/catalog/app-recipes';
 import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
 import { appCategories, miniApps, type AppCategory, type MiniApp } from './catalog';
+import { SampleImage } from '@/components/media/sample-media';
 
 /** real data: the app's own model price (one run); demo: the flat app price */
 function appPrice(slug: string) {
@@ -26,8 +27,7 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
   return (
     <Link href={`/app/apps/${app.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ultra" data-testid={`app-card-${app.slug}`}>
       <div className={cn('relative overflow-hidden bg-surface-2', compact ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={app.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
+        <SampleImage src={app.cover} sizes={compact ? '(min-width: 1024px) 20vw, 50vw' : '(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw'} className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.04]" />
         <div className="absolute start-2 top-2 flex gap-1">
           {app.tags?.includes('new') ? <Badge variant="new">{t('tag.new')}</Badge> : null}
           {app.tags?.includes('popular') ? <Badge variant="neutral">{t('tag.popular')}</Badge> : null}

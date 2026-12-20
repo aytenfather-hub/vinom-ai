@@ -14,6 +14,7 @@ import { ReferenceUploader, type RefItem } from '@/components/studio/reference-u
 import { api, ApiClientError } from '@/lib/api/client';
 import { useUi } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
+import { SampleVideo } from '@/components/media/sample-media';
 
 type Tier = 'standard' | 'pro';
 type Aspect = '9:16' | '1:1' | '16:9';
@@ -64,7 +65,9 @@ export function ProductAd() {
           <p className="mt-3 t-body-l text-text-muted">{t('tagline')}</p>
         </div>
         <figure className="mx-auto w-40 md:w-48">
-          <video src={PRODUCT_AD_SAMPLE.src} poster={PRODUCT_AD_SAMPLE.poster} muted loop playsInline autoPlay preload="metadata" className="aspect-[9/16] w-full rounded-lg border border-line object-cover" data-testid="product-ad-sample" />
+          <div className="aspect-[9/16] w-full overflow-hidden rounded-lg border border-line">
+            <SampleVideo {...PRODUCT_AD_SAMPLE} sizes="192px" priority alt={t('sample')} testId="product-ad-sample" />
+          </div>
           <figcaption className="mt-1.5 text-center t-caption text-text-muted">{t('sample')}</figcaption>
         </figure>
       </header>

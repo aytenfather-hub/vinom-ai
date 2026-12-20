@@ -73,7 +73,7 @@
     "pricing": "Pricing examples",
     "pricingNote": "Exact cost is calculated on our server from the same price table and shown on the Generate button before you press it.",
     "samples": "Samples",
-    "samplesNote": "Sample media for this preview.",
+    "samplesNote": "Examples of real results made on VINOM.",
     "related": "More {kind} models",
     "unavailable": "This model isn't available yet. We'll show its price before you generate as soon as it launches.",
     "realNote": "Real results made with this model on VINOM."

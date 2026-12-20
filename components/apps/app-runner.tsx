@@ -21,6 +21,7 @@ import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
 import { getApp, miniApps } from './catalog';
 import { AppCard } from './apps-store';
+import { SampleImage } from '@/components/media/sample-media';
 
 export function AppRunner({ slug, src }: { slug: string; src?: string }) {
   const t = useTranslations('apps');
@@ -58,8 +59,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
   const panel = (
     <>
       <div className="flex items-center gap-3 rounded-md bg-surface-2 p-2.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={app.cover} alt="" className="size-14 shrink-0 rounded-sm object-cover" />
+        <SampleImage src={app.cover} sizes="56px" priority className="size-14 shrink-0 rounded-sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate t-label text-text">{name}</div>
           <div className="mt-0.5 flex items-center gap-2 t-caption text-text-muted">
@@ -115,8 +115,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
       results={
         <div className="space-y-6 p-3 lg:p-0">
           <header className="flex flex-col gap-4 overflow-hidden rounded-lg border border-line bg-surface-1 sm:flex-row">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={app.cover} alt="" className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-56" />
+            <SampleImage src={app.cover} sizes="(min-width: 640px) 224px, 100vw" priority className="aspect-[16/9] h-auto w-full sm:aspect-auto sm:h-full sm:w-56" />
             <div className="flex flex-1 flex-col justify-center gap-2 p-4 sm:ps-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{t(`category.${app.category}`)}</Badge>

@@ -10,6 +10,7 @@ import { sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
 import { checkerboard, editToolKind } from './tool-config';
 import { EditorLink } from '@/components/editor/editor-link';
+import { SampleImage } from '@/components/media/sample-media';
 
 /** "After" half of each hub card cover — a CSS hint of what the tool does (the real result comes from the job). */
 const coverAfter: Record<EditToolSlug, string> = {
@@ -53,11 +54,9 @@ export async function EditHub({ locale }: { locale: string }) {
                 <li key={slug}>
                   <Link href={`/app/edit/${slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ultra" data-testid={`edit-tool-${slug}`}>
                     <div className="relative aspect-[4/3] overflow-hidden bg-surface-2" dir="ltr">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" style={{ filter: coverBefore[slug] }} />
+                      <SampleImage src={cover} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03]" style={{ filter: coverBefore[slug] }} />
                       <div className="absolute inset-y-0 end-0 w-1/2 overflow-hidden" style={slug === 'remove-bg' ? { background: checkerboard } : undefined}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={cover} alt="" loading="lazy" className="absolute inset-y-0 end-0 h-full w-[200%] max-w-none object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        <SampleImage src={cover} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="absolute inset-y-0 end-0 h-full w-[200%] max-w-none transition-transform duration-300 group-hover:scale-[1.03]"
                           style={slug === 'remove-bg' ? { WebkitMaskImage: 'radial-gradient(ellipse 30% 55% at 50% 56%, black 70%, transparent 71%)', maskImage: 'radial-gradient(ellipse 30% 55% at 50% 56%, black 70%, transparent 71%)' } : { filter: after }} />
                       </div>
                       <span aria-hidden className="absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 bg-bone" />
