@@ -36,12 +36,12 @@ export const changelog: ChangelogEntry[] = [
     ],
   },
   {
-    id: 'v2-12', date: '2026-11-20', version: '2.12', seed: 'cl-motion2', href: '/models/ember-motion-2',
-    title: { en: 'Ember Motion 2 with native sound', ar: 'Ember Motion 2 مع صوت مدمج' },
-    summary: { en: 'Our flagship video model now generates matching ambience and effects in the same pass.', ar: 'موديل الفيديو الرئيسي لدينا يولّد الآن الأجواء والمؤثرات الصوتية المناسبة في نفس المرة.' },
+    id: 'v2-12', date: '2026-11-20', version: '2.12', seed: 'cl-motion2', href: '/models/veo-3-1',
+    title: { en: 'Veo 3.1 with native sound', ar: 'Veo 3.1 مع صوت مدمج' },
+    summary: { en: 'Google’s Veo 3.1 generates the picture and its sound together: dialogue, ambience and effects.', ar: 'Veo 3.1 من Google يولّد الصورة والصوت معاً: حوار وأجواء ومؤثرات.' },
     changes: [
-      { tag: 'new', text: { en: 'Sound toggle in the video studio — on by default for Ember Motion 2.', ar: 'مفتاح الصوت في استوديو الفيديو — مفعّل افتراضياً مع Ember Motion 2.' } },
-      { tag: 'improved', text: { en: 'Smoother hands and faster motion at 1080p.', ar: 'أيدٍ أنعم وحركة أسرع بدقة 1080p.' } },
+      { tag: 'new', text: { en: 'Sound toggle in the video studio for models that make their own audio.', ar: 'مفتاح الصوت في استوديو الفيديو للموديلات التي تولّد صوتها.' } },
+      { tag: 'improved', text: { en: 'Silent runs cost less on Veo 3.1 and Veo 3.1 Fast.', ar: 'التشغيل بدون صوت أرخص على Veo 3.1 و Veo 3.1 Fast.' } },
     ],
   },
   {

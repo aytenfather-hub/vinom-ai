@@ -101,7 +101,7 @@ export function seed(): DB {
     modelOverrides: new Map(), presetOverrides: new Map(),
     content: {
       banners: [
-        { id: 'bn_1', title: 'Ember Motion 2 is live — native sound', href: '/models/ember-motion-2', seed: 'banner-motion', active: true },
+        { id: 'bn_1', title: 'Veo 3.1 is live — native sound', href: '/models/veo-3-1', seed: 'banner-motion', active: true },
         { id: 'bn_2', title: 'Marketing Studio: product → ad in one click', href: '/app/marketing', seed: 'banner-ads', active: true },
         { id: 'bn_3', title: '50% off yearly plans this week', href: '/pricing', seed: 'banner-sale', active: true },
       ],

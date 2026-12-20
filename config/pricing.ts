@@ -63,6 +63,8 @@ export const toolSchemas = {
   'edit.image': z.object({
     tool: z.enum(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight']),
     scale: z.number().int().min(1).max(4).default(2),
+    /** upscale only: GFPGAN face restore (same run, same price) */
+    faceEnhance: z.boolean().default(false),
     ...common,
   }),
   'edit.video': z.object({

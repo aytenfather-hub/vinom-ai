@@ -280,7 +280,7 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         frames_per_second: 24,
       };
     case 'real-esrgan':
-      return { image: img, scale: num(p.scale, 2) >= 4 ? 4 : 2, face_enhance: false };
+      return { image: img, scale: num(p.scale, 2) >= 4 ? 4 : 2, face_enhance: bool(p.faceEnhance, false) };
     case 'bg-remover':
       return { image: img, format: 'png' };
     default:

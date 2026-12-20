@@ -43,7 +43,7 @@ interface S {
   quality: 'high' | 'balanced' | 'small'; targetMb: number; format: 'h264' | 'h265' | 'webm';
 }
 const initialState: S = {
-  scale: 2, faceEnhance: true, res: '1080p', denoise: true, bgMode: 'transparent', bg: 'white', refine: true,
+  scale: 2, faceEnhance: false, res: '1080p', denoise: true, bgMode: 'transparent', bg: 'white', refine: true,
   brush: 8, erase: false, strokes: [], direction: 'all', target: '16:9', zoom: 1.4,
   lx: 0.25, ly: 0.25, temp: 4500, lightPower: 60, strength: 60, stabMode: 'smooth', cropEdges: true,
   lut: 'desert-gold', lutIntensity: 70, autoWb: true, reframe: '9:16', fx: 0.5, fy: 0.5, tracking: true,

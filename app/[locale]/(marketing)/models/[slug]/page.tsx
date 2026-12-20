@@ -46,7 +46,7 @@ function examples(m: ModelDef, table?: PriceTable): { key: string; total: number
     m.kind === 'image'
       ? [['image1', 'image.create', { model: m.slug, resolution: '1K', numImages: 1 }], ['image4', 'image.create', { model: m.slug, resolution: '2K', numImages: 4 }]]
       : m.slug === 'wan-animate'
-        ? [['motion5', 'video.motion', { model: m.slug, duration: 5, resolution: '720p' }], ['motion10', 'video.motion', { model: m.slug, duration: 10, resolution: '1080p' }]]
+        ? [['motion5', 'video.motion', { model: m.slug, duration: 5, resolution: '720p' }], ['motion10', 'video.motion', { model: m.slug, duration: 10, resolution: '720p' }]]
         : m.kind === 'video'
           ? [['video5', 'video.create', { model: m.slug, duration: 5, resolution: '720p' }], [has('sound') ? 'video8' : 'video8ns', 'video.create', { model: m.slug, duration: 8, resolution: '1080p', sound: has('sound') }]]
           : m.slug === 'eleven-flash-v2-5'
