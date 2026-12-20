@@ -480,3 +480,75 @@ export async function reviewImage(userId: string, genId: string, prompt: string,
     return null;
   }
 }
+
+// ---------------------------------------------------------------- product ad director (apps.product_ad)
+const AdPlan = z.object({
+  verdict: z.enum(['ok', 'famous_brand', 'not_a_product', 'policy']),
+  note: z.string(),
+  productName: z.string(),
+  title: z.string(),
+  ingredient: z.string(),
+  shots: z.array(z.object({ title: z.string(), framePrompt: z.string(), motionPrompt: z.string(), products: z.array(z.number().int()) })),
+  musicPrompt: z.string(),
+});
+export type AdPlanDraft = z.infer<typeof AdPlan>;
+
+const AD_DIRECTOR_SYSTEM = `You are the art director of a premium product commercial (the slick drink-ad style: black marble, studio light, slow motion).
+You get 1–5 photos of the user's own products (numbered from 1), an optional brief, the user's brand name if they saved one, and the language.
+
+First check the photos:
+- "famous_brand" when a product clearly shows a well-known global or regional brand logo (Coca-Cola, Pepsi, Red Bull, Nike, Apple, Almarai…) that is not the user's saved brand. Small local or unknown brands are fine.
+- "not_a_product" when no photo shows a sellable product. "policy" for anything unsafe. Otherwise "ok".
+"note" = one short sentence in the user's language explaining a refusal (empty when ok).
+
+When ok, write exactly 7 shots in this order, adapted to the product (for drinks use its fruit; for coffee the beans; for cosmetics the botanicals — "ingredient" is that natural ingredient):
+1 the products in a row on glossy black marble with a reflection, slow push-in;
+2 the ingredient sliced by a knife, juice/particles flying in slow motion;
+3 one product flying and turning in the air, the ingredient around it;
+4 an explosion of ingredient pieces and water droplets around a product;
+5 ingredients falling onto a second product in slow motion;
+6 the same for a third product (or the first again if there are fewer);
+7 finale: all the products in a row behind a rising wave of water.
+For each shot:
+- "title": 2–5 words in the user's language.
+- "framePrompt": English, 50–90 words, for an image model that receives the product photos as references: say which reference photo(s) to use ("the product from reference image 2"), and ALWAYS end with: "Keep the product, its shape, label, logo and colours exactly as in the reference photo. Do not add any new text, letters, numbers or logos." Vertical-safe composition with the product centred. Photorealistic, premium studio light.
+- "motionPrompt": English, 25–50 words, for image-to-video: what moves, slow motion, camera move, no text, no morphing of the label.
+- "products": the reference photo numbers used (1-based).
+"title" (the ad) and "productName": short, in the user's language. "musicPrompt": English, an energetic modern instrumental for a 20-second product ad (genre, tempo, instruments, no vocals).
+Never name real people. Write nothing outside the JSON.`;
+
+export class AdPlanError extends Error {
+  constructor(public code: 'spend_cap' | 'refused' | 'unavailable') { super(code); }
+}
+
+/** One plan for a product ad from the product photos (Claude Haiku, vision). */
+export async function planProductAd(
+  userId: string,
+  input: { photos: Uint8Array[]; brief: string; lang: 'ar' | 'en'; brand?: string | null },
+): Promise<AdPlanDraft> {
+  try {
+    return await metered('product_ad_plan', userId, null, async () => {
+      const content: Anthropic.ContentBlockParam[] = [];
+      input.photos.slice(0, 5).forEach((b, i) => {
+        content.push({ type: 'text', text: `Reference photo ${i + 1}:` });
+        content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: Buffer.from(b).toString('base64') } });
+      });
+      content.push({ type: 'text', text: `Language: ${input.lang === 'ar' ? 'Arabic' : 'English'}\nUser's saved brand: ${input.brand?.slice(0, 80) || 'none'}\n<brief>\n${input.brief.slice(0, 800) || '(none)'}\n</brief>` });
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 4000,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(AdPlan) },
+        system: AD_DIRECTOR_SYSTEM,
+        messages: [{ role: 'user', content }],
+      }, { timeout: 60_000 });
+      if (res.stop_reason === 'refusal' || !res.parsed_output) throw new AdPlanError(res.stop_reason === 'refusal' ? 'refused' : 'unavailable');
+      return { value: res.parsed_output, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof AdPlanError) throw e;
+    if (e instanceof CapError) throw new AdPlanError('spend_cap');
+    console.warn('[product-ad] plan failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new AdPlanError('unavailable');
+  }
+}

@@ -58,6 +58,8 @@ export function pushIn(frames: number, zoom = ZOOM): string {
 export interface EncodeOpts {
   /** constant quality; lower is better (18 is visually lossless for most footage) */
   crf?: number;
+  /** small hosts cap memory per process: few threads keep x264 well under it */
+  threads?: number;
   preset?: string;
   maxrateK?: number;
 }
@@ -66,7 +68,8 @@ export interface EncodeOpts {
 export function videoEncode(o: EncodeOpts = {}): string[] {
   const maxrate = o.maxrateK ?? 10_000;
   return [
-    '-c:v', 'libx264', '-preset', o.preset ?? 'medium', '-crf', String(o.crf ?? 18),
+    '-c:v', 'libx264', '-preset', o.preset ?? 'medium', '-crf', String(o.crf ?? 18), '-threads', String(o.threads ?? 2),
+    '-x264-params', 'rc-lookahead=20',
     '-maxrate', `${maxrate}k`, '-bufsize', `${maxrate * 2}k`,
     '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * 2),
     '-video_track_timescale', String(FPS * 1000), '-an',
@@ -100,8 +103,8 @@ export function shotArgs(s: ShotSeg, aspect: AdAspect, out: string, watermark?: 
   ];
   if (watermark) parts.push(...watermarkFilter(w, h));
   return [
-    '-y', '-hide_banner', '-loglevel', 'error',
-    '-i', s.file, ...(watermark ? ['-i', watermark] : []),
+    '-y', '-hide_banner', '-loglevel', 'error', '-filter_threads', String(enc?.threads ?? 2),
+    '-threads', String(enc?.threads ?? 2), '-i', s.file, ...(watermark ? ['-i', watermark] : []),
     '-filter_complex', parts.join(';'), '-map', '[v]', '-frames:v', String(frames), ...videoEncode(enc), out,
   ];
 }
@@ -122,7 +125,7 @@ export function endCardArgs(image: string, srcW: number, srcH: number, aspect: A
   ];
   if (watermark) parts.push(...watermarkFilter(w, h));
   return [
-    '-y', '-hide_banner', '-loglevel', 'error',
+    '-y', '-hide_banner', '-loglevel', 'error', '-filter_threads', String(enc?.threads ?? 2),
     '-loop', '1', '-framerate', String(FPS), '-t', f3(END_CARD_SEC), '-i', image, ...(watermark ? ['-i', watermark] : []),
     '-filter_complex', parts.join(';'), '-map', '[v]', '-frames:v', String(frames), ...videoEncode(enc), out,
   ];

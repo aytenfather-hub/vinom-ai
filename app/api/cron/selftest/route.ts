@@ -77,6 +77,8 @@ type Queued = {
   /** join finished shots of this admin into a product ad (server ffmpeg), in the background; read it back with adStatus */
   adCompose?: { title: string; aspect?: '9:16' | '1:1' | '16:9'; shots: { gen: string; from: number; to: number; title?: string }[]; musicGen?: string; endcardAsset?: string; watermark?: boolean };
   adStatus?: string;
+  /** compose an existing (failed or stale) ad of this admin again, in the background */
+  adRecompose?: string;
   director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
 };
 
@@ -286,6 +288,13 @@ export async function POST(req: Request) {
     after(async () => { await composeAndStore(ad.id); });
     await auditReal(user, 'selftest.ad_compose', 'product_ad', ad.id, { shots: shots.length });
     return ok({ ran: true, adId: ad.id, ffmpeg: ffmpegPath() });
+  }
+
+  if (q.adRecompose) {
+    const { data: own } = await sb.from('product_ads').select('id').eq('id', q.adRecompose).eq('user_id', user.id).maybeSingle();
+    if (!own) return fail(404, 'not_found', 'Ad not found');
+    after(async () => { await composeAndStore(own.id); });
+    return ok({ ran: true, adId: own.id });
   }
 
   if (q.adStatus) {
