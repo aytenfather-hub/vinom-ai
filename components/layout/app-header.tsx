@@ -47,27 +47,7 @@ export function AppHeader() {
           <Mark size={28} className="2xl:hidden" />
           <Wordmark locale={locale} height={24} className="max-2xl:hidden" />
         </Link>
-        <nav className="no-scrollbar ms-2 hidden min-w-0 flex-1 items-center overflow-x-auto lg:flex" aria-label={t('main')}>
-          {appNav.map((it) => {
-            const active = isActive(pathname, it.href);
-            return (
-              <Link key={it.key} href={it.href} className={cn('relative flex h-14 shrink-0 items-center px-2.5 t-label transition-colors', active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
-                {t(it.key)}
-                {sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}
-                {active && <motion.span layoutId="app-nav-underline" transition={spring} className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-ember" />}
-              </Link>
-            );
-          })}
-          <Menu>
-            <MenuTrigger className="flex h-14 shrink-0 items-center gap-1 px-2.5 t-label text-text-muted hover:text-text">{t('more')}<ChevronDown className="size-3.5" /></MenuTrigger>
-            <MenuContent align="start">
-              {appMore.map((m) => {
-                const I = moreIcons[m.key];
-                return <MenuItem key={m.key} asChild><Link href={m.href}><I />{t(m.key)}</Link></MenuItem>;
-              })}
-            </MenuContent>
-          </Menu>
-        </nav>
+        <AppNavBar pathname={pathname} />
         <div className="ms-auto flex items-center gap-1.5">
           <button type="button" onClick={() => openModal('search')} className="hidden h-9 items-center gap-2 rounded-md bg-surface-2 px-3 t-label text-text-muted hover:text-text md:inline-flex" aria-label={t('search')} data-testid="search-open">
             <Search className="size-4" /><span className="max-xl:hidden">{t('search')}</span><Kbd>⌘K</Kbd>
@@ -113,6 +93,92 @@ export function AppHeader() {
       </SideSheet>
     </header>
   );
+}
+
+/**
+ * Top bar links. Every link that does not fit moves into «More» (links tagged «soon» go first), and «More» itself sits
+ * outside the links so it can never scroll away or slide under the search button. Order and targets stay the same.
+ */
+function AppNavBar({ pathname }: { pathname: string }) {
+  const t = useTranslations('nav');
+  const tc = useTranslations('common');
+  const wrap = React.useRef<HTMLDivElement>(null);
+  const measure = React.useRef<HTMLDivElement>(null);
+  const moreRef = React.useRef<HTMLButtonElement>(null);
+  const [hidden, setHidden] = React.useState<Set<string>>(() => new Set());
+
+  const fit = React.useCallback(() => {
+    const box = wrap.current;
+    const m = measure.current;
+    if (!box || !m) return;
+    const widths = new Map<string, number>();
+    m.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => widths.set(el.dataset.key!, el.getBoundingClientRect().width));
+    const room = box.getBoundingClientRect().width - (moreRef.current?.getBoundingClientRect().width ?? 90) - 4;
+    // drop order: «soon» links first (from the end), then the rest from the end
+    const order = [...appNav.filter((it) => sectionSoon(it.href)).reverse(), ...appNav.filter((it) => !sectionSoon(it.href)).reverse()];
+    let total = appNav.reduce((a, it) => a + (widths.get(it.key) ?? 0), 0);
+    const out = new Set<string>();
+    for (const it of order) {
+      if (total <= room) break;
+      // never hide the page the user is on
+      if (isActive(pathname, it.href)) continue;
+      out.add(it.key);
+      total -= widths.get(it.key) ?? 0;
+    }
+    setHidden((prev) => (prev.size === out.size && [...out].every((k) => prev.has(k)) ? prev : out));
+  }, [pathname]);
+
+  React.useLayoutEffect(() => {
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (wrap.current) ro.observe(wrap.current);
+    document.fonts?.ready.then(fit).catch(() => undefined);
+    return () => ro.disconnect();
+  }, [fit]);
+
+  const shown = appNav.filter((it) => !hidden.has(it.key));
+  const overflow = appNav.filter((it) => hidden.has(it.key));
+  const linkCls = 'relative flex h-14 shrink-0 items-center px-2.5 t-label transition-colors';
+  return (
+    <div ref={wrap} className="relative ms-2 hidden min-w-0 flex-1 items-center lg:flex">
+      {/* invisible copy, only to measure each link at its real width */}
+      <div ref={measure} aria-hidden className="pointer-events-none invisible absolute start-0 top-0 flex whitespace-nowrap">
+        {appNav.map((it) => <span key={it.key} data-key={it.key} className={linkCls}>{t(it.key)}{sectionSoon(it.href) && <SoonDot label={tc('comingSoon')} />}</span>)}
+      </div>
+      <nav className="flex min-w-0 items-center overflow-hidden" aria-label={t('main')} data-testid="app-nav">
+        {shown.map((it) => {
+          const active = isActive(pathname, it.href);
+          return (
+            <Link key={it.key} href={it.href} className={cn(linkCls, active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
+              {t(it.key)}
+              {sectionSoon(it.href) && <SoonDot label={tc('comingSoon')} />}
+              {active && <motion.span layoutId="app-nav-underline" transition={spring} className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-ember" />}
+            </Link>
+          );
+        })}
+      </nav>
+      <Menu>
+        <MenuTrigger ref={moreRef} className="flex h-14 shrink-0 items-center gap-1 px-2.5 t-label text-text-muted hover:text-text" data-testid="nav-more">{t('more')}<ChevronDown className="size-3.5" /></MenuTrigger>
+        <MenuContent align="start">
+          {overflow.map((it) => (
+            <MenuItem key={it.key} asChild>
+              <Link href={it.href} data-testid={`nav-more-${it.key}`}>{t(it.key)}{sectionSoon(it.href) && <span className="ms-auto text-[11px] text-text-muted">{tc('comingSoon')}</span>}</Link>
+            </MenuItem>
+          ))}
+          {overflow.length ? <div role="separator" className="my-1 h-px bg-line" /> : null}
+          {appMore.map((m) => {
+            const I = moreIcons[m.key];
+            return <MenuItem key={m.key} asChild><Link href={m.href}><I />{t(m.key)}</Link></MenuItem>;
+          })}
+        </MenuContent>
+      </Menu>
+    </div>
+  );
+}
+
+/** «Soon» in the top bar: a small dot (the word is read by screen readers and shown on hover). */
+function SoonDot({ label }: { label: string }) {
+  return <span className="ms-1.5 inline-block size-1.5 shrink-0 rounded-full bg-text-muted/70" title={label} data-testid="nav-soon"><span className="sr-only">{label}</span></span>;
 }
 
 function SoonTag({ label }: { label: string }) {
