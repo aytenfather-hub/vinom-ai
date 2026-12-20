@@ -258,7 +258,7 @@ export const models: ModelDef[] = [
       ar: 'التحكم بالحركة: صورة الشخصية مع فيديو حركة مرجعي — والشخصية تعيد أداء الحركة.',
     },
     capabilities: ['motion-transfer', 'video-edit'], tags: [], resolutions: ['720p'], aspectRatios: ['16:9', '9:16', '1:1'],
-    durations: [5], speedSec: 120, seed: 'mimic', order: 15, enabled: false, comingSoon: true, demo: false,
+    durations: [3, 4, 5, 6, 7, 8, 9, 10], speedSec: 300, seed: 'mimic', order: 15, enabled: true, demo: false,
   },
   // ---- video, newest generation (Replicate official models; probed price + schema 2026-12-19)
   {
