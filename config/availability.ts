@@ -5,7 +5,7 @@ import { isRealData } from '@/lib/env';
  * «قريباً / Soon» tag, and their pages show the coming-soon bar. Remove an entry the day it goes live.
  * Demo mode (preview, tests) shows everything as before.
  */
-export const SOON_SECTIONS = ['/app/marketing', '/app/film', '/app/characters', '/app/apps'] as const;
+export const SOON_SECTIONS = ['/app/marketing', '/app/film', '/app/characters'] as const;
 /** Edit tools that run on a real provider today (the rest are tagged «soon» in the switcher). */
 export const LIVE_EDIT_TOOLS = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'upscale-video', 'relight']);
 
