@@ -1,5 +1,5 @@
 import 'server-only';
-import { COMPANY, COMPANY_LINE, LEGAL_PATHS } from '@/config/company';
+import { COMPANY, COMPANY_LINE, LEGAL_PATHS, REGISTERED_OFFICE_LINES } from '@/config/company';
 
 /**
  * The one VINOM email layout, Arabic and English. Every email we send (auth, billing, admin) goes
@@ -100,8 +100,8 @@ const stripTags = (s: string) =>
  */
 const companyLineHtml = (locale: EmailLocale) => {
   const line = escapeHtml(COMPANY_LINE[locale]);
-  if (locale !== 'ar' || !COMPANY.address) return line;
-  const address = escapeHtml(COMPANY.address);
+  if (locale !== 'ar' || !REGISTERED_OFFICE_LINES) return line;
+  const address = escapeHtml(REGISTERED_OFFICE_LINES);
   return line.replace(address, `<span dir="ltr" style="unicode-bidi:embed;">${address}</span>`);
 };
 

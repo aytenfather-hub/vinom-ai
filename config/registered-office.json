@@ -1,4 +1,9 @@
 {
-  "_note": "The company's registered office, on one line, exactly as Companies House shows it. Empty until the owner gives the new address: every place that shows it (footer line, legal pages, About/Contact, order records, emails, JSON-LD) hides it while this is empty. After changing it run: node scripts/build-legal.mjs",
-  "address": ""
+  "_note": "The company's registered office, exactly as Companies House shows it. ONE place for the whole site: footer line, legal pages, About/Contact, order records, emails and JSON-LD all read it. If street is empty, every place hides the address. After a change run: node scripts/build-legal.mjs",
+  "street": "71-75 Shelton Street",
+  "area": "Covent Garden",
+  "city": "London",
+  "postcode": "WC2H 9JQ",
+  "country": { "en": "United Kingdom", "ar": "المملكة المتحدة" },
+  "countryCode": "GB"
 }

@@ -12,7 +12,7 @@ Please read them carefully. By creating an account, buying credits or a subscrip
 
 ## 1. Who we are
 
-1.1 The Service is provided by **Rival Shop Ltd**, a private limited company registered in England and Wales under company number **16752484**. "VINOM" and "VINOM AI" are trading names of Rival Shop Ltd.
+1.1 The Service is provided by **Rival Shop Ltd**, a private limited company registered in England and Wales under company number **16752484**, whose registered office is at **71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom**. "VINOM" and "VINOM AI" are trading names of Rival Shop Ltd.
 
 1.2 You can contact us at **info@vinomai.com** or through the contact page on vinomai.com. If we need to contact you, we will use the email address linked to your account.
 
@@ -276,4 +276,4 @@ If you are a Business User, you will compensate us for any reasonable losses, co
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · info@vinomai.com
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · info@vinomai.com

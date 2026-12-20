@@ -82,4 +82,4 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · info@vinomai.com
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · info@vinomai.com

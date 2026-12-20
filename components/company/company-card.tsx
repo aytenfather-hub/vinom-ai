@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Building2 } from 'lucide-react';
-import { COMPANY } from '@/config/company';
+import { COMPANY, REGISTERED_OFFICE_LINES } from '@/config/company';
 
 /** The company behind VINOM, as registered. No VAT, UTR, bank or phone details (by design). */
 export async function CompanyCard({ className }: { className?: string }) {
@@ -12,7 +12,7 @@ export async function CompanyCard({ className }: { className?: string }) {
     [t('tradingName'), <span key="b" dir="ltr">VINOM · VINOM AI</span>],
     [t('number'), <span key="c" dir="ltr" className="font-mono">{COMPANY.number}</span>],
     [t('registered'), COMPANY.jurisdiction[L]],
-    ...(COMPANY.address ? [[t('office'), <bdi key="a" dir="ltr">{COMPANY.address}</bdi>] as [string, React.ReactNode]] : []),
+    ...(COMPANY.address ? [[t('office'), L === 'ar' ? <span key="a"><bdi dir="ltr">{REGISTERED_OFFICE_LINES}</bdi>، {COMPANY.addressParts.country.ar}</span> : <span key="a">{COMPANY.address}</span>] as [string, React.ReactNode]] : []),
     [t('email'), <a key="e" href={`mailto:${COMPANY.email.support}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.email.support}</a>],
     [t('website'), <a key="w" href={COMPANY.site} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.host}</a>],
   ];

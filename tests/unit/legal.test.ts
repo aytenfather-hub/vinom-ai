@@ -186,25 +186,38 @@ describe('versioned legal texts', () => {
 
 describe('company identity', () => {
   it('footer line is word for word', () => {
-    // no registered office until the owner gives the new one (config/registered-office.json is empty)
-    expect(REGISTERED_OFFICE).toBe('');
-    expect(COMPANY_LINE.en).toBe('VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484).');
-    expect(COMPANY_LINE.ar).toBe('فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.');
+    // owner's decision: the registered office, word for word
+    expect(REGISTERED_OFFICE).toBe('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom');
+    expect(COMPANY_LINE.en).toBe('VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484). Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.');
+    expect(COMPANY_LINE.ar).toBe('فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484. العنوان المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ، المملكة المتحدة.');
     expect(COMPANY.ico.show).toBe(false);
   });
   it('JSON-LD Organization', () => {
     const o = organizationJsonLd();
     expect(o).toMatchObject({ '@type': 'Organization', name: 'VINOM', legalName: 'Rival Shop Ltd', url: 'https://vinomai.com' });
-    expect(o).not.toHaveProperty('address'); // left out while there is no registered office
+    expect(o.address).toEqual({ '@type': 'PostalAddress', streetAddress: '71-75 Shelton Street, Covent Garden', addressLocality: 'London', postalCode: 'WC2H 9JQ', addressCountry: 'GB' });
     expect(JSON.stringify(o)).not.toMatch(/vat|telephone/i);
   });
 });
 
-describe('registered office: one value, hidden everywhere while empty', () => {
-  it('no legal text, version snapshot or generated file names the old office', () => {
-    const all = JSON.stringify([LEGAL_TEXTS, LEGAL_ARCHIVE]);
-    expect(all).not.toMatch(/Shelton|WC2H|Covent Garden|Registered office|المكتب المسجّل|ويقع مكتبها/);
-    expect(all).not.toMatch(/\[\[REGISTERED_OFFICE/);
+describe('registered office: one value (config/registered-office.json), exactly this address', () => {
+  const OFFICE = '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom';
+  it('every legal document, in both languages and in the stored version, gives exactly this address and no other', () => {
+    for (const texts of [LEGAL_TEXTS, ...Object.values(LEGAL_ARCHIVE)]) {
+      for (const l of ['en', 'ar'] as const) {
+        for (const d of DOCS) {
+          const t = (texts as Record<string, Record<string, string>>)[l][d];
+          expect(t, `${l}/${d}`).toContain(OFFICE);
+          // any mention of Shelton Street is this exact address
+          expect(t.split('Shelton').length - 1, `${l}/${d}`).toBe(t.split(OFFICE).length - 1);
+          expect(t).not.toMatch(/\[\[REGISTERED_OFFICE/);
+        }
+      }
+    }
+  });
+  it('Arabic texts isolate the Latin address left-to-right (no "75-71")', () => {
+    for (const d of DOCS) expect(LEGAL_TEXTS.ar[d]).toContain(`\u2066${OFFICE}\u2069`);
+    for (const d of DOCS) expect(LEGAL_TEXTS.en[d]).not.toContain('\u2066');
   });
 });
 

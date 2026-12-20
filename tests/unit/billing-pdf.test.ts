@@ -110,7 +110,9 @@ describe('renderBillingPdf', () => {
         expect(t).toContain('16752484');
         expect(t).toContain('$29.00');
         expect(t).toContain(doc.verifyUrl);
-        expect(t).not.toMatch(/Registered office|Shelton/); // no address until the owner sets the new one
+        expect(t).toContain('71-75 Shelton Street, Covent Garden');
+        expect(t).toContain('London WC2H 9JQ');
+        expect(t.replace(/\s+/g, ' ')).toContain('Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.');
         if (doc.kind === 'invoice') {
           expect(t).toMatch(/Visa\s+•••• 4242/);
           expect(t).toContain('pi_test_123');

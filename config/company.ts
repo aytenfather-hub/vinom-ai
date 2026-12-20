@@ -6,7 +6,11 @@ import registeredOffice from './registered-office.json';
  * (config/registered-office.json, also read by the legal-text build). Empty until the owner gives the new address:
  * every place that shows it (footer line, legal pages, About/Contact, order records, emails, JSON-LD) hides it.
  */
-export const REGISTERED_OFFICE: string = registeredOffice.address.trim();
+const RO = registeredOffice;
+/** Street lines without the country ('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ'); '' when there is none. */
+export const REGISTERED_OFFICE_LINES: string = RO.street.trim() ? [RO.street, RO.area, RO.city, RO.postcode].map((x) => x.trim()).filter(Boolean).join(', ') : '';
+/** The full one-line address in English, as on the Companies House register; '' when there is none. */
+export const REGISTERED_OFFICE: string = REGISTERED_OFFICE_LINES ? `${REGISTERED_OFFICE_LINES}, ${RO.country.en}` : '';
 
 /**
  * The company behind VINOM — one source for the footer line, legal pages, emails, invoices and JSON-LD.
@@ -21,7 +25,8 @@ export const COMPANY = {
   jurisdiction: { en: 'England and Wales', ar: 'إنجلترا وويلز' },
   /** see REGISTERED_OFFICE: '' hides it everywhere */
   address: REGISTERED_OFFICE,
-  countryCode: 'GB',
+  addressParts: { street: RO.street, area: RO.area, city: RO.city, postcode: RO.postcode, country: RO.country },
+  countryCode: RO.countryCode,
   site: 'https://vinomai.com',
   host: 'vinomai.com',
   /**
@@ -42,7 +47,7 @@ export type CompanyLocale = 'ar' | 'en';
 
 /** The registration line, word for word as the owner wrote it; the registered office sentence only when there is one. */
 export const COMPANY_LINE: Record<CompanyLocale, string> = {
-  ar: `فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.${REGISTERED_OFFICE ? ` العنوان المسجّل: ${REGISTERED_OFFICE}.` : ''}`,
+  ar: `فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.${REGISTERED_OFFICE_LINES ? ` العنوان المسجّل: ${REGISTERED_OFFICE_LINES}، ${RO.country.ar}.` : ''}`,
   en: `VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484).${REGISTERED_OFFICE ? ` Registered office: ${REGISTERED_OFFICE}.` : ''}`,
 };
 
@@ -104,7 +109,9 @@ export function organizationJsonLd() {
     logo: `${COMPANY.site}/brand/vinom-mark-1024.png`,
     email: COMPANY.email.support,
     identifier: { '@type': 'PropertyValue', propertyID: 'Companies House', value: COMPANY.number },
-    ...(REGISTERED_OFFICE ? { address: { '@type': 'PostalAddress', streetAddress: REGISTERED_OFFICE, addressCountry: COMPANY.countryCode } } : {}),
+    ...(REGISTERED_OFFICE
+      ? { address: { '@type': 'PostalAddress', streetAddress: `${RO.street}, ${RO.area}`, addressLocality: RO.city, postalCode: RO.postcode, addressCountry: RO.countryCode } }
+      : {}),
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', email: COMPANY.email.support, availableLanguage: ['English', 'Arabic'] }],
   };
 }

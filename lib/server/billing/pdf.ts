@@ -316,7 +316,9 @@ export async function renderBillingPdf(doc: BillingDoc): Promise<Uint8Array> {
   ys += 3;
   // registered office: shown only when config/registered-office.json has one
   if (COMPANY.address) {
-    ys = drawText(pdf, COMPANY.address, S.bodyEn, { x: sx, y: ys, width: colW }).next;
+    const a = COMPANY.addressParts;
+    ys = drawText(pdf, [a.street, a.area].filter(Boolean).join(', '), S.bodyEn, { x: sx, y: ys, width: colW }).next;
+    ys = drawText(pdf, `${[a.city, a.postcode].filter(Boolean).join(' ')}, ${a.country.en}`, S.bodyEn, { x: sx, y: ys, width: colW }).next;
     ys += 3;
   }
   ys = drawText(pdf, COMPANY.email.support, S.bodyEn, { x: sx, y: ys, link: `mailto:${COMPANY.email.support}` }).next;

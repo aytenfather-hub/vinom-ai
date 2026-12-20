@@ -13,6 +13,7 @@
 **Rival Shop Ltd** هي **المسؤول عن البيانات (data controller)** فيما يخص بياناتك الشخصية.
 
 - رقم الشركة: 16752484 (مسجّلة في إنجلترا وويلز)
+- المكتب المسجّل: ⁦71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom⁩
 - جهة الاتصال بشأن الخصوصية: **info@vinomai.com**
 
 ## 2. البيانات التي نجمعها
@@ -127,4 +128,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · info@vinomai.com
+**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · المكتب المسجّل: ⁦71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom⁩ · info@vinomai.com

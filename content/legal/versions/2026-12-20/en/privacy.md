@@ -13,6 +13,7 @@ This Privacy Policy explains how **Rival Shop Ltd**, trading as **VINOM** ("**we
 **Rival Shop Ltd** is the **controller** of your personal data.
 
 - Company number: 16752484 (registered in England and Wales)
+- Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom
 - Privacy contact: **info@vinomai.com**
 
 ## 2. The data we collect
@@ -127,4 +128,4 @@ We may update this policy. We will post the new version here with a new "Last up
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · info@vinomai.com
+**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom · info@vinomai.com

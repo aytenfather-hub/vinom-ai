@@ -82,4 +82,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · info@vinomai.com
+**Rival Shop Ltd** التي تتداول باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · المكتب المسجّل: ⁦71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom⁩ · info@vinomai.com

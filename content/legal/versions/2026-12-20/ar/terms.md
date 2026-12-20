@@ -12,7 +12,7 @@
 
 ## 1. من نحن
 
-1.1 تُقدَّم الخدمة من قِبل **Rival Shop Ltd**، وهي شركة خاصة محدودة مسجّلة في إنجلترا وويلز برقم الشركة **16752484**. و«VINOM» و«VINOM AI» اسمان تجاريان لشركة Rival Shop Ltd.
+1.1 تُقدَّم الخدمة من قِبل **Rival Shop Ltd**، وهي شركة خاصة محدودة مسجّلة في إنجلترا وويلز برقم الشركة **16752484**، ويقع مكتبها المسجّل في **⁦71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom⁩**. و«VINOM» و«VINOM AI» اسمان تجاريان لشركة Rival Shop Ltd.
 
 1.2 يمكنك التواصل معنا عبر **info@vinomai.com** أو من خلال صفحة التواصل على vinomai.com. وإذا احتجنا إلى التواصل معك، فسنستخدم عنوان البريد الإلكتروني المرتبط بحسابك.
 
@@ -276,4 +276,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · info@vinomai.com
+**Rival Shop Ltd** التي تتداول باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز · المكتب المسجّل: ⁦71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom⁩ · info@vinomai.com
