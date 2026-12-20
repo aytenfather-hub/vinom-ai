@@ -39,6 +39,10 @@ export function AppHeader() {
   const [open, setOpen] = React.useState(false);
   const intent = useIntentPrefetch();
   React.useEffect(() => setOpen(false), [pathname]);
+  // the phone menu was opened: its first studios are the likely next page — warm them (limited to three)
+  React.useEffect(() => {
+    if (open) appNav.filter((it) => !isActive(pathname, it.href)).slice(0, 3).forEach((it) => intent.warm(it.href));
+  }, [open, pathname, intent]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur-md">
       <div className="flex h-14 items-center gap-2 px-3 md:px-4">

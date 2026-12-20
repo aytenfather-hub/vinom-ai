@@ -20,13 +20,14 @@ export function useIntentPrefetch() {
     const now = Date.now();
     if ((done.get(href) ?? 0) > now - 30_000 || posterOnly(netInfo())) return;
     done.set(href, now);
-    router.prefetch(href);
+    router.prefetch(href, { kind: 'full' }); // the whole page (these are dynamic: the default stops at the shell)
     const list = LISTS[href];
     if (list) void prefetchGenerations(qc, { limit: 60, ...list });
   }, [router, qc]);
-  return React.useCallback((href: string) => ({
+  // props for a link, plus `warm(href)` for a stronger signal (a menu that was just opened)
+  return React.useMemo(() => Object.assign((href: string) => ({
     onPointerEnter: () => warm(href),
     onFocus: () => warm(href),
     onTouchStart: () => warm(href),
-  }), [warm]);
+  }), { warm }), [warm]);
 }
