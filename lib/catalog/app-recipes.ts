@@ -10,6 +10,8 @@ export interface AppRecipe {
   tool: 'image.create' | 'video.create';
   model: string;
   params: Record<string, unknown>;
+  /** video apps: the user's image is also the last frame, so the video ends on it exactly (a logo keeps its letters) */
+  endOnInput?: boolean;
   /** prompt for style index `s` and the user's text `t` (may be empty) */
   prompt: (s: number, t: string) => string;
 }
@@ -97,9 +99,10 @@ export const APP_RECIPES: Record<string, AppRecipe> = {
     ], s)} The card shows this greeting exactly as written: "${q(t)}". Spell every letter exactly; no other text.`,
   },
   // image → video
+  // MiniMax H3 Lite takes a first and a last frame: both are the logo, so the reveal lands on the exact logo
   'logo-reveal': {
-    tool: 'video.create', model: 'seedance-1-lite', params: { duration: 5, resolution: '720p', sound: false },
-    prompt: (s) => `Cinematic logo reveal: ${pick(['glowing ember sparks swirl and settle to reveal the logo', 'a desert sand storm clears to reveal the logo', 'gold foil flakes fly in and assemble into the logo'], s)}, dark background, slow push-in. Keep the logo exactly as in the image.`,
+    tool: 'video.create', model: 'minimax-h3-lite', params: { duration: 5, resolution: '768p', sound: false }, endOnInput: true,
+    prompt: (s) => `Cinematic logo animation: ${pick(['glowing ember sparks burst from the logo, swirl around it and settle back', 'a desert sand storm sweeps across the logo and clears', 'gold foil flakes fly around the logo and settle'], s)}, dark background, gentle camera push-in. The logo itself never changes shape or letters.`,
   },
   // portrait → speaking video (Veo 3.1 Fast makes the voice and the lip sync together)
   'talking-portrait': {
@@ -122,7 +125,7 @@ export function appJob(slug: string, style: unknown, text: string) {
   // photo apps keep the photo's own shape (no ratio → the model follows the input); text and video apps use the app's
   const ratio = r.tool === 'video.create' ? (app.ratio === '9:16' ? '9:16' : '16:9') : app.input === 'text' ? app.ratio : undefined;
   return {
-    tool: r.tool, model: r.model, kind: app.kind, needsImage: app.input !== 'text', textRequired: !!app.textRequired,
+    tool: r.tool, model: r.model, kind: app.kind, needsImage: app.input !== 'text', textRequired: !!app.textRequired, endOnInput: !!r.endOnInput,
     params: { model: r.model, ...(ratio ? { aspectRatio: ratio } : {}), ...r.params },
     prompt: r.prompt(appStyleIndex(slug, style), text),
   };

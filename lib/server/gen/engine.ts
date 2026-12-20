@@ -257,6 +257,10 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const providerExtra: { kind: MediaKind; url: string; label?: string }[] = [];
   if ((NEEDS_IMAGE.has(model) || app?.needsImage) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
   if (app && inputs.length > (app.needsImage ? 1 : 0)) return failRes(400, 'invalid_input', 'This app takes one photo.');
+  if (app?.endOnInput && inputs[0]) {
+    inputs[0].label = 'start';
+    inputs.push({ ...inputs[0], label: 'end' });
+  }
   if (tool === 'edit.subtitles') {
     if (!opts.testModelOff && !(await featureOn('studio.video_editor'))) return failRes(503, 'coming_soon', 'Coming soon');
     // one video of the user's own; the billed length is measured here, never taken from the browser
