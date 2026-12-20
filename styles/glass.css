@@ -18,6 +18,7 @@
   --glass-bg-inner: rgba(255, 255, 255, 0.035);
   --glass-bg-raised: rgba(255, 255, 255, 0.07);
   --glass-bg-float: rgba(14, 13, 19, 0.84);
+  --glass-bg-hero: rgba(12, 12, 16, 0.68); /* over the bright video wall: denser, so muted text keeps AA (≥ 4.5:1) */
   --glass-blur: 24px;
   --glass-blur-float: 28px;
   --glass-saturate: 140%;
@@ -67,7 +68,7 @@
     }
     /* the hero prompt over the video wall: the wall shows through, blurred */
     :where(html:not([data-theme='light']):not([data-reduce-motion='true'])) .vn-glass-hero {
-      background: var(--glass-edge) top / 100% 1px no-repeat, var(--glass-noise), var(--glass-bg);
+      background: var(--glass-edge) top / 100% 1px no-repeat, var(--glass-noise), var(--glass-bg-hero);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       border-color: var(--glass-line);
