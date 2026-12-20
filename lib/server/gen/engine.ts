@@ -584,7 +584,7 @@ async function reviewStep(userId: string, genId: string, first: Uint8Array): Pro
   const params = { ...((g.params as Record<string, unknown> | null) ?? {}) };
   const rv = (params._rv as { first?: ReviewResult | null; retried?: boolean; second?: ReviewResult | null } | undefined) ?? {};
   const sharp = (await import('sharp')).default;
-  const jpeg = new Uint8Array(await sharp(Buffer.from(first)).resize(768, 768, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer());
+  const jpeg = new Uint8Array(await sharp(Buffer.from(first)).resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
   const verdict = await reviewImage(userId, genId, g.prompt, jpeg);
   if (rv.retried) {
     params._rv = { ...rv, second: verdict };
