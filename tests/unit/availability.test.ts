@@ -8,8 +8,8 @@ describe('«soon» tags follow the data mode', () => {
     vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x');
-    for (const s of ['/app/marketing', '/app/film/abc', '/app/characters']) expect(sectionSoon(s), s).toBe(true);
-    for (const s of ['/app/image', '/app/agent', '/app/projects', '/app/marketingx', '/app/apps', '/app/apps/headshot']) expect(sectionSoon(s), s).toBe(false);
+    for (const s of ['/app/marketing', '/app/film/abc']) expect(sectionSoon(s), s).toBe(true);
+    for (const s of ['/app/image', '/app/agent', '/app/projects', '/app/marketingx', '/app/apps', '/app/apps/headshot', '/app/characters', '/app/characters/new']) expect(sectionSoon(s), s).toBe(false);
     expect(editToolSoon('upscale-image')).toBe(false);
     expect(editToolSoon('remove-bg')).toBe(false);
     expect(editToolSoon('inpaint')).toBe(false);
