@@ -27,7 +27,7 @@ export function QuickPrompt({ className }: { className?: string }) {
   return (
     <form
       onSubmit={submit}
-      className={cn('w-full max-w-2xl rounded-lg border border-line bg-[color-mix(in_oklab,var(--surface-1)_82%,transparent)] p-2 text-start shadow-pop backdrop-blur-md', className)}
+      className={cn('w-full max-w-2xl rounded-lg vn-glass-hero border border-line bg-[color-mix(in_oklab,var(--surface-1)_82%,transparent)] p-2 text-start shadow-pop backdrop-blur-md', className)}
       data-testid="hero-prompt"
     >
       <div className="flex items-center justify-between gap-2 p-1">
