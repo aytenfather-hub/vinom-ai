@@ -80,6 +80,8 @@ export class ProviderError extends Error {
     public provider: ProviderId,
     message: string,
     public status?: number,
+    /** a throttle that names its own wait (Replicate: "resets in ~9s"): retry after this, no long cooldown */
+    public retryAfterSec?: number,
   ) {
     super(message);
   }
@@ -94,7 +96,7 @@ export class ProviderError extends Error {
       case 'unauthorized':
         return 30 * 60;
       case 'rate_limited':
-        return 60;
+        return this.retryAfterSec ? Math.min(60, Math.max(5, this.retryAfterSec)) : 60;
       case 'unavailable':
         return 3 * 60;
       default:
@@ -115,6 +117,9 @@ export function classifyHttp(provider: ProviderId, status: number, body: string)
   }
   if (status === 402) return new ProviderError('no_balance', provider, text, status);
   if (status === 429) {
+    // a throttle is not an empty account: Replicate slows (burst 1) under $5 of credit but still runs jobs
+    const wait = /retry_after"?\s*:\s*(\d+)|resets in ~?(\d+)\s*s/.exec(low);
+    if (/throttled|rate limit/.test(low)) return new ProviderError('rate_limited', provider, text, status, wait ? Number(wait[1] ?? wait[2]) : undefined);
     if (/quota|credit|balance/.test(low)) return new ProviderError('no_balance', provider, text, status);
     return new ProviderError('rate_limited', provider, text, status);
   }

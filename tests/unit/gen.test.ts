@@ -67,6 +67,11 @@ describe('provider error classification', () => {
     expect(rl.kind).toBe('rate_limited');
     expect(rl.cooldownSec).toBe(60);
     expect(classifyHttp('replicate', 503, 'down').kind).toBe('unavailable');
+    // Replicate's low-credit throttle is a short wait, not an empty account (no 30-minute cooldown)
+    const thr = classifyHttp('replicate', 429, '{"detail":"Request was throttled. Your rate limit for creating predictions is reduced to 6 requests per minute with a burst of 1 requests while you have less than $5.0 in credit. Your rate limit resets in ~9s.","status":429,"retry_after":9}');
+    expect(thr.kind).toBe('rate_limited');
+    expect(thr.retryAfterSec).toBe(9);
+    expect(thr.cooldownSec).toBe(9);
   });
 
   it('user-side errors do not fall back to another provider (no double charge)', () => {

@@ -70,7 +70,14 @@ export async function submitWithFallback(routes: Route[], req: GenRequest, webho
   const attempts: Attempt[] = [];
   for (const route of routes) {
     try {
-      const result = await submitOne(route, req, webhookBase);
+      const result = await submitOne(route, req, webhookBase).catch(async (e: unknown) => {
+        // a short, named throttle wait: wait it out once on the same route instead of failing over
+        if (e instanceof ProviderError && e.kind === 'rate_limited' && e.retryAfterSec && e.retryAfterSec <= 12) {
+          await new Promise((r) => setTimeout(r, (e.retryAfterSec! + 1) * 1000));
+          return submitOne(route, req, webhookBase);
+        }
+        throw e;
+      });
       if (attempts.length) console.warn('[gen] fell back to', route.provider, 'after', attempts.map((a) => `${a.provider}:${a.kind}`).join(', '));
       return { route, result, attempts };
     } catch (e) {
