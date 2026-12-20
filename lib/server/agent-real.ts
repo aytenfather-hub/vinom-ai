@@ -105,8 +105,25 @@ export function firstName(displayName: string | null | undefined): string | unde
   return w.length >= 2 && w.length <= 30 && !/[@\d_]/.test(w) ? w : undefined;
 }
 
+const GREET = {
+  ar: { morning: 'صباح الخير', evening: 'مساء الخير', intro: 'أنا المخرج: تحكي لي الفكرة، وأكتب لك اللقطات بالتكلفة قبل أي توليد.', brand: (b: string) => `شوف هويتك «${b}» محفوظة، تحب نبدأ بواحدة من دي؟`, none: 'تحب نبدأ بواحدة من دي؟' },
+  en: { morning: 'Good morning', evening: 'Good evening', intro: "I'm the Director: tell me the idea and I'll write the shots with their cost before anything is made.", brand: (b: string) => `Your «${b}» brand kit is saved. Want to start with one of these?`, none: 'Want to start with one of these?' },
+};
+
+/** «مرحبا» → the same opening as the welcome screen: time of day by the creator's clock, name, what the director does, brand kit + its ideas. */
+async function greetingReply(user: User, text: string, hour: number | undefined, turn: SmartTurn): Promise<SmartTurn> {
+  const lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en';
+  const g = await directorGreeting(user, lang).catch(() => null);
+  if (!g) return turn;
+  const w = GREET[lang];
+  const salute = hour === undefined ? '' : hour >= 4 && hour < 12 ? w.morning : w.evening;
+  const hello = salute ? (g.name ? (lang === 'ar' ? `${salute} يا ${g.name} 👋` : `${salute}, ${g.name} 👋`) : `${salute} 👋`) : (g.name ? (lang === 'ar' ? `أهلاً يا ${g.name} 👋` : `Hi ${g.name} 👋`) : '👋');
+  const ideas = g.ideas.length ? g.ideas : turn.suggestions;
+  return { ...turn, reply: `${hello} ${w.intro} ${g.brand ? w.brand(g.brand) : w.none}`, suggestions: ideas };
+}
+
 /** Read the message with Claude (type + reply in the creator's dialect); null when it cannot (then the scripted flow answers). */
-async function readTurn(user: User, c: Conversation | null, text: string): Promise<SmartTurn | null> {
+async function readTurn(user: User, c: Conversation | null, text: string, hour?: number): Promise<SmartTurn | null> {
   if (!(await smartOn(user).catch(() => false))) return null;
   const [{ data: profile }, kit] = await Promise.all([
     db().from('profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
@@ -117,7 +134,9 @@ async function readTurn(user: User, c: Conversation | null, text: string): Promi
     return t ? [{ role: m.role, text: t }] : [];
   });
   try {
-    return await readDirectorMessage(user.id, { text, stage: c?.stage ?? 'new', name: firstName(profile?.display_name), brand: kit?.name || undefined, history });
+    const turn = await readDirectorMessage(user.id, { text, stage: c?.stage ?? 'new', name: firstName(profile?.display_name), brand: kit?.name || undefined, history });
+    const greeted = (c?.messages ?? []).some((m) => m.role === 'director');
+    return turn.type === 'greeting' && !greeted ? await greetingReply(user, text, hour, turn) : turn;
   } catch (e) {
     if (!(e instanceof EnhanceError)) console.warn('[director-chat]', (e as Error).message);
     return null;
@@ -131,7 +150,7 @@ export async function converseReal(user: User, body: z.infer<typeof postBody>): 
   const text = body.text?.trim() ?? '';
   if (!body.conversationId) {
     if (!text) return { ok: false, status: 400, code: 'idea_required' };
-    const turn = await readTurn(user, null, text);
+    const turn = await readTurn(user, null, text, body.hour);
     if (!turn && text.length < 3) return { ok: false, status: 400, code: 'idea_required' };
     const { count } = await sb.from('agent_conversations').select('id', { count: 'exact', head: true }).eq('user_id', user.id);
     if ((count ?? 0) >= MAX_CONVERSATIONS) return { ok: false, status: 409, code: 'too_many_conversations' };
@@ -149,7 +168,7 @@ export async function converseReal(user: User, body: z.infer<typeof postBody>): 
     c = await getConversationReal(user.id, body.conversationId);
     if (!c) return { ok: false, status: 404, code: 'not_found' };
     // free text: the smart director reads it first (a chip answer needs no reading)
-    const turn = text && !body.choice ? await readTurn(user, c, text) : null;
+    const turn = text && !body.choice ? await readTurn(user, c, text, body.hour) : null;
     if (turn && c.stage === 'chat') {
       c.messages.push({ id: crypto.randomUUID(), role: 'user', at: new Date().toISOString(), text });
       if (/^(restart|start over|reset|من جديد|ابدأ من جديد)$/i.test(text)) say(c, turn.reply, turn.suggestions);
@@ -215,7 +234,7 @@ export async function directorGreeting(user: User, lang: 'ar' | 'en') {
   const [{ data: profile }, kit, { data: last }] = await Promise.all([
     db().from('profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
     getBrandKit(user.id).catch(() => null),
-    db().from('agent_conversations').select('id, title, stage').eq('user_id', user.id).neq('stage', 'chat').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    db().from('agent_conversations').select('id, title, stage').eq('user_id', user.id).eq('stage', 'plan').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   const brand = kit?.name?.trim() || undefined;
   let ideas: string[] = [];

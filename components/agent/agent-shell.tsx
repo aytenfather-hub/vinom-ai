@@ -47,7 +47,7 @@ export function AgentShell({ initialId }: { initialId?: string }) {
   const submit = async (payload: { text?: string; choice?: { group: Group; value: string } }, display?: string) => {
     setPendingText(display ?? payload.text ?? null);
     try {
-      const c = await send.mutateAsync({ conversationId: activeId ?? undefined, ...payload });
+      const c = await send.mutateAsync({ conversationId: activeId ?? undefined, ...payload, hour: new Date().getHours() });
       if (c.id !== activeId) select(c.id);
     } catch (e) {
       toast.error(e instanceof ApiClientError && e.code === 'idea_required' ? t('errors.idea') : t('errors.send'));

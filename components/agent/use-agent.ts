@@ -59,7 +59,7 @@ export function useAgentMutations() {
   };
   return {
     send: useMutation({
-      mutationFn: (b: { conversationId?: string; text?: string; choice?: { group: Group; value: string } }) => api<{ conversation: Conversation }>('/api/agent', { body: b }).then((r) => r.conversation),
+      mutationFn: (b: { conversationId?: string; text?: string; choice?: { group: Group; value: string }; hour?: number }) => api<{ conversation: Conversation }>('/api/agent', { body: b }).then((r) => r.conversation),
       onSuccess: put,
     }),
     patch: useMutation({

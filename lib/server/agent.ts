@@ -223,6 +223,8 @@ export const postBody = z.object({
   conversationId: z.string().max(64).optional(),
   text: z.string().trim().max(1000).optional(),
   choice: z.object({ group: z.enum(['format', 'duration', 'style']), value: z.string().max(20) }).optional(),
+  /** the creator's local hour (0–23), so a greeting says good morning / evening by their clock */
+  hour: z.number().int().min(0).max(23).optional(),
 });
 
 export type PostResult = { ok: true; conversation: Conversation } | { ok: false; status: number; code: string };
