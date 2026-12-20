@@ -1,24 +1,62 @@
 import { spawn } from 'node:child_process';
+import { accessSync, chmodSync, constants, copyFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 
 /**
  * Which ffmpeg to run: FFMPEG_PATH if set, else the binary shipped in @ffmpeg-installer (no download at
  * install time, works on shared hosting), else `ffmpeg` on PATH.
  */
 let cached: string | undefined;
+const tried: string[] = [];
 export function ffmpegPath(): string {
   if (cached) return cached;
   const env = process.env.FFMPEG_PATH?.trim();
   if (env) return (cached = env);
-  try {
-    const req = createRequire(import.meta.url);
-    const p = (req('@ffmpeg-installer/ffmpeg') as { path?: string }).path;
-    if (p) return (cached = p);
-  } catch {
-    /* not installed for this platform */
+  const plat = `${process.platform}-${process.arch}`;
+  const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  // 1) the platform package straight from the app's node_modules (what `next start` runs from)
+  const direct = join(process.cwd(), 'node_modules', '@ffmpeg-installer', plat, exe);
+  if (existsSync(direct)) return (cached = runnable(direct));
+  tried.push(`missing ${direct}`);
+  // 2) Node resolution from the app root, then from this file
+  for (const base of [join(process.cwd(), 'package.json'), import.meta.url]) {
+    try {
+      const p = (createRequire(base)('@ffmpeg-installer/ffmpeg') as { path?: string }).path;
+      if (p && existsSync(p)) return (cached = runnable(p));
+      tried.push(`resolved ${p ?? 'nothing'} from ${base}`);
+    } catch (e) {
+      tried.push(`${base}: ${e instanceof Error ? e.message.slice(0, 160) : String(e)}`);
+    }
   }
   return (cached = 'ffmpeg');
 }
+/** A deploy can drop the exec bit: then run a private copy from the temp dir. */
+function runnable(p: string): string {
+  try {
+    accessSync(p, constants.X_OK);
+    return p;
+  } catch {
+    try {
+      chmodSync(p, 0o755);
+      return p;
+    } catch {
+      const copy = join(tmpdir(), 'vinom-ffmpeg');
+      try {
+        copyFileSync(p, copy);
+        chmodSync(copy, 0o755);
+        tried.push(`copied to ${copy}`);
+        return copy;
+      } catch (e) {
+        tried.push(`not executable: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`);
+        return p;
+      }
+    }
+  }
+}
+/** why the bundled binary was not used (for the self-test) */
+export const ffmpegLookup = () => tried.slice(0, 5);
 
 export function runFfmpeg(args: string[], timeoutMs = 10 * 60_000): Promise<string> {
   return new Promise((res, rej) => {

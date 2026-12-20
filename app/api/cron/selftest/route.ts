@@ -17,7 +17,7 @@ import { converseReal, deleteConversationReal, getConversationReal, listConversa
 import type { Conversation } from '@/lib/server/agent';
 import { after } from 'next/server';
 import { composeAndStore } from '@/lib/server/ads/compose-store';
-import { ffmpegPath, ffmpegVersion } from '@/lib/server/compose/ffmpeg';
+import { ffmpegLookup, ffmpegPath, ffmpegVersion } from '@/lib/server/compose/ffmpeg';
 import type { AdShot } from '@/lib/server/ads/types';
 import { createProjectReal, deleteProjectReal, listProjectsReal, patchProjectReal, projectDetailReal, projectItemsReal, projectRoleReal } from '@/lib/server/gen/projects-real';
 
@@ -269,7 +269,7 @@ export async function POST(req: Request) {
     return ok({ ran: true, counts: inbox.counts, staff: inbox.staff.length, items: inbox.items.slice(0, 3).map((t) => ({ id: t.id, subject: t.subject, status: t.status, priority: t.priority, email: t.email, customer: t.customer.displayName, messages: t.messages.length })), detail: first ? { id: first.ticket.id, firstMessage: first.ticket.messages[0]?.body.slice(0, 80), author: first.ticket.messages[0]?.author } : null });
   }
 
-  if (q.ffmpeg) return ok({ ran: true, path: ffmpegPath(), version: await ffmpegVersion() });
+  if (q.ffmpeg) return ok({ ran: true, path: ffmpegPath(), version: await ffmpegVersion(), lookup: ffmpegLookup(), cwd: process.cwd(), platform: `${process.platform}-${process.arch}` });
 
   if (q.adCompose) {
     const c = q.adCompose;
