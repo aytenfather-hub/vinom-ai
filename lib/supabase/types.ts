@@ -343,6 +343,7 @@ export type Database = {
       }
       character_images: {
         Row: {
+          asset_id: string | null
           character_id: string
           created_at: string
           id: string
@@ -351,6 +352,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          asset_id?: string | null
           character_id: string
           created_at?: string
           id?: string
@@ -358,6 +360,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          asset_id?: string | null
           character_id?: string
           created_at?: string
           id?: string

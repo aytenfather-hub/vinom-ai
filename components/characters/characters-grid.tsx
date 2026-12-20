@@ -1,4 +1,5 @@
 'use client';
+import { isRealData } from '@/lib/env';
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Images, ShieldCheck } from 'lucide-react';
@@ -20,7 +21,7 @@ export function CharactersGrid() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="t-display-l">{t('title')}</h1>
-          <p className="max-w-2xl t-body text-text-muted">{t('subtitle')}</p>
+          <p className="max-w-2xl t-body text-text-muted">{t(isRealData() ? 'subtitleReal' : 'subtitle')}</p>
         </div>
         <div className="flex items-center gap-2 t-caption text-text-muted">
           <ShieldCheck className="size-4 shrink-0" />
@@ -82,8 +83,8 @@ export function CharactersGrid() {
           <div key={k} className="flex gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 font-mono text-[13px] text-text">{i + 1}</span>
             <div className="flex flex-col gap-1">
-              <span className="t-label text-text">{t(`how.${k}.title`)}</span>
-              <span className="t-caption text-text-muted">{t(`how.${k}.body`)}</span>
+              <span className="t-label text-text">{t(`${isRealData() ? 'howReal' : 'how'}.${k}.title`)}</span>
+              <span className="t-caption text-text-muted">{t(`${isRealData() ? 'howReal' : 'how'}.${k}.body`)}</span>
             </div>
           </div>
         ))}

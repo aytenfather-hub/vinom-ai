@@ -1,4 +1,5 @@
 'use client';
+import { isRealData } from '@/lib/env';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -92,8 +93,8 @@ export function CharacterDetail({ id }: { id: string }) {
             <Button variant="secondary" size="lg" asChild={ready} disabled={!ready} data-testid="use-in-image">
               {ready ? <Link href={`/app/image?prompt=${encodeURIComponent(mention)}`}><ImageIcon />{t('useImage')}</Link> : <><ImageIcon />{t('useImage')}</>}
             </Button>
-            <Button variant="secondary" size="lg" asChild={ready} disabled={!ready} data-testid="use-in-video">
-              {ready ? <Link href={`/app/video?prompt=${encodeURIComponent(mention)}`}><Clapperboard />{t('useVideo')}</Link> : <><Clapperboard />{t('useVideo')}</>}
+            <Button variant="secondary" size="lg" asChild={ready && !isRealData()} disabled={!ready || isRealData()} title={isRealData() ? t('videoSoon') : undefined} data-testid="use-in-video">
+              {ready && !isRealData() ? <Link href={`/app/video?prompt=${encodeURIComponent(mention)}`}><Clapperboard />{t('useVideo')}</Link> : <><Clapperboard />{t('useVideo')}</>}
             </Button>
           </div>
         </div>

@@ -17,6 +17,9 @@ import { getPreset } from '@/lib/catalog/presets';
 import { cn, l10n } from '@/lib/utils';
 import { StudioFooter } from './studio-footer';
 import { StylePresets } from './style-presets';
+import { useMentionCharacters } from '@/components/video/shared';
+import type { MentionItem } from '@/components/studio/prompt-box';
+import { CHARACTER_REF_CAP, MENTION_RE } from '@/lib/characters/prompt';
 
 export interface ImageStudioInit { model?: string; prompt?: string; ref?: string; ar?: string; preset?: string }
 
@@ -62,6 +65,14 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
   const planMax = me?.plan.maxResolution ?? '720p';
   const lockedRes: Res[] = planMax === '4K' ? [] : ['4K'];
   const needsRef = !m.capabilities.includes('text-to-image');
+  // saved characters: @handle suggestions; the server adds their photos as references
+  const chars = useMentionCharacters();
+  const mentions: MentionItem[] = React.useMemo(() => (chars.data ?? []).map((c) => ({ handle: c.handle, label: c.name, thumb: c.coverUrl, kind: 'character' as const })), [chars.data]);
+  const usesCharacter = React.useMemo(() => {
+    const own = new Set((chars.data ?? []).map((c) => c.handle.toLowerCase()));
+    return [...prompt.matchAll(MENTION_RE)].some((x) => own.has(x[1].toLowerCase()));
+  }, [prompt, chars.data]);
+  const charModelOk = !usesCharacter || model in CHARACTER_REF_CAP;
 
   const params = React.useMemo(
     () => ({ model, resolution, aspectRatio: aspect, numImages: count, ...(seed !== null ? { seed } : {}), ...(preset ? { preset } : {}) }),
@@ -89,7 +100,8 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
       <ModelPicker kind="image" value={model} onChange={setModel} autoContext={() => ({ prompt, hasImage: refs.length > 0 })} />
       <div className="-mt-1 flex items-center justify-between gap-2 px-1"><ModelTags m={m} /></div>
 
-      <PromptBox value={prompt} onChange={setPrompt} kind="image" placeholder={t('placeholder')} />
+      <PromptBox value={prompt} onChange={setPrompt} kind="image" placeholder={t('placeholder')} mentions={mentions} />
+      {!charModelOk ? <p className="-mt-1 px-1 t-caption text-warning" data-testid="character-model-hint">{t('characterModel')}</p> : null}
 
       <SettingGroup
         label={t('references')}
@@ -164,7 +176,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
       <h1 className="sr-only">{t('title')}</h1>
       <StudioLayout
         panel={panel}
-        footer={<StudioFooter buttonProps={g.buttonProps} prompt={prompt} onPrompt={setPrompt} kind="image" />}
+        footer={<StudioFooter buttonProps={g.buttonProps} prompt={prompt} onPrompt={setPrompt} kind="image" mentions={mentions} />}
         mobileSummary={summary}
         results={
           <div className="px-3 pt-3 lg:px-0 lg:pt-0">

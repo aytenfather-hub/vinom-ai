@@ -16,13 +16,18 @@ import { useCharacter, useCharacterMutations, useHandleCheck, useServerQuote } f
 import { useUi } from '@/lib/stores/ui';
 import { sampleImages, hashStr } from '@/lib/samples';
 import { cn } from '@/lib/utils';
+import { isRealData } from '@/lib/env';
+import { api } from '@/lib/api/client';
+import type { Asset } from '@/lib/types';
 import { fileToScaledDataUrl } from './parts';
 
 type Check = 'checking' | 'ok' | 'lowres' | 'noface' | 'duplicate';
 interface Shot { id: string; url: string; width: number; height: number; check: Check; fingerprint: number }
 type Step = 'photos' | 'details' | 'review' | 'training';
 
-const MIN = 5, MAX = 20;
+/** Real accounts: a character is 3–10 of your own photos used as references (no training). Demo: 5–20 photos + a mock training job. */
+const REAL = isRealData();
+const MIN = REAL ? 3 : 5, MAX = REAL ? 10 : 20;
 const blocking = (c: Check) => c === 'noface' || c === 'duplicate';
 
 function useDebounced<T>(v: T, ms = 350) {
@@ -60,8 +65,9 @@ export function CharacterWizard() {
         const me = list.find((s) => s.id === id);
         if (!me) return list;
         const dup = list.some((s) => s.id !== id && s.fingerprint === me.fingerprint && list.indexOf(s) < list.indexOf(me));
-        // mock face detector: deterministic per image; tiny or "faceless" images fail
-        const check: Check = dup ? 'duplicate' : me.width && Math.min(me.width, me.height) < 256 ? 'noface' : me.fingerprint % 13 === 0 ? 'noface' : Math.min(me.width, me.height) < 512 ? 'lowres' : 'ok';
+        // real: size and duplicate checks only (no face detector is claimed); demo: a deterministic mock detector
+        const small = me.width && Math.min(me.width, me.height) < 256;
+        const check: Check = dup ? 'duplicate' : small ? 'noface' : !REAL && me.fingerprint % 13 === 0 ? 'noface' : Math.min(me.width, me.height) < 512 ? 'lowres' : 'ok';
         return list.map((s) => (s.id === id ? { ...s, check } : s));
       });
     }, 500 + Math.random() * 600);
@@ -85,7 +91,7 @@ export function CharacterWizard() {
     for (const f of arr) {
       if (f.size > 15 * 1024 * 1024) { toast.error(t('photos.tooLarge')); continue; }
       try {
-        const r = await fileToScaledDataUrl(f);
+        const r = await fileToScaledDataUrl(f, REAL ? 1536 : 768);
         out.push({ url: r.url, width: r.width, height: r.height, fingerprint: hashStr(`${f.name}:${f.size}:${f.lastModified}`) });
       } catch { toast.error(t('photos.readError')); }
     }
@@ -115,7 +121,8 @@ export function CharacterWizard() {
   const detailsOk = name.trim().length >= 2 && handleState === 'ok';
 
   // ---------------------------------------------------------------- review / quote
-  const quote = useServerQuote('characters.train', { images: Math.max(MIN, Math.min(MAX, good)) }, step === 'review');
+  const quote = useServerQuote('characters.train', { images: Math.max(MIN, Math.min(MAX, good)) }, step === 'review' && !REAL);
+  const [saving, setSaving] = React.useState(false);
   const balance = me?.wallet.balance ?? 0;
   let gState: GenerateState = 'ready';
   if (!me) gState = 'signin';
@@ -126,7 +133,21 @@ export function CharacterWizard() {
 
   const submit = async () => {
     try {
-      const r = await create.mutateAsync({ name: name.trim(), handle: effHandle, description: description.trim(), images: shots.filter((s) => !blocking(s.check)).map((s) => s.url), consent });
+      const picked = shots.filter((s) => !blocking(s.check));
+      let body: Parameters<typeof create.mutateAsync>[0];
+      if (REAL) {
+        // the photos go to the user's own library first (bytes checked on the server), then the character points at them
+        setSaving(true);
+        const assetIds: string[] = [];
+        for (const [i, s] of picked.entries()) {
+          const r = await api<{ asset: Asset }>('/api/assets', { body: { name: `${effHandle}-${i + 1}.jpg`, kind: 'image', dataUrl: s.url, width: s.width, height: s.height } });
+          assetIds.push(r.asset.id);
+        }
+        body = { name: name.trim(), handle: effHandle, description: description.trim(), assetIds, consent };
+      } else {
+        body = { name: name.trim(), handle: effHandle, description: description.trim(), images: picked.map((s) => s.url), consent };
+      }
+      const r = await create.mutateAsync(body);
       setCreatedId(r.character.id);
       setStep('training');
     } catch (e) {
@@ -137,6 +158,8 @@ export function CharacterWizard() {
         else if (e.code.startsWith('handle_')) { toast.error(t('errors.handle')); setStep('details'); }
         else toast.error(t('errors.generic'));
       } else toast.error(t('errors.generic'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -197,7 +220,7 @@ export function CharacterWizard() {
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {flagged > 0 ? <Button size="sm" variant="danger" onClick={removeFlagged}><Trash2 />{t('photos.removeFlagged', { n: flagged })}</Button> : null}
-                      <Button size="sm" variant="outline" onClick={addSamples} disabled={shots.length >= MAX} data-testid="char-add-samples"><ImagePlus />{t('photos.samples')}</Button>
+                      {REAL ? null : <Button size="sm" variant="outline" onClick={addSamples} disabled={shots.length >= MAX} data-testid="char-add-samples"><ImagePlus />{t('photos.samples')}</Button>}
                     </div>
                   </div>
                   {shots.length ? (
@@ -287,7 +310,7 @@ export function CharacterWizard() {
                 </div>
                 <dl className="grid grid-cols-2 gap-3 t-caption">
                   <div className="rounded-md bg-surface-2 p-3"><dt className="text-text-muted">{t('review.photos')}</dt><dd className="mt-1 font-mono text-[15px] text-text">{good}</dd></div>
-                  <div className="rounded-md bg-surface-2 p-3"><dt className="text-text-muted">{t('review.time')}</dt><dd className="mt-1 text-[15px] text-text">{t('review.timeValue')}</dd></div>
+                  <div className="rounded-md bg-surface-2 p-3"><dt className="text-text-muted">{t('review.time')}</dt><dd className="mt-1 text-[15px] text-text">{REAL ? t('review.timeNow') : t('review.timeValue')}</dd></div>
                 </dl>
                 <label className="flex cursor-pointer gap-3 rounded-md border border-line bg-surface-2 p-3" data-testid="char-consent-label">
                   <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" data-testid="char-consent" aria-describedby="consent-text" />
@@ -301,14 +324,18 @@ export function CharacterWizard() {
               <div className="flex h-fit flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4">
                 <div className="flex items-center justify-between t-label">
                   <span className="text-text-muted">{t('review.cost')}</span>
-                  {quote.data ? <Credits value={quote.data.total} className="text-ember-ink" /> : <Loader2 className="size-4 animate-spin text-text-muted motion-reduce:animate-none" />}
+                  {REAL ? <span className="text-success" data-testid="char-free">{t('review.free')}</span> : quote.data ? <Credits value={quote.data.total} className="text-ember-ink" /> : <Loader2 className="size-4 animate-spin text-text-muted motion-reduce:animate-none" />}
                 </div>
                 <div className="flex items-center justify-between t-caption text-text-muted">
                   <span>{t('review.balance')}</span>
                   <Credits value={balance} />
                 </div>
-                <p className="t-caption text-text-muted">{t('review.refundNote')}</p>
-                <GenerateButton
+                <p className="t-caption text-text-muted">{REAL ? t('review.realNote') : t('review.refundNote')}</p>
+                {REAL ? (
+                  <Button variant="primary" size="lg" disabled={!consent || saving || create.isPending || !me} onClick={submit} data-testid="char-train">
+                    {saving || create.isPending ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Check />}{t('save')}
+                  </Button>
+                ) : <GenerateButton
                   quote={quote.data ?? null}
                   state={gState}
                   label={t('train')}
@@ -316,7 +343,7 @@ export function CharacterWizard() {
                   onGetCredits={() => openModal('topup', { needed: quote.data?.total, balance })}
                   disabledReason={!consent ? t('consent.required') : undefined}
                   testId="char-train"
-                />
+                />}
                 {!consent ? <p className="t-caption text-text-muted">{t('consent.required')}</p> : null}
               </div>
             </div>

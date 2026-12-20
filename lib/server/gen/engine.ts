@@ -30,6 +30,9 @@ import { appJob } from '@/lib/catalog/app-recipes';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import type { Cue } from '@/lib/subtitles/cues';
 import { flagOn } from '@/lib/server/admin-users';
+import { mentionedCharacters } from './characters-real';
+import { charactersOn } from './characters-gate';
+import { characterPrompt, hasMention, planCharacterRefs } from '@/lib/characters/prompt';
 
 /**
  * Real generation pipeline (step 2.4).
@@ -196,7 +199,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const i = parsed.error.issues[0];
     return failRes(400, 'invalid_body', i ? `${i.path.length ? `${i.path.join('.')}: ` : ''}${i.message}` : 'Invalid body');
   }
-  const body = parsed.data;
+  let body = parsed.data;
   const tool = body.tool as ToolId;
   if (!REAL_TOOLS.has(tool) || (tool === 'edit.image' && !EDIT_IMAGE_REAL.has(String(body.params.tool))) || (tool === 'edit.video' && !EDIT_VIDEO_REAL.has(String(body.params.tool)))) return failRes(503, 'coming_soon', 'Coming soon');
 
@@ -249,6 +252,23 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     if (allowed.length && !allowed.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
   }
   if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
+
+  // characters: @handle adds that character's own photos as references (first), and the prompt says who is who
+  if (tool === 'image.create' && hasMention(prompt)) {
+    const chars = await mentionedCharacters(user.id, prompt);
+    if (chars.length) {
+      if (!opts.testModelOff && !(await charactersOn(user))) return failRes(503, 'coming_soon', 'Characters are coming soon.');
+      const userRefs = (body.inputs ?? []).filter((i) => i.kind === 'image').length;
+      const plan = planCharacterRefs(model, chars, userRefs);
+      if (!plan.ok) return failRes(400, plan.code, plan.message);
+      const charInputs = plan.picks.flat().map((id) => ({ kind: 'image' as const, url: `asset:${id}`, label: 'character' }));
+      body = { ...body, inputs: [...charInputs, ...(body.inputs ?? [])] };
+      providerPrompt = characterPrompt(providerPrompt, chars, plan.picks.map((p) => p.length), userRefs);
+      params.characters = chars.map((c) => c.handle);
+    }
+  } else if (tool === 'video.create' && hasMention(prompt) && (await mentionedCharacters(user.id, prompt)).length) {
+    return failRes(400, 'character_image_only', 'Characters work in Image for now: make a picture with the character, then animate it.');
+  }
 
   // inputs: the caller's own library items only, signed for the provider
   const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url, label: i.label }))) : [];

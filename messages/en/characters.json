@@ -12,6 +12,14 @@
   "next": "Continue",
   "prev": "Back",
   "train": "Train character",
+  "save": "Save character",
+  "subtitleReal": "Save one person from their photos once, then type @handle in any image prompt to keep the same face.",
+  "videoSoon": "Characters in video are coming soon — make an image with the character, then animate it.",
+  "howReal": {
+    "one": {"title": "Upload 3–10 photos", "body": "Clear shots of one person from different angles. They are kept in your files."},
+    "two": {"title": "Save for free", "body": "No training and no wait. The character is ready at once."},
+    "three": {"title": "Type @handle", "body": "In the Image studio with Nano Banana, Nano Banana 3 or Seedream 4. You pay only for the image."}
+  },
   "useImage": "Use in Image",
   "useVideo": "Use in Video",
   "status": { "draft": "Draft", "training": "Training", "ready": "Ready", "failed": "Failed" },
@@ -73,7 +81,10 @@
     "timeValue": "About 1–2 minutes",
     "cost": "Training cost",
     "balance": "Your balance",
-    "refundNote": "Credits are reserved now and returned automatically if training fails."
+    "refundNote": "Credits are reserved now and returned automatically if training fails.",
+    "realNote": "Saving is free. Each image you make with @handle is priced by the model you pick, and these photos are the reference for the likeness.",
+    "free": "Free",
+    "timeNow": "Instant"
   },
   "training": {
     "title": "Training your character",

@@ -1,3 +1,4 @@
+import { createRealCharacter, listRealCharacters } from '@/lib/server/gen/characters-real';
 import { fail, ok } from '@/lib/server/http';
 import { cronGuard } from '@/lib/server/cron';
 import { createServiceClient } from '@/lib/supabase/admin';
@@ -42,6 +43,8 @@ type Queued = {
   brain?: { kit: unknown; prompt: string };
   /** instead of a generation: one real lyrics draft (Claude Haiku) for the songs studio (works while studio.songs is off) */
   song?: { idea: string; template: SongTemplate; dialect: SongDialect };
+  /** save (or reuse) one of the admin's own characters from library photos before `jobs` run (real characters, @handle) */
+  character?: { name: string; handle: string; description?: string; assetIds: string[] };
   /** several generations in one run (same admin, same normal path); `assetId` per job = its start frame, else text only */
   jobs?: { tool: string; prompt: string; params: Record<string, unknown>; assetId?: string }[];
   /** copy finished generations of this admin into the public `site-media` bucket (marketing pages, flag ui.real_media) */
@@ -183,6 +186,14 @@ export async function POST(req: Request) {
     return ok({ ran: true, draft });
   }
 
+  let character: unknown;
+  if (q.character) {
+    const have = (await listRealCharacters(user.id)).find((c) => c.handle === q.character!.handle);
+    const r = have ? { ok: true as const, data: { character: have } } : await createRealCharacter(user.id, { ...q.character, consent: true });
+    character = r.ok ? { id: r.data.character.id, handle: r.data.character.handle, photos: r.data.character.imageCount, reused: !!have } : { error: r.code, message: r.message };
+    if (!q.jobs) return ok({ ran: true, character });
+  }
+
   if (q.jobs) {
     const out: unknown[] = [];
     for (const j of q.jobs.slice(0, 40)) {
@@ -191,7 +202,7 @@ export async function POST(req: Request) {
       out.push(r.ok ? { id: r.generation.id, cost: r.generation.cost } : { error: r.code, message: r.message });
     }
     await auditReal(user, 'selftest.jobs', 'user', user.id, { count: out.length, results: out });
-    return ok({ ran: true, results: out });
+    return ok({ ran: true, results: out, ...(character ? { character } : {}) });
   }
 
   if (q.publish) {

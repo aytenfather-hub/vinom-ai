@@ -5,6 +5,7 @@
   },
   "title": "Image studio",
   "placeholder": "A ceramic teapot on a sunlit windowsill, soft morning haze, film grain…",
+  "characterModel": "Characters work with Nano Banana, Nano Banana 3 or Seedream 4. Pick one of them.",
   "references": "References",
   "needsRef": "{model} edits images — add at least one reference.",
   "style": "Style",

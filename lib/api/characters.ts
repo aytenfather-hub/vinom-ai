@@ -72,7 +72,7 @@ export function useCharacterMutations() {
   };
   return {
     create: useMutation({
-      mutationFn: (b: { name: string; handle: string; description: string; images: string[]; consent: boolean }) =>
+      mutationFn: (b: { name: string; handle: string; description: string; consent: boolean } & ({ images: string[] } | { assetIds: string[] })) =>
         api<{ character: Character; training: TrainingInfo | null }>('/api/characters', { body: b }),
       onSettled: refresh,
     }),
