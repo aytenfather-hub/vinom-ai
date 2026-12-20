@@ -339,7 +339,8 @@ export function falInput(route: Route, req: GenRequest): { endpoint: string; inp
         endpoint,
         input: {
           prompt: req.prompt,
-          ...(req.model.startsWith('flux') ? { image_size: FAL_SIZE[ratio] ?? 'square_hd' } : { aspect_ratio: ratio }),
+          // an edit with no size picked keeps the photo's own shape (the endpoint follows the input)
+          ...(req.model.startsWith('flux') ? { image_size: FAL_SIZE[ratio] ?? 'square_hd' } : img && p.aspectRatio === undefined ? {} : { aspect_ratio: ratio }),
           num_images: Math.min(maxImagesFor(req.model), Math.max(1, num(p.numImages, 1))),
           enable_safety_checker: true,
           output_format: 'png',

@@ -40,6 +40,15 @@ describe('provider input mapping', () => {
     expect(withImg.input).toMatchObject({ image_url: 'https://x/a.png', image_size: 'portrait_16_9', enable_safety_checker: true });
   });
 
+  it('fal edit with no size picked keeps the photo shape (no forced 1:1)', () => {
+    const rt = route({ model: 'nano-banana', provider: 'fal', providerModel: 'fal-ai/nano-banana', providerModelWithImage: 'fal-ai/nano-banana/edit' });
+    const edit = falInput(rt, req({ model: 'nano-banana', inputs: [{ kind: 'image', url: 'https://x/a.png' }] }));
+    expect(edit.input).not.toHaveProperty('aspect_ratio');
+    const picked = falInput(rt, req({ model: 'nano-banana', inputs: [{ kind: 'image', url: 'https://x/a.png' }], params: { aspectRatio: '9:16' } }));
+    expect(picked.input).toMatchObject({ aspect_ratio: '9:16' });
+    expect(falInput(rt, req({ model: 'nano-banana' })).input).toMatchObject({ aspect_ratio: '1:1' });
+  });
+
   it('limits and image-only models', () => {
     expect(maxImagesFor('flux-schnell')).toBe(4);
     expect(maxImagesFor('seedream-4')).toBe(1);
