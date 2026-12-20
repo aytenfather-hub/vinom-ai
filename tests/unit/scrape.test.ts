@@ -63,3 +63,12 @@ describe('ad frame', () => {
     expect(await fitToFrame(square, '9:16')).toBeNull();
   });
 });
+
+describe('shop image URLs', () => {
+  it('asks Shopify CDNs for a smaller copy', async () => {
+    const { sizedImageUrl } = await import('@/lib/server/gen/scrape');
+    expect(sizedImageUrl('https://ridge.com/cdn/shop/files/a.png?v=1')).toBe('https://ridge.com/cdn/shop/files/a.png?v=1&width=1600');
+    expect(sizedImageUrl('https://cdn.shopify.com/s/files/a.jpg')).toBe('https://cdn.shopify.com/s/files/a.jpg?width=1600');
+    expect(sizedImageUrl('https://img.example.com/a.jpg')).toBe('https://img.example.com/a.jpg');
+  });
+});
