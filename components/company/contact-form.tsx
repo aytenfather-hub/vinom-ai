@@ -37,6 +37,14 @@ export function ContactForm({ variant }: { variant: 'contact' | 'enterprise' }) 
     setValues((v) => ({ ...v, email: v.email || me.user.email, name: v.name || me.profile.displayName.replace(/\s*\(.*\)$/, '') }));
   }, [me]);
   React.useEffect(() => { if (ticket) doneRef.current?.focus(); }, [ticket]);
+  // "Send the question to the team" from the help assistant: /contact?topic=support&message=…
+  React.useEffect(() => {
+    if (sales) return;
+    const sp = new URLSearchParams(window.location.search);
+    const topic = sp.get('topic');
+    const message = sp.get('message')?.slice(0, 4000);
+    setValues((v) => ({ ...v, topic: TOPICS.includes(topic as Values['topic']) ? (topic as Values['topic']) : v.topic, message: v.message || message || '' }));
+  }, [sales]);
 
   const schema = React.useMemo(() => z.object({
     name: z.string().trim().min(2, { error: t('errors.name') }).max(80, { error: t('errors.name') }),

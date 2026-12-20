@@ -36,5 +36,21 @@
     "thanksNo": "Thanks for telling us. We'll improve this article.",
     "sorry": "Sorry it didn't answer your question.",
     "contactUs": "Contact our team"
+  },
+  "assistant": {
+    "title": "Ask the VINOM assistant",
+    "body": "Ask in your own words and the assistant answers from the help articles. Free.",
+    "label": "Your question",
+    "placeholder": "For example: why wasn't I charged when my video failed?",
+    "ask": "Ask",
+    "asking": "Writing the answer…",
+    "from": "From the articles",
+    "human": "This looks like one for our team. Send it to them and they'll reply by email.",
+    "talk": "Send the question to the team",
+    "notHelpful": "Still not answered?",
+    "again": "Ask something else",
+    "error": "The assistant is unavailable right now. Contact our team.",
+    "limited": "Too many questions in a short time. Try again soon or contact the team.",
+    "note": "The assistant answers from the help articles only and can't see your account. Never type passwords or card numbers."
   }
 }

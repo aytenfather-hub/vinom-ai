@@ -1,8 +1,10 @@
 import { isRealData } from '@/lib/env';
 import { z } from 'zod';
-import { fail, latency, ok, readJson, comingSoon } from '@/lib/server/http';
+import { fail, latency, ok, readJson } from '@/lib/server/http';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb, newId, nowIso } from '@/lib/server/db';
+import { clientIp, rateLimit } from '@/lib/server/rate-limit';
+import { createRealTicket } from '@/lib/server/support-real';
 
 const body = z.object({
   source: z.enum(['contact', 'enterprise']),
@@ -17,12 +19,27 @@ const body = z.object({
 
 /** Public contact / contact-sales form → stored as a SupportTicket (visible in /admin/support). */
 export async function POST(req: Request) {
-  if (isRealData()) return comingSoon(); // support tickets move to the database in step 2.8 — never accept and drop a message
-  await latency(400, 900);
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_contact', parsed.error.issues[0]?.message ?? 'Invalid');
   const d = parsed.data;
   const user = await getSessionUser();
+  if (isRealData()) {
+    if (!(await rateLimit('contact:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many messages. Try again later.');
+    const isSales = d.source === 'enterprise' || d.topic === 'sales';
+    const header = [d.company ? `Company: ${d.company}` : null, d.teamSize ? `Team size: ${d.teamSize}` : null, d.volume ? `Monthly volume: ${d.volume}` : null, `Topic: ${d.topic} · via /${d.source}`].filter(Boolean).join('\n');
+    try {
+      const ticketId = await createRealTicket({
+        userId: user?.id ?? null, name: d.name, email: d.email, category: isSales ? 'enterprise' : d.topic,
+        subject: isSales ? `[Sales] ${d.company || d.name}` : `[${d.topic}] ${d.message.slice(0, 60)}`,
+        body: `${header}\n\n${d.message}`, priority: isSales ? 'high' : d.topic === 'billing' || d.topic === 'support' ? 'normal' : 'low',
+      });
+      return ok({ ok: true, ticketId });
+    } catch (e) {
+      console.error('[contact]', e);
+      return fail(500, 'internal', 'Could not send. Try again.');
+    }
+  }
+  await latency(400, 900);
   const db = getDb();
   const id = newId('tkt');
   const isSales = d.source === 'enterprise' || d.topic === 'sales';

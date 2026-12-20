@@ -25,6 +25,9 @@ export const LIMITS = {
   'upload:user': { limit: 40, windowSec: 10 * 60 },
   'scrape:user': { limit: 10, windowSec: 10 * 60 },
   'characters:user': { limit: 20, windowSec: 10 * 60 },
+  'contact:ip': { limit: 5, windowSec: 60 * 60 },
+  'support:user': { limit: 30, windowSec: 60 * 60 },
+  'support:ip': { limit: 12, windowSec: 60 * 60 },
   'agent:user': { limit: 120, windowSec: 60 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },
 } as const;

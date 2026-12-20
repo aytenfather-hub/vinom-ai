@@ -4,6 +4,8 @@ import { ChevronRight, Coins, CreditCard, Rocket, ShieldCheck, Sparkles, UserCog
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { HelpSearch } from '@/components/company/help-search';
+import { SupportAsk } from '@/components/company/support-ask';
+import { isRealData } from '@/lib/env';
 import { helpArticles, helpCategories, type HelpCategory } from '@/lib/content/help';
 import { l10n } from '@/lib/utils';
 
@@ -32,6 +34,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
         <p className="max-w-xl t-body-l text-text-muted">{t('body')}</p>
         <HelpSearch items={items} popular={[t('suggest.0'), t('suggest.1'), t('suggest.2')]} />
       </section>
+
+      {isRealData() ? <SupportAsk /> : null}
 
       <section className="container-page py-8" aria-labelledby="help-cats">
         <h2 id="help-cats" className="mb-5 t-display-m">{t('categoriesTitle')}</h2>
