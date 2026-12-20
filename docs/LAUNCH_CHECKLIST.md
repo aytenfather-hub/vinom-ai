@@ -76,9 +76,14 @@
 | الكاتب (كابشن + هاشتاقات) | `agent.writer` | ✅ مفتوح | 2026-12-20 | ⋯ على أي نتيجة | عربي وإنجليزي، $0.0001 للكابشن، مجاني للمستخدم، 40/يوم |
 | الموجّه (= تلقائي ✨) | `studio.auto_pick` | ✅ مفتوح | 2026-12-20 | زر «تلقائي ✨» بالاستوديو | اختار Kling 4.5 (50 ✦) مع سبب عربي و3 بدائل أرخص. flag `agent.router` ما يقراه كود |
 | الذاكرة (هوية + تفضيلات) | `brain.*` | ✅ مفتوح | 2026-12-20 | /ar/app/settings/brain | الهوية تنحفظ وتدخل بالوصف، والتفضيلات من 129 توليد. «مكتبة أوصاف بـ embeddings» (`agent.memory`) ما انبنت |
-| المراجع (Reviewer) | `agent.reviewer` | ⚪ ما انبنى | 2026-12-20 | — | flag مفتوح بدون كود. ما يظهر للمستخدم |
-| الدعم (Support) | `agent.support` | ⚪ ما انبنى | 2026-12-20 | — | flag مفتوح بدون كود، وتذاكر الأدمن لسه تجريبية. ما يظهر للمستخدم |
+| المراجع (Reviewer) | `agent.reviewer` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/image | Claude يفحص كل نتيجة نص→صورة ويعيدها مرة على حساب المنصّة لو فيها عيب واضح. 6 تجارب: مسك يد مشوّهة وكلمة غلط. الفحص ≈ $0.0002 |
+| الدعم (Support) | `agent.support` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/help | يجاوب من مقالات المساعدة، يحوّل الدفع/الحساب للفريق، ونموذج التواصل يكتب تذكرة حقيقية (`support_tickets`). رد الأدمن من الواجهة ما اتجرّب. $0.0001–0.001 للسؤال |
 | المشاريع | — | ✅ حقيقي | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/projects | إنشاء ← إضافة 3 نتائج ← تفاصيل ← تسمية ← حذف، وغريب ما يشوف. دعوة أعضاء: قريباً |
+| التطبيقات (16) | `apps.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/apps | 15 نجحوا حقيقياً (6 ✦ للصور)؛ clay-figure ما نجح ولا مرة بعد |
+| الشخصيات (@handle) | `characters.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/characters | @yousef مع Nano Banana / NB3 (6 ✦)؛ المعالج ما انضغط بحساب حقيقي؛ الفيديو قريباً |
+| استوديو التسويق: رابط → إعلان | `mstudio.live` | ✅ مفتوح | 2026-12-20 | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/marketing/url-to-ad | Ridge: 30 ✦ · $0.18؛ بدون صوت؛ المشاريع والمراجع قريباً |
+| استوديو الأفلام | — | ❌ قريباً | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/film | ما انبنى |
+| reframe / stabilize / color / compress | — | ❌ قريباً | — | https://poetic-lemonchiffon-rail-50.hostingersite.com/ar/app/edit | ما في مزوّد رسمي بسعر منشور |
 
 ## 4) الصفحات (من جولة `docs/AUDIT.md`)
 
