@@ -187,13 +187,6 @@ async function canFileInto(userId: string, projectId: string) {
   return !!m && m.accepted && (m.role === 'owner' || m.role === 'edit');
 }
 
-// ---------------------------------------------------------------- start
-/**
- * `opts.testModelOff`: ONLY the cron self-test (Bearer CRON_SECRET, admin's own file) sets this, to run one real
- * test of a model that is still switched off — that is how a new model earns being switched on. Users never can.
- */
-/** Shortest Seedance Lite shot a product ad orders (server-side only; the studios keep 5 / 10 s). */
-export const AD_PART_SEEDANCE_SEC = 3;
 
 export async function startGeneration(
   user: User,
@@ -258,8 +251,7 @@ export async function startGeneration(
   if (tool === 'image.create' && Number(p.numImages ?? 1) > maxImagesFor(model)) return failRes(400, 'invalid_params', `This model makes ${maxImagesFor(model)} image per request.`);
   if (kind === 'video' && priceTool === 'video.create') {
     const allowed = durationsFor(def, String(p.resolution));
-    const adShort = opts.adPart && model === 'seedance-1-lite' && Number(p.duration) === AD_PART_SEEDANCE_SEC;
-    if (allowed.length && !allowed.includes(Number(p.duration)) && !adShort) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
+    if (allowed.length && !allowed.includes(Number(p.duration))) return failRes(400, 'invalid_params', `Duration: ${allowed.join(', ')} seconds.`);
   }
   if (kind === 'video' && def.resolutions.length && !def.resolutions.includes(String(p.resolution))) return failRes(400, 'invalid_params', 'This resolution is not available for this model.');
 

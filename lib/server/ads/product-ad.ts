@@ -7,7 +7,7 @@ import { getPlan } from '@/config/plans';
 import type { Json } from '@/lib/supabase/types';
 import type { User } from '@/lib/types';
 import { liveCatalog } from '@/lib/server/gen/catalog';
-import { AD_PART_SEEDANCE_SEC, refreshActiveFor, startGeneration } from '@/lib/server/gen/engine';
+import { refreshActiveFor, startGeneration } from '@/lib/server/gen/engine';
 import { AdPlanError, blockedMessage, moderatePrompt, planProductAd } from '@/lib/server/gen/agents';
 import { liveOrAdmin } from '@/lib/server/gen/characters-gate';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
@@ -29,7 +29,7 @@ export const MAX_PRODUCTS = 5;
 export const SHOTS = 7;
 
 export const AD_TIERS = {
-  standard: { frameRes: '1K', videoModel: 'seedance-1-lite', videoRes: '720p', duration: AD_PART_SEEDANCE_SEC },
+  standard: { frameRes: '1K', videoModel: 'seedance-1-lite', videoRes: '720p', duration: 5 }, // the provider's shortest clip; trimmed to ~2.7 s
   pro: { frameRes: '2K', videoModel: 'kling-2-5-turbo', videoRes: '1080p', duration: 5 },
 } as const;
 export type AdTier = keyof typeof AD_TIERS;
@@ -38,7 +38,7 @@ const MUSIC = { model: 'eleven-music', duration: 30 };
 
 /** Default trim of each generated clip (fast cuts ≈ 2.6–3.5 s), the finale a little longer. */
 export function defaultTrim(tier: AdTier, last: boolean): { from: number; to: number } {
-  if (tier === 'standard') return last ? { from: 0, to: 3 } : { from: 0.2, to: 2.9 };
+  void tier; // both tiers make 5 s clips
   return last ? { from: 0.5, to: 4 } : { from: 0.6, to: 3.3 };
 }
 
