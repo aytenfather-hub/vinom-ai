@@ -17,6 +17,10 @@ import { Faq } from '@/components/marketing/faq';
 import { Reveal } from '@/components/motion/reveal';
 import { Marquee } from '@/components/motion/marquee';
 import { EmberField } from '@/components/motion/ember-field';
+import { AfterIdle } from '@/components/motion/after-idle';
+
+/** model cards sent in the first HTML: more than a wide screen shows at once */
+const FIRST_MODELS = 6;
 import { activeModels } from '@/lib/catalog/models';
 import { getTool } from '@/lib/catalog/tools';
 import { isRealData } from '@/lib/env';
@@ -58,11 +62,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           action={<Button asChild variant="secondary"><Link href="/models">{t('models.all')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
         <Reveal className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:scroll-px-6 md:px-6" stagger={0.05}>
-          {models.map((m) => (
+          {models.slice(0, FIRST_MODELS).map((m) => (
             <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]">
               <ModelCard model={m} />
             </div>
           ))}
+          {/* the rest of the row is off-screen sideways: it joins right after the page settles (lighter first load) */}
+          <AfterIdle>
+            {models.slice(FIRST_MODELS).map((m) => (
+              <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]">
+                <ModelCard model={m} />
+              </div>
+            ))}
+          </AfterIdle>
         </Reveal>
       </Section>
 
