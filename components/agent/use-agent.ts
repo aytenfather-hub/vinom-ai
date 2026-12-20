@@ -15,9 +15,11 @@ export interface AgentShot {
 export interface AgentMessage {
   id: string; role: 'user' | 'director'; at: string; text?: string; choice?: { group: Group; value: string };
   key?: string; vars?: Record<string, string | number>; chips?: { group: Group; options: string[] }; card?: 'plan' | 'run';
+  /** smart director: its own words (key 'say') or a line before the question; tap-to-send next messages */
+  say?: string; suggestions?: string[];
 }
 export interface Conversation {
-  id: string; title: string; stage: 'format' | 'duration' | 'style' | 'plan'; idea: string;
+  id: string; title: string; stage: 'chat' | 'format' | 'duration' | 'style' | 'plan'; idea: string;
   brief: { format?: string; duration?: number; style?: string; language: Language };
   messages: AgentMessage[]; shots: AgentShot[]; totalCost: number; createdAt: string; updatedAt: string; demo?: boolean;
 }
@@ -27,6 +29,17 @@ export const ak = { list: ['agent'] as const, one: (id: string) => ['agent', id]
 
 export function useConversations() {
   return useQuery({ queryKey: ak.list, queryFn: () => api<{ items: ConversationSummary[] }>('/api/agent').then((r) => r.items) });
+}
+
+export interface Greeting { name?: string; brand?: string; last?: { id: string; title: string }; ideas: string[] }
+/** The smart director's opening (null when it is off or in demo). */
+export function useGreeting(lang: string) {
+  return useQuery({
+    queryKey: ['agent', 'greeting', lang],
+    queryFn: () => api<{ greeting: Greeting | null }>(`/api/agent/greeting?lang=${lang === 'en' ? 'en' : 'ar'}`).then((r) => r.greeting),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 }
 
 export function useConversation(id: string | null) {

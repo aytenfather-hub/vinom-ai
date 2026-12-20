@@ -46,7 +46,11 @@ export interface AgentMessage {
   text?: string;
   choice?: { group: Group; value: string };
   /** director copy is an i18n key under agent.director.* (+ vars) so the thread is bilingual */
-  key?: 'askFormat' | 'askDuration' | 'askStyle' | 'plan' | 'clarify' | 'revised' | 'running' | 'restart';
+  key?: 'askFormat' | 'askDuration' | 'askStyle' | 'plan' | 'clarify' | 'revised' | 'running' | 'restart' | 'say';
+  /** smart director: its own words in the creator's dialect (key 'say'), or a line before the asked question */
+  say?: string;
+  /** smart director: next messages the creator can tap (sent as their text) */
+  suggestions?: string[];
   vars?: Record<string, string | number>;
   chips?: { group: Group; options: readonly string[] };
   /** render the shot breakdown card / live run card under this message */
@@ -57,7 +61,8 @@ export interface Conversation {
   id: string;
   userId: string;
   title: string;
-  stage: 'format' | 'duration' | 'style' | 'plan';
+  /** chat: the smart director is talking, no idea yet */
+  stage: 'chat' | 'format' | 'duration' | 'style' | 'plan';
   idea: string;
   brief: { format?: string; duration?: number; style?: string; language: Language };
   messages: AgentMessage[];
@@ -182,15 +187,25 @@ function parseAnswer(group: Group, text: string): string | undefined {
   return undefined;
 }
 
-function apply(c: Conversation, group: Group, value: string) {
-  if (group === 'format') { c.brief.format = value; c.stage = 'duration'; c.messages.push(ask('duration')); }
-  else if (group === 'duration') { c.brief.duration = Number(value); c.stage = 'style'; c.messages.push(ask('style')); }
-  else {
-    c.brief.style = value;
-    c.stage = 'plan';
-    c.shots = planShots(c);
-    c.messages.push(msg({ role: 'director', key: 'plan', vars: { count: c.shots.length, duration: c.brief.duration ?? 15 }, card: 'plan' }));
+/** Ask the next thing the brief is missing, or build the plan once it has everything. Returns true when it planned. */
+function advance(c: Conversation, lead?: string): boolean {
+  const next: Group | null = !c.brief.format ? 'format' : !c.brief.duration ? 'duration' : !c.brief.style ? 'style' : null;
+  if (next) {
+    c.stage = next;
+    c.messages.push({ ...ask(next), ...(lead ? { say: lead } : {}) });
+    return false;
   }
+  c.stage = 'plan';
+  c.shots = planShots(c);
+  c.messages.push(msg({ role: 'director', key: 'plan', vars: { count: c.shots.length, duration: c.brief.duration ?? 15 }, card: 'plan', ...(lead ? { say: lead } : {}) }));
+  return true;
+}
+
+function apply(c: Conversation, group: Group, value: string): boolean {
+  if (group === 'format') c.brief.format = value;
+  else if (group === 'duration') c.brief.duration = Number(value);
+  else c.brief.style = value;
+  return advance(c);
 }
 
 // ------------------------------------------------------------------ public API
@@ -238,8 +253,7 @@ export function step(c: Conversation, body: z.infer<typeof postBody>): { ok: tru
     const { group, value } = body.choice;
     if (c.stage !== group || !(OPTIONS[group] as readonly string[]).includes(value)) return { ok: false, status: 409, code: 'unexpected_choice' };
     c.messages.push(msg({ role: 'user', choice: { group, value } }));
-    apply(c, group, value);
-    return { ok: true, planned: group === 'style' ? {} : false };
+    return { ok: true, planned: apply(c, group, value) ? {} : false };
   }
   const text = body.text?.trim();
   if (!text) return { ok: false, status: 400, code: 'text_required' };
@@ -258,11 +272,47 @@ export function step(c: Conversation, body: z.infer<typeof postBody>): { ok: tru
     c.messages.push(msg({ role: 'director', key: 'revised', vars: { count: c.shots.length }, card: 'plan' }));
     return { ok: true, planned: { note: text } };
   }
-  const was = c.stage;
+  if (c.stage === 'chat') { c.messages.push(msg({ role: 'director', key: 'clarify' })); return { ok: true, planned: false }; }
   const value = parseAnswer(c.stage, text);
-  if (value) apply(c, c.stage, value);
-  else c.messages.push(ask(c.stage, true));
-  return { ok: true, planned: was === 'style' && (c.stage as Conversation['stage']) === 'plan' ? {} : false };
+  if (value) return { ok: true, planned: apply(c, c.stage, value) ? {} : false };
+  c.messages.push(ask(c.stage, true));
+  return { ok: true, planned: false };
+}
+
+// ------------------------------------------------------------------ smart director (real data, flag agent.smart_director)
+export interface SmartTurn {
+  type: 'greeting' | 'capabilities' | 'price' | 'vague' | 'clear' | 'edit' | 'offtopic';
+  reply: string; suggestions: string[]; idea: string;
+  format: 'vertical' | 'wide' | 'square' | 'unknown'; seconds: number; style: 'cinematic' | 'documentary' | 'anime' | 'commercial' | 'unknown';
+}
+
+/** A conversation that starts with talk, not an idea yet («مرحبا», «شنو تقدر تعمل؟», «بكم؟», «عايز فيديو»). */
+export function startChat(userId: string, id: string, text: string): Conversation {
+  return { id, userId, title: text.slice(0, 60), stage: 'chat', idea: '', brief: { language: hasArabic(text) ? 'ar' : 'en' }, messages: [msg({ role: 'user', text })], shots: [], totalCost: 0, createdAt: nowIso(), updatedAt: nowIso() };
+}
+
+/** The director's own words (no question asked), with tap-to-send suggestions. */
+export function say(c: Conversation, reply: string, suggestions: string[]) {
+  c.messages.push(msg({ role: 'director', key: 'say', say: reply, suggestions: suggestions.length ? suggestions : undefined }));
+  c.updatedAt = nowIso();
+}
+
+/**
+ * A clear idea: take what the message already says (size, length, style), default the rest an ad needs
+ * (15 s, commercial look) and ask only what is still missing (normally the size); then the priced plan.
+ * Returns true when the plan was built.
+ */
+export function takeIdea(c: Conversation, text: string, turn: SmartTurn): boolean {
+  const idea = (turn.idea || text).trim();
+  if (c.stage === 'chat' || !c.idea) { c.idea = idea; c.title = idea.slice(0, 60); }
+  c.brief.language = hasArabic(text) ? 'ar' : c.brief.language === 'none' ? 'none' : 'en';
+  const fmt = turn.format !== 'unknown' ? turn.format : parseAnswer('format', text);
+  if (fmt) c.brief.format = fmt;
+  const secs = turn.seconds > 0 ? turn.seconds : Number(text.match(/(\d{1,3})\s*-?\s*(?:s\b|sec|second|ث|ثانية)/i)?.[1] ?? 0);
+  c.brief.duration = secs ? Number(parseAnswer('duration', String(secs))) : c.brief.duration ?? 15;
+  c.brief.style = turn.style !== 'unknown' ? turn.style : parseAnswer('style', text) ?? c.brief.style ?? 'commercial';
+  c.updatedAt = nowIso();
+  return advance(c, turn.reply);
 }
 
 /** Demo-mode wrapper (in-memory store, mock prices). Real data: lib/server/agent-real.ts. */

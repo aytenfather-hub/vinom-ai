@@ -79,6 +79,8 @@ type Queued = {
   adStatus?: string;
   /** compose an existing (failed or stale) ad of this admin again, in the background */
   adRecompose?: string;
+  /** talk to the AI Director as this admin (same function POST /api/agent calls); greeting: GET /api/agent/greeting */
+  agentApi?: { op: 'send' | 'greeting'; conversationId?: string; text?: string; choice?: { group: 'format' | 'duration' | 'style'; value: string }; lang?: 'ar' | 'en' };
   /** drive the Product Ad API as this admin: same functions the /api/apps/product-ad routes call */
   adApi?: { op: 'plan' | 'patch' | 'start' | 'get' | 'retry' | 'remove' | 'list' | 'quote'; id?: string; n?: number; body?: unknown; tier?: 'standard' | 'pro'; aspect?: string };
   director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
@@ -290,6 +292,16 @@ export async function POST(req: Request) {
     after(async () => { await composeAndStore(ad.id); });
     await auditReal(user, 'selftest.ad_compose', 'product_ad', ad.id, { shots: shots.length });
     return ok({ ran: true, adId: ad.id, ffmpeg: ffmpegPath() });
+  }
+
+  if (q.agentApi) {
+    const a = q.agentApi;
+    const ar = await import('@/lib/server/agent-real');
+    if (a.op === 'greeting') return ok({ ran: true, greeting: await ar.directorGreeting(user, a.lang ?? 'ar') });
+    const res = await ar.converseReal(user, { conversationId: a.conversationId, text: a.text, choice: a.choice });
+    if (!res.ok) return ok({ ran: true, res });
+    const c = res.conversation;
+    return ok({ ran: true, id: c.id, stage: c.stage, brief: c.brief, totalCost: c.totalCost, shots: c.shots.map((s) => ({ n: s.n, model: s.model, duration: s.duration, cost: s.cost })), last: c.messages.slice(-2) });
   }
 
   if (q.adApi) {

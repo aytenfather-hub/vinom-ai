@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { ApiClientError } from '@/lib/api/client';
 import { cn, fmtRelative } from '@/lib/utils';
 import { PlanCard, RunCard } from './plan-card';
-import { useAgentMutations, useConversation, useConversations, type AgentMessage, type Conversation, type Group } from './use-agent';
+import { useAgentMutations, useConversation, useConversations, useGreeting, type AgentMessage, type Conversation, type Greeting, type Group } from './use-agent';
 
 const EXAMPLES = ['perfume', 'coffee', 'app'] as const;
 
@@ -25,6 +25,7 @@ export function AgentShell({ initialId }: { initialId?: string }) {
   const [delId, setDelId] = React.useState<string | null>(null);
   const list = useConversations();
   const conv = useConversation(activeId);
+  const greeting = useGreeting(locale);
   const { send, remove } = useAgentMutations();
   const [pendingText, setPendingText] = React.useState<string | null>(null);
 
@@ -108,7 +109,7 @@ export function AgentShell({ initialId }: { initialId?: string }) {
           <Button size="sm" variant="ghost" className="ms-auto md:hidden" onClick={() => select(null)} aria-label={t('history.new')}><MessageSquarePlus /></Button>
         </div>
 
-        <Thread c={c} loading={!!activeId && conv.isLoading} pendingText={pendingText} thinking={send.isPending} onChoice={(group, value) => submit({ choice: { group, value } }, t(`chips.${group}.${value}`))} onExample={(text) => submit({ text })} />
+        <Thread c={c} loading={!!activeId && conv.isLoading} pendingText={pendingText} thinking={send.isPending} greeting={greeting.data ?? null} onOpen={select} onChoice={(group, value) => submit({ choice: { group, value } }, t(`chips.${group}.${value}`))} onExample={(text) => submit({ text })} />
 
         <Composer stage={c?.stage} disabled={send.isPending} onSend={(text) => submit({ text })} />
       </section>
@@ -131,8 +132,8 @@ export function AgentShell({ initialId }: { initialId?: string }) {
   );
 }
 
-function Thread({ c, loading, pendingText, thinking, onChoice, onExample }: {
-  c?: Conversation; loading: boolean; pendingText: string | null; thinking: boolean; onChoice: (g: Group, v: string) => void; onExample: (text: string) => void;
+function Thread({ c, loading, pendingText, thinking, greeting, onOpen, onChoice, onExample }: {
+  c?: Conversation; loading: boolean; pendingText: string | null; thinking: boolean; greeting: Greeting | null; onOpen: (id: string) => void; onChoice: (g: Group, v: string) => void; onExample: (text: string) => void;
 }) {
   const t = useTranslations('agent');
   const ref = React.useRef<HTMLDivElement>(null);
@@ -152,19 +153,30 @@ function Thread({ c, loading, pendingText, thinking, onChoice, onExample }: {
           <div className="flex flex-col items-center gap-5 py-6 text-center md:py-12">
             <span className="grid size-14 place-items-center rounded-full bg-surface-3"><Sparkles className="size-7 text-text" /></span>
             <h1 className="t-display-l">{t('hero.title')}</h1>
-            <p className="max-w-lg t-body text-text-muted">{t('hero.body')}</p>
+            {greeting ? <GreetingText g={greeting} /> : <p className="max-w-lg t-body text-text-muted">{t('hero.body')}</p>}
             <div className="flex w-full max-w-xl flex-col gap-2">
-              {EXAMPLES.map((k) => (
-                <button key={k} type="button" disabled={thinking} onClick={() => onExample(t(`hero.examples.${k}`))} className="rounded-md border border-line bg-surface-1 px-4 py-3 text-start t-body text-text transition-colors hover:bg-surface-2 disabled:opacity-50" data-testid={`agent-example-${k}`}>
-                  {t(`hero.examples.${k}`)}
+              {greeting?.last ? (
+                <button type="button" disabled={thinking} onClick={() => onOpen(greeting.last!.id)} className="rounded-md border border-ember/40 bg-surface-1 px-4 py-3 text-start t-body text-text transition-colors hover:bg-surface-2 disabled:opacity-50" data-testid="agent-continue">
+                  {t('greet.continue', { title: greeting.last.title })}
                 </button>
-              ))}
+              ) : null}
+              {greeting?.ideas.length
+                ? greeting.ideas.map((idea, i) => (
+                  <button key={idea} type="button" disabled={thinking} onClick={() => onExample(idea)} className="rounded-md border border-line bg-surface-1 px-4 py-3 text-start t-body text-text transition-colors hover:bg-surface-2 disabled:opacity-50" data-testid={`agent-idea-${i}`}>
+                    {idea}
+                  </button>
+                ))
+                : EXAMPLES.map((k) => (
+                  <button key={k} type="button" disabled={thinking} onClick={() => onExample(t(`hero.examples.${k}`))} className="rounded-md border border-line bg-surface-1 px-4 py-3 text-start t-body text-text transition-colors hover:bg-surface-2 disabled:opacity-50" data-testid={`agent-example-${k}`}>
+                    {t(`hero.examples.${k}`)}
+                  </button>
+                ))}
             </div>
           </div>
         ) : null}
         {loading ? <><Skeleton className="ms-auto h-12 w-2/3" /><Skeleton className="h-20 w-3/4" /></> : null}
         {c?.messages.map((m, i) => (
-          <Message key={m.id} m={m} c={c} isLast={i === c.messages.length - 1} onChoice={onChoice} disabled={thinking}>
+          <Message key={m.id} m={m} c={c} isLast={i === c.messages.length - 1} onChoice={onChoice} onSuggest={onExample} disabled={thinking}>
             {m.card === 'plan' ? (i === lastPlan ? <PlanCard c={c} editable /> : <p className="t-caption text-text-muted">{t('plan.superseded')}</p>) : null}
             {m.card === 'run' && i === lastRun ? <RunCard c={c} /> : null}
           </Message>
@@ -176,15 +188,47 @@ function Thread({ c, loading, pendingText, thinking, onChoice, onExample }: {
   );
 }
 
-function Message({ m, c, isLast, onChoice, disabled, children }: { m: AgentMessage; c: Conversation; isLast: boolean; onChoice: (g: Group, v: string) => void; disabled: boolean; children?: React.ReactNode }) {
+/** The director's words: its own (smart director) or the scripted line; a lead line goes before a short question. */
+function directorText(m: AgentMessage, t: ReturnType<typeof useTranslations>) {
+  if (m.key === 'say') return m.say ?? '';
+  const q = m.say && m.chips ? t(`director.q.${m.chips.group}`) : null;
+  const line = q ?? t(`director.${m.key ?? 'clarify'}`, (m.vars ?? {}) as Record<string, string | number>);
+  return m.say ? `${m.say}\n${line}` : line;
+}
+
+function GreetingText({ g }: { g: Greeting }) {
+  const t = useTranslations('agent');
+  const [hour, setHour] = React.useState<number | null>(null);
+  React.useEffect(() => setHour(new Date().getHours()), []); // the creator's own clock (not the server's)
+  const salute = hour === null ? '' : t(hour >= 4 && hour < 12 ? 'greet.morning' : 'greet.evening');
+  return (
+    <div className="flex max-w-lg flex-col gap-1.5 t-body text-text" data-testid="agent-greeting">
+      {salute ? <p className="t-body-l">{g.name ? t('greet.withName', { salute, name: g.name }) : t('greet.noName', { salute })}</p> : null}
+      <p className="text-text-muted">{t('greet.intro')} {g.brand ? t('greet.brand', { brand: g.brand }) : t('greet.noBrand')}</p>
+      {g.last ? <p className="text-text-muted">{t('greet.last', { title: g.last.title })}</p> : null}
+    </div>
+  );
+}
+
+function Message({ m, c, isLast, onChoice, onSuggest, disabled, children }: { m: AgentMessage; c: Conversation; isLast: boolean; onChoice: (g: Group, v: string) => void; onSuggest: (text: string) => void; disabled: boolean; children?: React.ReactNode }) {
   const t = useTranslations('agent');
   if (m.role === 'user') {
     return <Bubble role="user">{m.choice ? t(`chips.${m.choice.group}.${m.choice.value}`) : m.text}</Bubble>;
   }
   const showChips = isLast && m.chips && c.stage === m.chips.group;
+  const showSuggestions = isLast && !!m.suggestions?.length;
   return (
     <div className="flex flex-col gap-3">
-      <Bubble role="director">{t(`director.${m.key ?? 'clarify'}`, (m.vars ?? {}) as Record<string, string | number>)}</Bubble>
+      <Bubble role="director">{directorText(m, t)}</Bubble>
+      {showSuggestions ? (
+        <div className="flex flex-wrap gap-2 ps-11" role="group" data-testid="agent-suggestions">
+          {m.suggestions!.map((s) => (
+            <button key={s} type="button" disabled={disabled} onClick={() => onSuggest(s)} className="h-10 rounded-sm border border-line bg-surface-2 px-3.5 t-label text-text transition-colors hover:bg-surface-3 disabled:opacity-50" data-testid="agent-suggestion">
+              {s}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {showChips ? (
         <div className="flex flex-wrap gap-2 ps-11" role="group" aria-label={t(`chips.${m.chips!.group}.label`)} data-testid={`agent-chips-${m.chips!.group}`}>
           {m.chips!.options.map((o) => (

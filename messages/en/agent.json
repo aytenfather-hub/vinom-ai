@@ -5,6 +5,17 @@
   "title": "AI Director",
   "demo": "Demo",
   "thinking": "The director is thinking",
+  "greet": {
+    "morning": "Good morning",
+    "evening": "Good evening",
+    "withName": "{salute}, {name} 👋",
+    "noName": "{salute} 👋",
+    "intro": "I'm the Director: tell me the idea and I'll write the shots with their cost before anything is made.",
+    "brand": "Your «{brand}» brand kit is saved. Want to start with one of these?",
+    "noBrand": "Want to start with one of these?",
+    "last": "Your last project: «{title}». Continue it or start a new one?",
+    "continue": "Continue «{title}»"
+  },
   "hero": {
     "title": "AI DIRECTOR",
     "body": "Describe your video idea. I'll ask a couple of quick questions, then break it into shots with prompts and exact costs — ready to run.",
@@ -15,6 +26,11 @@
     }
   },
   "director": {
+    "q": {
+      "format": "Which size do you need?",
+      "duration": "How long should it be?",
+      "style": "And which look fits it?"
+    },
     "askFormat": "Love it. Where will this video live?",
     "askDuration": "Got it. How long should the final cut be?",
     "askStyle": "Last one — which visual style fits best?",
@@ -91,6 +107,7 @@
     "deleteBody": "The chat and its shot list will be removed. Videos you already generated stay in your library."
   },
   "composer": {
+    "chat": "Type your idea, or ask me anything about the video…",
     "label": "Message the director",
     "idea": "Describe your video idea…",
     "format": "Or type the format, e.g. “vertical for TikTok”",
