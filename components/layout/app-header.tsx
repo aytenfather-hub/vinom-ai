@@ -20,6 +20,7 @@ import { CreditBalance } from '@/components/credits/credit-balance';
 import { UserMenu } from './user-menu';
 import { NotificationsBell } from './notifications-bell';
 import { LocaleSwitcher } from './locale-switcher';
+import { useIntentPrefetch } from '@/lib/use-intent-prefetch';
 
 const moreIcons = { agent: Bot, projects: Layers, history: Clock, assets: FolderOpen, notifications: Bell, settings: Settings } as const;
 
@@ -36,6 +37,7 @@ export function AppHeader() {
   const openModal = useUi((s) => s.openModal);
   const { data: me } = useMe();
   const [open, setOpen] = React.useState(false);
+  const intent = useIntentPrefetch();
   React.useEffect(() => setOpen(false), [pathname]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur-md">
@@ -76,7 +78,7 @@ export function AppHeader() {
         </div>
         <nav className="flex flex-col p-2">
           {appNav.map((it) => (
-            <Link key={it.key} href={it.href} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}{sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}</Link>
+            <Link key={it.key} href={it.href} {...intent(it.href)} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}{sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}</Link>
           ))}
           <div className="my-2 h-px bg-line" />
           {appMore.map((m) => {
@@ -102,6 +104,7 @@ export function AppHeader() {
 function AppNavBar({ pathname }: { pathname: string }) {
   const t = useTranslations('nav');
   const tc = useTranslations('common');
+  const intent = useIntentPrefetch();
   const wrap = React.useRef<HTMLDivElement>(null);
   const measure = React.useRef<HTMLDivElement>(null);
   const moreRef = React.useRef<HTMLButtonElement>(null);
@@ -149,7 +152,7 @@ function AppNavBar({ pathname }: { pathname: string }) {
         {shown.map((it) => {
           const active = isActive(pathname, it.href);
           return (
-            <Link key={it.key} href={it.href} className={cn(linkCls, active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
+            <Link key={it.key} href={it.href} {...intent(it.href)} className={cn(linkCls, active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
               {t(it.key)}
               {sectionSoon(it.href) && <SoonDot label={tc('comingSoon')} />}
               {active && <motion.span layoutId="app-nav-underline" transition={spring} className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-ember" />}

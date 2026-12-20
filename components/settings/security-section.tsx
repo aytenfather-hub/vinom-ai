@@ -18,6 +18,7 @@ import { encodeQr, qrPath } from './qr';
 import { SectionHeader, SectionSkeleton, SettingRow, SettingsCard, apiErrorKey, downloadBlob, useCopy, useErrorText, useToastError } from './kit';
 import { fmtRelative } from '@/lib/utils';
 
+import { clearPrivateCaches } from '@/lib/sign-out';
 function QrSvg({ text, label }: { text: string; label: string }) {
   const { d, size } = React.useMemo(() => qrPath(encodeQr(text)), [text]);
   return (
@@ -213,6 +214,7 @@ export function SecuritySection() {
     setLeaving(true);
     try {
       await api('/api/auth/logout', { body: { scope: 'global' } });
+      await clearPrivateCaches();
       window.location.assign(`${pathPrefix(locale)}/login`);
     } catch (e) { toastError(e); setLeaving(false); }
   };

@@ -22,7 +22,12 @@ const nextConfig: NextConfig = {
   images: { formats: ['image/avif', 'image/webp'] },
   // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
   // child-process loader runtime (PostCSS) needs. Worker threads work everywhere.
-  experimental: { turbopackPluginRuntimeStrategy: 'workerThreads' },
+  experimental: {
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+    // a page visited in the last minute opens again from the browser's router cache (no server round trip);
+    // its data still refreshes in the background through React Query. Back/forward always reuses it.
+    staleTimes: { dynamic: 60, static: 300 },
+  },
   async headers() {
     return [
       {
@@ -33,6 +38,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
         ],
+      },
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
       },
       {
         source: '/samples/:path*',

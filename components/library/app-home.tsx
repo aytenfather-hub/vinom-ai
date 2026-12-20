@@ -24,6 +24,7 @@ import { ExploreMasonry, MasonrySkeleton } from './explore-masonry';
 import { SectionHead } from './page-header';
 import { NextStepStrip } from './next-step';
 
+import { useSessionState } from '@/lib/use-session-state';
 type QuickKind = 'image' | 'video' | 'audio';
 const quickHref: Record<QuickKind, string> = { image: '/app/image', video: '/app/video', audio: '/app/audio?tab=tts' };
 
@@ -62,7 +63,7 @@ function ShortcutLink({ href, icon, label }: { href: string; icon: React.ReactNo
 function QuickCreate() {
   const t = useTranslations('app');
   const router = useRouter();
-  const [kind, setKind] = React.useState<QuickKind>('image');
+  const [kind, setKind] = useSessionState<QuickKind>('kind', 'image');
   const [prompt, setPrompt] = React.useState('');
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -19,6 +19,7 @@ import { SaveBar, SectionHeader, SectionSkeleton, SettingRow, SettingsCard, useE
 import { cn, fmtDate, fmtNumber } from '@/lib/utils';
 import { useSystemText } from '@/lib/i18n/system-text';
 
+import { useSessionState } from '@/lib/use-session-state';
 const alertSchema = z.object({
   lowCreditAlert: z.boolean(),
   lowCreditThreshold: z.number({ error: 'int' }).int('int').min(0, 'min0').max(100000, 'tooLarge'),
@@ -113,7 +114,7 @@ export function CreditsSection() {
   const { data: settings } = useSettings();
   const [days, setDays] = React.useState<7 | 30 | 90>(30);
   const usage = useUsage(days);
-  const [kind, setKind] = React.useState<(typeof KIND_FILTERS)[number]>('all');
+  const [kind, setKind] = useSessionState<(typeof KIND_FILTERS)[number]>('kind', 'all');
   const ledger = useLedger(kind === 'all' ? undefined : kind);
   const [limit, setLimit] = React.useState(15);
   React.useEffect(() => setLimit(15), [kind]);

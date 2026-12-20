@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField } from './form-field';
 
+import { clearPrivateCaches } from '@/lib/sign-out';
 const ERRORS: Record<string, string> = {
   invalid_code: 'mfa.wrongCode',
   rate_limited: 'login.rateLimited',
@@ -53,6 +54,7 @@ export function MfaChallenge({ onDone, compact }: { onDone: () => void; compact?
 
   const signOut = async () => {
     try { await api('/api/auth/logout', { body: { scope: 'local' } }); } catch { /* signed out anyway */ }
+    await clearPrivateCaches();
     window.location.assign(`${pathPrefix(locale)}/login`);
   };
 

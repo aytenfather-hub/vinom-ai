@@ -14,6 +14,7 @@ import { cn, l10n } from '@/lib/utils';
 import { appCategories, miniApps, type AppCategory, type MiniApp } from './catalog';
 import { SampleImage } from '@/components/media/sample-media';
 
+import { useSessionState } from '@/lib/use-session-state';
 /** real data: the app's own model price (one run); demo: the flat app price */
 function appPrice(slug: string) {
   const j = isRealData() ? appJob(slug, undefined, '') : null;
@@ -54,7 +55,7 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
 export function AppsStore() {
   const t = useTranslations('apps');
   const [q, setQ] = React.useState('');
-  const [cat, setCat] = React.useState<AppCategory | 'all'>('all');
+  const [cat, setCat] = useSessionState<AppCategory | 'all'>('cat', 'all');
   const query = q.trim().toLowerCase();
   const list = miniApps.filter((a) => (cat === 'all' || a.category === cat) && (!query || [a.name.en, a.name.ar, a.tagline.en, a.tagline.ar, t(`category.${a.category}`)].some((s) => s.toLowerCase().includes(query))));
   const featured = miniApps.filter((a) => a.tags?.includes('popular'));

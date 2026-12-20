@@ -16,6 +16,7 @@ import { cn, fmtRelative } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { FailedTile, Lightbox, PendingTile, ResultActions, StatusLine, genCaption, type ResultAction } from './result-card';
 
+import { useSessionState } from '@/lib/use-session-state';
 export interface HowStep { title: string; body: string }
 
 /** Three-step "How it works" block used in empty states and the How-it-works tab. */
@@ -51,9 +52,9 @@ export function ResultsPanel({ filters, actions, how, communityKind, onRerun, em
   extraTabs?: { value: string; label: string; content: React.ReactNode }[];
 }) {
   const t = useTranslations('studio');
-  const [tab, setTab] = React.useState<string>('history');
-  const [view, setView] = React.useState<'grid' | 'list'>('grid');
-  const [zoom, setZoom] = React.useState(3);
+  const [tab, setTab] = useSessionState<string>('tab', 'history');
+  const [view, setView] = useSessionState<'grid' | 'list'>('view', 'grid');
+  const [zoom, setZoom] = useSessionState('zoom', 3);
   const q = useGenerations({ limit: 60, ...filters });
   const items = q.data?.items ?? [];
 

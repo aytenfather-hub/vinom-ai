@@ -16,6 +16,7 @@ import { l10n } from '@/lib/utils';
 import { applyTheme, currentThemePref } from './prefs';
 import { useSwitchLocale } from './locale-switcher';
 
+import { clearPrivateCaches } from '@/lib/sign-out';
 export function UserMenu() {
   const t = useTranslations('nav');
   const locale = useLocale();
@@ -31,7 +32,7 @@ export function UserMenu() {
   const pct = Math.min(100, (me.wallet.balance / Math.max(monthly, me.wallet.balance)) * 100);
   const signOut = async () => {
     await api('/api/auth/logout', { method: 'POST' });
-    qc.clear();
+    await clearPrivateCaches(qc);
     router.replace('/');
     router.refresh();
   };

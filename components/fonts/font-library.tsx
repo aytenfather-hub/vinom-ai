@@ -9,6 +9,7 @@ import { useFeature } from '@/lib/api/catalog';
 import { fonts, fontPairs, getFont, FONTS_CSS, type FontDef } from '@/lib/fonts/catalog';
 import { cn } from '@/lib/utils';
 
+import { useSessionState } from '@/lib/use-session-state';
 type Filter = 'all' | 'arabic' | 'latin';
 
 /** /app/fonts — font library (flag `fonts.library`): live preview, ready Arabic+English pairs, text as a PNG layer. */
@@ -18,7 +19,7 @@ export function FontLibrary() {
   const locale = useLocale();
   const [text, setText] = React.useState('');
   const [size, setSize] = React.useState(40);
-  const [filter, setFilter] = React.useState<Filter>('all');
+  const [filter, setFilter] = useSessionState<Filter>('filter', 'all');
   const [layerFont, setLayerFont] = React.useState<FontDef>(fonts[0]);
   if (!on) return <div className="mx-auto max-w-3xl p-6 t-body text-text-muted" data-testid="fonts-soon">{t('soon')}</div>;
   const shown = fonts.filter((f) => filter === 'all' || f.script === filter);

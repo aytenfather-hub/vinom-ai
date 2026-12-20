@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
 import { qk, useCostPreview, useCreateGeneration, useMe, type CreateGenerationInput } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
+import { patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
 import type { GenerateState } from './generate-button';
 
@@ -48,6 +49,12 @@ export function useStudioGenerate({
       refetchInterval: (q: { state: { data?: Generation } }) => (q.state.data && !['queued', 'running'].includes(q.state.data.status) ? false : 1000),
     })),
   });
+  // every new state of a tracked job (progress, status, outputs) is patched into the cached lists that show it
+  const stateKey = tracked.map((q) => `${q.data?.id}:${q.data?.status}:${q.data?.progress}:${q.data?.outputs?.length ?? 0}`).join('|');
+  React.useEffect(() => {
+    for (const q of tracked) if (q.data) patchGeneration(qc, q.data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateKey]);
   const finishedKey = tracked.map((q) => `${q.data?.id}:${q.data?.status}`).join('|');
   React.useEffect(() => {
     const done: string[] = [];

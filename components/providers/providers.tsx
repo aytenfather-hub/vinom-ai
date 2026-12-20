@@ -9,11 +9,22 @@ import { TooltipProvider } from '@/components/ui/menu';
 import { GlobalModals } from '@/components/credits/global-modals';
 import dynamic from 'next/dynamic';
 import { RealtimeBridge } from './realtime-bridge';
+import { ScrollMemory } from './scroll-memory';
 
 // demo-mode only: never in a real site's bundle
 const DevUserSwitcher = dynamic(() => import('@/components/layout/dev-user-switcher').then((m) => m.DevUserSwitcher), { ssr: false });
 
 /** html[data-page-hidden] while the tab is in the background: CSS pauses every decorative animation (globals.css). */
+/** Production only: the service worker that keeps static files, fonts and images on the device (public/sw.js). */
+function ServiceWorker() {
+  React.useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    const go = () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  }, []);
+  return null;
+}
+
 function PageVisibility() {
   React.useEffect(() => {
     const root = document.documentElement;
@@ -28,7 +39,7 @@ function PageVisibility() {
 export const DemoModeContext = React.createContext(false);
 
 export function Providers({ children, locale, reduceMotion, demoMode }: { children: React.ReactNode; locale: string; reduceMotion: boolean; demoMode: boolean }) {
-  const [qc] = React.useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 10_000, structuralSharing: stableSignedUrls } } }));
+  const [qc] = React.useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 10_000, gcTime: 30 * 60_000, structuralSharing: stableSignedUrls } } }));
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
   return (
     <DemoModeContext.Provider value={demoMode}>
@@ -39,6 +50,8 @@ export function Providers({ children, locale, reduceMotion, demoMode }: { childr
               {children}
               <GlobalModals />
               <PageVisibility />
+              <ScrollMemory />
+              <ServiceWorker />
               {demoMode ? <DevUserSwitcher /> : <RealtimeBridge />}
               <Toaster
                 position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}

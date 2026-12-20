@@ -19,13 +19,14 @@ import { useProjectMutations, useProjects, type ProjectSummary } from '@/lib/api
 import { fmtRelative } from '@/lib/utils';
 import { MemberStack } from './member-stack';
 
+import { useSessionState } from '@/lib/use-session-state';
 type Kind = 'all' | 'general' | 'marketing' | 'film';
 export const kindIcon = { general: <Layers />, marketing: <Megaphone />, film: <Clapperboard /> } as const;
 
 export function ProjectsView() {
   const t = useTranslations('projects');
   const tc = useTranslations('common');
-  const [kind, setKind] = React.useState<Kind>('all');
+  const [kind, setKind] = useSessionState<Kind>('kind', 'all');
   const [query, setQuery] = React.useState('');
   const [creating, setCreating] = React.useState(false);
   const [del, setDel] = React.useState<ProjectSummary | null>(null);

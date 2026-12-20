@@ -16,6 +16,7 @@ import { pickVideo } from '@/lib/samples';
 import { AdEditor } from './editor';
 import { AD_TYPES, ASPECTS, DURATIONS, HOOKS, defaultBrief, type AdBrief, type AdType } from './types';
 
+import { useSessionState } from '@/lib/use-session-state';
 type Format = 'tiktok' | 'ugc' | 'commercial';
 const GALLERY: { id: string; format: Format; adType: AdType; aspectRatio: string; duration: number; hook: string; setting: string }[] = [
   { id: 'g1', format: 'tiktok', adType: 'hyper-motion', aspectRatio: '9:16', duration: 10, hook: 'reveal', setting: 'studio' },
@@ -53,7 +54,7 @@ export function MarketingHome() {
   const sp = useSearchParams();
   const [brief, setBrief] = React.useState<AdBrief>(() => ({ ...defaultBrief(), ...briefFromParams(new URLSearchParams(sp.toString())) }));
   const recent = useGenerations({ toolPrefix: 'mstudio', limit: 4 });
-  const [filter, setFilter] = React.useState<'all' | Format>('all');
+  const [filter, setFilter] = useSessionState<'all' | Format>('filter', 'all');
 
   const tryItem = (it: (typeof GALLERY)[number]) => {
     setBrief((b) => ({ ...b, adType: it.adType, aspectRatio: it.aspectRatio, duration: it.duration, hook: it.hook, setting: it.setting, description: t(`gallery.items.${it.id}.brief`) }));

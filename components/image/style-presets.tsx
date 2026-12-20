@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { presetCategories, presets, type PresetCategory, type PresetDef } from '@/lib/catalog/presets';
 import { cn, l10n } from '@/lib/utils';
 
+import { useSessionState } from '@/lib/use-session-state';
 /** Image styles = the "Visual styles" + "Lighting" preset families. */
 export const imageStyles: PresetDef[] = presets.filter((p) => p.category === 'styles' || p.category === 'lighting');
 const featured = imageStyles.filter((p) => p.id.endsWith('-base')).slice(0, 7);
@@ -63,7 +64,7 @@ function Chip({ active, onClick, label, children, testId }: { active: boolean; o
 function StyleGallery({ open, onOpenChange, value, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; value: string | null; onPick: (id: string | null) => void }) {
   const t = useTranslations('image');
   const locale = useLocale();
-  const [cat, setCat] = React.useState<PresetCategory | 'all'>('all');
+  const [cat, setCat] = useSessionState<PresetCategory | 'all'>('cat', 'all');
   const [q, setQ] = React.useState('');
   const shown = imageStyles.filter((p) => (cat === 'all' || p.category === cat) && (!q || l10n(p.name, locale).toLowerCase().includes(q.toLowerCase()) || p.name.en.toLowerCase().includes(q.toLowerCase())));
   return (

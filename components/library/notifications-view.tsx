@@ -16,6 +16,7 @@ import { useNotificationList, useNotificationMutations } from '@/lib/api/library
 import { cn, fmtDate } from '@/lib/utils';
 import type { Notification, NotificationKind } from '@/lib/types';
 
+import { useSessionState } from '@/lib/use-session-state';
 const kindIcon: Record<NotificationKind, { icon: React.ReactNode; tone: string }> = {
   generation_done: { icon: <CheckCircle2 />, tone: 'text-success' },
   generation_failed: { icon: <AlertTriangle />, tone: 'text-danger' },
@@ -34,7 +35,7 @@ function dayKey(iso: string) {
 export function NotificationsView() {
   const t = useTranslations('notifications');
   const locale = useLocale();
-  const [tab, setTab] = React.useState<'all' | 'unread'>('all');
+  const [tab, setTab] = useSessionState<'all' | 'unread'>('tab', 'all');
   const q = useNotificationList(tab === 'unread');
   const m = useNotificationMutations();
   const items = q.data?.items ?? [];

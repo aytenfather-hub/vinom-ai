@@ -12,13 +12,14 @@ import { HistoryList } from '@/components/studio/results-panel';
 import { videoActions } from '@/components/studio/result-card';
 import { useGenerations } from '@/lib/api/hooks';
 
+import { useSessionState } from '@/lib/use-session-state';
 /** All generations / My favourites for the Marketing Studio (mstudio.* jobs only). */
 export function MarketingGenerations({ favorites = false }: { favorites?: boolean }) {
   const t = useTranslations('mstudio');
   const [q, setQ] = React.useState('');
   const [dq, setDq] = React.useState('');
-  const [view, setView] = React.useState<'grid' | 'list'>('grid');
-  const [status, setStatus] = React.useState<'all' | 'succeeded' | 'running' | 'failed'>('all');
+  const [view, setView] = useSessionState<'grid' | 'list'>('view', 'grid');
+  const [status, setStatus] = useSessionState<'all' | 'succeeded' | 'running' | 'failed'>('status', 'all');
   React.useEffect(() => { const x = setTimeout(() => setDq(q), 250); return () => clearTimeout(x); }, [q]);
   const list = useGenerations({ toolPrefix: 'mstudio', favorite: favorites || undefined, q: dq || undefined, status: status === 'all' || status === 'running' ? undefined : status, limit: 120 });
   const items = (list.data?.items ?? []).filter((g) => status !== 'running' || g.status === 'running' || g.status === 'queued');

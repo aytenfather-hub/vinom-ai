@@ -8,6 +8,7 @@ import { quote, applyPriceOverride, PricingError, type PriceOverride, type Quote
 import { useUi } from '@/lib/stores/ui';
 import { useCatalog } from './catalog';
 import { DemoModeContext } from '@/components/providers/providers';
+import { holdCredits, insertGeneration } from './generation-cache';
 
 /** Query keys — use these so invalidation stays consistent across features. */
 export const qk = {
@@ -43,6 +44,13 @@ export function useLedger(kind?: string) {
 
 export type GenerationFilters = { kind?: string; tool?: string; toolPrefix?: string; status?: string; model?: string; favorite?: boolean; projectId?: string; q?: string; limit?: number };
 
+const fetchGenerations = (filters: GenerationFilters) => api<{ items: Generation[]; total: number }>(`/api/generations${qs(filters)}`);
+
+/** Warm a studio's results list before it opens (same key and fetcher as useGenerations; a fresh copy is kept). */
+export function prefetchGenerations(qc: ReturnType<typeof useQueryClient>, filters: GenerationFilters) {
+  return qc.prefetchQuery({ queryKey: qk.generations(filters), queryFn: () => fetchGenerations(filters), staleTime: 10_000 });
+}
+
 /** List generations; automatically polls every 1s while any item is queued/running. */
 export function useGenerations(filters: GenerationFilters = {}) {
   const qc = useQueryClient();
@@ -50,10 +58,7 @@ export function useGenerations(filters: GenerationFilters = {}) {
   const every = React.useContext(DemoModeContext) ? 1000 : 3000;
   return useQuery({
     queryKey: qk.generations(filters),
-    queryFn: async () => {
-      const r = await api<{ items: Generation[]; total: number }>(`/api/generations${qs(filters)}`);
-      return r;
-    },
+    queryFn: () => fetchGenerations(filters),
     refetchInterval: (q) => {
       const items = q.state.data?.items ?? [];
       const active = items.some((g) => g.status === 'queued' || g.status === 'running');
@@ -108,9 +113,11 @@ export function useCreateGeneration() {
   return useMutation({
     mutationFn: (input: CreateGenerationInput) => api<{ generation: Generation }>('/api/generations', { body: input }).then((r) => r.generation),
     onSuccess: (gen) => {
-      qc.setQueriesData<{ items: Generation[]; total: number }>({ queryKey: ['generations'] }, (old) => (old ? { ...old, items: [gen, ...old.items.filter((x) => x.id !== gen.id)], total: old.total + 1 } : old));
+      // the new job joins the cached lists it belongs to (no list is refetched whole) and the header balance
+      // drops by the server's own cost at once; /api/me then confirms the real balance
+      insertGeneration(qc, gen);
+      holdCredits(qc, gen.cost);
       qc.invalidateQueries({ queryKey: qk.me });
-      qc.invalidateQueries({ queryKey: ['generations'] });
       qc.invalidateQueries({ queryKey: ['ledger'] });
     },
     onError: (e) => {

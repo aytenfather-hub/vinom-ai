@@ -5,12 +5,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Segmented } from '@/components/ui/controls';
 import { ease } from '@/lib/motion';
 
+import { useSessionState } from '@/lib/use-session-state';
 type Kind = 'all' | 'image' | 'video' | 'audio';
 
 /** Kind filter for the /models grid. Cards are server-rendered and passed in as nodes. */
 export function ModelsBrowser({ cards }: { cards: { slug: string; kind: Exclude<Kind, 'all'>; node: React.ReactNode }[] }) {
   const t = useTranslations('models');
-  const [kind, setKind] = React.useState<Kind>('all');
+  const [kind, setKind] = useSessionState<Kind>('kind', 'all');
   const shown = kind === 'all' ? cards : cards.filter((c) => c.kind === kind);
   return (
     <div className="flex flex-col gap-6">

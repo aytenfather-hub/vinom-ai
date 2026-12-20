@@ -13,6 +13,7 @@ import { getModel } from '@/lib/catalog/models';
 import { pickVideo } from '@/lib/samples';
 import { cn, l10n } from '@/lib/utils';
 
+import { useSessionState } from '@/lib/use-session-state';
 export const videoPresets: PresetDef[] = presets.filter((p) => p.kind === 'video');
 const presetModels = [...new Set(videoPresets.flatMap((p) => p.models))];
 const PAGE = 48;
@@ -55,8 +56,8 @@ export function PresetCard({ value, onChange }: { value: string | null; onChange
 function PresetGallery({ open, onOpenChange, value, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; value: string | null; onPick: (id: string | null, model?: string) => void }) {
   const t = useTranslations('video');
   const locale = useLocale();
-  const [model, setModel] = React.useState<string>('all');
-  const [cat, setCat] = React.useState<PresetCategory | 'all'>('all');
+  const [model, setModel] = useSessionState<string>('model', 'all');
+  const [cat, setCat] = useSessionState<PresetCategory | 'all'>('cat', 'all');
   const [q, setQ] = React.useState('');
   const [limit, setLimit] = React.useState(PAGE);
   React.useEffect(() => setLimit(PAGE), [model, cat, q]);

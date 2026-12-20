@@ -10,11 +10,12 @@ import { pickAudio } from '@/lib/samples';
 import { voices, type Voice } from './audio-data';
 import { waveBars } from './waveform-player';
 
+import { useSessionState } from '@/lib/use-session-state';
 /** Voice library: filter by language, select a voice, preview it with the demo clip. */
 export function VoiceLibrary({ value, onChange }: { value: string; onChange: (v: Voice) => void }) {
   const t = useTranslations('audio');
   const locale = useLocale();
-  const [filter, setFilter] = React.useState<'all' | 'ar' | 'en'>('all');
+  const [filter, setFilter] = useSessionState<'all' | 'ar' | 'en'>('filter', 'all');
   const [playing, setPlaying] = React.useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
