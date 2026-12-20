@@ -10,12 +10,25 @@ import { getModel } from '@/lib/catalog/models';
 import type { Asset, Generation, Notification, User } from '@/lib/types';
 
 /** Body accepted by POST /api/generations. NOTE: no cost/credits field — price is computed here. */
+/**
+ * One input file. The studios send `{ kind, url }`; API callers may also send `{ kind, ref }` or just the string
+ * `"asset:<id>"`. Real data reads the kind from the stored file, so a missing kind only matters in demo.
+ */
+const inputItem = z.preprocess(
+  (v) => (typeof v === 'string' ? { url: v } : v && typeof v === 'object' && !('url' in v) && 'ref' in v ? { ...(v as object), url: (v as { ref: unknown }).ref } : v),
+  z.object({
+    kind: z.enum(['image', 'video', 'audio']).default('image'),
+    url: z.string({ error: 'inputs: each input needs "url" (or "ref"), e.g. "asset:<id>"' }).min(1).max(2048),
+    label: z.string().max(80).optional(),
+  }),
+);
+
 export const createGenerationBody = z.object({
   tool: z.string().min(3).max(40),
   prompt: z.string().max(4000).default(''),
   negativePrompt: z.string().max(2000).optional(),
   params: z.record(z.string(), z.unknown()).default({}),
-  inputs: z.array(z.object({ kind: z.enum(['image', 'video', 'audio']), url: z.string().max(2048), label: z.string().max(80).optional() })).max(24).optional(),
+  inputs: z.array(inputItem).max(24).optional(),
   projectId: z.string().max(64).optional(),
 });
 
@@ -27,7 +40,10 @@ export async function createGeneration(user: User, rawBody: unknown): Promise<Cr
   const priceKey = findClientPriceKey(rawBody);
   if (priceKey) return { ok: false, status: 400, code: 'client_cost_forbidden', message: `Field "${priceKey}" is not allowed: cost is computed by the server.` };
   const parsed = createGenerationBody.safeParse(rawBody);
-  if (!parsed.success) return { ok: false, status: 400, code: 'invalid_body', message: parsed.error.issues[0]?.message ?? 'Invalid body' };
+  if (!parsed.success) {
+    const i = parsed.error.issues[0];
+    return { ok: false, status: 400, code: 'invalid_body', message: i ? `${i.path.length ? `${i.path.join('.')}: ` : ''}${i.message}` : 'Invalid body' };
+  }
   const body = parsed.data;
   const db = getDb();
 

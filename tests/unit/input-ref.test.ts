@@ -27,3 +27,18 @@ describe('parseInputRef', () => {
     expect(parseInputRef(signed('uploads', 'user-1/a.jpg'), { ...opts, supabaseUrl: undefined })).toBeNull();
   });
 });
+
+import { createGenerationBody } from '@/lib/server/jobs';
+describe('API inputs accept url, ref or a plain string', () => {
+  it('normalizes the three shapes', () => {
+    const base = { tool: 'image.create', prompt: 'x', params: {} };
+    for (const inputs of [[{ kind: 'image', url: 'asset:abc' }], [{ kind: 'image', ref: 'asset:abc' }], ['asset:abc']]) {
+      const r = createGenerationBody.safeParse({ ...base, inputs });
+      expect(r.success).toBe(true);
+      expect(r.data?.inputs?.[0]).toMatchObject({ url: 'asset:abc', kind: 'image' });
+    }
+    const bad = createGenerationBody.safeParse({ ...base, inputs: [{ kind: 'image' }] });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0]?.path.join('.')).toBe('inputs.0.url');
+  });
+});

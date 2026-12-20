@@ -23,7 +23,7 @@ const PARAMS = [
   { name: 'model', type: 'string', required: false },
   { name: 'prompt', type: 'string', required: true },
   { name: 'params', type: 'object', required: false },
-  { name: 'inputs', type: 'string[]', required: false },
+  { name: 'inputs', type: '{ url | ref, kind }[] | string[]', required: false },
   { name: 'webhook_url', type: 'string', required: false },
 ] as const;
 const LIMITS = [

@@ -172,7 +172,10 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   const priceKey = findClientPriceKey(rawBody);
   if (priceKey) return failRes(400, 'client_cost_forbidden', `Field "${priceKey}" is not allowed: cost is computed by the server.`);
   const parsed = createGenerationBody.safeParse(rawBody);
-  if (!parsed.success) return failRes(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid body');
+  if (!parsed.success) {
+    const i = parsed.error.issues[0];
+    return failRes(400, 'invalid_body', i ? `${i.path.length ? `${i.path.join('.')}: ` : ''}${i.message}` : 'Invalid body');
+  }
   const body = parsed.data;
   const tool = body.tool as ToolId;
   if (!REAL_TOOLS.has(tool) || (tool === 'edit.image' && !EDIT_IMAGE_REAL.has(String(body.params.tool)))) return failRes(503, 'coming_soon', 'Coming soon');
