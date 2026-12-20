@@ -14,7 +14,8 @@ describe('«soon» tags follow the data mode', () => {
     expect(editToolSoon('remove-bg')).toBe(false);
     expect(editToolSoon('inpaint')).toBe(false);
     expect(editToolSoon('outpaint')).toBe(false);
-    expect(editToolSoon('relight')).toBe(true);
+    expect(editToolSoon('upscale-video')).toBe(false);
+    expect(editToolSoon('stabilize')).toBe(true);
   });
   it('demo shows everything untagged', () => {
     vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'true');
