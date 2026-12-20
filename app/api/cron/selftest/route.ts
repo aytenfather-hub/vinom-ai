@@ -50,6 +50,8 @@ type Queued = {
   siteUpload?: { name: string; ext: 'mp4' | 'webp'; base64: string }[];
   /** one-time, path-scoped signed upload URLs (≈2 h) for site-media files too big to pass inline; bucket limits still apply */
   siteSign?: { name: string; ext: 'mp4' | 'webp' }[];
+  /** read links (10 min) to the outputs of the admin's own generations, to review a test result */
+  peek?: string[];
   /** projects round trip on the admin's own data: create → file generations → read → rename → (delete) */
   projects?: { generationIds: string[]; keep?: boolean };
   /** AI Director round trip on the admin's own data: idea → chips → plan (Claude prompts, real prices) → edit → run link → (delete) */
@@ -225,6 +227,21 @@ export async function POST(req: Request) {
       out.push(error ? { name: f.name, error: error.message } : { name: f.name, key, bytes: bytes.length });
     }
     await auditReal(user, 'selftest.site_upload', 'user', user.id, { results: out });
+    return ok({ ran: true, results: out });
+  }
+
+  if (q.peek) {
+    const { data: rows } = await sb.from('generations').select('id, outputs').in('id', q.peek.slice(0, 8)).eq('user_id', user.id);
+    const out: { id: string; urls: string[] }[] = [];
+    for (const r of rows ?? []) {
+      const paths = ((r.outputs as { path?: string }[] | null) ?? []).flatMap((o) => (o.path ? [o.path] : []));
+      const urls: string[] = [];
+      for (const p of paths) {
+        const { data } = await sb.storage.from(GEN_BUCKET).createSignedUrl(p, 600);
+        if (data?.signedUrl) urls.push(data.signedUrl);
+      }
+      out.push({ id: r.id, urls });
+    }
     return ok({ ran: true, results: out });
   }
 

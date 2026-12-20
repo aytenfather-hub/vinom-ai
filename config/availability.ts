@@ -7,7 +7,7 @@ import { isRealData } from '@/lib/env';
  */
 export const SOON_SECTIONS = ['/app/marketing', '/app/film', '/app/characters', '/app/apps'] as const;
 /** Edit tools that run on a real provider today (the rest are tagged «soon» in the switcher). */
-export const LIVE_EDIT_TOOLS = new Set(['upscale-image', 'remove-bg']);
+export const LIVE_EDIT_TOOLS = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint']);
 
 export const sectionSoon = (href: string) => isRealData() && SOON_SECTIONS.some((s) => href === s || href.startsWith(`${s}/`));
 export const editToolSoon = (slug: string) => isRealData() && !LIVE_EDIT_TOOLS.has(slug);

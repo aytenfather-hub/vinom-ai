@@ -12,7 +12,9 @@ describe('«soon» tags follow the data mode', () => {
     for (const s of ['/app/image', '/app/agent', '/app/projects', '/app/marketingx']) expect(sectionSoon(s), s).toBe(false);
     expect(editToolSoon('upscale-image')).toBe(false);
     expect(editToolSoon('remove-bg')).toBe(false);
-    expect(editToolSoon('inpaint')).toBe(true);
+    expect(editToolSoon('inpaint')).toBe(false);
+    expect(editToolSoon('outpaint')).toBe(false);
+    expect(editToolSoon('relight')).toBe(true);
   });
   it('demo shows everything untagged', () => {
     vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'true');
