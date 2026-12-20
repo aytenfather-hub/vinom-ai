@@ -1,0 +1,19 @@
+import { COMPANY_LINE } from '@/config/company';
+
+/** The registration line under «© 2026 VINOM AI». text-text-muted passes AA in dark and light. */
+export function CompanyLine({ locale }: { locale: string }) {
+  const ar = locale === 'ar';
+  return (
+    <p data-testid="company-line" lang={ar ? 'ar' : 'en'} dir={ar ? 'rtl' : 'ltr'} className="max-w-4xl t-caption text-text-muted">
+      {ar ? <LtrIslands text={COMPANY_LINE.ar} /> : COMPANY_LINE.en}
+    </p>
+  );
+}
+
+/** Latin runs inside the Arabic line ("Rival Shop Ltd", the street address) are isolated as LTR,
+ *  so the browser never reorders them (without this "71-75" shows as "75-71"). The visible text is unchanged. */
+const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9 .,\-]*[A-Za-z0-9])/g;
+function LtrIslands({ text }: { text: string }) {
+  const parts = text.split(LATIN_RUN);
+  return <>{parts.map((p, i) => (i % 2 === 1 && /[A-Za-z]/.test(p) ? <bdi key={i} dir="ltr">{p}</bdi> : p))}</>;
+}

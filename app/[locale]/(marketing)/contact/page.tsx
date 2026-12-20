@@ -4,6 +4,7 @@ import { ArrowUpRight, Briefcase, Clock, LifeBuoy, Mail, Newspaper, ShieldAlert 
 import { Link } from '@/i18n/navigation';
 import { PageHero } from '@/components/company/page-hero';
 import { ContactForm } from '@/components/company/contact-form';
+import { CompanyDetails } from '@/components/company/company-details';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -49,6 +50,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
               return <li key={c.key}>{'internal' in c ? <Link href={c.href} className={cls}>{inner}</Link> : <a href={c.href} className={cls}>{inner}</a>}</li>;
             })}
           </ul>
+          <CompanyDetails locale={locale} />
           <div className="mt-2 flex gap-3 rounded-md bg-surface-1 p-4">
             <Clock className="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden />
             <div>

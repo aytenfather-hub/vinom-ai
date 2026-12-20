@@ -4,6 +4,7 @@ import { Wordmark } from '@/components/brand/logo';
 import { footerNav } from '@/config/nav';
 import { InstagramIcon, TiktokIcon, XIcon, YoutubeIcon } from '@/components/ui/icon';
 import { FooterLocale } from './footer-locale';
+import { CompanyLine } from '@/components/company/company-line';
 
 export async function Footer() {
   const t = await getTranslations('nav');
@@ -33,8 +34,9 @@ export async function Footer() {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="container-page flex flex-col gap-2 py-5 t-caption text-text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-page flex flex-col gap-2 py-5 t-caption text-text-muted">
           <span>© 2026 VINOM AI · {tc('rights')}</span>
+          <CompanyLine locale={locale} />
         </div>
       </div>
     </footer>
