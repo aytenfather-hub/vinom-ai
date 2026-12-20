@@ -43,8 +43,11 @@ import { flagOn } from '@/lib/server/admin-users';
 type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
-export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run']);
+export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion', 'apps.run', 'edit.video']);
 const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint']);
+const EDIT_VIDEO_REAL = new Set(['upscale-video']);
+/** longest clip the video upscaler takes (4K: 30 s × 13 ✦ = 390 ✦) */
+const UPSCALE_VIDEO_MAX_SEC = 30;
 /** Wan Animate: the output is as long as the motion clip */
 const MOTION_MAX_SEC = 10;
 
@@ -195,7 +198,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   const body = parsed.data;
   const tool = body.tool as ToolId;
-  if (!REAL_TOOLS.has(tool) || (tool === 'edit.image' && !EDIT_IMAGE_REAL.has(String(body.params.tool)))) return failRes(503, 'coming_soon', 'Coming soon');
+  if (!REAL_TOOLS.has(tool) || (tool === 'edit.image' && !EDIT_IMAGE_REAL.has(String(body.params.tool))) || (tool === 'edit.video' && !EDIT_VIDEO_REAL.has(String(body.params.tool)))) return failRes(503, 'coming_soon', 'Coming soon');
 
   if (!(await rateLimit('gen:user', user.id)) || !(await rateLimit('gen:user:day', user.id))) return failRes(429, 'rate_limited', 'Too many requests. Wait a moment and try again.');
 
@@ -224,14 +227,14 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   // video: a preset or a start frame is enough (the studio allows it); the preset's hidden prompt is added here
   const preset = tool === 'video.create' && typeof params.preset === 'string' ? getPreset(params.preset) : undefined;
-  const promptOptional = tool === 'apps.run' || tool === 'edit.image' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
+  const promptOptional = tool === 'apps.run' || tool === 'edit.image' || tool === 'edit.video' || tool === 'edit.subtitles' || tool === 'video.lipsync' || tool === 'audio.dub' || tool === 'video.motion' || (tool === 'video.create' && (!!preset || !!body.inputs?.some((i) => i.kind === 'image')));
   if (!promptOptional && !prompt) return failRes(400, 'prompt_required', 'Write a prompt first.');
   const providerPrompt = app ? app.prompt : [prompt, preset?.kind === 'video' ? preset.hiddenPrompt : ''].filter(Boolean).join(', ') || (tool === 'video.create' ? 'natural, coherent motion, high quality' : prompt);
   const schema = toolSchemas[priceTool];
   const sp = schema.safeParse(params);
   if (!sp.success) return failRes(400, 'invalid_params', sp.error.issues[0]?.message ?? 'Invalid params');
   const p = sp.data as Record<string, unknown>;
-  const model = app ? app.model : tool === 'edit.image' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
+  const model = app ? app.model : tool === 'edit.image' || tool === 'edit.video' ? EDIT_TOOL_MODEL[String(p.tool)] : tool === 'audio.dub' ? DUB_MODEL : String(p.model);
   params.model = model;
   const def = getModel(model);
   const live = await liveCatalog();
@@ -298,6 +301,19 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const { data: au } = await createServiceClient().from('assets').select('size_bytes, mime_type').eq('id', inputs[0].ref.slice(6)).eq('user_id', user.id).maybeSingle();
     const problem = cloneSampleProblem({ bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
     if (problem) return failRes(400, 'invalid_input', problem);
+  } else if (tool === 'edit.video' && p.tool === 'upscale-video') {
+    // one video of the user's own; its length and size are measured here, the upscale factor follows from them
+    if (inputs.length !== 1 || inputs[0].kind !== 'video') return failRes(400, 'invalid_input', 'Choose one video.');
+    const info = await serverVideoInfo(user.id, inputs[0].ref);
+    if (!info) return failRes(400, 'invalid_input', 'We could not read this video. Try an MP4 file.');
+    if (info.sec > UPSCALE_VIDEO_MAX_SEC + 0.5) return failRes(400, 'invalid_params', `Upscaling works on videos up to ${UPSCALE_VIDEO_MAX_SEC} seconds.`);
+    const short = Math.min(info.width ?? 0, info.height ?? 0);
+    if (!short) return failRes(400, 'invalid_input', 'We could not read this video’s size. Try an MP4 file.');
+    const factor = upscaleFactor(short, String(p.targetResolution));
+    if (!factor) return failRes(400, 'invalid_params', `This video is already ${p.targetResolution} or sharper.`);
+    params.duration = Math.max(1, Math.ceil(info.sec - 0.05));
+    params.upscaleFactor = factor;
+    params.sourceSize = `${info.width}x${info.height}`;
   } else if (tool === 'edit.image' && (p.tool === 'inpaint' || p.tool === 'outpaint')) {
     // one image of the user's own; the mask / canvas is computed here from its real size, never taken from the browser
     if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
@@ -623,4 +639,13 @@ export async function cancelGeneration(userId: string, id: string): Promise<GenR
 export async function rowByExternal(provider: ProviderId, externalId: string): Promise<GenRow | null> {
   const { data } = await createServiceClient().from('generations').select('*').eq('provider_id', provider).eq('external_id', externalId).maybeSingle();
   return (data as GenRow) ?? null;
+}
+
+/** Topaz upscale factor that brings the short side to the target (1080p → 1080, 4K → 2160); null when already there. */
+export function upscaleFactor(shortSide: number, target: string): number | null {
+  const want = target === '4K' ? 2160 : target === '1080p' ? 1080 : 0;
+  if (!want || !shortSide) return null;
+  const f = want / shortSide;
+  if (f < 1.15) return null;
+  return Math.min(4, Math.round(f * 100) / 100);
 }

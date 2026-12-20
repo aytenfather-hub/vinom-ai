@@ -71,6 +71,8 @@ export const toolSchemas = {
     tool: z.enum(['upscale-video', 'stabilize', 'color', 'reframe', 'compress']),
     duration: z.number().int().min(1).max(120).default(10),
     targetResolution: z.enum(['720p', '1080p', '4K']).default('1080p'),
+    /** upscale-video only: Topaz noise reduction (same run, same price) */
+    denoise: z.boolean().default(false),
     ...common,
   }),
   'mstudio.ad': z.object({
@@ -266,6 +268,14 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
       break;
     }
     case 'edit.video': {
+      if (p.tool === 'upscale-video') {
+        // priced as the real upscaler, per second of the video, by the resolution it is raised to
+        useModel('topaz-video-upscale', p.targetResolution);
+        units = p.duration;
+        lines.push({ key: 'duration', value: `${units}s` });
+        videoRes(p.targetResolution);
+        break;
+      }
       useTool(`edit.${p.tool}`);
       const tb = table.toolBase[`edit.${p.tool}`];
       units = tb.unit === 'second' ? p.duration : 1;

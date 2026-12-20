@@ -323,6 +323,12 @@ export function falInput(route: Route, req: GenRequest): { endpoint: string; inp
   const img = firstImage(req);
   const endpoint = img && route.providerModelWithImage ? route.providerModelWithImage : route.providerModel;
   const ratio = str(p.aspectRatio, '1:1');
+  if (req.model === 'topaz-video-upscale') {
+    const video = req.inputs.find((x) => x.kind === 'video')?.url;
+    if (!video) throw new Error('topaz-video-upscale needs a video');
+    // H.264 so every browser plays the result; Proteus is Topaz's general model
+    return { endpoint, input: { video_url: video, upscale_factor: Math.min(4, Math.max(1, num(p.upscaleFactor, 2))), model: 'Proteus', H264_output: true, ...(bool(p.denoise, false) ? { noise: 0.4 } : {}) } };
+  }
   switch (req.kind) {
     case 'image':
       return {

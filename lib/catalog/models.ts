@@ -453,6 +453,12 @@ export const models: ModelDef[] = [
     capabilities: ['outpaint'], tags: [], resolutions: [], aspectRatios: [], speedSec: 15, seed: 'outpaint', order: 93, enabled: true, demo: false,
   },
   {
+    slug: 'topaz-video-upscale', name: 'Topaz Video Upscale', maker: 'Topaz Labs', kind: 'video', provider: 'fal', utility: true,
+    description: { en: 'Sharpen a video to 1080p or 4K.', ar: 'ارفع دقة الفيديو إلى 1080p أو 4K.' },
+    long: { en: 'Video upscaler used by Edit → Upscale video.', ar: 'أداة تكبير الفيديو المستخدمة في التعديل ← تكبير الفيديو.' },
+    capabilities: ['upscale'], tags: [], resolutions: [], aspectRatios: [], speedSec: 120, seed: 'upscale-video', order: 94, enabled: true, demo: false,
+  },
+  {
     slug: 'bg-remover', name: 'Background Remover', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,
     description: { en: 'Remove the background from an image.', ar: 'إزالة خلفية الصورة.' },
     long: { en: 'Background removal used by Edit → Remove background.', ar: 'إزالة الخلفية المستخدمة في التعديل ← إزالة الخلفية.' },
@@ -479,7 +485,7 @@ export const models: ModelDef[] = [
 ];
 
 /** Which utility model powers each edit tool (edit.image params.tool). */
-export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover', inpaint: 'flux-fill-pro', outpaint: 'bria-expand' };
+export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover', inpaint: 'flux-fill-pro', outpaint: 'bria-expand', 'upscale-video': 'topaz-video-upscale' };
 
 export const getModel = (slug: string) => models.find((m) => m.slug === slug);
 /** The exact durations a video model accepts at a resolution (the studio shows only these; the server enforces them). */

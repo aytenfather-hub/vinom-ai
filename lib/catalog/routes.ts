@@ -79,4 +79,5 @@ export const routes: RouteDef[] = [
   { model: 'bg-remover', provider: 'replicate', providerModel: '851-labs/background-remover', priority: 0, versioned: true },
   { model: 'flux-fill-pro', provider: 'replicate', providerModel: 'black-forest-labs/flux-fill-pro', priority: 0 },
   { model: 'bria-expand', provider: 'replicate', providerModel: 'bria/expand-image', priority: 0 },
+  { model: 'topaz-video-upscale', provider: 'fal', providerModel: 'fal-ai/topaz/upscale/video', priority: 0 },
 ];
