@@ -14,3 +14,18 @@ describe('index policy', () => {
     expect(originFor('staging.example')).toBe('https://staging.example');
   });
 });
+
+import { canonicalLinkHeader } from '@/lib/seo/index-policy';
+describe('canonicalLinkHeader', () => {
+  it('points every locale page at vinomai.com with hreflang twins', () => {
+    const h = canonicalLinkHeader('/ar/pricing')!;
+    expect(h).toContain('<https://vinomai.com/ar/pricing>; rel="canonical"');
+    expect(h).toContain('<https://vinomai.com/en/pricing>; rel="alternate"; hreflang="en"');
+    expect(h).toContain('hreflang="x-default"');
+  });
+  it('home has no trailing slash; non-locale paths get none', () => {
+    expect(canonicalLinkHeader('/en')).toContain('<https://vinomai.com/en>; rel="canonical"');
+    expect(canonicalLinkHeader('/en/')).toContain('<https://vinomai.com/en>; rel="canonical"');
+    expect(canonicalLinkHeader('/u/layla')).toBeNull();
+  });
+});

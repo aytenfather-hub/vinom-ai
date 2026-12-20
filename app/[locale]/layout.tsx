@@ -1,4 +1,5 @@
 import { dataMode } from '@/lib/env';
+import { SITE_ORIGIN } from '@/lib/seo/index-policy';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'common' });
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+    metadataBase: new URL(SITE_ORIGIN),
     title: { default: t('meta.title'), template: `%s · VINOM AI` },
     description: t('meta.description'),
     applicationName: 'VINOM AI',

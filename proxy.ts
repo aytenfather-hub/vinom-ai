@@ -5,7 +5,7 @@ import { routing } from './i18n/routing';
 import { SESSION_COOKIE } from './lib/server/session-constants';
 import { isRealData, supabasePublic } from './lib/env';
 import { forwardedClientHeaders } from './lib/supabase/forward';
-import { isIndexableHost } from './lib/seo/index-policy';
+import { canonicalLinkHeader, isIndexableHost, SITE_ORIGIN } from './lib/seo/index-policy';
 
 const intl = createMiddleware(routing);
 
@@ -61,14 +61,25 @@ async function realSession(req: NextRequest) {
   return { signedIn, apply: (res: NextResponse) => { for (const c of pending) res.cookies.set(c.name, c.value, c.options); return res; } };
 }
 
-/** Staging, previews and every host but vinomai.com stay out of search results, whatever robots.txt the host serves. */
-function noindex(req: NextRequest, res: NextResponse) {
-  if (!isIndexableHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+/**
+ * Staging, previews and every host but vinomai.com stay out of search results, whatever robots.txt the host serves.
+ * Every page (any host) names its vinomai.com twin as canonical, so search engines credit only the real domain.
+ */
+function seo(req: NextRequest, res: NextResponse) {
+  if (!isIndexableHost(hostOf(req))) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (res.status < 300 || res.status >= 400) {
+    const link = canonicalLinkHeader(req.nextUrl.pathname);
+    if (link) res.headers.append('Link', link);
+  }
   return res;
 }
 
+const hostOf = (req: NextRequest) => (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').toLowerCase().split(':')[0];
+
 export default async function proxy(req: NextRequest) {
-  return noindex(req, await route(req));
+  // one public name: www.vinomai.com → vinomai.com, same path and query
+  if (hostOf(req) === 'www.vinomai.com') return NextResponse.redirect(`${SITE_ORIGIN}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  return seo(req, await route(req));
 }
 
 async function route(req: NextRequest) {
