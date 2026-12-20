@@ -370,9 +370,13 @@ export async function advanceAd(r0: Row, who?: User): Promise<Row> {
 
   const kept = shots.filter((s) => !s.removed);
   const ready = kept.length >= 2 && kept.every((s) => s.status === 'done') && (music.status === 'done' || music.status === 'failed' || !music.prompt);
+  // nothing left moving and some shot failed → «failed» (frees the slot; the user retries or drops that shot)
+  const moving = kept.some((s) => s.status === 'pending' || s.status === 'frame' || s.status === 'video') || music.status === 'running';
+  const stuck = !ready && !moving && kept.some((s) => s.status === 'failed');
   let row = r;
   const { data } = await sb.from('product_ads').update({
     ...(changed ? { shots: shots as unknown as Json, music: music as unknown as Json, updated_at: now() } : {}), advancing_until: null,
+    ...(stuck ? { status: 'failed', error: 'shots: some shots failed', updated_at: now() } : {}),
   }).eq('id', r.id).select('*').maybeSingle();
   if (data) row = data as Row;
   if (ready) after(async () => { await composeAndStore(r.id); });
@@ -411,7 +415,7 @@ export async function listAds(user: User): Promise<AdView[]> {
 export async function retryShot(user: User, id: string, n: number): Promise<{ ok: true; ad: AdView } | Fail> {
   const r = await ownRow(user.id, id);
   if (!r) return fail(404, 'not_found', 'Ad not found.');
-  if (r.status !== 'running' && r.status !== 'failed') return fail(409, 'not_retryable', 'Nothing to retry.');
+  if (r.status !== 'running' && !(r.status === 'failed' && r.error?.startsWith('shots:'))) return fail(409, 'not_retryable', 'Nothing to retry.');
   const shots = shotsOf(r);
   const s = shots.find((x) => x.n === n && !x.removed);
   if (!s || s.status !== 'failed') return fail(409, 'not_retryable', 'This shot did not fail.');
@@ -430,13 +434,13 @@ export async function retryShot(user: User, id: string, n: number): Promise<{ ok
 export async function removeFailedShot(user: User, id: string, n: number): Promise<{ ok: true; ad: AdView } | Fail> {
   const r = await ownRow(user.id, id);
   if (!r) return fail(404, 'not_found', 'Ad not found.');
-  if (r.status !== 'running') return fail(409, 'not_editable', 'Nothing to change.');
+  if (r.status !== 'running' && !(r.status === 'failed' && r.error?.startsWith('shots:'))) return fail(409, 'not_editable', 'Nothing to change.');
   const shots = shotsOf(r);
   const s = shots.find((x) => x.n === n && !x.removed);
   if (!s || s.status !== 'failed') return fail(409, 'not_editable', 'Only a failed shot can be dropped now.');
   if (shots.filter((x) => !x.removed).length <= 2) return fail(400, 'too_few_shots', 'Keep at least 2 shots.');
   s.removed = true;
-  const { data } = await createServiceClient().from('product_ads').update({ shots: shots as unknown as Json, updated_at: now() }).eq('id', r.id).select('*').single();
+  const { data } = await createServiceClient().from('product_ads').update({ shots: shots as unknown as Json, status: 'running', error: null, updated_at: now() }).eq('id', r.id).select('*').single();
   const next = await advanceAd(data as Row, user);
   return { ok: true, ad: await toView(next) };
 }

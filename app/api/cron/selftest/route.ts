@@ -79,6 +79,8 @@ type Queued = {
   adStatus?: string;
   /** compose an existing (failed or stale) ad of this admin again, in the background */
   adRecompose?: string;
+  /** drive the Product Ad API as this admin: same functions the /api/apps/product-ad routes call */
+  adApi?: { op: 'plan' | 'patch' | 'start' | 'get' | 'retry' | 'remove' | 'list' | 'quote'; id?: string; n?: number; body?: unknown; tier?: 'standard' | 'pro'; aspect?: string };
   director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
 };
 
@@ -288,6 +290,21 @@ export async function POST(req: Request) {
     after(async () => { await composeAndStore(ad.id); });
     await auditReal(user, 'selftest.ad_compose', 'product_ad', ad.id, { shots: shots.length });
     return ok({ ran: true, adId: ad.id, ffmpeg: ffmpegPath() });
+  }
+
+  if (q.adApi) {
+    const a = q.adApi;
+    const pa = await import('@/lib/server/ads/product-ad');
+    const res =
+      a.op === 'plan' ? await pa.createAdPlan(user, a.body)
+      : a.op === 'patch' ? await pa.patchAd(user, a.id ?? '', a.body)
+      : a.op === 'start' ? await pa.startAd(user, a.id ?? '', a.body)
+      : a.op === 'retry' ? await pa.retryShot(user, a.id ?? '', Number(a.n))
+      : a.op === 'remove' ? await pa.removeFailedShot(user, a.id ?? '', Number(a.n))
+      : a.op === 'get' ? { ok: true, ad: await pa.getAd(user, a.id ?? '') }
+      : a.op === 'quote' ? { ok: true, quote: await pa.adQuote(user.id, a.tier ?? 'standard', a.aspect ?? '9:16', pa.SHOTS) }
+      : { ok: true, items: await pa.listAds(user) };
+    return ok({ ran: true, op: a.op, res });
   }
 
   if (q.adRecompose) {
