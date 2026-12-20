@@ -79,7 +79,13 @@ export async function POST(req: Request) {
     try {
       const p = await fetch(`https://replicate.com/${m}`, { signal: AbortSignal.timeout(8000), cache: 'no-store', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VinomProbe/1.0)' } });
       res.pageStatus = p.status;
-      if (p.ok) res.price = priceLines(await p.text());
+      if (p.ok) {
+        const html = await p.text();
+        res.price = priceLines(html);
+        // the per-resolution price table, when the model has one (e.g. per second of video at each size), as plain text
+        const d = html.match(/current_description\\?"\s*:\s*\\?"((?:[^"\\]|\\.)*)/);
+        if (d) res.priceTable = d[1].replace(/\\u003C/gi, '<').replace(/\\u003E/gi, '>').replace(/\\[nrt"]/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 2000);
+      }
     } catch (e) { res.pageError = (e as Error).message.slice(0, 200); }
     await sb.from('app_settings').upsert({ key: `probe.result.${m}`, value: res as unknown as NonNullable<Json> });
     done.push(m);

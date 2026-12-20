@@ -22,6 +22,7 @@ import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
+import { outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
 import { DUB_MODEL, dubProblem } from '@/lib/catalog/dub';
@@ -42,7 +43,7 @@ type GenRow = Database['public']['Tables']['generations']['Row'];
 
 /** Tools that run for real in this step. The rest of the studio answers "coming soon" in real mode. */
 export const REAL_TOOLS = new Set<string>(['image.create', 'video.create', 'audio.tts', 'audio.clone', 'audio.dub', 'audio.sfx', 'audio.music', 'audio.song', 'edit.image', 'edit.subtitles', 'video.lipsync', 'video.motion']);
-const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg']);
+const EDIT_IMAGE_REAL = new Set(['upscale-image', 'remove-bg', 'inpaint', 'outpaint']);
 /** Wan Animate: the output is as long as the motion clip */
 const MOTION_MAX_SEC = 10;
 
@@ -101,6 +102,19 @@ export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
 // ---------------------------------------------------------------- inputs (user's own uploads only)
 /** Only the labels the studios send (start / end frame, @element1-9, source, background). */
 const cleanLabel = (l?: string) => (l && /^(start|end|source|background|element[1-9])$/.test(l) ? l : undefined);
+
+/** Width × height of one of the user's images: from the library row, else read from the file itself. */
+async function imageSize(userId: string, ref: string, url: string): Promise<{ w: number; h: number } | null> {
+  const { data: a } = await createServiceClient().from('assets').select('width, height').eq('id', ref.slice(6)).eq('user_id', userId).maybeSingle();
+  if (a?.width && a?.height) return { w: a.width, h: a.height };
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
+    const sharp = (await import('sharp')).default;
+    const m = await sharp(Buffer.from(await r.arrayBuffer())).metadata();
+    return m.width && m.height ? { w: m.width, h: m.height } : null;
+  } catch { return null; }
+}
 
 async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: string; label?: string }[]) {
   // `asset:<id>`, or our own signed Storage link to a file in the caller's folder (see input-ref.ts)
@@ -224,6 +238,8 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   // inputs: the caller's own library items only, signed for the provider
   const inputs = body.inputs?.length ? await resolveInputs(user.id, body.inputs.map((i) => ({ kind: i.kind, url: i.url, label: i.label }))) : [];
   if (inputs === null) return failRes(400, 'invalid_input', 'Input media not found.');
+  /** provider-only inputs made here (an inpaint mask): sent with the job, not kept as library references */
+  const providerExtra: { kind: MediaKind; url: string; label?: string }[] = [];
   if (NEEDS_IMAGE.has(model) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
   if (tool === 'edit.subtitles') {
     if (!opts.testModelOff && !(await featureOn('studio.video_editor'))) return failRes(503, 'coming_soon', 'Coming soon');
@@ -269,6 +285,34 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
     const { data: au } = await createServiceClient().from('assets').select('size_bytes, mime_type').eq('id', inputs[0].ref.slice(6)).eq('user_id', user.id).maybeSingle();
     const problem = cloneSampleProblem({ bytes: Number(au?.size_bytes ?? 0), mime: String(au?.mime_type ?? '') });
     if (problem) return failRes(400, 'invalid_input', problem);
+  } else if (tool === 'edit.image' && (p.tool === 'inpaint' || p.tool === 'outpaint')) {
+    // one image of the user's own; the mask / canvas is computed here from its real size, never taken from the browser
+    if (inputs.length !== 1 || inputs[0].kind !== 'image') return failRes(400, 'invalid_input', 'Choose one image.');
+    const size = await imageSize(user.id, inputs[0].ref, inputs[0].url);
+    if (!size) return failRes(400, 'invalid_input', 'We could not read this image. Try a JPG or PNG file.');
+    if (p.tool === 'inpaint') {
+      const st = strokesSchema.safeParse(params.maskStrokes);
+      if (!st.success) return failRes(400, 'invalid_params', 'Paint over the area you want to change first.');
+      const { png, coverage } = await renderMaskPng(st.data, size.w, size.h);
+      if (coverage < 0.3) return failRes(400, 'invalid_params', 'Paint over the area you want to change first.');
+      if (coverage > 97) return failRes(400, 'invalid_params', 'The mask covers the whole image. Leave some of it unpainted.');
+      const path = `${user.id}/masks/${crypto.randomUUID()}.png`;
+      const up = await createServiceClient().storage.from(GEN_BUCKET).upload(path, png, { contentType: 'image/png', upsert: false });
+      if (up.error) throw up.error;
+      const { data: sm } = await createServiceClient().storage.from(GEN_BUCKET).createSignedUrl(path, 2 * 3600);
+      if (!sm?.signedUrl) throw new Error('mask could not be signed');
+      providerExtra.push({ kind: 'image', url: sm.signedUrl, label: 'mask' });
+      delete params.maskStrokes; // large; the rendered mask is what was used
+      params.maskCoverage = coverage;
+      params.maskPath = path;
+    } else {
+      const dir = (['all', 'left', 'right', 'up', 'down'] as const).includes(params.direction as OutpaintDir) ? (params.direction as OutpaintDir) : 'all';
+      const c = outpaintCanvas(size.w, size.h, String(params.aspectRatio ?? '16:9'), Number(params.expand ?? 1.4), dir);
+      params.direction = dir;
+      params.canvas = c.canvas;
+      params.imageSize = c.size;
+      params.imageLocation = c.location;
+    }
   } else if (inputs.some((i) => i.kind !== 'image')) return failRes(400, 'invalid_input', 'Only images can be used as references here.');
   if (tool === 'video.create' && inputs.some((i) => i.label === 'end')) {
     if (!def.capabilities.includes('start-end-frame')) return failRes(400, 'invalid_input', 'This model has no end frame.');
@@ -350,7 +394,7 @@ export async function startGeneration(user: User, rawBody: unknown, opts: { test
   }
   const genId = s.generation_id as string;
 
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })) };
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent

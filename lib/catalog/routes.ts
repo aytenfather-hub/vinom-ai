@@ -77,4 +77,6 @@ export const routes: RouteDef[] = [
   // utility (edit tools)
   { model: 'real-esrgan', provider: 'replicate', providerModel: 'nightmareai/real-esrgan', priority: 0, versioned: true },
   { model: 'bg-remover', provider: 'replicate', providerModel: '851-labs/background-remover', priority: 0, versioned: true },
+  { model: 'flux-fill-pro', provider: 'replicate', providerModel: 'black-forest-labs/flux-fill-pro', priority: 0 },
+  { model: 'bria-expand', provider: 'replicate', providerModel: 'bria/expand-image', priority: 0 },
 ];

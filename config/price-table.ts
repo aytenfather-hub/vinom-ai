@@ -77,6 +77,8 @@ export const modelBase: Record<string, ModelPrice> = {
   // tool rows below charge the user; these rows only give admin the real cost per run.
   'real-esrgan': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003, real: true },
   'bg-remover': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.00042, real: true },
+  'flux-fill-pro': { perUnit: 8, unit: 'image', providerUsdPerUnit: 0.05, real: true },
+  'bria-expand': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04, real: true },
   // audio (ElevenLabs API rates; on the free plan the real bill is $0 but we book this cost)
   // ElevenLabs Starter: $5 / 30,000 credits = $0.0001667 per credit. Prices ≥ 2.5× cost at the lowest
   // price we sell a credit for (CREDIT_USD_FLOOR): Flash 0.5 credit/char → $0.00833 per 100 chars;
@@ -98,8 +100,8 @@ export const toolBase: Record<string, ToolPrice> = {
   'edit.upscale-image': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.003 },
   'edit.remove-bg': { perUnit: 1, unit: 'image', providerUsdPerUnit: 0.00042 },
   'edit.upscale-video': { perUnit: 3, unit: 'second', providerUsdPerUnit: 0.02 },
-  'edit.inpaint': { perUnit: 3, unit: 'image', providerUsdPerUnit: 0.018 },
-  'edit.outpaint': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.024 },
+  'edit.inpaint': { perUnit: 8, unit: 'image', providerUsdPerUnit: 0.05 }, // FLUX Fill Pro $0.05/image → 2.65×
+  'edit.outpaint': { perUnit: 7, unit: 'image', providerUsdPerUnit: 0.04 }, // Bria Expand $0.04/image → 2.9×
   'edit.relight': { perUnit: 4, unit: 'image', providerUsdPerUnit: 0.024 },
   'edit.stabilize': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.01 },
   'edit.color': { perUnit: 2, unit: 'second', providerUsdPerUnit: 0.01 },

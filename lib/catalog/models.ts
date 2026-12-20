@@ -19,7 +19,9 @@ export type Capability =
   | 'voice-clone'
   | 'music'
   | 'sfx'
-  | 'upscale';
+  | 'upscale'
+  | 'inpaint'
+  | 'outpaint';
 
 export type ModelTag = 'new' | 'fast' | '4k' | 'pro' | 'sound' | 'arabic';
 
@@ -439,6 +441,18 @@ export const models: ModelDef[] = [
     capabilities: ['upscale'], tags: [], resolutions: [], aspectRatios: [], speedSec: 6, seed: 'upscale', order: 90, enabled: true, demo: false,
   },
   {
+    slug: 'flux-fill-pro', name: 'FLUX.1 Fill Pro', maker: 'Black Forest Labs', kind: 'image', provider: 'replicate', utility: true,
+    description: { en: 'Repaint the part of an image you brush over.', ar: 'أعد رسم الجزء الذي تلوّنه من الصورة.' },
+    long: { en: 'Inpainting used by Edit → Inpaint.', ar: 'إعادة الرسم المستخدمة في التعديل ← إعادة الرسم.' },
+    capabilities: ['inpaint'], tags: [], resolutions: [], aspectRatios: [], speedSec: 15, seed: 'inpaint', order: 92, enabled: true, demo: false,
+  },
+  {
+    slug: 'bria-expand', name: 'Bria Expand', maker: 'Bria', kind: 'image', provider: 'replicate', utility: true,
+    description: { en: 'Extend an image beyond its edges.', ar: 'وسّع الصورة خارج حدودها.' },
+    long: { en: 'Outpainting used by Edit → Outpaint.', ar: 'التوسيع المستخدم في التعديل ← توسيع الصورة.' },
+    capabilities: ['outpaint'], tags: [], resolutions: [], aspectRatios: [], speedSec: 15, seed: 'outpaint', order: 93, enabled: true, demo: false,
+  },
+  {
     slug: 'bg-remover', name: 'Background Remover', maker: 'Open source', kind: 'image', provider: 'replicate', utility: true,
     description: { en: 'Remove the background from an image.', ar: 'إزالة خلفية الصورة.' },
     long: { en: 'Background removal used by Edit → Remove background.', ar: 'إزالة الخلفية المستخدمة في التعديل ← إزالة الخلفية.' },
@@ -465,7 +479,7 @@ export const models: ModelDef[] = [
 ];
 
 /** Which utility model powers each edit tool (edit.image params.tool). */
-export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover' };
+export const EDIT_TOOL_MODEL: Record<string, string> = { 'upscale-image': 'real-esrgan', 'remove-bg': 'bg-remover', inpaint: 'flux-fill-pro', outpaint: 'bria-expand' };
 
 export const getModel = (slug: string) => models.find((m) => m.slug === slug);
 /** The exact durations a video model accepts at a resolution (the studio shows only these; the server enforces them). */

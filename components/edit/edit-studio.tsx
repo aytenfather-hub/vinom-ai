@@ -87,7 +87,7 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
       const base: Record<string, unknown> = { tool: slug, scale: slug === 'upscale-image' ? s.scale : 1, aspectRatio: slug === 'outpaint' ? s.target : ratioStr };
       if (slug === 'upscale-image') Object.assign(base, { faceEnhance: s.faceEnhance });
       if (slug === 'remove-bg') Object.assign(base, { output: s.bgMode, background: s.bgMode === 'color' ? s.bg : 'none', refineEdges: s.refine });
-      if (slug === 'inpaint') Object.assign(base, { maskCoverage: mask.coverage, maskStrokes: s.strokes.length });
+      if (slug === 'inpaint') Object.assign(base, { maskCoverage: mask.coverage, maskStrokes: s.strokes });
       if (slug === 'outpaint') Object.assign(base, { direction: s.direction, expand: s.zoom });
       if (slug === 'relight') Object.assign(base, { lightX: +s.lx.toFixed(2), lightY: +s.ly.toFixed(2), temperature: s.temp, intensity: s.lightPower });
       return base;
@@ -105,7 +105,8 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
   const g = useStudioGenerate({
     tool: schemaOf(slug),
     params,
-    prompt: prompt.trim() || autoPrompt,
+    // inpaint / outpaint: the prompt goes to the model, so only what the user wrote (an empty fill matches the surroundings)
+    prompt: prompt.trim() || (slug === 'inpaint' || slug === 'outpaint' ? '' : autoPrompt),
     inputs: source ? [toInput(source, 'source')] : [],
     requirePrompt: false,
     requireInputs: 1,

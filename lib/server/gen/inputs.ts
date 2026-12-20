@@ -279,6 +279,27 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         merge_audio: true,
         frames_per_second: 24,
       };
+    case 'flux-fill-pro': {
+      // inpaint: white in the mask is repainted from the prompt (mask rendered by the server at the image's size)
+      const mask = req.inputs.find((i) => i.label === 'mask')?.url;
+      return {
+        image: req.inputs.find((i) => i.kind === 'image' && i.label !== 'mask')?.url,
+        mask,
+        prompt: req.prompt || 'clean, natural fill that matches the surroundings',
+        output_format: 'png',
+        safety_tolerance: 2,
+      };
+    }
+    case 'bria-expand':
+      // outpaint, canvas mode: canvas / image size / location computed by the server from the source size
+      return {
+        image: img,
+        aspect_ratio: 'none',
+        canvas_size: p.canvas,
+        original_image_size: p.imageSize,
+        original_image_location: p.imageLocation,
+        ...opt('prompt', req.prompt || undefined),
+      };
     case 'real-esrgan':
       return { image: img, scale: num(p.scale, 2) >= 4 ? 4 : 2, face_enhance: bool(p.faceEnhance, false) };
     case 'bg-remover':
