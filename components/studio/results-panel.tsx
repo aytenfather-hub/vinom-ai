@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { LayoutGrid, List as ListIcon } from 'lucide-react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Tabs } from '@/components/ui/tabs';
@@ -24,12 +24,13 @@ export function HowItWorks({ steps, className }: { steps: HowStep[]; className?:
   return (
     <ol className={cn('grid gap-3 sm:grid-cols-3', className)} data-testid="how-it-works">
       {steps.map((s, i) => (
-        <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.24 }}
-          className="rounded-lg border border-line bg-surface-1 p-4">
+        // a CSS rise-in (no JS animation to wait for): the block paints with the first frame
+        <li key={i} style={{ animationDelay: `${i * 60}ms` }}
+          className="rounded-lg border border-line bg-surface-1 p-4 motion-safe:animate-[rise-in_.24s_ease-out_both]">
           <span className="grid size-8 place-items-center rounded-full bg-surface-3 font-mono text-[13px] text-text">{i + 1}</span>
           <h3 className="mt-3 text-[15px] font-semibold text-text">{s.title}</h3>
           <p className="mt-1 t-body text-text-muted">{s.body}</p>
-        </motion.li>
+        </li>
       ))}
     </ol>
   );

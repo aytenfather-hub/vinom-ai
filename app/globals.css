@@ -102,6 +102,7 @@
 }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -132,6 +133,10 @@
 .hero-wall-tilt { transform: rotate(-8deg); animation: wall-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes wall-in-rtl { from { opacity: 0; transform: rotate(8deg) scale(1.12); } to { opacity: 1; transform: rotate(8deg) scale(1); } }
 [dir='rtl'] .hero-wall-tilt { animation-name: wall-in-rtl; transform: rotate(8deg); }
+/* phones: the wall is there from the first paint (no fade/zoom in), so the first tile is the page's largest paint early */
+@media (max-width: 767px) { .hero-wall-tilt, [dir='rtl'] .hero-wall-tilt { animation: none; } }
+/* long pages: sections below the first screen skip layout and paint until they come near (size remembered) */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .hero-wall-col { animation: wall-up 80s linear infinite; will-change: transform; }
 .hero-wall-down { animation-name: wall-down; }
 .hero-wall-ember { animation: ember-drift 18s ease-in-out infinite; }

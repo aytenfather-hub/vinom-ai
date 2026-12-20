@@ -76,11 +76,12 @@ export function HeroWall({ className, initialOn = false }: { className?: string;
                 const clip = clips && i === 1 ? W.videos[p] : undefined; // one clip per column, the rest stay stills
                 const hq = W.hq?.[p];
                 const hqClip = clip && hq?.video?.length ? videoSources(hq, pickSize(hq.video, clipH, 1, heightCap(netInfo()))) : null;
-                // the tilted wall starts a quarter above the hero, so the tiles on screen are rows 1–3: those load
-                // at once (row 1 of each phone column first); the rest wait until the drift brings them near
-                const onScreen = c < 3 && i >= 1 && i <= 3;
+                // tiles on the first screen (measured on phones and desktops): rising columns start at the top of
+                // the list (rows 0–4), sinking ones half-way (rows 3–5). Those load at once — the columns a phone
+                // hides stay lazy so they are never fetched there; the first tile of each phone column comes first.
+                const onScreen = c < 3 && (c % 2 ? i >= 3 && i <= 5 : i <= 4);
                 const loading = onScreen ? 'eager' : 'lazy';
-                const priority = onScreen && i === 1 ? 'high' : undefined;
+                const priority = onScreen && (c % 2 ? i === 3 : i === 1) ? 'high' : undefined;
                 return (
                   <div key={i} className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
                     {clip ? (

@@ -67,7 +67,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* Top tools */}
-      <Section labelledBy="tools-title">
+      <Section labelledBy="tools-title" className="cv-auto">
         <SectionHeader
           id="tools-title"
           eyebrow={t('tools.eyebrow')}
@@ -81,7 +81,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* Community gallery */}
-      <Section labelledBy="community-title">
+      <Section labelledBy="community-title" className="cv-auto">
         <SectionHeader
           id="community-title"
           eyebrow={t('community.eyebrow')}
@@ -95,7 +95,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* How it works */}
-      <Section labelledBy="how-title">
+      <Section labelledBy="how-title" className="cv-auto">
         <SectionHeader id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} align="center" />
         <Reveal as="ul" className="relative grid gap-4 md:grid-cols-3">
           {steps.map((s, i) => {
@@ -115,7 +115,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* Short pricing */}
-      <Section labelledBy="pricing-title">
+      <Section labelledBy="pricing-title" className="cv-auto">
         <SectionHeader
           id="pricing-title"
           eyebrow={t('pricing.eyebrow')}
@@ -127,7 +127,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* Testimonials (examples) */}
-      <Section labelledBy="testimonials-title">
+      <Section labelledBy="testimonials-title" className="cv-auto">
         <SectionHeader id="testimonials-title" eyebrow={t('testimonials.eyebrow')} title={t('testimonials.title')} subtitle={t('testimonials.subtitle')} />
         <Reveal className="columns-1 gap-4 md:columns-2 lg:columns-3 [&>*]:mb-4" stagger={0.06}>
           {testimonials.map((q, i) => (
@@ -150,7 +150,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Section>
 
       {/* FAQ */}
-      <Section labelledBy="faq-title" className="max-w-4xl">
+      <Section labelledBy="faq-title" className="cv-auto max-w-4xl">
         <SectionHeader id="faq-title" eyebrow={t('faq.eyebrow')} title={t('faq.title')} align="center" />
         <Faq items={faq} idPrefix="home-faq" />
       </Section>
