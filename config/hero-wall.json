@@ -22,5 +22,156 @@
     "v1/wall-p08-s.webp": "v1/wall-03-s.mp4",
     "v1/wall-p11-s.webp": "v1/wall-04-s.mp4",
     "v1/wall-p14-s.webp": "v1/wall-05-s.mp4"
+  },
+  "hq": {
+    "v1/wall-p01-s.webp": {
+      "name": "wall-p01",
+      "poster": [
+        480,
+        960,
+        1920,
+        3276
+      ]
+    },
+    "v1/wall-p02-s.webp": {
+      "name": "wall-01",
+      "video": [
+        720,
+        1080,
+        1730
+      ],
+      "poster": [
+        480,
+        960,
+        1730
+      ]
+    },
+    "v1/wall-p03-s.webp": {
+      "name": "wall-p03",
+      "poster": [
+        480,
+        960,
+        1920,
+        3276
+      ]
+    },
+    "v1/wall-p04-s.webp": {
+      "name": "wall-p04",
+      "poster": [
+        480,
+        960,
+        1920,
+        3276
+      ]
+    },
+    "v1/wall-p05-s.webp": {
+      "name": "wall-02",
+      "video": [
+        720,
+        1080,
+        2164
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    },
+    "v1/wall-p06-s.webp": {
+      "name": "wall-p06",
+      "poster": [
+        480,
+        960,
+        1920,
+        3480
+      ]
+    },
+    "v1/wall-p07-s.webp": {
+      "name": "wall-p07",
+      "poster": [
+        480,
+        864
+      ]
+    },
+    "v1/wall-p08-s.webp": {
+      "name": "wall-03",
+      "video": [
+        720,
+        1080,
+        1728
+      ],
+      "poster": [
+        480,
+        960,
+        1728
+      ]
+    },
+    "v1/wall-p09-s.webp": {
+      "name": "wall-p09",
+      "poster": [
+        480,
+        864
+      ]
+    },
+    "v1/wall-p10-s.webp": {
+      "name": "wall-p10",
+      "poster": [
+        480,
+        960,
+        1920,
+        2456
+      ]
+    },
+    "v1/wall-p11-s.webp": {
+      "name": "wall-04",
+      "video": [
+        720,
+        1080,
+        1730
+      ],
+      "poster": [
+        480,
+        960,
+        1730
+      ]
+    },
+    "v1/wall-p12-s.webp": {
+      "name": "wall-p12",
+      "poster": [
+        480,
+        960,
+        1920,
+        2456
+      ]
+    },
+    "v1/wall-p13-s.webp": {
+      "name": "wall-p13",
+      "poster": [
+        480,
+        960,
+        1920,
+        2662
+      ]
+    },
+    "v1/wall-p14-s.webp": {
+      "name": "wall-05",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960
+      ]
+    },
+    "v1/wall-p15-s.webp": {
+      "name": "wall-p15",
+      "poster": [
+        480,
+        960,
+        1920,
+        3276
+      ]
+    }
   }
 }

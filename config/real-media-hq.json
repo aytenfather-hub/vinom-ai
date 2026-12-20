@@ -1,1 +1,413 @@
-{}
+{
+  "/samples/images/img-01.jpg": {
+    "name": "img-01",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-02.jpg": {
+    "name": "img-02",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-03.jpg": {
+    "name": "img-03",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-04.jpg": {
+    "name": "img-04",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-05.jpg": {
+    "name": "img-05",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-06.jpg": {
+    "name": "img-06",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-07.jpg": {
+    "name": "img-07",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-08.jpg": {
+    "name": "img-08",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840
+    ]
+  },
+  "/samples/images/img-09.jpg": {
+    "name": "img-09",
+    "poster": [
+      480,
+      960,
+      1920,
+      3584
+    ]
+  },
+  "/samples/images/img-10.jpg": {
+    "name": "img-10",
+    "poster": [
+      480,
+      960,
+      1920,
+      3584
+    ]
+  },
+  "/samples/images/img-11.jpg": {
+    "name": "img-11",
+    "poster": [
+      480,
+      960,
+      1920,
+      3584
+    ]
+  },
+  "/samples/images/img-12.jpg": {
+    "name": "img-12",
+    "poster": [
+      480,
+      960,
+      1920,
+      3584
+    ]
+  },
+  "/samples/images/img-13.jpg": {
+    "name": "img-13",
+    "poster": [
+      480,
+      960,
+      1920,
+      3072
+    ]
+  },
+  "/samples/images/img-14.jpg": {
+    "name": "img-14",
+    "poster": [
+      480,
+      960,
+      1920,
+      3072
+    ]
+  },
+  "/samples/images/img-15.jpg": {
+    "name": "img-15",
+    "poster": [
+      480,
+      960,
+      1920,
+      3072
+    ]
+  },
+  "/samples/images/img-16.jpg": {
+    "name": "img-16",
+    "poster": [
+      480,
+      960,
+      1920,
+      3072
+    ]
+  },
+  "/samples/images/img-17.jpg": {
+    "name": "img-17",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-18.jpg": {
+    "name": "img-18",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-19.jpg": {
+    "name": "img-19",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-20.jpg": {
+    "name": "img-20",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-21.jpg": {
+    "name": "img-21",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-22.jpg": {
+    "name": "img-22",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      5376
+    ]
+  },
+  "/samples/images/img-23.jpg": {
+    "name": "img-23",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      6144
+    ]
+  },
+  "/samples/images/img-24.jpg": {
+    "name": "img-24",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      6144
+    ]
+  },
+  "/samples/images/img-25.jpg": {
+    "name": "img-25",
+    "poster": [
+      480,
+      960,
+      1920,
+      3840,
+      4864
+    ]
+  },
+  "/samples/images/img-26.jpg": {
+    "name": "img-26",
+    "poster": [
+      480,
+      960,
+      1920,
+      3328
+    ]
+  },
+  "/samples/videos/vid-01.jpg": {
+    "name": "vid-01",
+    "poster": [
+      480,
+      960,
+      1920,
+      3788
+    ]
+  },
+  "/samples/videos/vid-01.mp4": {
+    "name": "vid-01",
+    "video": [
+      720,
+      1080,
+      2164
+    ],
+    "poster": [
+      480,
+      960,
+      1920,
+      3788
+    ]
+  },
+  "/samples/videos/vid-02.jpg": {
+    "name": "vid-02",
+    "poster": [
+      480,
+      960,
+      1920
+    ]
+  },
+  "/samples/videos/vid-02.mp4": {
+    "name": "vid-02",
+    "video": [
+      720,
+      1080,
+      2164
+    ],
+    "poster": [
+      480,
+      960,
+      1920
+    ]
+  },
+  "/samples/videos/vid-03.jpg": {
+    "name": "vid-03",
+    "poster": [
+      480,
+      960,
+      1920
+    ]
+  },
+  "/samples/videos/vid-03.mp4": {
+    "name": "vid-03",
+    "video": [
+      720,
+      1080,
+      2160
+    ],
+    "poster": [
+      480,
+      960,
+      1920
+    ]
+  },
+  "/samples/videos/vid-04.jpg": {
+    "name": "vid-04",
+    "poster": [
+      480,
+      960,
+      1920,
+      3788
+    ]
+  },
+  "/samples/videos/vid-04.mp4": {
+    "name": "vid-04",
+    "video": [
+      720,
+      1080,
+      2164
+    ],
+    "poster": [
+      480,
+      960,
+      1920,
+      3788
+    ]
+  },
+  "/samples/videos/vid-05.jpg": {
+    "name": "vid-05",
+    "poster": [
+      480,
+      960
+    ]
+  },
+  "/samples/videos/vid-05.mp4": {
+    "name": "vid-05",
+    "video": [
+      720,
+      1080
+    ],
+    "poster": [
+      480,
+      960
+    ]
+  },
+  "/samples/videos/vid-06.jpg": {
+    "name": "vid-06",
+    "poster": [
+      480,
+      960,
+      1904
+    ]
+  },
+  "/samples/videos/vid-06.mp4": {
+    "name": "vid-06",
+    "video": [
+      720,
+      1080
+    ],
+    "poster": [
+      480,
+      960,
+      1904
+    ]
+  },
+  "/samples/videos/vid-07.jpg": {
+    "name": "vid-07",
+    "poster": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "/samples/videos/vid-07.mp4": {
+    "name": "vid-07",
+    "video": [
+      720,
+      1080,
+      1440
+    ],
+    "poster": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "/samples/videos/vid-08.jpg": {
+    "name": "vid-08",
+    "poster": [
+      480,
+      960,
+      1304
+    ]
+  },
+  "/samples/videos/vid-08.mp4": {
+    "name": "vid-08",
+    "video": [
+      720,
+      1080,
+      1304
+    ],
+    "poster": [
+      480,
+      960,
+      1304
+    ]
+  }
+}

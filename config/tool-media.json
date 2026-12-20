@@ -1,118 +1,466 @@
 {
   "create-image": {
     "video": "v1/tool-create-image-s.mp4",
-    "poster": "v1/tool-create-image-poster-s.webp"
+    "poster": "v1/tool-create-image-poster-s.webp",
+    "v2": {
+      "name": "tool-create-image",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "edit-image": {
     "video": "v1/tool-edit-image-s.mp4",
-    "poster": "v1/tool-edit-image-poster-s.webp"
+    "poster": "v1/tool-edit-image-poster-s.webp",
+    "v2": {
+      "name": "tool-edit-image",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "product-shot": {
     "video": "v1/tool-product-shot-s.mp4",
-    "poster": "v1/tool-product-shot-poster-s.webp"
+    "poster": "v1/tool-product-shot-poster-s.webp",
+    "v2": {
+      "name": "tool-product-shot",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "portrait": {
     "video": "v1/tool-portrait-s.mp4",
-    "poster": "v1/tool-portrait-poster-s.webp"
+    "poster": "v1/tool-portrait-poster-s.webp",
+    "v2": {
+      "name": "tool-portrait",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "character-image": {
     "video": "v1/tool-character-image-s.mp4",
-    "poster": "v1/tool-character-image-poster-s.webp"
+    "poster": "v1/tool-character-image-poster-s.webp",
+    "v2": {
+      "name": "tool-character-image",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "create-video": {
     "video": "v1/tool-create-video-s.mp4",
-    "poster": "v1/tool-create-video-poster-s.webp"
+    "poster": "v1/tool-create-video-poster-s.webp",
+    "v2": {
+      "name": "tool-create-video",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "image-to-video": {
     "video": "v1/tool-image-to-video-s.mp4",
-    "poster": "v1/tool-image-to-video-poster-s.webp"
+    "poster": "v1/tool-image-to-video-poster-s.webp",
+    "v2": {
+      "name": "tool-image-to-video",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "start-end-frame": {
     "video": "v1/tool-start-end-frame-s.mp4",
-    "poster": "v1/tool-start-end-frame-poster-s.webp"
+    "poster": "v1/tool-start-end-frame-poster-s.webp",
+    "v2": {
+      "name": "tool-start-end-frame",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "edit-video": {
     "video": "v1/tool-edit-video-s.mp4",
-    "poster": "v1/tool-edit-video-poster-s.webp"
+    "poster": "v1/tool-edit-video-poster-s.webp",
+    "v2": {
+      "name": "tool-edit-video",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "motion-control": {
     "video": "v1/tool-motion-control-s.mp4",
-    "poster": "v1/tool-motion-control-poster-s.webp"
+    "poster": "v1/tool-motion-control-poster-s.webp",
+    "v2": {
+      "name": "tool-motion-control",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "lip-sync": {
     "video": "v1/tool-lip-sync-s.mp4",
-    "poster": "v1/tool-lip-sync-poster-s.webp"
+    "poster": "v1/tool-lip-sync-poster-s.webp",
+    "v2": {
+      "name": "tool-lip-sync",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "ad-video": {
     "video": "v1/tool-ad-video-s.mp4",
-    "poster": "v1/tool-ad-video-poster-s.webp"
+    "poster": "v1/tool-ad-video-poster-s.webp",
+    "v2": {
+      "name": "tool-ad-video",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "url-to-ad": {
     "video": "v1/tool-url-to-ad-s.mp4",
-    "poster": "v1/tool-url-to-ad-poster-s.webp"
+    "poster": "v1/tool-url-to-ad-poster-s.webp",
+    "v2": {
+      "name": "tool-url-to-ad",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "film": {
     "video": "v1/tool-film-s.mp4",
-    "poster": "v1/tool-film-poster-s.webp"
+    "poster": "v1/tool-film-poster-s.webp",
+    "v2": {
+      "name": "tool-film",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "tts": {
     "video": "v1/tool-tts-s.mp4",
-    "poster": "v1/tool-tts-poster-s.webp"
+    "poster": "v1/tool-tts-poster-s.webp",
+    "v2": {
+      "name": "tool-tts",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "voice-clone": {
     "video": "v1/tool-voice-clone-s.mp4",
-    "poster": "v1/tool-voice-clone-poster-s.webp"
+    "poster": "v1/tool-voice-clone-poster-s.webp",
+    "v2": {
+      "name": "tool-voice-clone",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "music": {
     "video": "v1/tool-music-s.mp4",
-    "poster": "v1/tool-music-poster-s.webp"
+    "poster": "v1/tool-music-poster-s.webp",
+    "v2": {
+      "name": "tool-music",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "sfx": {
     "video": "v1/tool-sfx-s.mp4",
-    "poster": "v1/tool-sfx-poster-s.webp"
+    "poster": "v1/tool-sfx-poster-s.webp",
+    "v2": {
+      "name": "tool-sfx",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "dubbing": {
     "video": "v1/tool-dubbing-s.mp4",
-    "poster": "v1/tool-dubbing-poster-s.webp"
+    "poster": "v1/tool-dubbing-poster-s.webp",
+    "v2": {
+      "name": "tool-dubbing",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "upscale-image": {
     "video": "v1/tool-upscale-image-s.mp4",
-    "poster": "v1/tool-upscale-image-poster-s.webp"
+    "poster": "v1/tool-upscale-image-poster-s.webp",
+    "v2": {
+      "name": "tool-upscale-image",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "upscale-video": {
     "video": "v1/tool-upscale-video-s.mp4",
-    "poster": "v1/tool-upscale-video-poster-s.webp"
+    "poster": "v1/tool-upscale-video-poster-s.webp",
+    "v2": {
+      "name": "tool-upscale-video",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "remove-bg": {
     "video": "v1/tool-remove-bg-s.mp4",
-    "poster": "v1/tool-remove-bg-poster-s.webp"
+    "poster": "v1/tool-remove-bg-poster-s.webp",
+    "v2": {
+      "name": "tool-remove-bg",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "inpaint": {
     "video": "v1/tool-inpaint-s.mp4",
-    "poster": "v1/tool-inpaint-poster-s.webp"
+    "poster": "v1/tool-inpaint-poster-s.webp",
+    "v2": {
+      "name": "tool-inpaint",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "outpaint": {
     "video": "v1/tool-outpaint-s.mp4",
-    "poster": "v1/tool-outpaint-poster-s.webp"
+    "poster": "v1/tool-outpaint-poster-s.webp",
+    "v2": {
+      "name": "tool-outpaint",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "relight": {
     "video": "v1/tool-relight-s.mp4",
-    "poster": "v1/tool-relight-poster-s.webp"
+    "poster": "v1/tool-relight-poster-s.webp",
+    "v2": {
+      "name": "tool-relight",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "stabilize": {
     "video": "v1/tool-stabilize-s.mp4",
-    "poster": "v1/tool-stabilize-poster-s.webp"
+    "poster": "v1/tool-stabilize-poster-s.webp",
+    "v2": {
+      "name": "tool-stabilize",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "color": {
     "video": "v1/tool-color-s.mp4",
-    "poster": "v1/tool-color-poster-s.webp"
+    "poster": "v1/tool-color-poster-s.webp",
+    "v2": {
+      "name": "tool-color",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "reframe": {
     "video": "v1/tool-reframe-s.mp4",
-    "poster": "v1/tool-reframe-poster-s.webp"
+    "poster": "v1/tool-reframe-poster-s.webp",
+    "v2": {
+      "name": "tool-reframe",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   },
   "compress": {
     "video": "v1/tool-compress-s.mp4",
-    "poster": "v1/tool-compress-poster-s.webp"
+    "poster": "v1/tool-compress-poster-s.webp",
+    "v2": {
+      "name": "tool-compress",
+      "video": [
+        720,
+        1080
+      ],
+      "poster": [
+        480,
+        960,
+        1920
+      ]
+    }
   }
 }
