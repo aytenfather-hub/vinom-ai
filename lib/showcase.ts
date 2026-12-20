@@ -11,7 +11,15 @@
 
 /** video: short sides (px) of the clip renditions; poster: widths (px) of the still */
 export type ShowcaseItem = { name: string; video?: number[]; poster: number[] };
-export type NetInfo = { saveData?: boolean; effectiveType?: string; deviceMemory?: number };
+export type NetInfo = {
+  saveData?: boolean; effectiveType?: string; deviceMemory?: number;
+  /** Mbps estimate (Chrome caps it at 10) */
+  downlink?: number;
+  /** layout viewport width in CSS px */
+  viewportW?: number;
+  /** the screen's long side in device pixels */
+  screenPx?: number;
+};
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/v2/`;
 
@@ -19,10 +27,21 @@ const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/pu
 function av1Codec(s: number) { return s > 1080 ? 'av01.0.12M.08' : s > 720 ? 'av01.0.08M.08' : 'av01.0.05M.08'; }
 function avcCodec(s: number) { return s > 1080 ? 'avc1.640033' : s > 720 ? 'avc1.640028' : 'avc1.64001F'; }
 
-/** Largest height worth fetching on this connection/device (Infinity = no cap). */
+/** Data saver or a slow network: show the poster only, never fetch a clip. */
+export function posterOnly(net: NetInfo = {}): boolean {
+  return !!net.saveData || /(^|-)2g|3g/.test(net.effectiveType ?? '');
+}
+
+/**
+ * Largest rendition worth fetching on this screen, network and device (Infinity = no cap):
+ * phones ≤ 720p; others ≤ 1080p, except 4K for a large screen (≥ 2560 device px) on a fast connection.
+ */
 export function heightCap(net: NetInfo = {}): number {
-  if (net.saveData || /(^|-)2g|3g/.test(net.effectiveType ?? '')) return 720;
+  if (posterOnly(net)) return 720;
+  if (net.viewportW !== undefined && net.viewportW < 768) return 720;
   if ((net.deviceMemory ?? 8) < 4) return 1080;
+  const slow = net.effectiveType !== undefined && (net.effectiveType !== '4g' || (net.downlink ?? 10) < 8);
+  if (slow || (net.screenPx !== undefined && net.screenPx < 2560)) return 1080;
   return Infinity;
 }
 
@@ -56,6 +75,14 @@ export function posterSrcSet(item: ShowcaseItem, fmt: 'webp' | 'avif'): string {
 /** The device's network hints (Chrome/Android only; others report nothing → no cap). */
 export function netInfo(): NetInfo {
   if (typeof navigator === 'undefined') return {};
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
-  return { saveData: nav.connection?.saveData, effectiveType: nav.connection?.effectiveType, deviceMemory: nav.deviceMemory };
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number }; deviceMemory?: number };
+  const dpr = window.devicePixelRatio || 1;
+  return {
+    saveData: nav.connection?.saveData,
+    effectiveType: nav.connection?.effectiveType,
+    downlink: nav.connection?.downlink,
+    deviceMemory: nav.deviceMemory,
+    viewportW: window.innerWidth,
+    screenPx: Math.round(Math.max(window.screen?.width ?? 0, window.screen?.height ?? 0) * dpr),
+  };
 }

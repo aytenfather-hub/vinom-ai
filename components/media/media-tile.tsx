@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { reveal as revealVariants } from '@/lib/motion';
 import { useCatalog } from '@/lib/api/catalog';
 import { REAL_MEDIA_DEFAULT, realMedia, realMediaHq } from '@/lib/real-media';
-import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
+import { heightCap, netInfo, pickSize, posterOnly, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
 
 /**
  * Media tile for results & galleries.
@@ -38,11 +38,12 @@ export const MediaTile = React.memo(function MediaTile({
   // top-quality renditions of the same sample (v2): sized to this tile on this screen and network once measured
   const hq = item ?? (real ? realMediaHq(srcIn) : null);
   const hqPoster = (real ? realMediaHq(posterIn) : null) ?? (kind === 'video' ? item ?? null : null);
-  const [box, setBox] = React.useState<{ w: number; h: number; dpr: number; cap: number } | null>(null);
+  const [box, setBox] = React.useState<{ w: number; h: number; dpr: number; cap: number; still: boolean } | null>(null);
   React.useEffect(() => {
     if (!(hq || hqPoster) || !wrapRef.current) return;
     const r = wrapRef.current.getBoundingClientRect();
-    setBox({ w: r.width, h: r.height, dpr: window.devicePixelRatio || 1, cap: heightCap(netInfo()) });
+    const net = netInfo();
+    setBox({ w: r.width, h: r.height, dpr: window.devicePixelRatio || 1, cap: heightCap(net), still: posterOnly(net) });
   }, [hq, hqPoster]);
   // a v2 poster is a lazy <picture> under the video (AVIF/WebP, sized by srcset): a <video poster> would download at
   // once, off-screen too, and again when the measured size changes it. Other posters stay on the element.
@@ -81,8 +82,13 @@ export const MediaTile = React.memo(function MediaTile({
     </picture>
   );
 
+  // data saver / slow network: a showcase clip stays its poster (nothing to play, nothing fetched)
+  const still = !!(posterPicture && box?.still);
+
   const media =
-    kind === 'video' ? (
+    still && posterPicture ? (
+      picture(posterPicture, 'block size-full')
+    ) : kind === 'video' ? (
       <>
       {posterPicture ? picture(posterPicture, 'absolute inset-0 block size-full') : null}
       <video
@@ -130,7 +136,7 @@ export const MediaTile = React.memo(function MediaTile({
       {reveal && !reduce && (
         <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-[linear-gradient(180deg,transparent,rgba(255,74,28,.28),transparent)]" initial={{ y: '-100%', opacity: 1 }} animate={{ y: '300%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} />
       )}
-      {kind === 'video' && !controls && !playing && (
+      {kind === 'video' && !controls && !playing && !still && (
         <span className="pointer-events-none absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-sm bg-scrim px-1.5 py-1 text-[11px] text-bone backdrop-blur-sm">
           <Play className="size-3 fill-current" />
           {hasAudio ? <Volume2 className="size-3" /> : null}

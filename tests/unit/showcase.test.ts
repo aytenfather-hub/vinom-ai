@@ -23,6 +23,11 @@ describe('showcase renditions', () => {
     expect(heightCap({ saveData: true })).toBe(720);
     expect(heightCap({ effectiveType: '3g' })).toBe(720);
     expect(heightCap({ deviceMemory: 2 })).toBe(1080);
+    // phones ≤ 720p, desktops ≤ 1080p, 4K only for a large screen on a fast connection
+    expect(heightCap({ viewportW: 390, screenPx: 2532 })).toBe(720);
+    expect(heightCap({ viewportW: 1440, screenPx: 1920, effectiveType: '4g', downlink: 10 })).toBe(1080);
+    expect(heightCap({ viewportW: 2560, screenPx: 5120, effectiveType: '4g', downlink: 10 })).toBe(Infinity);
+    expect(heightCap({ viewportW: 2560, screenPx: 5120, effectiveType: '4g', downlink: 3 })).toBe(1080);
   });
 
   it('lists AV1 before H.264 with codec strings, and every poster width', () => {
