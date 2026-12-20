@@ -1188,6 +1188,72 @@ export type Database = {
           },
         ]
       }
+      product_ads: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          brief: string
+          locale: string
+          tier: string
+          aspect: string
+          status: string
+          product_asset_ids: string[]
+          shots: Json
+          music: Json
+          endcard_asset_id: string | null
+          quote: number
+          watermark: boolean
+          outputs: Json
+          error: string | null
+          compose_started_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          title: string
+          brief?: string
+          locale?: string
+          tier?: string
+          aspect?: string
+          status?: string
+          product_asset_ids?: string[]
+          shots?: Json
+          music?: Json
+          endcard_asset_id?: string | null
+          quote?: number
+          watermark?: boolean
+          outputs?: Json
+          error?: string | null
+          compose_started_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          title?: string
+          brief?: string
+          locale?: string
+          tier?: string
+          aspect?: string
+          status?: string
+          product_asset_ids?: string[]
+          shots?: Json
+          music?: Json
+          endcard_asset_id?: string | null
+          quote?: number
+          watermark?: boolean
+          outputs?: Json
+          error?: string | null
+          compose_started_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string | null

@@ -14,7 +14,7 @@ import { WORDMARK_SVG } from './watermark-mark';
  */
 const OPACITY = 0.55;
 
-async function markPng(width: number): Promise<Buffer> {
+export async function markPng(width: number): Promise<Buffer> {
   const sharp = (await import('sharp')).default;
   const w = Math.max(64, Math.round(width));
   const h = Math.round((w * 110) / 595);

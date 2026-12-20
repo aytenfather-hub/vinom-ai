@@ -15,6 +15,10 @@ import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, s
 import { createServiceClient as svc } from '@/lib/supabase/admin';
 import { converseReal, deleteConversationReal, getConversationReal, listConversationsReal, patchConversationReal } from '@/lib/server/agent-real';
 import type { Conversation } from '@/lib/server/agent';
+import { after } from 'next/server';
+import { composeAndStore } from '@/lib/server/ads/compose-store';
+import { ffmpegPath, ffmpegVersion } from '@/lib/server/compose/ffmpeg';
+import type { AdShot } from '@/lib/server/ads/types';
 import { createProjectReal, deleteProjectReal, listProjectsReal, patchProjectReal, projectDetailReal, projectItemsReal, projectRoleReal } from '@/lib/server/gen/projects-real';
 
 /**
@@ -68,6 +72,11 @@ type Queued = {
   /** AI Director round trip on the admin's own data: idea → chips → plan (Claude prompts, real prices) → edit → run link → (delete) */
   /** writer agent: caption + hashtags for one of the admin's own generations, in each language asked */
   writer?: { generationId: string; langs: ('ar' | 'en')[] };
+  /** ffmpeg on this server: which binary and its version */
+  ffmpeg?: boolean;
+  /** join finished shots of this admin into a product ad (server ffmpeg), in the background; read it back with adStatus */
+  adCompose?: { title: string; aspect?: '9:16' | '1:1' | '16:9'; shots: { gen: string; from: number; to: number; title?: string }[]; musicGen?: string; endcardAsset?: string; watermark?: boolean };
+  adStatus?: string;
   director?: { idea: string; choices: { group: 'format' | 'duration' | 'style'; value: string }[]; revise?: string; runGenerationId?: string; keep?: boolean };
 };
 
@@ -258,6 +267,33 @@ export async function POST(req: Request) {
     const inbox = await adminListTickets(new URLSearchParams());
     const first = inbox.items[0] ? await adminGetTicket(inbox.items[0].id) : null;
     return ok({ ran: true, counts: inbox.counts, staff: inbox.staff.length, items: inbox.items.slice(0, 3).map((t) => ({ id: t.id, subject: t.subject, status: t.status, priority: t.priority, email: t.email, customer: t.customer.displayName, messages: t.messages.length })), detail: first ? { id: first.ticket.id, firstMessage: first.ticket.messages[0]?.body.slice(0, 80), author: first.ticket.messages[0]?.author } : null });
+  }
+
+  if (q.ffmpeg) return ok({ ran: true, path: ffmpegPath(), version: await ffmpegVersion() });
+
+  if (q.adCompose) {
+    const c = q.adCompose;
+    const shots: AdShot[] = c.shots.slice(0, 10).map((s, i) => ({
+      n: i + 1, title: s.title ?? `Shot ${i + 1}`, framePrompt: '', motionPrompt: '', products: [],
+      from: Number(s.from), to: Number(s.to), status: 'done', videoGenId: s.gen,
+    }));
+    const { data: ad, error } = await sb.from('product_ads').insert({
+      user_id: user.id, title: c.title.slice(0, 120), aspect: c.aspect ?? '9:16', tier: 'pro', status: 'running',
+      shots: shots as unknown as never, music: (c.musicGen ? { prompt: '', genId: c.musicGen, status: 'done' } : {}) as never,
+      endcard_asset_id: c.endcardAsset ?? null, watermark: c.watermark ?? false, quote: 0,
+    }).select('id').single();
+    if (error || !ad) return fail(500, 'insert_failed', error?.message ?? 'insert failed');
+    after(async () => { await composeAndStore(ad.id); });
+    await auditReal(user, 'selftest.ad_compose', 'product_ad', ad.id, { shots: shots.length });
+    return ok({ ran: true, adId: ad.id, ffmpeg: ffmpegPath() });
+  }
+
+  if (q.adStatus) {
+    const { data } = await sb.from('product_ads').select('id, status, error, outputs, compose_started_at, updated_at').eq('id', q.adStatus).eq('user_id', user.id).maybeSingle();
+    const ids = Object.values((data?.outputs ?? {}) as Record<string, string>);
+    const { data: assets } = ids.length ? await sb.from('assets').select('id, name, storage_path, width, height, duration_sec, size_bytes').in('id', ids) : { data: [] };
+    const signed = assets?.length ? await sb.storage.from(GEN_BUCKET).createSignedUrls(assets.map((a) => a.storage_path), 600) : { data: [] };
+    return ok({ ran: true, ad: data, assets, urls: (signed.data ?? []).map((x) => x.signedUrl) });
   }
 
   if (q.peek) {
