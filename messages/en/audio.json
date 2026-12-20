@@ -6,7 +6,7 @@
     "clone": "Clone your own voice from a short sample. Consent is required, always.",
     "music": "Royalty-free tracks by genre, mood and length — from oud and maqam to lo-fi.",
     "sfx": "Describe a sound and get several variations in seconds.",
-    "dub": "Translate the speech in a video or audio file and keep the speaker's tone."
+    "dub": "Translate the speech in a video and keep the speaker's tone."
   },
   "tabs": { "tts": "Speech", "clone": "Clone", "music": "Music", "sfx": "Effects", "dub": "Dubbing", "song": "Song" },
   "tool": { "tts": "Text to speech", "clone": "Voice clone", "music": "Music", "sfx": "Sound effect", "dub": "Dubbing", "song": "Song" },
@@ -34,7 +34,7 @@
       "3": { "title": "Pick your favourite", "body": "Compare variations and download the one that fits." }
     },
     "dub": {
-      "1": { "title": "Add a video or audio file", "body": "The cost is based on its duration." },
+      "1": { "title": "Add a video", "body": "The cost is based on its duration." },
       "2": { "title": "Choose languages", "body": "Including Gulf, Levantine, Egyptian and MSA Arabic." },
       "3": { "title": "Dub", "body": "Optionally match lip movement and keep the background sound." }
     }
@@ -130,7 +130,7 @@
   "sfxIdea": { "souk": "Busy souk ambience", "camel": "Camel steps on sand", "door": "Old wooden door creak", "whoosh": "Fast whoosh transition", "rain": "Rain on a tin roof", "coffee": "Arabic coffee being poured", "crowd": "Stadium crowd cheer", "notification": "Soft app notification" },
   "dub": {
     "title": "Dubbing",
-    "media": "Video or audio",
+    "media": "Video",
     "mediaType": "Media type",
     "video": "Video",
     "audio": "Audio",
@@ -146,7 +146,7 @@
     "lipSyncHint": "Matches mouth movement to the new language",
     "keepBg": "Keep background sound",
     "keepBgHint": "Music and effects stay, only speech changes",
-    "needMedia": "Add a video or audio file",
+    "needMedia": "Add a video",
     "sameLang": "Choose a different target language"
   }
 }

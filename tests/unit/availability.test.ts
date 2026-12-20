@@ -1,0 +1,22 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { editToolSoon, sectionSoon } from '@/config/availability';
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('«soon» tags follow the data mode', () => {
+  it('real data: unbuilt sections and edit tools are tagged, live ones are not', () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x');
+    for (const s of ['/app/marketing', '/app/film/abc', '/app/characters', '/app/apps']) expect(sectionSoon(s), s).toBe(true);
+    for (const s of ['/app/image', '/app/agent', '/app/projects', '/app/marketingx']) expect(sectionSoon(s), s).toBe(false);
+    expect(editToolSoon('upscale-image')).toBe(false);
+    expect(editToolSoon('remove-bg')).toBe(false);
+    expect(editToolSoon('inpaint')).toBe(true);
+  });
+  it('demo shows everything untagged', () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'true');
+    expect(sectionSoon('/app/marketing')).toBe(false);
+    expect(editToolSoon('inpaint')).toBe(false);
+  });
+});
