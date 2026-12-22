@@ -5,7 +5,7 @@ import { isLiveKey, stripe, StripeError } from './stripe';
 /** The Stripe events the webhook handles (handleStripeEvent in service.ts). */
 export const WEBHOOK_EVENTS = [
   'checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
-  'checkout.session.expired', 'invoice.paid', 'customer.subscription.created', 'customer.subscription.updated',
+  'checkout.session.expired', 'invoice.paid', 'invoice.payment_failed', 'customer.subscription.created', 'customer.subscription.updated',
   'customer.subscription.deleted', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed',
 ] as const;
 /** The three Managed Payments requires (fulfilment only from these). */

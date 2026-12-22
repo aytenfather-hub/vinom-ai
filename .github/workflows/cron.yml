@@ -1,0 +1,51 @@
+name: scheduled jobs
+# Calls the site's cron endpoints once a day (free GitHub Actions minutes).
+#   billing-reminders: renewal reminder emails + monthly credits of yearly plans
+#   purge-accounts:    erases accounts whose 30-day deletion grace period is over
+# Needs ONE repository secret: CRON_SECRET (the same value as CRON_SECRET in Hostinger).
+# Schedules run only from the default branch (main). Run by hand: Actions → scheduled jobs → Run workflow.
+on:
+  schedule:
+    - cron: '23 4 * * *' # every day 04:23 UTC
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run
+        type: choice
+        options: [all, billing-reminders, purge-accounts]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: cron-jobs
+  cancel-in-progress: false
+jobs:
+  call:
+    if: github.repository == 'aytenfather-hub/vinom-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [billing-reminders, purge-accounts]
+    steps:
+      - name: POST /api/cron/${{ matrix.job }}
+        if: github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == matrix.job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: https://vinomai.com
+          JOB: ${{ matrix.job }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::error::CRON_SECRET is missing: add it in Settings → Secrets and variables → Actions"; exit 1; fi
+          for i in 1 2 3; do
+            code=$(curl -sS -o out.json -w '%{http_code}' --max-time 120 -X POST \
+              -H "Authorization: Bearer $CRON_SECRET" -H 'user-agent: vinom-cron/1' "$SITE/api/cron/$JOB" || echo 000)
+            echo "attempt $i: HTTP $code"
+            # the body holds counts only (no personal data)
+            head -c 400 out.json; echo
+            [ "$code" = 200 ] && exit 0
+            # 401/403: wrong secret; do not retry
+            case "$code" in 401|403) echo "::error::CRON_SECRET in GitHub does not match the one in Hostinger"; exit 1;; esac
+            sleep $((i * 30))
+          done
+          echo "::error::$JOB failed after 3 attempts"; exit 1

@@ -10,8 +10,8 @@ import { Kbd } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { SideSheet } from '@/components/ui/sheet';
-import { appMore, appNav } from '@/config/nav';
-import { sectionSoon } from '@/config/availability';
+import { appMore, appNav as allAppNav } from '@/config/nav';
+import { hiddenSection, sectionSoon } from '@/config/availability';
 import { useUi } from '@/lib/stores/ui';
 import { useMe } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
@@ -23,6 +23,13 @@ import { LocaleSwitcher } from './locale-switcher';
 import { useIntentPrefetch } from '@/lib/use-intent-prefetch';
 
 const moreIcons = { agent: Bot, projects: Layers, history: Clock, assets: FolderOpen, notifications: Bell, settings: Settings } as const;
+
+/** The main menu for this viewer: staff-only studios are left out for customers on the real site. */
+function useAppNav() {
+  const { data: me } = useMe();
+  const isAdmin = me?.user.role === 'admin';
+  return React.useMemo(() => allAppNav.filter((it) => !hiddenSection(it.href, isAdmin)), [isAdmin]);
+}
 
 export function isActive(pathname: string, href: string) {
   if (href === '/app') return pathname === '/app';
@@ -36,6 +43,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const openModal = useUi((s) => s.openModal);
   const { data: me } = useMe();
+  const appNav = useAppNav();
   const [open, setOpen] = React.useState(false);
   const intent = useIntentPrefetch();
   React.useEffect(() => setOpen(false), [pathname]);
@@ -109,6 +117,7 @@ function AppNavBar({ pathname }: { pathname: string }) {
   const t = useTranslations('nav');
   const tc = useTranslations('common');
   const intent = useIntentPrefetch();
+  const appNav = useAppNav();
   const wrap = React.useRef<HTMLDivElement>(null);
   const measure = React.useRef<HTMLDivElement>(null);
   const moreRef = React.useRef<HTMLButtonElement>(null);
@@ -133,7 +142,7 @@ function AppNavBar({ pathname }: { pathname: string }) {
       total -= widths.get(it.key) ?? 0;
     }
     setHidden((prev) => (prev.size === out.size && [...out].every((k) => prev.has(k)) ? prev : out));
-  }, [pathname]);
+  }, [pathname, appNav]);
 
   React.useLayoutEffect(() => {
     fit();

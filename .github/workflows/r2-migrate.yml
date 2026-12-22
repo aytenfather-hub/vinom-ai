@@ -1,0 +1,122 @@
+name: copy files to R2
+# Copies files from Supabase Storage to R2 and checks every file (size + sha256 read back from R2;
+# site files are also downloaded through R2_PUBLIC_URL). Nothing is ever deleted from Supabase here.
+# Run by hand only: Actions → copy files to R2 → Run workflow.
+#   site-media  + dry-run   list what would be copied
+#   site-media  + copy      copy + verify each file through the public URL; then the owner sets
+#                           NEXT_PUBLIC_SITE_MEDIA_URL = R2_PUBLIC_URL/site-media in Hostinger and redeploys
+#   user-files  + dry-run   list counts only
+#   user-files  + copy      copy + verify, the database is not changed
+#   user-files  + switch    copy + verify, then point the database at the verified R2 copies ("r2:" paths).
+#                           The exact reverse is stored encrypted in R2 (backups/r2-migration/) for "rollback".
+#   user-files  + rollback  undo the newest switch (paths go back to Supabase, where the originals still are)
+# This repository is public: logs show counts only, user ids are masked, no file list is uploaded as an artifact.
+# Secrets: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+#          R2_BUCKET, R2_PUBLIC_URL; for switch/rollback also SUPABASE_DB_URL and BACKUP_PASSPHRASE.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [site-media, user-files]
+        default: site-media
+      mode:
+        type: choice
+        options: [dry-run, copy, switch, rollback]
+        default: dry-run
+permissions:
+  contents: read
+concurrency:
+  group: r2-migrate
+  cancel-in-progress: false
+env:
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+  SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+jobs:
+  run:
+    if: github.repository == 'aytenfather-hub/vinom-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check the choice
+        if: inputs.target == 'site-media' && (inputs.mode == 'switch' || inputs.mode == 'rollback')
+        run: echo "::error::site-media has no database switch; use copy, then set NEXT_PUBLIC_SITE_MEDIA_URL in Hostinger" && exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: site-media
+        if: inputs.target == 'site-media'
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.mode }}" = copy ]; then args="--apply --verify-public"; else args=""; fi
+          code=0; node scripts/r2-migrate-site.mjs $args > out.log 2>&1 || code=$?
+          grep -cE '^(copied|skipped-same)' out.log | sed 's/^/files ok: /' || true
+          grep -E '^(error|mismatch|public-mismatch)' out.log | head -50 || true
+          sed -n '/^{/,/^}/p' out.log
+          exit $code
+      - name: user files (copy and check)
+        if: inputs.target == 'user-files' && inputs.mode != 'rollback'
+        env:
+          CONFIRM_USER_FILES: yes
+        run: |
+          umask 077
+          if [ "${{ inputs.mode }}" = dry-run ]; then args=""; else args="--apply"; fi
+          code=0; node scripts/r2-migrate-user-files.mjs $args --out run.json > out.log 2>&1 || code=$?
+          # user ids are masked: this repository's logs are public
+          sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<id>/g' out.log | tail -n 60
+          echo "COPY_OK=$([ $code = 0 ] && echo yes || echo no)" >> "$GITHUB_ENV"
+          exit $code
+      - name: Install psql
+        if: inputs.target == 'user-files' && (inputs.mode == 'switch' || inputs.mode == 'rollback')
+        run: sudo apt-get install -y -qq postgresql-client >/dev/null && psql --version
+      - name: Switch the database to the verified R2 copies
+        if: inputs.target == 'user-files' && inputs.mode == 'switch' && env.COPY_OK == 'yes'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BUCKET: ${{ secrets.R2_BACKUP_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$SUPABASE_DB_URL" ] && [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::SUPABASE_DB_URL and BACKUP_PASSPHRASE are needed"; exit 1; }
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          DIR="backups/r2-migration/$(date -u +%Y-%m-%dT%H%MZ)-$(openssl rand -hex 6)"
+          # the reverse is stored first: no switch without a way back
+          for f in run.json.rollback.sql run.json.switch.sql; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$f.gpg" "$f" 3<<<"$BACKUP_PASSPHRASE"
+            aws s3api put-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$DIR/$f.gpg" --body "$f.gpg" >/dev/null
+          done
+          echo "saved the reverse in $DIR"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f run.json.switch.sql
+          psql "$SUPABASE_DB_URL" -At -c "select 'r2 paths now: assets ' || (select count(*) from public.assets where storage_path like 'r2:%') || ', generations ' || (select count(*) from public.generations where outputs::text like '%\"r2:%')"
+      - name: Roll back the newest switch
+        if: inputs.target == 'user-files' && inputs.mode == 'rollback'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BUCKET: ${{ secrets.R2_BACKUP_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          umask 077
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          key=$(aws s3api list-objects-v2 --endpoint-url "$EP" --bucket "$BUCKET" --prefix backups/r2-migration/ --query 'sort_by(Contents,&LastModified)[].Key' --output text | tr '\t' '\n' | grep 'run.json.rollback.sql.gpg$' | tail -n 1)
+          [ -n "$key" ] || { echo "::error::no stored switch to roll back"; exit 1; }
+          echo "rolling back $key"
+          aws s3api get-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$key" rb.sql.gpg >/dev/null
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 -o rb.sql -d rb.sql.gpg 3<<<"$BACKUP_PASSPHRASE"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f rb.sql
+          echo "done: those files are read from Supabase again"
+      - name: Clean up
+        if: always()
+        run: rm -f out.log run.json run.json.* rb.sql rb.sql.gpg

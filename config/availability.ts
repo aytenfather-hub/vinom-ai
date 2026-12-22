@@ -12,3 +12,13 @@ export const LIVE_EDIT_TOOLS = new Set(['upscale-image', 'remove-bg', 'inpaint',
 
 export const sectionSoon = (href: string) => isRealData() && SOON_SECTIONS.some((s) => href === s || href.startsWith(`${s}/`));
 export const editToolSoon = (slug: string) => isRealData() && !LIVE_EDIT_TOOLS.has(slug);
+
+/**
+ * Studios not finished for customers yet: on real sites only admins see and open them (menus, tool lists, pages).
+ * Customers get no link and a 404 on the page. Remove an entry the day the studio is ready.
+ */
+export const STAFF_ONLY_SECTIONS = ['/app/marketing', '/app/film'] as const;
+const pathOf = (href: string) => href.split('?')[0];
+export const staffOnlySection = (href: string) => isRealData() && STAFF_ONLY_SECTIONS.some((s) => pathOf(href) === s || pathOf(href).startsWith(`${s}/`));
+/** Hidden from this viewer? (admins see staff-only studios) */
+export const hiddenSection = (href: string, isAdmin: boolean) => !isAdmin && staffOnlySection(href);

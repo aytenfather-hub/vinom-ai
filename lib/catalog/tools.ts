@@ -1,4 +1,5 @@
 import type { L10n, ToolCategory } from '@/lib/types';
+import { staffOnlySection } from '@/config/availability';
 
 /**
  * Tool directory (used by /tools, /app explore grid, ⌘K search, admin).
@@ -29,7 +30,7 @@ const t = (
   tags?: ToolDef['tags'],
 ): ToolDef => ({ slug, category, name: { en, ar }, description: { en: den, ar: dar }, href, icon, fromCost, seed: slug, tags });
 
-export const tools: ToolDef[] = [
+const allTools: ToolDef[] = [
   // ---------------- Image
   t('create-image', 'image', 'Create Image', 'إنشاء صورة', 'Turn a prompt into images in any style or ratio.', 'حوّل الوصف إلى صور بأي نمط أو نسبة.', '/app/image', 'image', 2, ['popular']),
   t('edit-image', 'image', 'Edit with Words', 'تعديل بالكلام', 'Describe the change and keep everything else.', 'صف التعديل وحافظ على الباقي.', '/app/image?model=ember-edit', 'wand', 4, ['new']),
@@ -65,6 +66,8 @@ export const tools: ToolDef[] = [
   t('compress', 'edit', 'Compress Video', 'ضغط الفيديو', 'Smaller files, same look.', 'حجم أصغر بنفس الجودة.', '/app/edit/compress', 'archive', 1),
 ];
 
+/** Tool lists (home, /tools, ⌘K): staff-only studios are left out on the real site until they are ready. */
+export const tools: ToolDef[] = allTools.filter((x) => !staffOnlySection(x.href));
 export const toolsByCategory = (c: ToolCategory) => tools.filter((x) => x.category === c);
 export const getTool = (slug: string) => tools.find((x) => x.slug === slug);
 

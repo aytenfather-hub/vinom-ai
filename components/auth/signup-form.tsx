@@ -18,6 +18,7 @@ import { OAuthButtons, OrDivider } from './oauth-buttons';
 import { PasswordStrength } from './password-strength';
 import { fieldErrors, signupSchema } from './schemas';
 import { currentAttribution } from '@/lib/attribution-client';
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from './turnstile';
 
 export function SignupForm() {
   const t = useTranslations('auth');
@@ -30,6 +31,8 @@ export function SignupForm() {
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<React.ReactNode>(null);
   const [busy, setBusy] = React.useState(false);
+  const [captcha, setCaptcha] = React.useState('');
+  const captchaRef = React.useRef<TurnstileHandle>(null);
   const prefix = pathPrefix(locale);
   const onboardingUrl = `${prefix}/onboarding${plan ? `?plan=${plan.id}` : ''}`;
 
@@ -45,9 +48,13 @@ export function SignupForm() {
       return;
     }
     setErrors({});
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setFormError(t('signup.captchaNeeded'));
+      return;
+    }
     setBusy(true);
     try {
-      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale, terms: true, src: currentAttribution() } });
+      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale, terms: true, src: currentAttribution(), captcha: captcha || undefined } });
       if (res.needsConfirmation) {
         window.location.assign(`${prefix}/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
         return;
@@ -63,7 +70,9 @@ export function SignupForm() {
         setErrors({ password: t('signup.weakPassword') });
         document.getElementById('signup-password')?.focus();
       } else if (code === 'not_configured' || code === 'unavailable') setFormError(t('login.notConfigured'));
+      else if (code === 'captcha_failed') setFormError(t('signup.captchaFailed'));
       else setFormError(t(code === 'signup_limit' ? 'signup.signupLimit' : code === 'rate_limited' ? 'signup.rateLimited' : 'signup.error'));
+      captchaRef.current?.reset(); // a token works once
       setBusy(false);
     }
   };
@@ -127,6 +136,7 @@ export function SignupForm() {
           </div>
           <p id="signup-terms-error" role="alert" aria-live="polite" className={errors.terms ? 't-caption text-danger' : 'sr-only'}>{errors.terms ?? ''}</p>
         </div>
+        <Turnstile ref={captchaRef} onToken={setCaptcha} locale={locale} />
         {formError ? <p role="alert" className="rounded-md border border-line bg-surface-2 px-3 py-2 t-caption text-danger">{formError}</p> : null}
         <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" disabled={busy} data-testid="signup-submit">
           {busy ? <><Loader2 className="animate-spin" />{t('signup.submitting')}</> : t('signup.submit')}

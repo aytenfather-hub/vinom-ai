@@ -5,6 +5,7 @@ import { getDb, newId, nowIso } from '@/lib/server/db';
 import { isRealData, NotConfiguredError } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
+import { verifyTurnstile } from '@/lib/server/security/turnstile';
 import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links';
 import { linkSignup, signupAttempt } from '@/lib/server/auth/signup-guard';
 import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
@@ -21,6 +22,8 @@ const body = z.object({
   terms: z.literal(true),
   /** Where the visitor came from (UTM tags / referring site), cleaned again on the server. Optional. */
   src: z.unknown().optional(),
+  /** Cloudflare Turnstile token (required once TURNSTILE_SECRET_KEY is set). */
+  captcha: z.string().max(4096).optional(),
 });
 
 export async function POST(req: Request) {
@@ -36,7 +39,9 @@ export async function POST(req: Request) {
  */
 async function realSignup(d: z.infer<typeof body>) {
   try {
-    if (!(await rateLimit('signup:ip', await clientIp()))) return fail(429, 'rate_limited', 'Too many sign-ups from this network. Try again later.');
+    const ip = await clientIp();
+    if (!(await rateLimit('signup:ip', ip))) return fail(429, 'rate_limited', 'Too many sign-ups from this network. Try again later.');
+    if (!(await verifyTurnstile(d.captcha, ip))) return fail(400, 'captcha_failed', 'Please complete the security check and try again.');
     // daily cap on new accounts per network / device (logged; admins are alerted when it blocks)
     const guard = await signupAttempt('email');
     if (!guard.allowed) return fail(429, 'signup_limit', 'Too many new accounts from this network or device today. Try again tomorrow.');

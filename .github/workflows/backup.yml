@@ -1,0 +1,92 @@
+name: nightly database backup
+# pg_dump of the whole Supabase database → encrypted (AES-256, gpg) → R2 under backups/db/.
+# Keeps the newest 14 copies and deletes older ones (only files this job made: backups/db/vinom-*.dump.gpg).
+# Secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     Supabase → Connect → "Session pooler" URI (port 5432), with the database password
+#   BACKUP_PASSPHRASE   a long random passphrase; keep a copy offline: without it a backup cannot be opened
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET   (same as Hostinger)
+#   R2_BACKUP_BUCKET    optional: a separate private bucket for backups (recommended). Empty = R2_BUCKET
+# Restore (on your computer): gpg -d file.dump.gpg > db.dump && pg_restore --list db.dump
+on:
+  schedule:
+    - cron: '41 2 * * *' # every night 02:41 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+env:
+  KEEP: 14
+  PREFIX: backups/db/
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+jobs:
+  backup:
+    if: github.repository == 'aytenfather-hub/vinom-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secrets
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          A: ${{ secrets.R2_ACCOUNT_ID }}
+          K: ${{ secrets.R2_ACCESS_KEY_ID }}
+          S: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          B: ${{ secrets.R2_BUCKET }}
+        run: |
+          miss=""
+          for n in DB:SUPABASE_DB_URL PASS:BACKUP_PASSPHRASE A:R2_ACCOUNT_ID K:R2_ACCESS_KEY_ID S:R2_SECRET_ACCESS_KEY B:R2_BUCKET; do
+            v=${n%%:*}; [ -z "${!v}" ] && miss="$miss ${n#*:}"
+          done
+          if [ -n "$miss" ]; then echo "::error::Missing secrets:$miss"; exit 1; fi
+      - name: Install pg_dump 17 (matches the Supabase server)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+      - name: Dump, check, encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          BIN=/usr/lib/postgresql/17/bin
+          $BIN/pg_dump --dbname="$SUPABASE_DB_URL" --format=custom --compress=9 --no-owner --no-privileges --file=db.dump
+          # the file must open and list the main tables, or the job fails
+          $BIN/pg_restore --list db.dump > toc.txt
+          for t in profiles generations wallets subscriptions billing_orders; do grep -Eq "TABLE DATA public $t( |\$)" toc.txt || { echo "::error::table $t missing from the dump"; exit 1; }; done
+          grep -Eq "TABLE DATA auth users( |\$)" toc.txt || { echo "::error::auth.users missing from the dump"; exit 1; }
+          echo "dump: $(stat -c %s db.dump) bytes, $(grep -c 'TABLE DATA' toc.txt) tables with data"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o db.dump.gpg db.dump 3<<<"$BACKUP_PASSPHRASE"
+          rm -f db.dump
+          echo "NAME=vinom-$(date -u +%Y-%m-%dT%H%MZ)-$(openssl rand -hex 6).dump.gpg" >> "$GITHUB_ENV"
+      - name: Upload to R2 and keep the newest ${{ env.KEEP }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          BUCKET: ${{ secrets.R2_BACKUP_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3api put-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$PREFIX$NAME" --body db.dump.gpg --content-type application/octet-stream >/dev/null
+          size=$(aws s3api head-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$PREFIX$NAME" --query ContentLength --output text)
+          [ "$size" = "$(stat -c %s db.dump.gpg)" ] || { echo "::error::uploaded size does not match"; exit 1; }
+          echo "uploaded $PREFIX$NAME ($size bytes)"
+          aws s3api list-objects-v2 --endpoint-url "$EP" --bucket "$BUCKET" --prefix "${PREFIX}vinom-" --query 'sort_by(Contents,&LastModified)[].Key' --output text | tr '\t' '\n' | grep -E '^backups/db/vinom-.*\.dump\.gpg$' > keys.txt || true
+          total=$(wc -l < keys.txt)
+          echo "backups in R2: $total"
+          if [ "$total" -gt "$KEEP" ]; then
+            head -n $((total - KEEP)) keys.txt | while read -r k; do
+              aws s3api delete-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$k" >/dev/null && echo "removed old backup $k"
+            done
+          fi
+      - name: Clean up
+        if: always()
+        run: rm -f db.dump db.dump.gpg toc.txt keys.txt

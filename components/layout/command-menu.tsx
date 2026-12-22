@@ -9,6 +9,7 @@ import { tools } from '@/lib/catalog/tools';
 import { models } from '@/lib/catalog/models';
 import { presets } from '@/lib/catalog/presets';
 import { appMore, appNav, demoOnlySettings, settingsNav } from '@/config/nav';
+import { hiddenSection } from '@/config/availability';
 import { useIsDemo } from '@/components/providers/demo-only';
 import { sectionSoon } from '@/config/availability';
 import { useFeature } from '@/lib/api/catalog';
@@ -47,7 +48,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
             <Command.List className="overflow-y-auto p-2">
               <Command.Empty className="px-3 py-10 text-center t-body text-text-muted">{t('noResults')}</Command.Empty>
               <Command.Group heading={t('groupTools')} className={group}>
-                {tools.map((tool) => (
+                {tools.filter((tool) => !hiddenSection(tool.href, me?.user.role === 'admin')).map((tool) => (
                   <Command.Item key={tool.slug} value={`tool ${tool.name.en} ${tool.name.ar}`} onSelect={() => go(tool.href)} className={item}>
                     <Icon name={tool.icon} /> {l10n(tool.name, locale)} <span className="ms-auto t-caption text-text-muted">{t(`cat.${tool.category}`)}</span>
                   </Command.Item>
@@ -77,7 +78,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                 </Command.Group>
               )}
               <Command.Group heading={t('groupPages')} className={group}>
-                {[...appNav, ...appMore].map((n) => (
+                {[...appNav, ...appMore].filter((n) => !hiddenSection(n.href, me?.user.role === 'admin')).map((n) => (
                   <Command.Item key={n.href} value={`page ${t(n.key)}`} onSelect={() => go(n.href)} className={item}>
                     <LayoutGrid /> {t(n.key)}{sectionSoon(n.href) && <span className="rounded-full bg-surface-3 px-1.5 py-px text-[10px] text-text-muted">{tc('comingSoon')}</span>} <ArrowRight className="ms-auto rtl:rotate-180" />
                   </Command.Item>

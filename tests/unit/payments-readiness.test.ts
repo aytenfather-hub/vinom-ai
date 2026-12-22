@@ -76,7 +76,7 @@ describe('live check with Stripe (key accepted, webhook endpoint, API version, e
     expect(r).toMatchObject({ keyOk: true, keyKind: 'restricted', mode: 'test', canReadEndpoints: true, otherHosts: ['other.example'] });
     expect(r.webhook).toMatchObject({ host: 'staging.example', status: 'enabled', basil: true, missingRequired: [] });
     expect(r.webhook!.missingNeeded).toEqual(['invoice.paid', 'customer.subscription.updated', 'customer.subscription.deleted', 'charge.refunded']);
-    expect(r.webhook!.missingOptional).toEqual(['checkout.session.expired', 'customer.subscription.created', 'charge.dispute.created', 'charge.dispute.closed']);
+    expect(r.webhook!.missingOptional).toEqual(['checkout.session.expired', 'invoice.payment_failed', 'customer.subscription.created', 'charge.dispute.created', 'charge.dispute.closed']);
     const line = formatStripeCheck(r);
     expect(line).toMatch(/^\[stripe-selftest\] ATTENTION mode=test key=restricted key accepted=yes webhook=staging.example status=enabled api=2025-08-27.basil missing needed: invoice.paid/);
     expect(line).not.toContain('Restricted');

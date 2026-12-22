@@ -40,7 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
     },
     manifest: '/manifest.webmanifest',
-    openGraph: { siteName: 'VINOM AI', images: ['/brand/vinom-mark-dark-1024.png'] },
+    openGraph: { siteName: 'VINOM AI', images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: 'VINOM AI — Make it move.' }] },
+    twitter: { card: 'summary_large_image', images: ['/brand/vinom-og-1200x630.jpg'] },
   };
 }
 

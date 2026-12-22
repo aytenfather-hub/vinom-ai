@@ -29,7 +29,7 @@
    - اعمل اشتراك ببطاقة `4000 0000 0000 0341`. البطاقة بتنضاف وبتنجح أول مرة، والتجديد بيفشل.
    - قدّم Test Clock شهر.
    - المتوقع بالموقع: الحالة `past_due` (الرصيد الشهري ما بيتضاف).
-   - ⚠️ **إيميل للزبون:** الموقع ما بيبعت إيميل عند الفشل (`invoice.payment_failed` مش مربوط).
+   - **إيميل للزبون:** فعّل في Stripe ← Settings ← Customer emails ← "Failed payments". الموقع يسجّل `invoice.payment_failed`، يعلّم الاشتراك past_due، ويطلع تنبيه للأدمن.
      - فعّل من Stripe ← Settings ← Billing ← Customer emails ← «Failed payments» (مجاني، Stripe بيبعتها).
      - أو بنربطها بالكود (إصلاح صغير، بعد موافقتك).
 
@@ -40,7 +40,7 @@
    - Managed Payments مفعّل في Live.
 2. Stripe ← Developers ← Webhooks (Live):
    - Endpoint جديد `https://vinomai.com/api/billing/webhook`.
-   - الأحداث: `checkout.session.completed`، `checkout.session.async_payment_succeeded`، `checkout.session.async_payment_failed`، `checkout.session.expired`، `invoice.paid`، `customer.subscription.created`، `customer.subscription.updated`، `customer.subscription.deleted`، `charge.refunded`، `charge.dispute.created`، `charge.dispute.closed`.
+   - الأحداث: `checkout.session.completed`، `checkout.session.async_payment_succeeded`، `checkout.session.async_payment_failed`، `checkout.session.expired`، `invoice.paid`، `invoice.payment_failed`، `customer.subscription.created`، `customer.subscription.updated`، `customer.subscription.deleted`، `charge.refunded`، `charge.dispute.created`، `charge.dispute.closed`.
 3. hPanel ← Environment variables (إنت بنفسك):
    - `STRIPE_SECRET_KEY` = sk_live_…
    - `STRIPE_WEBHOOK_SECRET` = whsec_… (تبع الـ endpoint الحي)

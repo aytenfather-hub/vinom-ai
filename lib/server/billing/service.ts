@@ -168,6 +168,8 @@ export async function handleStripeEvent(ev: StripeEvent): Promise<string> {
       return 'expired';
     case 'invoice.paid':
       return onInvoicePaid(o, ev.livemode);
+    case 'invoice.payment_failed':
+      return onInvoicePaymentFailed(o, ev.livemode);
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':
@@ -251,6 +253,33 @@ async function invoicePaymentOf(invoiceId: string): Promise<{ pi?: string; charg
   if (!pi) return { charge: {} };
   const intent = await stripe<Obj>('GET', `/payment_intents/${pi}`, { expand: ['latest_charge'] });
   return { pi, charge: obj(intent.latest_charge) };
+}
+
+/**
+ * A renewal (or first) invoice could not be charged. Stripe retries by itself and, when enabled in the Dashboard,
+ * emails the customer. Here: the subscription is marked past_due (no plan credits until invoice.paid), and the
+ * failure is logged for the admin (one alert per invoice and attempt). invoice.paid later puts it back to active.
+ */
+async function onInvoicePaymentFailed(inv: Obj, livemode: boolean): Promise<string> {
+  const subId = idOf(subscriptionDetailsOf(inv).subscription) ?? idOf(inv.subscription);
+  if (!subId) return 'ignored';
+  const sub = await stripe<Obj>('GET', `/subscriptions/${subId}`);
+  const userId = str(obj(sub.metadata).user_id);
+  if (!userId) return 'no_metadata';
+  await syncSubscription(sub, false);
+  // Stripe may still report the subscription active while it retries: mark it so the account shows the problem
+  await db().from('subscriptions').update({ status: 'past_due' }).eq('user_id', userId).eq('stripe_subscription_id', subId).neq('status', 'canceled');
+  const attempt = num(inv.attempt_count) ?? 1;
+  const amount = num(inv.amount_due) ?? 0;
+  const currency = (str(inv.currency) ?? '').toUpperCase();
+  await db().rpc('raise_admin_alert', {
+    p_kind: 'payment_failed',
+    p_severity: 'warning',
+    p_title: `Renewal payment failed (${(amount / 100).toFixed(2)} ${currency}), attempt ${attempt}`,
+    p_details: { invoice: String(inv.id ?? ''), subscription: subId, user: userId, attempt, reason: str(inv.billing_reason) ?? null, next_attempt: iso(num(inv.next_payment_attempt)) ?? null, livemode } as Json,
+    p_dedupe: `payment_failed:${String(inv.id ?? '')}:${attempt}`,
+  });
+  return 'payment_failed_marked';
 }
 
 async function onInvoicePaid(inv: Obj, livemode: boolean): Promise<string> {
