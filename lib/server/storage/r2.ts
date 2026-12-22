@@ -29,19 +29,35 @@ const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('
 export class R2 {
   private aws: AwsClient;
   constructor(private cfg: R2Config) {
-    this.aws = new AwsClient({ accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, service: 's3', region: 'auto', retries: 2, initRetryMs: 50 }); // a failing R2 falls back to Supabase fast, not after 10 retries
+    this.aws = new AwsClient({ accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, service: 's3', region: 'auto' }); // used to sign only: send() makes the request and its retries
   }
   private url(key: string) { return `${this.cfg.endpoint}/${this.cfg.bucket}/${encodeKey(key)}`; }
+
+  /**
+   * Signed request to R2. aws4fetch signs; we send the bytes ourselves. Its own fetch() hands a ready-made Request to
+   * the global fetch, and inside a Next.js route that fetch re-sends such a body as a chunked stream with no
+   * Content-Length, which R2 refuses with 411 (seen on the live site: every generated file fell back to Supabase,
+   * while the startup self-test, outside a route, passed). Retries 5xx/429 twice, quickly: a failing R2 falls back.
+   */
+  private async send(url: string, init: { method: string; body?: Uint8Array; headers?: Record<string, string> }): Promise<Response> {
+    for (let i = 0; ; i++) {
+      const signed = await this.aws.sign(url, { method: init.method, headers: init.headers, body: init.body as unknown as BodyInit });
+      const res = await fetch(signed.url, { method: init.method, headers: signed.headers, body: init.body as unknown as BodyInit, cache: 'no-store' });
+      if ((res.status < 500 && res.status !== 429) || i >= 2) return res;
+      await res.arrayBuffer().catch(() => null);
+      await new Promise((r) => setTimeout(r, 50 * 2 ** i));
+    }
+  }
 
   async put(key: string, body: Uint8Array, contentType: string, meta: Record<string, string> = {}) {
     const headers: Record<string, string> = { 'content-type': contentType };
     for (const [k, v] of Object.entries(meta)) headers[`x-amz-meta-${k}`] = v;
-    const res = await this.aws.fetch(this.url(key), { method: 'PUT', body: body as unknown as BodyInit, headers });
+    const res = await this.send(this.url(key), { method: 'PUT', body, headers });
     if (!res.ok) throw new Error(`r2_put_${res.status}`);
   }
 
   async get(key: string): Promise<Uint8Array | null> {
-    const res = await this.aws.fetch(this.url(key), { method: 'GET' });
+    const res = await this.send(this.url(key), { method: 'GET' });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`r2_get_${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
@@ -49,7 +65,7 @@ export class R2 {
 
   /** size + our sha256 metadata, or null when the object is missing */
   async head(key: string): Promise<{ size: number; sha256: string | null; contentType: string | null } | null> {
-    const res = await this.aws.fetch(this.url(key), { method: 'HEAD' });
+    const res = await this.send(this.url(key), { method: 'HEAD' });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`r2_head_${res.status}`);
     return { size: Number(res.headers.get('content-length') ?? 0), sha256: res.headers.get('x-amz-meta-sha256'), contentType: res.headers.get('content-type') };
@@ -57,7 +73,7 @@ export class R2 {
 
   async remove(keys: string[]) {
     for (const key of keys) {
-      const res = await this.aws.fetch(this.url(key), { method: 'DELETE' });
+      const res = await this.send(this.url(key), { method: 'DELETE' });
       if (!res.ok && res.status !== 404) throw new Error(`r2_delete_${res.status}`);
     }
   }
@@ -69,7 +85,7 @@ export class R2 {
     do {
       const q = new URLSearchParams({ 'list-type': '2', prefix, 'max-keys': '1000' });
       if (token) q.set('continuation-token', token);
-      const res = await this.aws.fetch(`${this.cfg.endpoint}/${this.cfg.bucket}?${q}`, { method: 'GET' });
+      const res = await this.send(`${this.cfg.endpoint}/${this.cfg.bucket}?${q}`, { method: 'GET' });
       if (!res.ok) throw new Error(`r2_list_${res.status}`);
       const xml = await res.text();
       for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) out.push(decodeXml(m[1]));
