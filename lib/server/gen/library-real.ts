@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import type { Asset, Folder } from '@/lib/types';
 import { toAssets } from './assets';
 import { UPLOAD_BUCKET } from './storage';
+import { plainPath, removeObjects } from '@/lib/server/storage';
 
 /**
  * Files library on Supabase (real mode): single asset, bulk actions and folders.
@@ -69,8 +70,8 @@ async function removeRows(userId: string, rows: { id: string; source: string; st
   const sb = createServiceClient();
   const { error } = await sb.from('assets').delete().in('id', rows.map((r) => r.id)).eq('user_id', userId);
   if (error) throw error;
-  const files = rows.filter((r) => r.source === 'upload' && r.storage_path.startsWith(`${userId}/`)).map((r) => r.storage_path);
-  if (files.length) await sb.storage.from(UPLOAD_BUCKET).remove(files);
+  const files = rows.filter((r) => r.source === 'upload' && plainPath(r.storage_path).startsWith(`${userId}/`)).map((r) => r.storage_path);
+  if (files.length) await removeObjects(UPLOAD_BUCKET, files);
 }
 
 export async function bulkAssets(userId: string, ids: string[], action: 'favorite' | 'unfavorite' | 'trash' | 'restore' | 'move' | 'delete', folderId?: string | null): Promise<R<{ ok: true; affected: number }>> {

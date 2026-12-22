@@ -20,6 +20,7 @@ import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted
 import * as replicate from './replicate';
 import * as fal from './fal';
 import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredAsset } from './storage';
+import { getObject, putObject, removeObjects, signObject } from '@/lib/server/storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
 import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from './safety';
@@ -148,9 +149,9 @@ async function resolveInputs(userId: string, inputs: { kind: MediaKind; url: str
     if (!a) return null;
     const bucket = a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET;
     if (r!.by === 'path' && r!.bucket !== bucket) return null;
-    const { data: s } = await sb.storage.from(bucket).createSignedUrl(a.storage_path, 2 * 3600);
-    if (!s?.signedUrl) return null;
-    out.push({ kind: a.kind as MediaKind, url: s.signedUrl, ref: `asset:${a.id}`, source: a.source === 'upload' ? 'upload' : 'generation', ...(cleanLabel(inputs[idx].label) ? { label: cleanLabel(inputs[idx].label) } : {}) });
+    const signedUrl = await signObject(bucket, a.storage_path, 2 * 3600);
+    if (!signedUrl) return null;
+    out.push({ kind: a.kind as MediaKind, url: signedUrl, ref: `asset:${a.id}`, source: a.source === 'upload' ? 'upload' : 'generation', ...(cleanLabel(inputs[idx].label) ? { label: cleanLabel(inputs[idx].label) } : {}) });
   }
   return out;
 }
@@ -169,11 +170,11 @@ async function serverVideoInfo(userId: string, ref: string): Promise<{ sec: numb
   const dims = { width: Number(a.width) || undefined, height: Number(a.height) || undefined };
   if (a.source === 'generation' && Number(a.duration_sec) > 0) return { sec: Number(a.duration_sec), ...dims, bytes };
   if (bytes > 200 * 1024 * 1024) return null;
-  const { data: blob } = await sb.storage.from(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).download(a.storage_path);
-  if (!blob) return null;
-  const info = mp4Info(new Uint8Array(await blob.arrayBuffer()));
+  const file = await getObject(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET, a.storage_path);
+  if (!file) return null;
+  const info = mp4Info(file);
   const sec = info.durationSec;
-  return sec && Number.isFinite(sec) && sec > 0 ? { sec, width: info.width ?? dims.width, height: info.height ?? dims.height, bytes: bytes || blob.size } : null;
+  return sec && Number.isFinite(sec) && sec > 0 ? { sec, width: info.width ?? dims.width, height: info.height ?? dims.height, bytes: bytes || file.byteLength } : null;
 }
 async function serverVideoSeconds(userId: string, ref: string): Promise<number | null> {
   return (await serverVideoInfo(userId, ref))?.sec ?? null;
@@ -295,11 +296,9 @@ export async function startGeneration(
     const res = await fetch(inputs[0].url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
     const framed = res?.ok ? await fitToFrame(Buffer.from(await res.arrayBuffer()), String(params.aspectRatio)).catch(() => null) : null;
     if (framed) {
-      const path = `${user.id}/frames/${crypto.randomUUID()}.jpg`;
-      const up = await createServiceClient().storage.from(GEN_BUCKET).upload(path, framed, { contentType: 'image/jpeg', upsert: false });
-      if (up.error) throw up.error;
-      const { data: sf } = await createServiceClient().storage.from(GEN_BUCKET).createSignedUrl(path, 2 * 3600);
-      if (sf?.signedUrl) inputs[0].url = sf.signedUrl; // provider only; the stored input stays the library photo
+      const path = await putObject(GEN_BUCKET, `${user.id}/frames/${crypto.randomUUID()}.jpg`, new Uint8Array(framed), 'image/jpeg');
+      const signedFrame = await signObject(GEN_BUCKET, path, 2 * 3600);
+      if (signedFrame) inputs[0].url = signedFrame; // provider only; the stored input stays the library photo
     }
   }
   if ((NEEDS_IMAGE.has(model) || app?.needsImage) && !inputs.some((i) => i.kind === 'image')) return failRes(400, 'image_required', 'Add an image first.');
@@ -383,12 +382,10 @@ export async function startGeneration(
       const { png, coverage } = await renderMaskPng(st.data, size.w, size.h);
       if (coverage < 0.3) return failRes(400, 'invalid_params', 'Paint over the area you want to change first.');
       if (coverage > 97) return failRes(400, 'invalid_params', 'The mask covers the whole image. Leave some of it unpainted.');
-      const path = `${user.id}/masks/${crypto.randomUUID()}.png`;
-      const up = await createServiceClient().storage.from(GEN_BUCKET).upload(path, png, { contentType: 'image/png', upsert: false });
-      if (up.error) throw up.error;
-      const { data: sm } = await createServiceClient().storage.from(GEN_BUCKET).createSignedUrl(path, 2 * 3600);
-      if (!sm?.signedUrl) throw new Error('mask could not be signed');
-      providerExtra.push({ kind: 'image', url: sm.signedUrl, label: 'mask' });
+      const path = await putObject(GEN_BUCKET, `${user.id}/masks/${crypto.randomUUID()}.png`, new Uint8Array(png), 'image/png');
+      const signedMask = await signObject(GEN_BUCKET, path, 2 * 3600);
+      if (!signedMask) throw new Error('mask could not be signed');
+      providerExtra.push({ kind: 'image', url: signedMask, label: 'mask' });
       delete params.maskStrokes; // large; the rendered mask is what was used
       params.maskCoverage = coverage;
       params.maskPath = path;
@@ -728,7 +725,7 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
     p_assets: stored as unknown as Json,
   });
   if (rv?.extraUsd) await sb.rpc('adjust_spend', { p_provider: fin?.provider_id ?? 'replicate', p_delta: -rv.extraUsd });
-  if (rv?.keep) await sb.storage.from(GEN_BUCKET).remove([rv.keep.path]).then(undefined, () => undefined); // the first image is no longer needed
+  if (rv?.keep) await removeObjects(GEN_BUCKET, [rv.keep.path]).then(undefined, () => undefined); // the first image is no longer needed
   await noteFirstUse(userId); // dispute evidence: first use of a paid order's credits (never throws)
 }
 

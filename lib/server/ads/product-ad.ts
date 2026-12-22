@@ -11,6 +11,7 @@ import { refreshActiveFor, startGeneration } from '@/lib/server/gen/engine';
 import { AdPlanError, blockedMessage, moderatePrompt, planProductAd } from '@/lib/server/gen/agents';
 import { liveOrAdmin } from '@/lib/server/gen/characters-gate';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
+import { getObject, putObject } from '@/lib/server/storage';
 import { flagOn } from '@/lib/server/admin-users';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { toUser } from '@/lib/server/auth/real';
@@ -144,9 +145,9 @@ async function photoJpegs(userId: string, ids: string[]): Promise<Uint8Array[] |
   const sharp = (await import('sharp')).default;
   const out: Uint8Array[] = [];
   for (const a of rows) {
-    const { data: blob } = await sb.storage.from(a!.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).download(a!.storage_path);
-    if (!blob) return null;
-    out.push(new Uint8Array(await sharp(Buffer.from(await blob.arrayBuffer())).rotate().resize(768, 768, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer()));
+    const file = await getObject(a!.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET, a!.storage_path);
+    if (!file) return null;
+    out.push(new Uint8Array(await sharp(Buffer.from(file)).rotate().resize(768, 768, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer()));
   }
   return out;
 }
@@ -158,17 +159,16 @@ async function makeEndCard(userId: string, aspect: string): Promise<string | nul
   if (!kit?.logo_asset_id) return null;
   const { data: logo } = await sb.from('assets').select('id, user_id, kind, source, storage_path, trashed_at').eq('id', kit.logo_asset_id).maybeSingle();
   if (!logo || logo.user_id !== userId || logo.kind !== 'image' || logo.trashed_at) return null;
-  const { data: blob } = await sb.storage.from(logo.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).download(logo.storage_path);
-  if (!blob) return null;
+  const logoFile = await getObject(logo.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET, logo.storage_path);
+  if (!logoFile) return null;
   const sharp = (await import('sharp')).default;
   const W = aspect === '16:9' ? 1920 : 1080;
   const H = aspect === '9:16' ? 1920 : 1080;
-  const mark = await sharp(Buffer.from(await blob.arrayBuffer())).resize(Math.round(W * 0.5), Math.round(H * 0.3), { fit: 'inside' }).png().toBuffer();
+  const mark = await sharp(Buffer.from(logoFile)).resize(Math.round(W * 0.5), Math.round(H * 0.3), { fit: 'inside' }).png().toBuffer();
   const glow = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff5a1f" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="#07070a"/><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
   const png = await sharp(glow).composite([{ input: mark, gravity: 'center' }]).png().toBuffer();
-  const path = `${userId}/ads/endcards/${crypto.randomUUID()}.png`;
-  const up = await sb.storage.from(GEN_BUCKET).upload(path, png, { contentType: 'image/png', upsert: false });
-  if (up.error) return null;
+  const path = await putObject(GEN_BUCKET, `${userId}/ads/endcards/${crypto.randomUUID()}.png`, new Uint8Array(png), 'image/png').catch(() => null);
+  if (!path) return null;
   const { data: row } = await sb.from('assets').insert({ user_id: userId, kind: 'image', source: 'generation', name: 'End card', storage_path: path, mime_type: 'image/png', width: W, height: H, size_bytes: png.byteLength }).select('id').single();
   return row?.id ?? null;
 }

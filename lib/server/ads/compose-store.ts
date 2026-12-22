@@ -8,6 +8,7 @@ import { composeAd } from '@/lib/server/compose/compose';
 import { sniff } from '@/lib/server/media/sniff';
 import { labelAiOutput } from '@/lib/server/media/provenance';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
+import { getObject, putObject, R2_PREFIX } from '@/lib/server/storage';
 import { markBox, markPng } from '@/lib/server/gen/watermark';
 import type { AdShot } from './types';
 
@@ -34,9 +35,8 @@ async function genFile(userId: string, genId: string): Promise<{ path: string } 
 
 /** Download to `base` + the real extension (read from the bytes, so ffmpeg picks the right reader). */
 async function fetchTo(bucket: string, path: string, base: string): Promise<string> {
-  const { data, error } = await createServiceClient().storage.from(bucket).download(path);
-  if (error || !data) throw new Error(`download ${path.split('/').pop()}: ${error?.message ?? 'missing'}`);
-  const bytes = new Uint8Array(await data.arrayBuffer());
+  const bytes = await getObject(bucket, path);
+  if (!bytes) throw new Error(`download ${path.split('/').pop()}: missing`);
   const file = `${base}.${sniff(bytes)?.ext ?? path.split('.').pop() ?? 'bin'}`;
   await writeFile(file, bytes);
   return file;
@@ -101,11 +101,11 @@ export async function composeAndStore(adId: string): Promise<{ ok: true; outputs
       const s = sniff(bytes);
       if (!s || s.kind !== 'video') throw new Error('compose produced an unreadable file');
       if (bytes.byteLength > MAX_BYTES) throw new Error('the ad is too large to store');
-      const path = `${ad.user_id}/ads/${ad.id}/${m.aspect.replace(':', 'x')}.mp4`;
-      const up = await sb.storage.from(GEN_BUCKET).upload(path, bytes, { contentType: 'video/mp4', upsert: true });
-      if (up.error) throw new Error(`storage: ${up.error.message}`);
+      const plain = `${ad.user_id}/ads/${ad.id}/${m.aspect.replace(':', 'x')}.mp4`;
+      const path = await putObject(GEN_BUCKET, plain, bytes, 'video/mp4', { upsert: true }); // Supabase, or R2 when on
       const name = m.aspect === ad.aspect ? ad.title : `${ad.title} · ${m.aspect}`;
-      const { data: existing } = await sb.from('assets').select('id').eq('user_id', ad.user_id).eq('storage_path', path).maybeSingle();
+      // the same ad composed again replaces its library row, wherever the earlier file was stored
+      const { data: existing } = await sb.from('assets').select('id').eq('user_id', ad.user_id).in('storage_path', [plain, `${R2_PREFIX}${plain}`]).limit(1).maybeSingle();
       const row = { user_id: ad.user_id, kind: 'video' as const, source: 'generation', name: name.slice(0, 200), storage_path: path, mime_type: 'video/mp4', width: m.w, height: m.h, duration_sec: Number(m.sec.toFixed(2)), size_bytes: bytes.byteLength, trashed_at: null };
       const res = existing
         ? await sb.from('assets').update(row).eq('id', existing.id).select('id').single()

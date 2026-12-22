@@ -6,6 +6,7 @@ import type { Asset } from '@/lib/types';
 import type { Database } from '@/lib/supabase/types';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from './storage';
 import { checkMediaSafety, UPLOAD_BLOCKED_MESSAGE } from './safety';
+import { putObject, removeObjects } from '@/lib/server/storage';
 
 /**
  * Files library on Supabase (real mode): the caller's own rows only, private buckets, signed URLs.
@@ -96,9 +97,7 @@ export async function uploadAsset(userId: string, d: { name: string; dataUrl: st
     const safety = await checkMediaSafety(userId, 'upload', null, s.kind, [bytes]);
     if (safety.blocked) return { ok: false, status: 422, code: 'upload_blocked', message: UPLOAD_BLOCKED_MESSAGE };
   }
-  const path = `${userId}/${randomUUID()}.${s.ext}`;
-  const up = await sb.storage.from(UPLOAD_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: false });
-  if (up.error) throw up.error;
+  const path = await putObject(UPLOAD_BUCKET, `${userId}/${randomUUID()}.${s.ext}`, bytes, s.mime); // Supabase, or R2 when on
   const { data: row, error } = await sb
     .from('assets')
     .insert({
@@ -109,7 +108,7 @@ export async function uploadAsset(userId: string, d: { name: string; dataUrl: st
     .select('*')
     .single();
   if (error) {
-    await sb.storage.from(UPLOAD_BUCKET).remove([path]);
+    await removeObjects(UPLOAD_BUCKET, [path]);
     throw error;
   }
   const [asset] = await toAssets([row]);

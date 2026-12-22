@@ -1,5 +1,5 @@
 import 'server-only';
-import { createServiceClient } from '@/lib/supabase/admin';
+import { putObject, signObjects } from '@/lib/server/storage';
 import { mp4Info, sniff, type Sniffed } from '@/lib/server/media/sniff';
 import { labelAiOutput } from '@/lib/server/media/provenance';
 import type { MediaKind } from './types';
@@ -102,19 +102,13 @@ export async function storeFile(userId: string, genId: string, index: number, ra
   const label = labelAiOutput(raw);
   if (!label.labelled && label.reason?.startsWith('error')) console.warn('[provenance] label skipped', genId, label.format, label.reason);
   const bytes = label.bytes;
-  const path = `${userId}/${genId}/${index}.${s.ext}`;
-  const { error } = await createServiceClient().storage.from(GEN_BUCKET).upload(path, bytes, { contentType: s.mime, upsert: true });
-  if (error) throw new Error(`storage_upload: ${error.message}`);
+  // Supabase Storage, or R2 when it is switched on (STORAGE_DRIVER=r2): the returned path says which
+  const path = await putObject(GEN_BUCKET, `${userId}/${genId}/${index}.${s.ext}`, bytes, s.mime, { upsert: true });
   const dur = durationSec ?? (s.kind === 'video' ? mp4Info(bytes).durationSec : undefined);
   return { kind: s.kind, path, mime: s.mime, width: s.width, height: s.height, durationSec: dur, sizeBytes: bytes.byteLength };
 }
 
-/** Signed URLs for many paths in one call (missing ones are left out). */
+/** Signed URLs for many paths in one call (missing ones are left out); Supabase and R2 paths alike. */
 export async function signPaths(bucket: string, paths: string[], ttlSec = 3600): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  const uniq = [...new Set(paths.filter(Boolean))];
-  if (!uniq.length) return out;
-  const { data } = await createServiceClient().storage.from(bucket).createSignedUrls(uniq, ttlSec);
-  for (const r of data ?? []) if (r.path && r.signedUrl) out.set(r.path, r.signedUrl);
-  return out;
+  return signObjects(bucket, paths, ttlSec);
 }

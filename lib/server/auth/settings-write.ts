@@ -5,6 +5,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { getPlan } from '@/config/plans';
 import { getModel } from '@/lib/catalog/models';
 import { sniff } from '@/lib/server/media/sniff';
+import { plainPath, putObject, removeObjects, signObject } from '@/lib/server/storage';
 import { checkMediaSafety } from '@/lib/server/gen/safety';
 import type { PreferencesPatch, ProfileForm } from '@/components/settings/schemas';
 
@@ -53,27 +54,23 @@ export async function updateRealProfile(userId: string, d: Partial<ProfileForm> 
       if (!s || s.kind !== 'image' || !['png', 'jpg', 'webp'].includes(s.ext)) return no(415, 'avatarType', 'avatarType');
       // public profile picture: the same AUP 2.8 image check as library uploads (fail open if it cannot run)
       if ((await checkMediaSafety(userId, 'avatar', null, 'image', [bytes])).blocked) return no(422, 'avatarBlocked', 'avatarBlocked');
-      const path = `${userId}/${randomUUID()}.${s.ext}`;
-      const up = await sb.storage.from(AVATARS).upload(path, bytes, { contentType: s.mime, upsert: false });
-      if (up.error) throw up.error;
-      patch.avatar_path = path;
+      patch.avatar_path = await putObject(AVATARS, `${userId}/${randomUUID()}.${s.ext}`, bytes, s.mime); // Supabase, or R2 when on
     }
   }
   if (!Object.keys(patch).length) return { ok: true, row: cur };
   const { data: row, error } = await sb.from('profiles').update(patch).eq('user_id', userId).select('*').single();
   if (error) {
-    if (patch.avatar_path) await sb.storage.from(AVATARS).remove([patch.avatar_path]);
+    if (patch.avatar_path) await removeObjects(AVATARS, [patch.avatar_path]);
     if (error.code === '23505') return no(409, 'username_taken', 'usernameTaken');
     throw error;
   }
-  if (oldAvatar && oldAvatar !== row.avatar_path && oldAvatar.startsWith(`${userId}/`)) await sb.storage.from(AVATARS).remove([oldAvatar]);
+  if (oldAvatar && oldAvatar !== row.avatar_path && plainPath(oldAvatar).startsWith(`${userId}/`)) await removeObjects(AVATARS, [oldAvatar]);
   return { ok: true, row };
 }
 
 export async function avatarUrl(row: Pick<ProfileRow, 'avatar_path'>) {
   if (!row.avatar_path) return null;
-  const { data } = await createServiceClient().storage.from(AVATARS).createSignedUrl(row.avatar_path, 24 * 3600);
-  return data?.signedUrl ?? null;
+  return signObject(AVATARS, row.avatar_path, 24 * 3600);
 }
 
 const SETTINGS_KEYS = ['region', 'dateFormat', 'numberFormat', 'lowCreditAlert'] as const;

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
+import { listR2UserObjects, removeObjects } from '@/lib/server/storage';
 
 export const DELETION_GRACE_DAYS = 30;
 const BUCKETS = ['uploads', 'generations', 'avatars'] as const;
@@ -40,6 +41,9 @@ export async function purgeAccount(userId: string) {
       const { error } = await db.storage.from(bucket).remove(paths.slice(i, i + 100));
       if (error) throw error;
     }
+    // files stored in R2 (when it is on): the same folder there
+    const inR2 = await listR2UserObjects(bucket, userId);
+    if (inR2.length) await removeObjects(bucket, inR2);
   }
   const { error } = await db.auth.admin.deleteUser(userId);
   if (error) throw error;

@@ -5,6 +5,7 @@ import { fontIds, getFont } from '@/lib/fonts/catalog';
 import { getModel } from '@/lib/catalog/models';
 import type { Json } from '@/lib/supabase/types';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
+import { signObject } from '@/lib/server/storage';
 
 /**
  * «المخ الواحد» — what VINOM remembers for one user (flags brain.*, all off by default):
@@ -118,7 +119,7 @@ export async function nextSteps(userId: string): Promise<{ generationId: string 
   if (g) {
     const { data: a } = await sb.from('assets').select('id, source, storage_path').eq('generation_id', g.id).eq('user_id', userId).is('trashed_at', null).limit(1).maybeSingle();
     // the same signed link a result card hands to the studios (the server accepts only the owner's own files)
-    const signed = a ? (await sb.storage.from(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET).createSignedUrl(a.storage_path, 3600)).data?.signedUrl : null;
+    const signed = a ? await signObject(a.source === 'upload' ? UPLOAD_BUCKET : GEN_BUCKET, a.storage_path, 3600) : null;
     const ref = signed ?? null;
     if (g.tool === 'image.create' && ref) {
       steps.push({ id: 'animate', href: `/app/video?start=${encodeURIComponent(ref)}` });
