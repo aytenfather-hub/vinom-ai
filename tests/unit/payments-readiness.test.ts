@@ -120,6 +120,14 @@ describe('live check with Stripe (key accepted, webhook endpoint, API version, e
     expect(await stripeSetupCheck()).toMatchObject({ keyOk: true, canReadEndpoints: false, error: 'no_permission_webhook_endpoints' });
   });
 
+  it('without NEXT_PUBLIC_SITE_URL, the only endpoint on our path is reported', async () => {
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_test_x');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
+    stripeReply = () => json({ data: [endpoint({ url: 'https://open-deepskyblue-dolphin-04.hostingersite.com/api/billing/webhook' })] });
+    const { stripeSetupCheck } = await import('@/lib/server/billing/stripe-check');
+    expect((await stripeSetupCheck()).webhook).toMatchObject({ host: 'open-deepskyblue-dolphin-04.hostingersite.com', apiVersion: '2025-08-27.basil', basil: true });
+  });
+
   it('basil family check', async () => {
     const { isBasil } = await import('@/lib/server/billing/stripe-check');
     expect(['2025-03-31.basil', '2025-08-27.basil'].map(isBasil)).toEqual([true, true]);

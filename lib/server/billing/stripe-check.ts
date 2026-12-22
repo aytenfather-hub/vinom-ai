@@ -55,13 +55,14 @@ export async function stripeSetupCheck(env: NodeJS.ProcessEnv = process.env): Pr
   }
   const host = hostOf(siteUrl());
   const ours = list.filter((w) => pathOf(w.url) === WEBHOOK_PATH);
-  const mine = ours.find((w) => hostOf(w.url) === host);
+  // without NEXT_PUBLIC_SITE_URL the host is unknown: if this account has exactly one endpoint on our path, report that one
+  const mine = ours.find((w) => hostOf(w.url) === host) ?? (process.env.NEXT_PUBLIC_SITE_URL?.trim() ? undefined : ours.length === 1 ? ours[0] : undefined);
   const out: StripeSetupCheck = { ...base, keyOk: true, canReadEndpoints: true, otherHosts: [...new Set(ours.filter((w) => w !== mine).map((w) => hostOf(w.url)))] };
   if (mine) {
     const all = mine.enabled_events.includes('*');
     const has = (e: string) => all || mine.enabled_events.includes(e);
     out.webhook = {
-      host,
+      host: hostOf(mine.url),
       status: mine.status,
       apiVersion: mine.api_version,
       basil: isBasil(mine.api_version ?? undefined),
