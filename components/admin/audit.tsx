@@ -26,7 +26,7 @@ export function AuditPage() {
     { key: 'actor', header: t('col.actor'), cell: (a) => <UserCell name={a.actor.displayName} seed={a.actor.avatarSeed} /> },
     { key: 'action', header: t('col.action'), cell: (a) => <Mono className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-text">{a.action}</Mono> },
     { key: 'target', header: t('col.target'), cell: (a) => <Mono>{a.target}</Mono> },
-    { key: 'details', header: t('col.details'), cell: (a) => <span className="line-clamp-1 max-w-[360px] t-caption text-text-muted">{a.details ?? '—'}</span> },
+    { key: 'details', header: t('col.details'), cell: (a) => <span className="line-clamp-1 max-w-[360px] t-caption text-text-muted" translate="no" dir="auto">{a.details ?? '—'}</span> },
   ];
   return (
     <div>
@@ -56,7 +56,7 @@ export function AuditPage() {
                   <Row k={t('col.actor')} v={<>{sel.actor.displayName} <Mono>({sel.adminId})</Mono></>} />
                   <Row k={t('col.action')} v={<Mono className="text-text">{sel.action}</Mono>} />
                   <Row k={t('col.target')} v={<Mono className="text-text">{sel.target}</Mono>} />
-                  <div><dt className="mb-1 text-text-muted">{t('col.details')}</dt><dd className="whitespace-pre-wrap rounded-sm bg-surface-2 p-2 t-body">{sel.details || '—'}</dd></div>
+                  <div><dt className="mb-1 text-text-muted">{t('col.details')}</dt><dd className="whitespace-pre-wrap rounded-sm bg-surface-2 p-2 t-body" translate="no" dir="auto">{sel.details || '—'}</dd></div>
                   <div><dt className="mb-1 text-text-muted">{t('raw')}</dt><dd><pre className="overflow-auto rounded-sm bg-surface-2 p-2 font-mono text-[11px] text-text-muted" dir="ltr">{JSON.stringify({ id: sel.id, adminId: sel.adminId, action: sel.action, target: sel.target, details: sel.details, createdAt: sel.createdAt }, null, 2)}</pre></dd></div>
                 </dl>
               </DialogBody>
