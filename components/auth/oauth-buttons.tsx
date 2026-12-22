@@ -8,6 +8,7 @@ import { DemoModeContext } from '@/components/providers/providers';
 import { Button } from '@/components/ui/button';
 import { AppleIcon, GoogleIcon } from '@/components/ui/icon';
 import { safeNext } from './schemas';
+import { currentAttribution } from '@/lib/attribution-client';
 
 type Provider = 'google' | 'apple';
 
@@ -37,7 +38,7 @@ export function OAuthButtons({ next, disabled }: { next?: string | null; disable
   const go = async (provider: Provider) => {
     setBusy(provider);
     try {
-      const res = await api<{ url?: string }>('/api/auth/oauth', { body: { provider, next: safeNext(next, locale) } });
+      const res = await api<{ url?: string }>('/api/auth/oauth', { body: { provider, next: safeNext(next, locale), src: currentAttribution() } });
       if (res.url) {
         window.location.assign(res.url);
         return;

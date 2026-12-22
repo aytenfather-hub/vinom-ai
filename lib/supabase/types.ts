@@ -1936,6 +1936,45 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_sources: {
+        Row: {
+          user_id: string
+          source: string
+          medium: string | null
+          campaign: string | null
+          content: string | null
+          term: string | null
+          referrer_host: string | null
+          landing_path: string | null
+          method: string
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          source: string
+          medium?: string | null
+          campaign?: string | null
+          content?: string | null
+          term?: string | null
+          referrer_host?: string | null
+          landing_path?: string | null
+          method: string
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          source?: string
+          medium?: string | null
+          campaign?: string | null
+          content?: string | null
+          term?: string | null
+          referrer_host?: string | null
+          landing_path?: string | null
+          method?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       spend_daily: {
         Row: {
           calls: number

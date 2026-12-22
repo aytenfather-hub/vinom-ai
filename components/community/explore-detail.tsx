@@ -41,7 +41,7 @@ export function ExploreHero({ item }: { item: ExploreItem }) {
   return (
     <ViewTransition name={exploreVtName(item.id)} share="auto" default="none">
       <div className="relative overflow-hidden rounded-lg border border-line bg-surface-1">
-        <AiBadge className="absolute start-3 top-3 z-10" />
+        <AiBadge full className="absolute start-3 top-3 z-10" />
         {item.kind === 'audio' ? (
           <GenArt seed={item.id} rounded={false} className="aspect-video w-full">
             <div className="flex aspect-video items-end p-4 sm:p-6">

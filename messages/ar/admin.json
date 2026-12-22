@@ -10,6 +10,7 @@
     "label": "أقسام الإدارة",
     "dashboard": "لوحة المؤشرات",
     "users": "المستخدمون",
+    "sources": "التسجيلات حسب المصدر",
     "generations": "عمليات التوليد",
     "moderation": "الإشراف",
     "models": "الموديلات والتسعير",
@@ -850,6 +851,49 @@
         "title": "أحداث الـ Webhook",
         "body": "موجودة تحت مع عنوان نقطة الاستقبال."
       }
+    }
+  },
+  "sources": {
+    "title": "التسجيلات حسب المصدر",
+    "subtitle": "من وين جات الحسابات الجديدة: وسوم UTM في الرابط اللي فتحوه، أو الموقع اللي حوّلهم (أول صفحة في الزيارة).",
+    "period": "الفترة",
+    "days": "آخر {n} يوم",
+    "perDay": "التسجيلات في اليوم",
+    "bySource": "حسب المصدر",
+    "byCampaign": "حسب الحملة",
+    "kpi": {
+      "total": "التسجيلات",
+      "top": "أكثر مصدر",
+      "sources": "المصادر",
+      "campaigns": "الحملات"
+    },
+    "col": {
+      "source": "المصدر",
+      "signups": "التسجيلات",
+      "share": "النسبة",
+      "email": "بالإيميل",
+      "oauth": "Google / Apple",
+      "medium": "الوسيط",
+      "campaign": "الحملة"
+    },
+    "empty": "ما في تسجيلات في هذه الفترة بعد.",
+    "emptyCampaign": "ما في تسجيلات بوسم حملة بعد.",
+    "note": "العدّ يبدأ من يوم إضافة هذه الصفحة. ما يُحفظ أي شيء في متصفح الزائر: الوسوم تُقرأ من الصفحة اللي فتحها وتُرسل مرة واحدة مع التسجيل.",
+    "names": {
+      "direct": "مباشر",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "x": "X",
+      "threads": "Threads",
+      "snapchat": "Snapchat",
+      "linkedin": "LinkedIn",
+      "pinterest": "Pinterest",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "bing": "Bing",
+      "duckduckgo": "DuckDuckGo"
     }
   }
 }

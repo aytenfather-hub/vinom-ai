@@ -7,6 +7,8 @@ import { grantDailyCredits } from '@/lib/server/auth/credits-real';
 import { noteOAuthSignup } from '@/lib/server/auth/signup-guard';
 import { metaFromHeaders, recordLegalConsent } from '@/lib/server/billing/evidence';
 import type { User } from '@supabase/supabase-js';
+import { decodeAttribution, splitSource } from '@/lib/attribution';
+import { recordSignupSource } from '@/lib/server/auth/signup-source';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
 
@@ -19,7 +21,8 @@ const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const base = siteUrl();
-  const next = safePath(url.searchParams.get('next'), '/app');
+  // the sign-up source (OAuth) rides inside `next`; take it out before using `next`
+  const { path: next, src } = splitSource(safePath(url.searchParams.get('next'), '/app'));
   const prefix = next === '/ar' || next.startsWith('/ar/') ? '/ar' : '/en';
   const isReset = /\/reset-password$/.test(next);
   const failTo = isReset ? `${prefix}/reset-password?error=expired` : `${prefix}/login?error=link_invalid`;
@@ -52,6 +55,7 @@ export async function GET(req: Request) {
       const created = oauthUser.created_at ? Date.parse(oauthUser.created_at) : 0;
       if (created && Date.now() - created <= 10 * 60_000) {
         await recordLegalConsent({ userId: oauthUser.id, source: 'signup_oauth', locale: prefix === '/ar' ? 'ar' : 'en', meta: metaFromHeaders(req.headers) });
+        await recordSignupSource(oauthUser.id, oauthUser.app_metadata?.provider === 'apple' ? 'apple' : 'google', decodeAttribution(src));
       }
     }
     if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
@@ -61,3 +65,4 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${base}${failTo}`);
   }
 }
+

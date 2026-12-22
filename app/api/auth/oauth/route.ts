@@ -6,8 +6,9 @@ import { isRealData } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { oauthProviders } from '@/lib/server/auth/providers';
 import { authCallbackUrl, safePath } from '@/lib/server/auth/links';
+import { encodeAttribution, sanitizeAttribution } from '@/lib/attribution';
 
-const body = z.object({ provider: z.enum(['google', 'apple']), next: z.string().max(500).nullish() });
+const body = z.object({ provider: z.enum(['google', 'apple']), next: z.string().max(500).nullish(), src: z.unknown().optional() });
 
 /** GET: which providers are switched on (for the buttons). */
 export async function GET() {
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
       const sb = await createUserClient();
       const { data, error } = await sb.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: authCallbackUrl(safePath(parsed.data.next, '/app')), skipBrowserRedirect: true },
+        options: { redirectTo: authCallbackUrl(withSource(safePath(parsed.data.next, '/app'), parsed.data.src)), skipBrowserRedirect: true },
       });
       if (error || !data.url) {
         console.error('[auth/oauth]', error?.code, error?.message);
@@ -46,4 +47,16 @@ export async function POST(req: Request) {
   await latency(500, 900);
   await setSession(DEMO_USERS.pro);
   return ok({ ok: true, userId: DEMO_USERS.pro, provider });
+}
+
+/**
+ * The sign-up source rides inside `next` (?vsrc=…), so the callback URL keeps the same shape the Supabase redirect
+ * allow-list already accepts; the callback reads it, records it for a new account and removes it before redirecting.
+ */
+function withSource(next: string, src: unknown): string {
+  const a = sanitizeAttribution(src);
+  if (!a) return next;
+  const v = encodeURIComponent(encodeAttribution(a));
+  const out = `${next}${next.includes('?') ? '&' : '?'}vsrc=${v}`;
+  return out.length <= 500 ? out : next;
 }

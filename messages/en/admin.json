@@ -10,6 +10,7 @@
     "label": "Admin sections",
     "dashboard": "Dashboard",
     "users": "Users",
+    "sources": "Sign-ups by source",
     "generations": "Generations",
     "moderation": "Moderation",
     "models": "Models & pricing",
@@ -850,6 +851,49 @@
         "title": "Webhook events",
         "body": "Listed below with the endpoint address."
       }
+    }
+  },
+  "sources": {
+    "title": "Sign-ups by source",
+    "subtitle": "Where new accounts came from: the UTM tags of the link they opened, else the site that sent them (first page of the visit).",
+    "period": "Period",
+    "days": "Last {n} days",
+    "perDay": "Sign-ups per day",
+    "bySource": "By source",
+    "byCampaign": "By campaign",
+    "kpi": {
+      "total": "Sign-ups",
+      "top": "Top source",
+      "sources": "Sources",
+      "campaigns": "Campaigns"
+    },
+    "col": {
+      "source": "Source",
+      "signups": "Sign-ups",
+      "share": "Share",
+      "email": "Email",
+      "oauth": "Google / Apple",
+      "medium": "Medium",
+      "campaign": "Campaign"
+    },
+    "empty": "No sign-ups in this period yet.",
+    "emptyCampaign": "No sign-ups with a campaign tag yet.",
+    "note": "Counted from the day this page was added. Nothing is stored in the visitor's browser: the tags are read from the page they opened and sent once with the sign-up.",
+    "names": {
+      "direct": "Direct",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "x": "X",
+      "threads": "Threads",
+      "snapchat": "Snapchat",
+      "linkedin": "LinkedIn",
+      "pinterest": "Pinterest",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "bing": "Bing",
+      "duckduckgo": "DuckDuckGo"
     }
   }
 }

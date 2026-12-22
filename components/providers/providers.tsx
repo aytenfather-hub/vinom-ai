@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import { RealtimeBridge } from './realtime-bridge';
 import { ScrollMemory } from './scroll-memory';
 import { SITE_MEDIA_ORIGIN } from '@/lib/site-media';
+import { captureAttribution } from '@/lib/attribution-client';
 
 /** the clip cache follows the site files' host (Supabase, or R2 once NEXT_PUBLIC_SITE_MEDIA_URL points there) */
 const SW_URL = SITE_MEDIA_ORIGIN && !SITE_MEDIA_ORIGIN.endsWith('.supabase.co') ? `/sw.js?media=${encodeURIComponent(SITE_MEDIA_ORIGIN)}` : '/sw.js';
@@ -31,6 +32,12 @@ const BUILD = process.env.VINOM_COMMIT ?? '';
  *    reloads itself (studio and admin pages never reload on their own: they move to the new version on the next click);
  *  - an app file that failed to load (a busy CDN, a deploy in between) reloads the page once instead of a blank screen.
  */
+/** First touch of this tab (UTM tags / referring site), in memory only: sent once with a sign-up (lib/attribution.ts). */
+function Attribution() {
+  React.useEffect(() => captureAttribution(), []);
+  return null;
+}
+
 function ServiceWorker() {
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
@@ -113,6 +120,7 @@ export function Providers({ children, locale, demoMode }: { children: React.Reac
               <PageVisibility />
               <ScrollMemory />
               <ServiceWorker />
+        <Attribution />
               {demoMode ? <DevUserSwitcher /> : <RealtimeBridge />}
               <Toaster
                 position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}

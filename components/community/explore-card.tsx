@@ -6,6 +6,7 @@ import { AudioLines } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { MediaTile } from '@/components/media/media-tile';
 import { GenArt } from '@/components/media/gen-art';
+import { AiBadge } from '@/components/media/ai-badge';
 import { Avatar } from '@/components/ui/avatar';
 import { DemoTag } from '@/components/ui/badge';
 import { getModel } from '@/lib/catalog/models';
@@ -59,7 +60,7 @@ export function ExploreCard({ item, priority }: { item: ExploreItem; priority?: 
           <p className="pointer-events-none absolute inset-x-3 bottom-3 line-clamp-2 t-caption text-bone opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 max-md:hidden">{item.prompt}</p>
         </Link>
         <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
-          <DemoTag label={tc('demo')} className="pointer-events-auto" />
+          <div className="flex items-center gap-1.5"><AiBadge /><DemoTag label={tc('demo')} className="pointer-events-auto" /></div>
           <div className="pointer-events-auto flex items-center gap-1.5">
             {item.durationSec ? <span className="inline-flex h-8 items-center rounded-sm bg-scrim px-2 font-mono text-[11px] text-bone backdrop-blur-sm" dir="ltr">{fmtDuration(item.durationSec)}</span> : null}
             <ReportButton target={{ generationId: item.id }} ownerUsername={item.author.username} variant="overlay" className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/card:opacity-100 max-md:opacity-100" />

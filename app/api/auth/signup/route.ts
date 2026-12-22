@@ -9,6 +9,8 @@ import { authCallbackUrl, localeField, prefixFor } from '@/lib/server/auth/links
 import { linkSignup, signupAttempt } from '@/lib/server/auth/signup-guard';
 import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 import { recordLegalConsent, requestMeta } from '@/lib/server/billing/evidence';
+import { sanitizeAttribution } from '@/lib/attribution';
+import { recordSignupSource } from '@/lib/server/auth/signup-source';
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
@@ -17,6 +19,8 @@ const body = z.object({
   locale: localeField,
   /** The required box: 18 or older + Terms + Privacy Policy. Recorded with the version and time on the account. */
   terms: z.literal(true),
+  /** Where the visitor came from (UTM tags / referring site), cleaned again on the server. Optional. */
+  src: z.unknown().optional(),
 });
 
 export async function POST(req: Request) {
@@ -56,6 +60,7 @@ async function realSignup(d: z.infer<typeof body>) {
       if (guard.eventId) await linkSignup(guard.eventId, data.user.id);
       // dispute evidence: Terms + Privacy acceptance with version, time, IP and user agent (append-only, 6 years)
       await recordLegalConsent({ userId: data.user.id, source: 'signup_email', locale: d.locale === 'ar' ? 'ar' : 'en', meta: await requestMeta(), at: acceptedAt });
+      await recordSignupSource(data.user.id, 'email', sanitizeAttribution(d.src));
     }
     return ok({ ok: true, needsConfirmation: !data.session });
   } catch (e) {
@@ -81,6 +86,7 @@ async function demoSignup(d: z.infer<typeof body>) {
   db.preferences.set(id, { ...structuredClone(proPrefs), userId: id });
   db.wallets.set(id, { userId: id, balance: 0, held: 0, lifetimeSpent: 0 });
   db.subscriptions.set(id, { id: newId('sub'), userId: id, planId: 'free', interval: 'monthly', status: 'active', currentPeriodEnd: new Date(Date.now() + 30 * 864e5).toISOString(), cancelAtPeriodEnd: false, createdAt: nowIso() });
+  await recordSignupSource(id, 'email', sanitizeAttribution(d.src));
   await setSession(id);
   return ok({ ok: true, userId: id, needsConfirmation: false });
 }

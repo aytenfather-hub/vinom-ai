@@ -17,6 +17,7 @@ import { FormField, PasswordInput } from './form-field';
 import { OAuthButtons, OrDivider } from './oauth-buttons';
 import { PasswordStrength } from './password-strength';
 import { fieldErrors, signupSchema } from './schemas';
+import { currentAttribution } from '@/lib/attribution-client';
 
 export function SignupForm() {
   const t = useTranslations('auth');
@@ -46,7 +47,7 @@ export function SignupForm() {
     setErrors({});
     setBusy(true);
     try {
-      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale, terms: true } });
+      const res = await api<{ needsConfirmation?: boolean }>('/api/auth/signup', { body: { name: parsed.data.name, email: parsed.data.email, password: parsed.data.password, locale, terms: true, src: currentAttribution() } });
       if (res.needsConfirmation) {
         window.location.assign(`${prefix}/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
         return;
