@@ -2389,6 +2389,10 @@ export type Database = {
         Args: { p_generation: string; p_reason: string }
         Returns: undefined
       }
+      revoke_purchase_credits: {
+        Args: { p_amount: number; p_description: string; p_ref: string; p_user: string }
+        Returns: number
+      }
       reserve_credits: {
         Args: {
           p_amount: number

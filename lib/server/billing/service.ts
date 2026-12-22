@@ -156,6 +156,9 @@ export async function handleStripeEvent(ev: StripeEvent): Promise<string> {
       return syncSubscription(o, ev.type === 'customer.subscription.deleted');
     case 'charge.refunded':
       return onChargeRefunded(o, ev.livemode);
+    case 'charge.dispute.created':
+    case 'charge.dispute.closed':
+      return onDispute(o, ev.type === 'charge.dispute.closed', ev.livemode);
     default:
       return 'ignored';
   }
@@ -341,7 +344,51 @@ async function onChargeRefunded(charge: Obj, livemode: boolean): Promise<string>
     await issueCreditNote({ original, refundId: String(r.id), amountMinor: num(r.amount)!, livemode, at: iso(num(r.created)), receiptUrl: str(charge.receipt_url) });
     issued++;
   }
-  return `credit_notes:${issued}`;
+  // Refund policy 8.2: credits from a refunded purchase are removed (once per refund, never below zero)
+  let removed = 0;
+  for (const r of refunds.data) {
+    if (r.status !== 'succeeded' || !num(r.amount)) continue;
+    removed += await takeBackCredits(original, String(r.id), num(r.amount)!, 'Refund');
+  }
+  return `credit_notes:${issued},credits_removed:${removed}`;
+}
+
+/** Removes the share of a payment's credits that a refund (re_…) or lost dispute (du_…) covers. Idempotent per Stripe id. */
+async function takeBackCredits(original: { user_id: string; stripe_ref: string | null; total_minor: number }, ref: string, amountMinor: number, label: string): Promise<number> {
+  if (!original.stripe_ref) return 0;
+  const { data: grant } = await db().from('credit_ledger').select('amount').eq('user_id', original.user_id).eq('ref', original.stripe_ref).in('kind', ['purchase', 'subscription']).maybeSingle();
+  const granted = grant?.amount ?? 0;
+  if (granted <= 0) return 0;
+  const share = Math.min(granted, Math.round((granted * Math.min(amountMinor, original.total_minor)) / original.total_minor));
+  if (share <= 0) return 0;
+  const { data, error } = await db().rpc('revoke_purchase_credits', { p_user: original.user_id, p_amount: share, p_ref: ref, p_description: `${label} · credits removed` });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/**
+ * Disputes. Under Managed Payments Stripe answers disputes itself; we alert the admins (critical, once per dispute) and,
+ * when a dispute is lost, take back that payment's credits like a refund.
+ */
+async function onDispute(d: Obj, closed: boolean, livemode: boolean): Promise<string> {
+  const id = String(d.id ?? '');
+  const status = str(d.status) ?? '';
+  const pi = idOf(d.payment_intent);
+  const amount = num(d.amount) ?? 0;
+  const currency = (str(d.currency) ?? '').toUpperCase();
+  const original = await originalDocFor(pi);
+  await db().rpc('raise_admin_alert', {
+    p_kind: 'payment_dispute',
+    p_severity: closed ? (status === 'lost' ? 'critical' : 'info') : 'critical',
+    p_title: closed ? `Dispute closed: ${status} (${(amount / 100).toFixed(2)} ${currency})` : `New payment dispute (${(amount / 100).toFixed(2)} ${currency}): ${str(d.reason) ?? 'no reason'}`,
+    p_details: { dispute: id, status, reason: str(d.reason) ?? null, livemode, invoice: original?.number ?? null, user: original?.user_id ?? null } as Json,
+    p_dedupe: `dispute:${id}:${closed ? 'closed' : 'created'}`,
+  });
+  if (closed && status === 'lost' && original) {
+    const removed = await takeBackCredits(original, id, amount, 'Dispute lost');
+    return `dispute_lost,credits_removed:${removed}`;
+  }
+  return closed ? `dispute_closed:${status}` : 'dispute_alerted';
 }
 
 // ------------------------------------------------------------------------------------------ helpers

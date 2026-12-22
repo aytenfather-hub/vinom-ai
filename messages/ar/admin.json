@@ -797,8 +797,8 @@
     "safe": "الدفع يظل مقفولاً لحد ما يتفعّل مفتاح «payments.live». في موقع التجربة، مفتاح Stripe التجريبي يفتح دفعاً تجريبياً فقط.",
     "checksTitle": "الفحوصات",
     "webhookTitle": "Webhook في Stripe",
-    "webhookBody": "في لوحة Stripe (الوضع التجريبي أولاً) أضف نقطة استقبال بهذا الرابط، بإصدار API ‏2025-03-31.basil، وبهذه الأحداث:",
-    "requiredNote": "الأحداث الثلاثة المميّزة مطلوبة لـ Managed Payments (الرصيد يُضاف منها فقط).",
+    "webhookBody": "في لوحة Stripe (الوضع التجريبي أولاً) أضف نقطة استقبال بهذا الرابط، بإصدار API من عائلة basil ‏(2025-03-31.basil أو أحدث، مثلاً 2025-08-27.basil)، وبهذه الأحداث:",
+    "requiredNote": "الأحداث الثلاثة المميّزة مطلوبة لـ Managed Payments (الرصيد يُضاف منها فقط). ولازم كمان: invoice.paid (رصيد الاشتراك الشهري)، وcustomer.subscription.updated و.deleted (تغيير الخطة والإلغاء)، وcharge.refunded (الاسترداد يسحب الرصيد). ويُنصح بـ: customer.subscription.created وcheckout.session.expired وcharge.dispute.created و.closed (تنبيه الأدمن بالنزاع).",
     "state": {
       "ok": "تمام",
       "missing": "ناقص",
@@ -849,7 +849,19 @@
       },
       "webhook_events": {
         "title": "أحداث الـ Webhook",
-        "body": "موجودة تحت مع عنوان نقطة الاستقبال."
+        "body": "ناقص في Stripe: {missing}. يُنصح بإضافة: {optional}."
+      },
+      "stripe_api": {
+        "title": "Stripe قابل المفتاح ({kind})",
+        "body": "اتفحص مباشرة مع Stripe من السيرفر. ما بيظهر أي مفتاح ولا جزء منه."
+      },
+      "webhook_endpoint": {
+        "title": "نقطة استقبال الـ Webhook لهذا الموقع",
+        "body": "في Stripe نقطة استقبال لـ {host}/api/billing/webhook (الحالة: {status})."
+      },
+      "webhook_version": {
+        "title": "إصدار API للـ Webhook: {version}",
+        "body": "لازم يكون من عائلة basil ‏(2025-03-31.basil أو أحدث): الكود بيقرأ شكل basil."
       }
     }
   },

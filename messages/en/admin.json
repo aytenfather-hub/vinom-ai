@@ -797,8 +797,8 @@
     "safe": "Payments stay closed until the «payments.live» switch is turned on. On the staging site a Stripe TEST key opens a test checkout only.",
     "checksTitle": "Checks",
     "webhookTitle": "Stripe webhook",
-    "webhookBody": "In the Stripe Dashboard (test mode first) add an endpoint with this URL, API version 2025-03-31.basil, and these events:",
-    "requiredNote": "The three highlighted events are required by Managed Payments (credits are granted only from them).",
+    "webhookBody": "In the Stripe Dashboard (test mode first) add an endpoint with this URL, a basil API version (2025-03-31.basil or later, e.g. 2025-08-27.basil), and these events:",
+    "requiredNote": "The three highlighted events are required by Managed Payments (credits are granted only from them). Also needed: invoice.paid (monthly credits of a plan), customer.subscription.updated / .deleted (plan changes and cancellations), charge.refunded (refunds take credits back). Recommended: customer.subscription.created, checkout.session.expired, charge.dispute.created / .closed (dispute alert to admins).",
     "state": {
       "ok": "OK",
       "missing": "Missing",
@@ -849,7 +849,19 @@
       },
       "webhook_events": {
         "title": "Webhook events",
-        "body": "Listed below with the endpoint address."
+        "body": "Missing in Stripe: {missing}. Recommended, not set: {optional}."
+      },
+      "stripe_api": {
+        "title": "Stripe accepts the key ({kind})",
+        "body": "Checked live with Stripe from this server. No key or part of it is shown."
+      },
+      "webhook_endpoint": {
+        "title": "Webhook endpoint for this site",
+        "body": "Stripe has an endpoint for {host}/api/billing/webhook (status: {status})."
+      },
+      "webhook_version": {
+        "title": "Webhook API version: {version}",
+        "body": "Must be a basil version (2025-03-31.basil or later): the code reads basil shapes."
       }
     }
   },

@@ -1,10 +1,24 @@
 /**
- * Runs once when the server starts. If the R2 settings are present, a background R2 connection check
- * (write → read → delete a tiny test file) is written to the runtime log: `[r2-selftest] OK …` or `FAILED …`.
- * It never delays startup and logs no keys. Without R2 settings it does nothing.
+ * Runs once when the server starts, in the background (never delays startup, logs no keys):
+ * - Stripe: `[stripe-selftest] …` key accepted?, test/live, webhook endpoint for this site, its API version, missing events.
+ *   Also `[stripe-env] …` which payment settings are present, by name only.
+ * - R2: write → read → delete a tiny test file: `[r2-selftest] OK …` or `FAILED …`.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  if (process.env.STRIPE_SECRET_KEY) {
+    const has = (n: string) => (process.env[n]?.trim() ? 'yes' : 'NO');
+    console.log(`[stripe-env] STRIPE_SECRET_KEY=${has('STRIPE_SECRET_KEY')} STRIPE_WEBHOOK_SECRET=${has('STRIPE_WEBHOOK_SECRET')} NEXT_PUBLIC_SITE_URL=${has('NEXT_PUBLIC_SITE_URL')} APP_ENV=${process.env.APP_ENV?.trim() || 'NOT SET'} SUPABASE=${has('SUPABASE_SECRET_KEY')}`);
+    void (async () => {
+      try {
+        const { stripeSetupCheck, formatStripeCheck } = await import('./lib/server/billing/stripe-check');
+        const r = await stripeSetupCheck();
+        (r.keyOk ? console.log : console.error)(formatStripeCheck(r));
+      } catch (e) {
+        console.error('[stripe-selftest] FAILED to run:', e instanceof Error ? e.message.slice(0, 120) : 'error');
+      }
+    })();
+  }
   if (!process.env.R2_ACCESS_KEY_ID || !process.env.R2_BUCKET) return;
   void (async () => {
     try {

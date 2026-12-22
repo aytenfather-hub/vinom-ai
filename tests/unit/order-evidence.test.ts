@@ -261,9 +261,90 @@ describe('webhook: order record links Stripe\'s official receipt, total = what S
       return {};
     });
     const out = await handleStripeEvent({ id: 'evt_r', type: 'charge.refunded', livemode: false, created: 1, data: { object: { id: 'ch_sub', payment_intent: 'pi_sub' } } });
-    expect(out).toBe('credit_notes:1');
+    expect(out).toBe('credit_notes:1,credits_removed:0'); // no credits ledger row for in_1 in this fixture
     expect(decodeURIComponent(calls.find((c) => c.url.includes('/invoice_payments'))!.url)).toContain('payment[payment_intent]=pi_sub');
     expect(issued[0]).toMatchObject({ p_kind: 'credit_note', p_original: 'doc-in', p_total: 2900 });
+  });
+});
+
+describe('webhook delivered twice / refunds / disputes', () => {
+  const ORDER = '22222222-2222-4222-8222-222222222222';
+  const paidCreditsEvent = {
+    id: 'evt_dup', type: 'checkout.session.completed', livemode: false, created: 1,
+    data: { object: { id: 'cs_dup', mode: 'payment', payment_status: 'paid', payment_intent: 'pi_dup', client_reference_id: 'u1', amount_total: 2640, currency: 'usd', metadata: { order_id: ORDER }, customer_details: {} } },
+  };
+  function setupCreditsOrder() {
+    fake.tables.billing_orders = [{
+      id: ORDER, user_id: 'u1', kind: 'credits', pack_id: 'pack-500', credits: 525, amount_minor: 2200, currency: 'USD',
+      status: 'pending', livemode: false, consent_at: '2026-12-20T09:00:00Z', terms_version: '2026-12-20', payment_ref: null, receipt_url: null,
+    }];
+    fake.tables.profiles = [{ user_id: 'u1', display_name: 'Layla', locale: 'en' }];
+    // the database as it really behaves: one ledger row per (kind, ref) — a second grant for the same payment is 23505
+    const grants = new Set<string>();
+    const docs: Record<string, unknown>[] = [];
+    rpcImpl.fn = async (name, args) => {
+      if (name === 'grant_credits') {
+        const key = `${args.p_kind}:${args.p_ref}`;
+        if (grants.has(key)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "credit_ledger_purchase_once"' } };
+        grants.add(key);
+        (fake.tables.credit_ledger ??= []).push({ user_id: args.p_user, kind: args.p_kind, amount: args.p_amount, ref: args.p_ref });
+        return { data: Number(args.p_amount), error: null };
+      }
+      if (name === 'issue_billing_document') {
+        const doc = { id: `doc${docs.length + 1}`, kind: args.p_kind, number: `TEST-VIN-2026-00000${docs.length + 1}`, issued_at: '2026-12-20T09:01:00Z', verify_token: 'd'.repeat(36), snapshot: args.p_snapshot, user_id: args.p_user, order_id: args.p_order, stripe_ref: args.p_stripe_ref, total_minor: args.p_total, currency: 'USD' };
+        docs.push(doc);
+        (fake.tables.billing_documents ??= []).push(doc);
+        return { data: doc, error: null };
+      }
+      if (name === 'revoke_purchase_credits') return { data: args.p_amount, error: null };
+      return { data: 1, error: null };
+    };
+    mockStripe((url) => (url.includes('/payment_intents/') ? { id: 'pi_dup', latest_charge: { id: 'ch_dup', receipt_url: 'https://pay.stripe.com/receipts/dup', payment_method_details: { card: { brand: 'visa', last4: '4242' } } } } : url.includes('/refunds') ? { data: [{ id: 're_dup', status: 'succeeded', amount: 1320, created: 1_800_100_000 }] } : {}));
+    return docs;
+  }
+
+  it('the same checkout.session.completed twice: credits granted once, one order record, no throw (Stripe gets 200 both times)', async () => {
+    const docs = setupCreditsOrder();
+    expect(await handleStripeEvent(paidCreditsEvent)).toBe('credits_granted');
+    await expect(handleStripeEvent(paidCreditsEvent)).resolves.toBeTypeOf('string');
+    expect(fake.tables.credit_ledger.filter((r) => r.ref === 'pi_dup')).toHaveLength(1);
+    expect(fake.tables.credit_ledger[0]).toMatchObject({ amount: 525, kind: 'purchase' });
+    expect(docs.filter((d) => d.kind === 'invoice')).toHaveLength(1);
+  });
+
+  it('the same event also arriving as async_payment_succeeded: still one grant', async () => {
+    setupCreditsOrder();
+    await handleStripeEvent(paidCreditsEvent);
+    await handleStripeEvent({ ...paidCreditsEvent, id: 'evt_dup2', type: 'checkout.session.async_payment_succeeded' });
+    expect(fake.tables.credit_ledger.filter((r) => r.ref === 'pi_dup')).toHaveLength(1);
+  });
+
+  it('a refund takes back the refunded share of the credits (half the money → half the credits), keyed by the refund id', async () => {
+    setupCreditsOrder();
+    await handleStripeEvent(paidCreditsEvent);
+    const out = await handleStripeEvent({ id: 'evt_rf', type: 'charge.refunded', livemode: false, created: 2, data: { object: { id: 'ch_dup', payment_intent: 'pi_dup' } } });
+    expect(out).toBe('credit_notes:1,credits_removed:263');
+    expect(fake.rpcs.find((r) => r.name === 'revoke_purchase_credits')?.args).toMatchObject({ p_user: 'u1', p_amount: 263, p_ref: 're_dup' });
+  });
+
+  it('a new dispute raises one critical admin alert; a lost dispute takes the credits back', async () => {
+    setupCreditsOrder();
+    await handleStripeEvent(paidCreditsEvent);
+    const dispute = { id: 'du_1', payment_intent: 'pi_dup', amount: 2640, currency: 'usd', reason: 'fraudulent', status: 'needs_response' };
+    expect(await handleStripeEvent({ id: 'evt_d1', type: 'charge.dispute.created', livemode: false, created: 3, data: { object: dispute } })).toBe('dispute_alerted');
+    const alert = fake.rpcs.find((r) => r.name === 'raise_admin_alert')!.args;
+    expect(alert).toMatchObject({ p_kind: 'payment_dispute', p_severity: 'critical', p_dedupe: 'dispute:du_1:created' });
+    const out = await handleStripeEvent({ id: 'evt_d2', type: 'charge.dispute.closed', livemode: false, created: 4, data: { object: { ...dispute, status: 'lost' } } });
+    expect(out).toBe('dispute_lost,credits_removed:525');
+    expect(fake.rpcs.filter((r) => r.name === 'revoke_purchase_credits').at(-1)?.args).toMatchObject({ p_ref: 'du_1', p_amount: 525 });
+  });
+
+  it('a won dispute only closes the alert loop: nothing removed', async () => {
+    setupCreditsOrder();
+    await handleStripeEvent(paidCreditsEvent);
+    const out = await handleStripeEvent({ id: 'evt_d3', type: 'charge.dispute.closed', livemode: false, created: 4, data: { object: { id: 'du_2', payment_intent: 'pi_dup', amount: 2640, currency: 'usd', status: 'won' } } });
+    expect(out).toBe('dispute_closed:won');
+    expect(fake.rpcs.find((r) => r.name === 'revoke_purchase_credits')).toBeUndefined();
   });
 });
 

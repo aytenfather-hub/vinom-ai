@@ -2,6 +2,7 @@ import 'server-only';
 import { appEnv, siteUrl } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
 import { isLiveKey, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, STRIPE_API_VERSION, managedPaymentsParams } from './stripe';
+import { REQUIRED_EVENTS, stripeSetupCheck, WEBHOOK_EVENTS, type StripeSetupCheck } from './stripe-check';
 
 /**
  * Payments readiness for the admin page: which settings are in place, by NAME only. No value, no part of a value
@@ -10,14 +11,7 @@ import { isLiveKey, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, STRIPE_API_VERSION, ma
 export type CheckState = 'ok' | 'missing' | 'warn' | 'info';
 export type ReadinessCheck = { id: string; state: CheckState; env?: string[]; where?: 'hostinger' | 'stripe' | 'admin'; detail?: Record<string, string | boolean> };
 
-/** The Stripe events the webhook handles (lib/server/billing/service.ts handleStripeEvent). */
-export const WEBHOOK_EVENTS = [
-  'checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
-  'checkout.session.expired', 'invoice.paid', 'customer.subscription.created', 'customer.subscription.updated',
-  'customer.subscription.deleted', 'charge.refunded',
-] as const;
-/** The three Managed Payments requires (fulfilment only from these). */
-export const REQUIRED_EVENTS = WEBHOOK_EVENTS.slice(0, 3);
+export { WEBHOOK_EVENTS, REQUIRED_EVENTS, NEEDED_EVENTS } from './stripe-check';
 
 const set = (name: string) => !!process.env[name]?.trim();
 
@@ -37,9 +31,30 @@ export async function paymentsReadiness(): Promise<{ checks: ReadinessCheck[]; w
     { id: 'emails', state: set('RESEND_API_KEY') && set('EMAIL_FROM') ? 'ok' : 'warn', env: ['RESEND_API_KEY', 'EMAIL_FROM'].filter((n) => !set(n)), where: 'hostinger' },
     { id: 'cron', state: set('CRON_SECRET') ? 'ok' : 'warn', env: ['CRON_SECRET'], where: 'hostinger' },
     { id: 'managed_payments', state: mp ? 'ok' : 'missing', detail: { version: STRIPE_API_VERSION, taxCode: PRODUCT_TAX_CODE, taxBehavior: PRICE_TAX_BEHAVIOR } },
-    { id: 'webhook_events', state: 'info', where: 'stripe' },
+    ...(await stripeChecks(key)),
   ];
   for (const c of checks) if (c.state === 'ok' && c.id !== 'app_env' && c.id !== 'emails') delete c.env;
   const ready = checks.every((c) => c.state !== 'missing');
   return { checks, webhookUrl: `${siteUrl()}/api/billing/webhook`, events: WEBHOOK_EVENTS, required: REQUIRED_EVENTS, ready };
 }
+
+/** What Stripe itself says (key accepted, webhook endpoint for this site, its API version and events): see stripe-check.ts. */
+async function stripeChecks(key: string): Promise<ReadinessCheck[]> {
+  if (!key) return [{ id: 'webhook_events', state: 'info', where: 'stripe', detail: { missing: '—', optional: '—' } }];
+  const r: StripeSetupCheck = await stripeSetupCheck().catch(() => ({ configured: true, mode: 'none', keyKind: 'none', keyOk: false, canReadEndpoints: false, webhook: null, otherHosts: [], error: 'network', at: '' }));
+  const out: ReadinessCheck[] = [{ id: 'stripe_api', state: r.keyOk ? 'ok' : 'missing', where: 'stripe', detail: { kind: r.keyKind === 'restricted' ? 'restricted key' : r.keyKind === 'secret' ? 'secret key' : r.error ?? 'error' } }];
+  if (!r.keyOk) return out;
+  if (!r.canReadEndpoints) return [...out, { id: 'webhook_endpoint', state: 'warn', where: 'stripe', detail: { host: new URL(siteUrl()).host, status: 'unknown: the key may not read webhook endpoints' } }];
+  const w = r.webhook;
+  if (!w) return [...out, { id: 'webhook_endpoint', state: 'missing', where: 'stripe', detail: { host: new URL(siteUrl()).host, status: r.otherHosts.length ? `none (endpoints on ${r.otherHosts.join(', ')})` : 'none' } }];
+  out.push({ id: 'webhook_endpoint', state: w.status === 'enabled' ? 'ok' : 'missing', where: 'stripe', detail: { host: w.host, status: w.status } });
+  out.push({ id: 'webhook_version', state: w.basil ? 'ok' : 'missing', where: 'stripe', detail: { version: w.apiVersion ?? '' } });
+  out.push({
+    id: 'webhook_events',
+    state: w.missingRequired.length || w.missingNeeded.length ? 'missing' : w.missingOptional.length ? 'warn' : 'ok',
+    where: 'stripe',
+    detail: { missing: [...w.missingRequired, ...w.missingNeeded].join(', ') || '—', optional: w.missingOptional.join(', ') || '—' },
+  });
+  return out;
+}
+
