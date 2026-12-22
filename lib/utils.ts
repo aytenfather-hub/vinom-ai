@@ -10,8 +10,9 @@ export function cn(...inputs: ClassValue[]) {
 export const l10n = (v: L10n | string | undefined, locale: string) => (typeof v === 'string' ? v : v ? (locale === 'ar' ? v.ar : v.en) : '');
 
 export const fmtNumber = (n: number, locale: string) => new Intl.NumberFormat(locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US').format(n);
-export const fmtMoney = (usd: number, locale: string, currency = 'USD') =>
-  new Intl.NumberFormat(locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', { style: 'currency', currency, maximumFractionDigits: usd % 1 ? 2 : 0 }).format(usd);
+// Prices read "$23" in both languages: the Arabic currency pattern ("23 US$") shows as "$US 23" inside RTL text.
+export const fmtMoney = (usd: number, _locale: string, currency = 'USD') =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: usd % 1 ? 2 : 0 }).format(usd);
 export const fmtDate = (iso: string, locale: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }) =>
   new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-US', opts).format(new Date(iso));
 export function fmtRelative(iso: string, locale: string) {

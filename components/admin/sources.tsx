@@ -19,7 +19,7 @@ export function SourcesPage() {
   const q = useAdmin<Report>('sources', { days });
   const d = q.data;
   const pct = (n: number) => (d?.total ? `${Math.round((n / d.total) * 100)}%` : '—');
-  const nf = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en');
+  const nf = new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en');
   const label = (s: string) => (t.has(`names.${s}`) ? t(`names.${s}`) : s);
 
   const srcCols: Column<Report['bySource'][number]>[] = [
