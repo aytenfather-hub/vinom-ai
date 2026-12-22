@@ -138,6 +138,9 @@ const iso = (unix?: number) => (unix ? new Date(unix * 1000).toISOString() : und
 /** One Stripe event. Every step is safe to repeat: Stripe retries, and events can arrive in any order. */
 export async function handleStripeEvent(ev: StripeEvent): Promise<string> {
   const o = ev.data.object;
+  // Every Checkout Session we open carries metadata.order_id + client_reference_id. A session without them (a Stripe
+  // test event, a payment link, another integration on the account) is not ours: answer 200 without touching the DB.
+  if (ev.type.startsWith('checkout.session.') && !str(obj(o.metadata).order_id) && !str(o.client_reference_id)) return 'not_ours';
   switch (ev.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':

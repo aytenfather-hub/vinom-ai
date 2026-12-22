@@ -200,7 +200,7 @@ describe('webhook: order record links Stripe\'s official receipt, total = what S
   it('async_payment_failed marks the pending order failed; nothing is granted', async () => {
     fake.tables.billing_orders = [{ id: 'o-f', user_id: 'u1', status: 'pending', stripe_session_id: 'cs_f', livemode: false }];
     mockStripe(() => ({}));
-    const out = await handleStripeEvent({ id: 'evt_f', type: 'checkout.session.async_payment_failed', livemode: false, created: 1, data: { object: { id: 'cs_f' } } });
+    const out = await handleStripeEvent({ id: 'evt_f', type: 'checkout.session.async_payment_failed', livemode: false, created: 1, data: { object: { id: 'cs_f', client_reference_id: 'u1', metadata: { order_id: 'o-f' } } } });
     expect(out).toBe('payment_failed');
     expect(fake.tables.billing_orders[0].status).toBe('failed');
     expect(fake.rpcs.find((r) => r.name === 'grant_credits')).toBeUndefined();
@@ -337,6 +337,15 @@ describe('webhook delivered twice / refunds / disputes', () => {
     const out = await handleStripeEvent({ id: 'evt_d2', type: 'charge.dispute.closed', livemode: false, created: 4, data: { object: { ...dispute, status: 'lost' } } });
     expect(out).toBe('dispute_lost,credits_removed:525');
     expect(fake.rpcs.filter((r) => r.name === 'revoke_purchase_credits').at(-1)?.args).toMatchObject({ p_ref: 'du_1', p_amount: 525 });
+  });
+
+  it('a Stripe test event (session without our order id) gets 200 "not_ours" and never touches the database', async () => {
+    const before = fake.queries.length;
+    for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired']) {
+      expect(await handleStripeEvent({ id: 'evt_t', type, livemode: false, created: 1, data: { object: { id: 'cs_test_fixture', mode: 'payment', payment_status: 'paid', metadata: {} } } })).toBe('not_ours');
+    }
+    expect(fake.queries.length).toBe(before);
+    expect(fake.rpcs).toHaveLength(0);
   });
 
   it('a won dispute only closes the alert loop: nothing removed', async () => {
