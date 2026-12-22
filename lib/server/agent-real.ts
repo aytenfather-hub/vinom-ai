@@ -14,6 +14,7 @@ import {
   patchConversation, postBody, patchBody, reprice, say, startChat, startConversation, step, takeIdea, writerBrief,
   type Conversation, type ShotQuoter, type SmartTurn,
 } from './agent';
+import { effectivePlanId, PLAN_COLUMNS } from '@/lib/plan-grant';
 
 /**
  * AI Director on Supabase (table agent_conversations, RLS: own rows only). The routes call these with the
@@ -61,8 +62,8 @@ export async function listConversationsReal(userId: string) {
 
 /** Price of each shot for this user: their plan + the live table (0 when the model cannot take the settings). */
 export async function realQuoter(userId: string): Promise<{ quoter: ShotQuoter; modelOk: (slug: string) => boolean }> {
-  const [live, sub] = await Promise.all([liveCatalog(), db().from('subscriptions').select('plan_id').eq('user_id', userId).maybeSingle()]);
-  const plan = getPlan((sub.data?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+  const [live, sub] = await Promise.all([liveCatalog(), db().from('subscriptions').select(PLAN_COLUMNS).eq('user_id', userId).maybeSingle()]);
+  const plan = getPlan(effectivePlanId(sub.data));
   const modelOk = (slug: string) => {
     const lm = live.models[slug];
     const m = getModel(slug);

@@ -118,8 +118,17 @@ export async function grantCredits(actor: Actor, userId: string, delta: number, 
 export async function setPlan(actor: Actor, userId: string, planId: string, reason: string) {
   if (!UUID.test(userId)) return 'not_found';
   if (!isPlanId(planId)) return 'invalid_plan';
-  const { data, error } = await createServiceClient().rpc('admin_set_plan', { p_actor: actorId(actor), p_user: userId, p_plan: planId as Database['public']['Enums']['plan_id'], p_reason: reason });
+  const sb = createServiceClient();
+  const { data, error } = await sb.rpc('admin_set_plan', { p_actor: actorId(actor), p_user: userId, p_plan: planId as Database['public']['Enums']['plan_id'], p_reason: reason });
   if (error) throw error;
+  // admin_set_plan keeps greatest(old end, now + 30 days): from Free (stored as ending ~100 years ahead) that made a
+  // 30-day grant permanent. A plan given here lasts 30 days from now; back on Free it is open-ended again.
+  // Only for plans with no Stripe subscription: a paid plan keeps the dates Stripe sends.
+  if (data !== 'unchanged') {
+    const days = planId === 'free' ? 100 * 365 : 30;
+    const { error: endErr } = await sb.from('subscriptions').update({ current_period_end: new Date(Date.now() + days * 864e5).toISOString() }).eq('user_id', userId).is('stripe_subscription_id', null);
+    if (endErr) throw endErr;
+  }
   return data as string;
 }
 

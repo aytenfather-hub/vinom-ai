@@ -239,6 +239,7 @@
     "monthly": "شهري",
     "yearly": "سنوي",
     "renewsOn": "تتجدد في {date}",
+    "granted": "منحة من ⁦VINOM⁩ · بدون دفع",
     "noEndDate": "بدون تاريخ انتهاء",
     "endsOn": "تنتهي في {date}",
     "upgrade": "ترقية الباقة",

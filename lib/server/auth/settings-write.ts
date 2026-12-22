@@ -8,6 +8,7 @@ import { sniff } from '@/lib/server/media/sniff';
 import { plainPath, putObject, removeObjects, signObject } from '@/lib/server/storage';
 import { checkMediaSafety } from '@/lib/server/gen/safety';
 import type { PreferencesPatch, ProfileForm } from '@/components/settings/schemas';
+import { effectivePlanId, PLAN_COLUMNS } from '@/lib/plan-grant';
 
 /**
  * Settings writes for real accounts (the caller's own profile row only, through the service role with an explicit
@@ -88,8 +89,8 @@ export async function updateRealPreferences(userId: string, d: PreferencesPatch)
     const { imageResolution, resultsCount, ...rest } = d.defaults;
     const img = getModel(rest.imageModel), vid = getModel(rest.videoModel);
     if (!img || img.kind !== 'image' || !vid || vid.kind !== 'video') return no(400, 'invalid', 'model');
-    const { data: sub } = await sb.from('subscriptions').select('plan_id').eq('user_id', userId).maybeSingle();
-    const plan = getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+    const { data: sub } = await sb.from('subscriptions').select(PLAN_COLUMNS).eq('user_id', userId).maybeSingle();
+    const plan = getPlan(effectivePlanId(sub));
     if (plan.maxResolution !== '4K' && (rest.resolution === '4K' || imageResolution === '4K')) return no(403, 'resolution_locked', 'resolutionLocked');
     // the Free plan always carries the watermark: the server decides, not the client
     prefs.defaults = { ...obj(prefs.defaults), ...rest, watermark: plan.watermark ? true : rest.watermark };

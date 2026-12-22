@@ -111,8 +111,9 @@ export function useSessionActions() {
 }
 
 // ------------------------------------------------------------------ billing
-export function useBilling() {
-  return useQuery({ queryKey: sk.billing, queryFn: () => api<BillingData>('/api/settings/billing') });
+/** Demo cards and invoices (the demo store). Off on the real site, where that endpoint answers `coming_soon`. */
+export function useBilling(enabled = true) {
+  return useQuery({ queryKey: sk.billing, queryFn: () => api<BillingData>('/api/settings/billing'), enabled });
 }
 export function useBillingActions() {
   const qc = useQueryClient();

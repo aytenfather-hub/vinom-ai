@@ -17,6 +17,7 @@ import { rateLimit } from '@/lib/server/rate-limit';
 import { toUser } from '@/lib/server/auth/real';
 import { composeAndStore } from './compose-store';
 import type { AdMusic, AdShot } from './types';
+import { effectivePlanId, PLAN_COLUMNS } from '@/lib/plan-grant';
 
 /**
  * Product Ad («إعلان منتج»). Every paid step is an ordinary generation through startGeneration (server price,
@@ -57,8 +58,8 @@ const live = (r: Row) => shotsOf(r).filter((s) => !s.removed);
 const now = () => new Date().toISOString();
 
 async function planOf(userId: string) {
-  const { data: sub } = await createServiceClient().from('subscriptions').select('plan_id').eq('user_id', userId).maybeSingle();
-  return getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+  const { data: sub } = await createServiceClient().from('subscriptions').select(PLAN_COLUMNS).eq('user_id', userId).maybeSingle();
+  return getPlan(effectivePlanId(sub));
 }
 
 /** Server price of the whole ad for this user's plan: frames + clips of the shots kept + one music track. */

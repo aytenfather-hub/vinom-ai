@@ -96,6 +96,8 @@ export interface Subscription {
   currentPeriodEnd: ISODate;
   cancelAtPeriodEnd: boolean;
   createdAt: ISODate;
+  /** a paid plan given by an admin, with no Stripe subscription: no charge, ends on currentPeriodEnd */
+  granted?: boolean;
 }
 
 export type LedgerKind =

@@ -239,6 +239,7 @@
     "monthly": "Monthly",
     "yearly": "Yearly",
     "renewsOn": "renews {date}",
+    "granted": "Granted by VINOM · no charge",
     "noEndDate": "no end date",
     "endsOn": "ends {date}",
     "upgrade": "Upgrade plan",

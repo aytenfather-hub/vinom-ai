@@ -217,14 +217,14 @@ export function BillingSection() {
   const toastError = useToastError();
   const { data: me } = useMe();
   const { data: settings } = useSettings();
-  const billing = useBilling();
+  const demo = useDemoCheckout();
+  const billing = useBilling(demo); // demo cards/invoices only: on the real site this endpoint answers coming_soon
   const actions = useBillingActions();
   const subscribe = useSubscribe();
   const [planOpen, setPlanOpen] = React.useState(false);
   const [cardOpen, setCardOpen] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [removeCard, setRemoveCard] = React.useState<PaymentMethod | null>(null);
-  const demo = useDemoCheckout();
   const openModal = useUi((s) => s.openModal);
   const qc = useQueryClient();
   const tr = useTranslations('settings.billing.real');
@@ -269,7 +269,9 @@ export function BillingSection() {
               {sub.cancelAtPeriodEnd ? <Badge variant="warning">{t('billing.cancels', { date: fmtDate(sub.currentPeriodEnd, locale) })}</Badge> : <Badge variant="success">{t(`billing.status.${sub.status}`)}</Badge>}
             </div>
             <p className="mt-2 t-body text-text-muted">
-              {free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : (
+              {free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : sub.granted ? (
+                <span data-testid="plan-granted">{t('billing.granted')} · {isOpenEnded(sub.currentPeriodEnd) ? t('billing.noEndDate') : t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}</span>
+              ) : (
                 <>
                   <span className="font-mono text-text" dir="ltr">{fmtMoney(price, locale)}</span>{t('billing.perMonth')} · {t(`billing.${sub.interval}`)} · {isOpenEnded(sub.currentPeriodEnd) ? t('billing.noEndDate') : sub.cancelAtPeriodEnd ? t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) }) : t('billing.renewsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}
                 </>
@@ -280,7 +282,7 @@ export function BillingSection() {
           <div className="flex flex-wrap gap-2">
             {free ? (
               <Button variant="primary" onClick={() => (demo ? setPlanOpen(true) : openModal('upgrade'))} data-testid="change-plan">{t('billing.upgrade')}</Button>
-            ) : (
+            ) : sub.granted && !demo ? null /* an admin-given plan: nothing to cancel in Stripe */ : (
               <>
                 {demo ? <Button onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.changePlan')}</Button> : null}
                 {sub.cancelAtPeriodEnd ? (

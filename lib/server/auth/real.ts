@@ -11,6 +11,7 @@ import { getPlan } from '@/config/plans';
 import { defaultPrefs } from '@/lib/server/seed';
 import { currentAal, isMfaPending } from '@/lib/server/auth/mfa';
 import type { Me, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
+import { effectivePlanId, isGrantedPlan } from '@/lib/plan-grant';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]; useCase?: string };
@@ -145,13 +146,17 @@ export async function buildRealMe(user: User): Promise<Me | null> {
     lifetimeSpent: wallet.data.lifetime_spent,
     lastDailyGrant: wallet.data.last_daily_grant ?? undefined,
   };
+  // an admin-given plan ends on its date (lib/plan-grant.ts); after that the account is on Free
+  const planId = effectivePlanId(sub.data);
+  const grantEnded = planId !== sub.data.plan_id;
   const s: Subscription = {
     id: sub.data.id,
     userId: id,
-    planId: sub.data.plan_id,
+    planId,
     interval: sub.data.interval === 'year' ? 'yearly' : 'monthly',
-    status: sub.data.status,
-    currentPeriodEnd: sub.data.current_period_end,
+    status: grantEnded ? 'active' : sub.data.status,
+    currentPeriodEnd: grantEnded ? new Date(Date.now() + 100 * 365 * 864e5).toISOString() : sub.data.current_period_end,
+    granted: !grantEnded && isGrantedPlan(sub.data),
     cancelAtPeriodEnd: sub.data.cancel_at_period_end,
     createdAt: sub.data.created_at,
   };

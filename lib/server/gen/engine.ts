@@ -37,6 +37,7 @@ import { liveOrAdmin } from './characters-gate';
 import { AD_DURATIONS, AD_MODEL, adAspect, adProviderPrompt } from '@/lib/catalog/ad-styles';
 import { characterPrompt, hasMention, planCharacterRefs } from '@/lib/characters/prompt';
 import { noteFirstUse } from '@/lib/server/billing/evidence';
+import { effectivePlanId, PLAN_COLUMNS } from '@/lib/plan-grant';
 
 /**
  * Real generation pipeline (step 2.4).
@@ -417,8 +418,8 @@ export async function startGeneration(
 
   // authoritative price (live table)
   const sb = createServiceClient();
-  const { data: sub } = await sb.from('subscriptions').select('plan_id').eq('user_id', user.id).maybeSingle();
-  const plan = getPlan((sub?.plan_id ?? 'free') as Parameters<typeof getPlan>[0]);
+  const { data: sub } = await sb.from('subscriptions').select(PLAN_COLUMNS).eq('user_id', user.id).maybeSingle();
+  const plan = getPlan(effectivePlanId(sub));
   // Free-plan watermark (flag gen.watermark): decided here on the server, never taken from the client
   delete params._wm;
   // product-ad parts are marked once, on the joined ad (a mark on each frame would be animated and zoomed)
