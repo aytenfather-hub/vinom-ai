@@ -8,11 +8,11 @@ export async function CompanyCard({ className }: { className?: string }) {
   const locale = await getLocale();
   const L = locale === 'ar' ? 'ar' : 'en';
   const rows: [string, React.ReactNode][] = [
-    [t('legalName'), <span key="n" dir="ltr">{COMPANY.legalName}</span>],
+    [t('legalName'), <span key="n" dir="ltr" lang="en" translate="no">{COMPANY.legalName}</span>],
     [t('tradingName'), <span key="b" dir="ltr">VINOM · VINOM AI</span>],
     [t('number'), <span key="c" dir="ltr" className="font-mono">{COMPANY.number}</span>],
     [t('registered'), COMPANY.jurisdiction[L]],
-    ...(COMPANY.address ? [[t('office'), L === 'ar' ? <span key="a"><bdi dir="ltr">{REGISTERED_OFFICE_LINES}</bdi>، {COMPANY.addressParts.country.ar}</span> : <span key="a">{COMPANY.address}</span>] as [string, React.ReactNode]] : []),
+    ...(COMPANY.address ? [[t('office'), L === 'ar' ? <span key="a"><bdi dir="ltr" lang="en" translate="no">{REGISTERED_OFFICE_LINES}</bdi>، {COMPANY.addressParts.country.ar}</span> : <span key="a">{COMPANY.address}</span>] as [string, React.ReactNode]] : []),
     [t('email'), <a key="e" href={`mailto:${COMPANY.email.support}`} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.email.support}</a>],
     [t('website'), <a key="w" href={COMPANY.site} dir="ltr" className="font-semibold text-text underline underline-offset-4">{COMPANY.host}</a>],
   ];

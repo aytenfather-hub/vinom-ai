@@ -34,7 +34,7 @@ export function OrdersPage() {
   const cols: Column<OrderRow>[] = [
     { key: 'id', header: t('col.order'), cell: (o) => <Mono className="text-text">{o.id.slice(0, 8)}</Mono> },
     { key: 'customer', header: t('col.customer'), cell: (o) => <span className="line-clamp-1 max-w-[220px]" dir="ltr">{o.email ?? o.userId}</span> },
-    { key: 'product', header: t('col.product'), cell: (o) => <span className="line-clamp-1 max-w-[220px]" dir="ltr">{o.product}</span> },
+    { key: 'product', header: t('col.product'), cell: (o) => <span className="line-clamp-1 max-w-[220px]" dir="ltr" lang="en">{o.product}</span> },
     { key: 'amount', header: t('col.amount'), cell: (o) => <span className="font-mono text-[13px]" dir="ltr">{money(o.amountMinor, o.currency)}</span> },
     { key: 'status', header: tc('status'), cell: (o) => <span className="flex items-center gap-1.5"><StatusBadge status={o.status} />{!o.livemode ? <Badge variant="warning">{t('test')}</Badge> : null}</span> },
     { key: 'used', header: t('col.firstUse'), cell: (o) => (o.firstUsedAt ? <When iso={o.firstUsedAt} /> : <span className="text-text-muted">{t('notUsed')}</span>) },

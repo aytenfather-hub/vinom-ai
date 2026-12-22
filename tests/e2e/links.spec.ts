@@ -8,13 +8,14 @@ import fs from 'node:fs';
  */
 test('no broken internal links', async ({ baseURL }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop only');
+  test.setTimeout(15 * 60_000); // hundreds of links, one by one (a dev server compiles each page on first visit)
   const dir = '.e2e-cache/links';
   test.skip(!fs.existsSync(dir), 'run routes.spec first');
   const byUser: Record<'pro' | 'admin', Set<string>> = { pro: new Set(), admin: new Set() };
   for (const f of fs.readdirSync(dir)) {
     for (const l of JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')) as string[]) {
       const href = l.split('#')[0];
-      byUser[/^(\/ar)?\/admin(\/|$|\?)/.test(href) ? 'admin' : 'pro'].add(href);
+      byUser[/^(\/(ar|en))?\/admin(\/|$|\?)/.test(href) ? 'admin' : 'pro'].add(href);
     }
   }
   const broken: string[] = [];

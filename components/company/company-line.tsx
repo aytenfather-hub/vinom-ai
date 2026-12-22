@@ -19,5 +19,6 @@ export function CompanyLine({ locale, className }: { locale: string; className?:
 const LATIN_RUN = /([A-Za-z0-9][A-Za-z0-9 .,\-]*[A-Za-z0-9])/g;
 function LtrIslands({ text }: { text: string }) {
   const parts = text.split(LATIN_RUN);
-  return <>{parts.map((p, i) => (i % 2 === 1 && /[A-Za-z]/.test(p) ? <bdi key={i} dir="ltr">{p}</bdi> : p))}</>;
+  // translate="no": the legal name and the Companies House address stay exactly as registered (no browser translation)
+  return <>{parts.map((p, i) => (i % 2 === 1 && /[A-Za-z]/.test(p) ? <bdi key={i} dir="ltr" lang="en" translate="no">{p}</bdi> : p))}</>;
 }

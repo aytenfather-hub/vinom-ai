@@ -38,6 +38,17 @@ import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots,
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const isActive = (g?: Generation) => !!g && (g.status === 'queued' || g.status === 'running');
 const VIDEO_MODELS = models.filter((m) => m.kind === 'video' && !m.comingSoon && m.slug !== 'wan-animate').map((m) => m.slug);
+/** the resolutions a model really makes (Kling 2.5 Turbo Pro: 1080p only), in the film's order */
+const resOf = (model: string): FilmData['settings']['resolution'][] => {
+  const r: string[] = models.find((m) => m.slug === model)?.resolutions ?? [];
+  const ok = FILM_RESOLUTIONS.filter((x) => !r.length || r.includes(x));
+  return ok.length ? ok : [...FILM_RESOLUTIONS];
+};
+/** settings with a resolution the chosen model supports (an older project may hold one it does not: it was priced at 400) */
+const fitSettings = (f: FilmData['settings']): FilmData['settings'] => {
+  const ok = resOf(f.model);
+  return ok.includes(f.resolution) ? f : { ...f, resolution: ok[0] };
+};
 const keyframeParams = (aspect: string) => ({ model: 'flux-schnell', resolution: '1K', aspectRatio: aspect, numImages: 1 });
 
 export function FilmEditor({ id }: { id: string }) {
@@ -55,7 +66,7 @@ function Editor({ project }: { project: FilmProject }) {
   const save = useSaveFilm(project.id);
   const create = useCreateGeneration();
   const chars = useFilmCharacters();
-  const [data, setData] = React.useState<Pick<FilmData, 'scenes' | 'settings'>>({ scenes: project.data.scenes, settings: project.data.settings });
+  const [data, setData] = React.useState<Pick<FilmData, 'scenes' | 'settings'>>({ scenes: project.data.scenes, settings: fitSettings(project.data.settings) });
   const [name, setName] = React.useState(project.name);
   const [editingName, setEditingName] = React.useState(false);
   const [selected, setSelected] = React.useState<string | null>(project.data.scenes[0]?.shots[0]?.id ?? null);
@@ -202,7 +213,7 @@ function Editor({ project }: { project: FilmProject }) {
         )}
         <span className="t-caption text-text-muted" aria-live="polite" data-testid="film-save-state">{save.isPending ? t('editor.saving') : save.isError ? t('editor.saveError') : save.isSuccess ? t('editor.saved') : ''}</span>
         <span className="hidden font-mono text-[12px] text-text-muted sm:inline" dir="ltr">{shots.length} · {total}s</span>
-        <FilmSettings value={data.settings} onChange={(settings) => setData((d) => ({ ...d, settings }))} />
+        <FilmSettings value={data.settings} onChange={(settings) => setData((d) => ({ ...d, settings: fitSettings(settings) }))} />
         <Button variant="secondary" size="sm" onClick={generateAll} disabled={sum.loading} data-testid="generate-all">
           <Sparkles />{t('editor.generateAll')}
           {pending.length > 0 && <Credits value={sum.total} className="text-ember-ink" />}
@@ -339,7 +350,7 @@ function FilmSettings({ value, onChange }: { value: FilmData['settings']; onChan
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.model')}</div>
           <Select value={value.model} onValueChange={(model) => onChange({ ...value, model })} ariaLabel={t('settings.model')} options={VIDEO_MODELS.map((m) => ({ value: m, label: models.find((x) => x.slug === m)?.name ?? m }))} /></div>
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.resolution')}</div>
-          <OptionChips value={value.resolution} onChange={(resolution) => onChange({ ...value, resolution })} options={[...FILM_RESOLUTIONS]} ariaLabel={t('settings.resolution')} locked={locked} onLocked={() => openModal('upgrade', { reason: 'resolution_locked' })} /></div>
+          <OptionChips value={value.resolution} onChange={(resolution) => onChange({ ...value, resolution })} options={resOf(value.model)} ariaLabel={t('settings.resolution')} locked={locked} onLocked={() => openModal('upgrade', { reason: 'resolution_locked' })} /></div>
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.aspect')}</div>
           <OptionChips value={value.aspectRatio} onChange={(aspectRatio) => onChange({ ...value, aspectRatio })} options={[...FILM_ASPECTS]} ariaLabel={t('settings.aspect')} /></div>
       </PopoverContent>

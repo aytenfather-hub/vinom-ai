@@ -7,7 +7,7 @@ const routes = (routesModule as unknown as Route[]).filter((r) => !r.path.includ
 const locales = ['', '/ar'];
 
 /** Latin words allowed on Arabic pages (brand, models, units, tech). */
-const LATIN_ALLOW = /^(VINOM|AI|Ember|Image|Motion|Lumen|XL|Inkline|Edit|Drift|Cinema|Pulse|Fast|Atlas|Mimic|Voxa|Score|Foley|Kling|Veo|Google|Seedance|Flux|Apple|Google|TikTok|UGC|TV|Spot|Hyper|Commercial|Unboxing|API|REST|JSON|PDF|VAT|URL|PNG|JPG|MP4|MP3|WAV|LUT|FPS|HD|ID|OK|Pro|Free|Basic|Ultimate|Business|Demo|Beta|New|K|px|cr|USD|SAR|AED|EGP|curl|JavaScript|Python|Node|Bearer|POST|GET|DELETE|PATCH|v1|Instagram|YouTube|X|Visa|Mastercard|Stripe|Supabase|Vercel|Cloudflare|TOTP|QR|Authenticator|SDK|CSV|ZIP|Lottie|WebGL|GSAP|Unbounded|Alexandria|Inter|IBM|Plex|Sans|Arabic|Mono|JetBrains|Layla|Haddad|Sara|Omar|Nora|Rami|Captain|layla|creates|Gmail|iOS|Android|Chrome|Safari|Firefox|Windows|macOS|Linux|iPhone|Mac|PC)$/i;
+const LATIN_ALLOW = /^(VINOM|AI|Ember|Image|Motion|Lumen|XL|Inkline|Edit|Drift|Cinema|Pulse|Fast|Atlas|Mimic|Voxa|Score|Foley|Kling|Veo|Google|Seedance|Flux|Apple|Google|TikTok|UGC|TV|Spot|Hyper|Commercial|Unboxing|API|REST|JSON|PDF|VAT|URL|PNG|JPG|MP4|MP3|WAV|LUT|FPS|HD|ID|OK|Pro|Free|Basic|Ultimate|Business|Demo|Beta|New|K|px|cr|USD|SAR|AED|EGP|curl|JavaScript|Python|Node|Bearer|POST|GET|DELETE|PATCH|v1|Instagram|YouTube|X|Visa|Mastercard|Stripe|Supabase|Vercel|Cloudflare|TOTP|QR|Authenticator|SDK|CSV|ZIP|Lottie|WebGL|GSAP|Unbounded|Alexandria|Inter|IBM|Plex|Sans|Arabic|Mono|JetBrains|Layla|Haddad|Sara|Omar|Nora|Rami|Captain|layla|creates|Nano|Banana|ElevenLabs|Bria|Expand|Muse|Topaz|Upscale|Background|Remover|Flash|Music|Sound|Effects|Gemini|Omni|Grok|Imagine|MiniMax|Lite|Wan|Animate|Seedream|Kontext|Lemon|Squeezy|LLC|Link|Rival|Shop|Ltd|Shelton|Street|Covent|Garden|London|United|Kingdom|Gmail|iOS|Android|Chrome|Safari|Firefox|Windows|macOS|Linux|iPhone|Mac|PC)$/i;
 
 async function signIn(page: Page, as: 'pro' | 'admin') {
   const r = await page.request.post('/api/auth/demo', { data: { as } });
@@ -46,7 +46,8 @@ async function untranslated(page: Page, who: string): Promise<string[]> {
   return page.evaluate(({ allowSrc, content }) => {
     const allow = new RegExp(allowSrc, 'i');
     const isUgc = (t: string) => content.some((c) => t.startsWith(c) || c.startsWith(t.slice(0, 40)));
-    const technical = /^(·\s*)?(\S+@\S+\.\S+|https?:\/\/\S+|@?[\w.-]+\.[\w.-]+|[a-z0-9]+(_[a-z0-9]+)+|\d{3} [A-Z][\w ]+)$/;
+    // emails, links, file names, ids and slugs (veo-3-1-lite), HTTP status lines, and TypeScript types in API docs
+    const technical = /^(·\s*)?(\S+@\S+\.\S+|https?:\/\/\S+|@?[\w.-]+\.[\w.-]+|[a-z0-9]+([_-][a-z0-9]+)+|\d{3} [A-Z][\w ]+|[{[][^\u0600-\u06FF]*[\]}](\[\])?( \| \w+(\[\])?)*)$/;
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n: Node | null;
