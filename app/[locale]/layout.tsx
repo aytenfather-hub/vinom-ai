@@ -2,7 +2,6 @@ import { dataMode } from '@/lib/env';
 import { SITE_ORIGIN } from '@/lib/seo/index-policy';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { cookies } from 'next/headers';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { pickMessages } from '@/components/providers/scoped-messages';
@@ -14,6 +13,7 @@ import { organizationJsonLd } from '@/config/company';
 
 const ORG_LD = JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c');
 import '../globals.css';
+import { SITE_MEDIA_ORIGIN } from '@/lib/site-media';
 
 export const viewport: Viewport = {
   themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#0B0A0F' }, { media: '(prefers-color-scheme: light)', color: '#F6F3EC' }],
@@ -30,7 +30,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: t('meta.title'), template: `%s · VINOM AI` },
     description: t('meta.description'),
     applicationName: 'VINOM AI',
-    icons: { icon: '/icon.svg', apple: '/brand/vinom-mark-1024.png' },
+    // favicon.ico first: Google's result icon reads it (a multiple of 48 px); then SVG and PNG for browsers and phones
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '48x48' },
+        { url: '/icon.svg', type: 'image/svg+xml' },
+        { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    },
+    manifest: '/manifest.webmanifest',
     openGraph: { siteName: 'VINOM AI', images: ['/brand/vinom-mark-dark-1024.png'] },
   };
 }
@@ -41,30 +50,33 @@ export function generateStaticParams() {
 
 // weak device or data saver → html[data-lite]: lighter glass blur and no scroll blur on the hero wall (CSS only)
 const LITE_SCRIPT = `(function(){try{var n=navigator,c=n.connection||{};if(c.saveData||(n.deviceMemory&&n.deviceMemory<4)||(n.hardwareConcurrency&&n.hardwareConcurrency<4))document.documentElement.dataset.lite='true'}catch(e){}})();`;
-const THEME_SCRIPT = `(function(){try{var d=document.documentElement;var t=d.dataset.themePref;if(t==='system'){d.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}}catch(e){}})();`;
+/**
+ * Visitor preferences, applied before the first paint from their cookies, so the HTML itself is the same for
+ * everyone (public pages can be cached by the CDN): theme (dark/light/system), reduced motion, and whether the
+ * cookie choice was already made (the banner is in the HTML and hides at once when it was), and the language of the
+ * page as the remembered language (a bare "/" opens in it; the cached page itself sends no Set-Cookie).
+ */
+const PREFS_SCRIPT = `(function(){try{var d=document.documentElement,c=document.cookie;var m=c.match(/(?:^|; )vinom_theme=(dark|light|system)/);var p=m?m[1]:'dark';d.dataset.themePref=p;d.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p;if(/(?:^|; )vinom_rm=1/.test(c))d.dataset.reduceMotion='true';var k=c.match(/(?:^|; )vinom_consent=v1\\.[01]\\.(\\d{9,11})/);if(k&&Date.now()/1000-Number(k[1])<15724800)d.dataset.consent='1';var L=d.lang;if(c.indexOf('VINOM_LOCALE='+L)<0)document.cookie='VINOM_LOCALE='+L+';path=/;max-age=31536000;samesite=lax'}catch(e){}})();`;
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await pickMessages('base');
-  const jar = await cookies();
-  const themePref = jar.get('vinom_theme')?.value ?? 'dark';
-  const theme = themePref === 'light' ? 'light' : 'dark';
-  const reduceMotion = jar.get('vinom_rm')?.value === '1';
   const demoMode = dataMode() === 'demo';
   return (
-    <html lang={locale} dir={dirOf(locale)} data-theme={theme} data-theme-pref={themePref} data-reduce-motion={reduceMotion ? 'true' : undefined} className={fontVars} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} data-theme="dark" data-theme-pref="dark" className={fontVars} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
         {/* every page shows media from the storage host: open that connection while the HTML is still arriving */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL ? <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} /> : null}
-        {themePref === 'system' ? <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /> : null}
+        {SITE_MEDIA_ORIGIN && SITE_MEDIA_ORIGIN !== process.env.NEXT_PUBLIC_SUPABASE_URL ? <link rel="preconnect" href={SITE_MEDIA_ORIGIN} /> : null}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_LD }} />
       </head>
       <body>
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <Providers locale={locale} reduceMotion={reduceMotion} demoMode={demoMode}>
+          <Providers locale={locale} demoMode={demoMode}>
             {children}
             <ConsentMount />
           </Providers>

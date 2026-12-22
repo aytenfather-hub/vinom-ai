@@ -4,15 +4,32 @@
  *  - vinom-media-v1   : hashed app files (/_next/static), fonts, brand art, public showcase images.
  *  - vinom-private-v1 : the signed-in person's own images. Signed URLs change on every API call, so the cache
  *                       key is the file path WITHOUT the token. Emptied on sign-out (message 'signed-out').
- * Never touched: page HTML, /api, anything that is not a GET, and video/audio (they stream with Range requests
- * and are served by the browser's own HTTP cache, which keeps public media for a year).
+ *  - vinom-video-v1   : public showcase clips (site-media), capped on their own at ~120 MB / 12 MB a clip. The
+ *                       browser plays them with Range requests: the first play streams from the network as usual
+ *                       and, on a fast connection without data saver, the whole clip is then stored once; later
+ *                       plays (this page or another) are answered from the device, range by range.
+ *  - vinom-pages-v1  : the last copy of each PUBLIC page (home, pricing, models, …), at most 40. Pages always come
+ *                       from the network first; the copy is used only when there is no network, or when the CDN
+ *                       answers "busy" (429/502/503/504) — then the visitor sees the page instead of a blank screen.
+ *                       Signed-in pages (studio, admin, settings, login…) are never stored. With no copy at all,
+ *                       a tiny page says the site is busy and retries by itself.
+ * Never touched: /api, anything that is not a GET, and private (signed) video/audio.
  */
 const MEDIA = 'vinom-media-v1';
 const PRIV = 'vinom-private-v1';
-const KEEP = [MEDIA, PRIV];
+const VIDEO = 'vinom-video-v1';
+const PAGES = 'vinom-pages-v1';
+const KEEP = [MEDIA, PRIV, VIDEO, PAGES];
+const PAGES_MAX = 40;
+// pages that depend on who is signed in: never stored, never served from the device
+const PRIVATE_PAGE = /^\/(?:(?:ar|en)\/)?(app|admin|explore|u|login|signup|onboarding|verify-email|reset-password|forgot-password|dev)(\/|$)/;
 const CAP = 300 * 1024 * 1024;
+const VIDEO_CAP = 120 * 1024 * 1024;
+const VIDEO_ITEM_MAX = 12 * 1024 * 1024;
 const ITEM_MAX = 25 * 1024 * 1024;
 const STORAGE = 'https://jbtlawklmzmdbatrnxlw.supabase.co';
+// site files moved to another host (R2 public domain): registered as /sw.js?media=<origin>, files under /site-media/…
+const MEDIA_ORIGIN = (() => { try { const m = new URL(self.location.href).searchParams.get('media'); return m ? new URL(m).origin : ''; } catch (e) { return ''; } })();
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -26,10 +43,51 @@ self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'signed-out') e.waitUntil(caches.delete(PRIV));
 });
 
+/** Page loads: network first, always. The stored copy only when offline or the CDN is busy. */
+async function serveNavigation(e) {
+  const req = e.request;
+  const url = new URL(req.url);
+  const isPublic = !PRIVATE_PAGE.test(url.pathname);
+  const key = url.origin + url.pathname; // the query (utm_…) does not change a public page
+  let res;
+  try {
+    res = await fetch(req);
+  } catch (err) {
+    const copy = isPublic && (await (await caches.open(PAGES)).match(key));
+    return copy || busyPage(url, true);
+  }
+  if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) {
+    const copy = isPublic && (await (await caches.open(PAGES)).match(key));
+    return copy || busyPage(url, false);
+  }
+  const cc = res.headers.get('cache-control') || '';
+  // only the shared, cacheable version of a public page (never one made for a signed-in person)
+  if (isPublic && res.status === 200 && res.type === 'basic' && /s-maxage|public/.test(cc) && !/private|no-store/.test(cc)) {
+    const copy = res.clone();
+    e.waitUntil((async () => {
+      const c = await caches.open(PAGES);
+      await c.put(key, copy);
+      const keys = await c.keys();
+      for (let i = 0; i < keys.length - PAGES_MAX; i++) await c.delete(keys[i]); // oldest first
+    })().catch(() => {}));
+  }
+  return res;
+}
+
+/** No copy of the page on this device: a light page that retries by itself (never a blank screen). */
+function busyPage(url, offline) {
+  const ar = !/^\/en(\/|$)/.test(url.pathname);
+  const t = ar
+    ? { dir: 'rtl', lang: 'ar', h: offline ? 'ما في اتصال بالإنترنت' : 'الموقع مشغول لحظة', p: offline ? 'نعيد المحاولة أول ما يرجع الاتصال…' : 'نعيد المحاولة تلقائياً خلال ثوانٍ…', b: 'حاول الآن' }
+    : { dir: 'ltr', lang: 'en', h: offline ? 'You are offline' : 'VINOM is busy for a moment', p: offline ? 'We will try again as soon as you are back online…' : 'Retrying automatically in a few seconds…', b: 'Try now' };
+  const html = `<!doctype html><html lang="${t.lang}" dir="${t.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>VINOM AI</title><style>html{background:#0B0A0F;color:#F6F3EC;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}body{min-height:100vh;margin:0;display:grid;place-items:center;text-align:center;padding:24px}.m{width:56px;height:56px;border-radius:14px;background:#FF4A1C;margin:0 auto 20px;display:grid;place-items:center;color:#0B0A0F;font-weight:800;font-size:28px}h1{font-size:20px;margin:0 0 8px}p{opacity:.7;margin:0 0 20px}button{background:#FF4A1C;color:#0B0A0F;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700}</style></head><body><main><div class="m">V</div><h1>${t.h}</h1><p>${t.p}</p><button onclick="location.reload()">${t.b}</button></main><script>(function(){var n=Number(sessionStorage.getItem('vinom_busy')||0);if(n<6){sessionStorage.setItem('vinom_busy',n+1);setTimeout(function(){location.reload()},(3000+Math.random()*3000)*(n+1))}addEventListener('online',function(){location.reload()})})()</script></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '5' } });
+}
+
 /** Which cache (and key) a request belongs to, or null to leave it alone. */
 function route(req) {
   if (req.method !== 'GET' || req.headers.has('range')) return null;
-  if (req.destination === 'video' || req.destination === 'audio' || req.destination === 'document') return null;
+  if (req.destination === 'video' || req.destination === 'audio' || req.destination === 'document') return null; // clips: serveVideo
   const u = new URL(req.url);
   if (u.origin === self.location.origin) {
     if (u.pathname.startsWith('/_next/static/')) return { cache: MEDIA, key: u.origin + u.pathname, fresh: true };
@@ -43,7 +101,19 @@ function route(req) {
   return null;
 }
 
+/** A public showcase clip (site-media bucket), keyed by its path. */
+function videoKey(req) {
+  if (req.method !== 'GET') return null;
+  const u = new URL(req.url);
+  const site = (u.origin === STORAGE && u.pathname.startsWith('/storage/v1/object/public/site-media/')) || (MEDIA_ORIGIN && u.origin === MEDIA_ORIGIN && u.pathname.startsWith('/site-media/'));
+  if (!site) return null;
+  return /\.(mp4|webm|mov)$/i.test(u.pathname) ? u.origin + u.pathname : null;
+}
+
 self.addEventListener('fetch', (e) => {
+  if (e.request.mode === 'navigate' && e.request.method === 'GET' && new URL(e.request.url).origin === self.location.origin) { e.respondWith(serveNavigation(e)); return; }
+  const vk = videoKey(e.request);
+  if (vk) { e.respondWith(serveVideo(e, vk)); return; }
   const r = route(e.request);
   if (!r) return;
   e.respondWith(serve(e, r));
@@ -87,7 +157,7 @@ function trim() {
   trimTimer = setTimeout(async () => {
     const all = [];
     let total = 0;
-    for (const name of KEEP) {
+    for (const name of [MEDIA, PRIV]) { // clips have their own cap (trimVideo)
       const c = await caches.open(name);
       for (const req of await c.keys()) {
         const res = await c.match(req);
@@ -101,6 +171,76 @@ function trim() {
     for (const it of all) {
       if (total <= CAP * 0.9) break;
       await it.c.delete(it.req);
+      total -= it.size;
+    }
+  }, 3000);
+}
+
+/** Answers a clip from the device when it is stored (the asked range as a 206), else from the network, then stores it. */
+async function serveVideo(e, key) {
+  const cache = await caches.open(VIDEO);
+  const hit = await cache.match(key);
+  if (hit) {
+    const body = await hit.blob();
+    const type = hit.headers.get('content-type') || 'video/mp4';
+    const range = /bytes=(\d*)-(\d*)/.exec(e.request.headers.get('range') || '');
+    if (!range) return new Response(body, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(body.size), 'Accept-Ranges': 'bytes' } });
+    let start = range[1] ? Number(range[1]) : NaN;
+    let end = range[2] ? Number(range[2]) : body.size - 1;
+    if (Number.isNaN(start)) { start = Math.max(0, body.size - end); end = body.size - 1; } // "bytes=-N": the last N bytes
+    end = Math.min(end, body.size - 1);
+    if (start > end || start >= body.size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${body.size}` } });
+    return new Response(body.slice(start, end + 1), {
+      status: 206,
+      headers: { 'Content-Type': type, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${body.size}`, 'Accept-Ranges': 'bytes' },
+    });
+  }
+  e.waitUntil(storeVideo(key, cache).catch(() => {}));
+  return fetch(e.request);
+}
+
+const storing = new Set();
+async function storeVideo(key, cache) {
+  const c = self.navigator && self.navigator.connection;
+  if (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g'))) return; // phones on data saver / slow links: never twice
+  if (storing.has(key)) return;
+  storing.add(key);
+  try {
+    // only clips small enough to keep (the size is known before the body is read)
+    const head = await fetch(key, { method: 'HEAD', mode: 'cors', credentials: 'omit' });
+    const size = Number(head.headers.get('content-length') || 0);
+    if (!head.ok || !size || size > VIDEO_ITEM_MAX) return;
+    const res = await fetch(key, { mode: 'cors', credentials: 'omit' });
+    if (res.status !== 200) return;
+    const body = await res.blob();
+    if (body.size > VIDEO_ITEM_MAX) return;
+    const h = new Headers({ 'Content-Type': res.headers.get('content-type') || 'video/mp4', 'x-sw-at': String(Date.now()), 'x-sw-size': String(body.size) });
+    await cache.put(key, new Response(body, { status: 200, headers: h }));
+    trimVideo();
+  } finally {
+    storing.delete(key);
+  }
+}
+
+let trimVideoTimer = 0;
+/** Keep the clip cache under VIDEO_CAP: the oldest clips leave first. */
+function trimVideo() {
+  clearTimeout(trimVideoTimer);
+  trimVideoTimer = setTimeout(async () => {
+    const c = await caches.open(VIDEO);
+    const all = [];
+    let total = 0;
+    for (const req of await c.keys()) {
+      const res = await c.match(req);
+      const size = Number(res && res.headers.get('x-sw-size')) || 0;
+      all.push({ req, size, at: Number(res && res.headers.get('x-sw-at')) || 0 });
+      total += size;
+    }
+    if (total <= VIDEO_CAP) return;
+    all.sort((a, b) => a.at - b.at);
+    for (const it of all) {
+      if (total <= VIDEO_CAP * 0.9) break;
+      await c.delete(it.req);
       total -= it.size;
     }
   }, 3000);

@@ -6,8 +6,9 @@ import { useCatalog } from '@/lib/api/catalog';
 import { useReducedMotionSafe } from '@/lib/use-reduced-motion';
 import { heightCap, netInfo, pickSize, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
 import { cn } from '@/lib/utils';
+import { SITE_MEDIA_BASE } from '@/lib/site-media';
 
-const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/`;
+const BASE = SITE_MEDIA_BASE;
 /** `hq`: v1 poster key → the same picture at top quality (v2 renditions); a poster without one keeps its v1 file */
 type Wall = { posters: string[]; videos: Record<string, string>; hq?: Record<string, ShowcaseItem> };
 const W = wall as Wall;

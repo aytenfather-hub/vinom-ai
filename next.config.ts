@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   images: { formats: ['image/avif', 'image/webp'] },
   // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
   // child-process loader runtime (PostCSS) needs. Worker threads work everywhere.
+  // public pages refresh every 5 minutes (revalidate) and a CDN may serve a stale copy for at most a day while it does
+  expireTime: 86400,
   experimental: {
     turbopackPluginRuntimeStrategy: 'workerThreads',
     // a page visited in the last minute opens again from the browser's router cache (no server round trip);
@@ -42,6 +44,16 @@ const nextConfig: NextConfig = {
       {
         source: '/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+      {
+        // not hashed, but they change rarely: a month fresh, then served while it refreshes in the background
+        source: '/:dir(fonts|brand|lottie)/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=31536000' }],
+      },
+      {
+        // site icons (fixed names): a day fresh, a week served while it refreshes
+        source: '/:file(favicon.ico|icon-48.png|icon-96.png|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
       {
         source: '/samples/:path*',

@@ -4,6 +4,7 @@ import { inputUrl, type RefItem } from '@/components/studio/reference-uploader';
 import type { MediaKind } from '@/lib/types';
 import { sampleAudio, sampleImages, sampleVideos } from '@/lib/samples';
 import { realMedia } from '@/lib/real-media';
+import { SITE_MEDIA_BASE } from '@/lib/site-media';
 
 /** Standard ratios we snap a source to (used for the mock output + preview frames). */
 const RATIOS = ['21:9', '16:9', '3:2', '4:3', '1:1', '4:5', '2:3', '9:16'];
@@ -83,7 +84,7 @@ export function sampleRefs(kind: MediaKind): RefItem[] {
 /** A demo sample (a /samples/ path or our public site-media file) that is not yet in the user's library. */
 export function isUnsavedSample(r: RefItem | null | undefined): r is RefItem {
   if (!r || r.assetId || r.url.startsWith('data:')) return false;
-  return r.url.startsWith('/samples/') || r.url.includes('/storage/v1/object/public/site-media/');
+  return r.url.startsWith('/samples/') || r.url.includes('/storage/v1/object/public/site-media/') || r.url.startsWith(SITE_MEDIA_BASE);
 }
 
 /**

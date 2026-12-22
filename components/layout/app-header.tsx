@@ -82,7 +82,7 @@ export function AppHeader() {
         </div>
         <nav className="flex flex-col p-2">
           {appNav.map((it) => (
-            <Link key={it.key} href={it.href} {...intent(it.href)} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}{sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}</Link>
+            <Link key={it.key} href={it.href} prefetch={false} {...intent(it.href)} className={cn('flex h-11 items-center rounded-md px-3 t-label', isActive(pathname, it.href) ? 'bg-surface-2 text-text' : 'text-text-muted')}>{t(it.key)}{sectionSoon(it.href) && <SoonTag label={tc('comingSoon')} />}</Link>
           ))}
           <div className="my-2 h-px bg-line" />
           {appMore.map((m) => {
@@ -156,7 +156,7 @@ function AppNavBar({ pathname }: { pathname: string }) {
         {shown.map((it) => {
           const active = isActive(pathname, it.href);
           return (
-            <Link key={it.key} href={it.href} {...intent(it.href)} className={cn(linkCls, active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
+            <Link key={it.key} href={it.href} prefetch={false} {...intent(it.href)} className={cn(linkCls, active ? 'text-text' : 'text-text-muted hover:text-text')} aria-current={active ? 'page' : undefined}>
               {t(it.key)}
               {sectionSoon(it.href) && <SoonDot label={tc('comingSoon')} />}
               {active && <motion.span layoutId="app-nav-underline" transition={spring} className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-ember" />}

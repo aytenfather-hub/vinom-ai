@@ -23,12 +23,14 @@ export interface ConsentCopy {
  * The footer's «Cookie settings» reopens the manager at any time.
  */
 export function ConsentBanner({ copy, policyHref }: { copy: ConsentCopy; policyHref: string }) {
-  const [show, setShow] = React.useState(false);
+  // in the HTML from the start, so it paints with the page (not after the scripts load); a visitor who already
+  // chose never sees it: <html data-consent> (set before the first paint) hides it, and it unmounts on hydration
+  const [show, setShow] = React.useState(true);
   const [manage, setManage] = React.useState(false);
   const [analytics, setAnalytics] = React.useState(false);
 
   React.useEffect(() => {
-    if (!readConsent()) setShow(true);
+    if (readConsent()) setShow(false);
     const open = () => { setAnalytics(readConsent()?.analytics ?? false); setManage(true); };
     window.addEventListener(OPEN_EVENT, open);
     return () => window.removeEventListener(OPEN_EVENT, open);
@@ -44,7 +46,7 @@ export function ConsentBanner({ copy, policyHref }: { copy: ConsentCopy; policyH
           role="region"
           aria-label={copy.title}
           data-testid="consent-banner"
-          className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[720px] rounded-lg border border-line bg-surface-1/95 p-4 shadow-[var(--vn-shadow-pop)] backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-5 print:hidden"
+          className="consent-banner fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[720px] rounded-lg border border-line bg-surface-1/95 p-4 shadow-[var(--vn-shadow-pop)] backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-5 print:hidden"
         >
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-md bg-surface-2 text-ember-ink" aria-hidden><Cookie className="size-4" /></span>

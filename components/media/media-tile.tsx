@@ -9,6 +9,21 @@ import { useCatalog } from '@/lib/api/catalog';
 import { REAL_MEDIA_DEFAULT, realMedia, realMediaHq } from '@/lib/real-media';
 import { heightCap, netInfo, pickSize, posterOnly, posterSrcSet, posterUrl, videoSources, type ShowcaseItem } from '@/lib/showcase';
 
+/** Phones: clips that may start by themselves in this page view (the first ones seen); others wait for a tap. */
+export const TOUCH_AUTOPLAY_MAX = 3;
+const touchPlayed = new WeakSet<Element>();
+let touchPlayedCount = 0;
+let touchPlayedPath = '';
+export function touchAutoplayAllowed(el: Element | null) {
+  if (!el) return false;
+  if (typeof location !== 'undefined' && location.pathname !== touchPlayedPath) { touchPlayedPath = location.pathname; touchPlayedCount = 0; }
+  if (touchPlayed.has(el)) return true;
+  if (touchPlayedCount >= TOUCH_AUTOPLAY_MAX) return false;
+  touchPlayed.add(el);
+  touchPlayedCount += 1;
+  return true;
+}
+
 /**
  * Media tile for results & galleries.
  * - Video: plays on hover (desktop) and while in view on touch devices (signature #5). Muted, looped, inline.
@@ -55,19 +70,32 @@ export const MediaTile = React.memo(function MediaTile({
       : (real && realMedia(posterIn)) || posterIn;
   const sources = sourcesIn ?? (kind === 'video' && hq?.video?.length ? videoSources(hq, box ? pickSize(hq.video, Math.min(box.w, box.h), box.dpr, box.cap) : pickSize(hq.video, 0)) : undefined);
 
+  // Below-the-fold tiles mount their media only when they come within ~1.5 screens: the page HTML stays small (no
+  // srcset lists for tiles nobody has reached) and nothing is fetched early. Priority, player and reveal tiles mount at once.
+  const deferMount = !priority && !controls && !reveal;
+  const [near, setNear] = React.useState(!deferMount);
+  React.useEffect(() => {
+    if (near || !wrapRef.current) return;
+    if (typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '1200px 0px' });
+    io.observe(wrapRef.current);
+    return () => io.disconnect();
+  }, [near]);
+
   React.useEffect(() => {
     if (kind !== 'video' || controls) return;
     const touch = window.matchMedia('(hover: none)').matches;
-    if (!touch || !wrapRef.current) return;
+    if (!touch || !wrapRef.current || !near) return;
     const io = new IntersectionObserver(([e]) => {
       const v = videoRef.current;
       if (!v) return;
-      if (e.isIntersecting && e.intersectionRatio > 0.6) v.play().then(() => setPlaying(true)).catch(() => {});
+      // phones: only the first few clips of a visit play by themselves (data); the rest play on hover/tap
+      if (e.isIntersecting && e.intersectionRatio > 0.6 && touchAutoplayAllowed(wrapRef.current)) v.play().then(() => setPlaying(true)).catch(() => {});
       else { v.pause(); setPlaying(false); }
     }, { threshold: [0, 0.6, 1] });
     io.observe(wrapRef.current);
     return () => io.disconnect();
-  }, [kind, controls]);
+  }, [kind, controls, near]);
 
   const onEnter = () => { if (kind === 'video' && !controls) videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); };
   const onLeave = () => { if (kind === 'video' && !controls) { videoRef.current?.pause(); setPlaying(false); } };
@@ -131,12 +159,12 @@ export const MediaTile = React.memo(function MediaTile({
     >
       {/* always the same wrapper: when "reveal" ends the media element is not moved, so it never reloads */}
       <motion.div className="relative size-full" variants={revealVariants} initial={reveal && !reduce ? 'hidden' : false} animate="show">
-        {media}
+        {near ? media : null}
       </motion.div>
       {reveal && !reduce && (
         <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-[linear-gradient(180deg,transparent,rgba(255,74,28,.28),transparent)]" initial={{ y: '-100%', opacity: 1 }} animate={{ y: '300%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} />
       )}
-      {kind === 'video' && !controls && !playing && !still && (
+      {kind === 'video' && !controls && !playing && !still && near && (
         <span className="pointer-events-none absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-sm bg-scrim px-1.5 py-1 text-[11px] text-bone backdrop-blur-sm">
           <Play className="size-3 fill-current" />
           {hasAudio ? <Volume2 className="size-3" /> : null}

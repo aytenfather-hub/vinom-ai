@@ -35,12 +35,33 @@ export async function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-line">
-        <div className="container-page flex flex-col gap-1.5 py-5 t-caption text-text-muted">
-          <span>© 2026 VINOM AI · {tc('rights')}</span>
-          <CompanyLine locale={locale} className="max-w-4xl" />
-        </div>
+      <FooterBar locale={locale} rights={tc('rights')} />
+    </footer>
+  );
+}
+
+/** The bottom line (© + registered company), shared with the compact footer of the 404 page. */
+function FooterBar({ locale, rights }: { locale: string; rights: string }) {
+  return (
+    <div className="border-t border-line">
+      <div className="container-page flex flex-col gap-1.5 py-5 t-caption text-text-muted">
+        <span>© 2026 VINOM AI · {rights}</span>
+        <CompanyLine locale={locale} className="max-w-4xl" />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Compact footer for the 404 page. The 404 boundary is part of every page's payload (Next sends it with the
+ * layout), so it carries only the legal line, not the full link columns.
+ */
+export async function FooterCompact() {
+  const tc = await getTranslations('common');
+  const locale = await getLocale();
+  return (
+    <footer className="mt-20 bg-ink">
+      <FooterBar locale={locale} rights={tc('rights')} />
     </footer>
   );
 }

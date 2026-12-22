@@ -172,3 +172,6 @@ html[data-page-hidden] *, html[data-page-hidden] *::before, html[data-page-hidde
   .legal-page p, .legal-page li, .legal-page tr { break-inside: avoid; }
   .legal-page a[href^='/']::after { content: ''; }
 }
+
+/* the cookie choice was already made (set on <html> before the first paint): the server-rendered banner stays hidden */
+html[data-consent] .consent-banner { display: none; }

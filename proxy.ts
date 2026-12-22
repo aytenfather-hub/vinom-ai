@@ -3,14 +3,21 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './i18n/routing';
 import { SESSION_COOKIE } from './lib/server/session-constants';
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { isRealData, supabasePublic } from './lib/env';
 import { forwardedClientHeaders } from './lib/supabase/forward';
 import { canonicalLinkHeader, isIndexableHost, SITE_ORIGIN } from './lib/seo/index-policy';
+
+const PUBLIC_DIR = join(process.cwd(), 'public');
 
 const intl = createMiddleware(routing);
 
 // Optimistic auth gate only. Real checks (ownership, role) happen in route handlers and server layouts.
 const PROTECTED = /^\/(?:(?:ar|en)\/)?(app|admin)(\/|$)/;
+// Pages whose server code reads the session (so it must be fresh). Every other page is the same for everyone:
+// no session work and no Set-Cookie there, so the CDN can cache it (see the marketing layout's revalidate).
+const SESSION_PAGES = /^\/(?:(?:ar|en)\/)?(app|admin|explore|u|login|signup|onboarding|verify-email|reset-password|forgot-password)(\/|$)/;
 const hasSupabaseSession = (req: NextRequest) => req.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
 
 function toLogin(req: NextRequest) {
@@ -79,21 +86,60 @@ const hostOf = (req: NextRequest) => (req.headers.get('x-forwarded-host') ?? req
 export default async function proxy(req: NextRequest) {
   // one public name: www.vinomai.com → vinomai.com, same path and query
   if (hostOf(req) === 'www.vinomai.com') return NextResponse.redirect(`${SITE_ORIGIN}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  if (FILE_LIKE.test(req.nextUrl.pathname)) return fileRequest(req);
   return seo(req, await route(req));
+}
+
+/**
+ * A request for a file (by its extension). An existing file (public/ or one of the app's own metadata files) goes on as
+ * before; a missing one gets a tiny text 404 instead of the full not-found page (bots and old links ask for many).
+ */
+const FILE_LIKE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|txt|xml|json|webmanifest|woff2?|ttf|otf|eot|mp4|webm|mov|m4v|mp3|wav|ogg|pdf|zip|gz|rar|7z|php|asp|aspx|env|ini|bak|old|sql|yml|yaml|log)$/i;
+const APP_FILES = new Set(['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/icon.svg']);
+const known = new Map<string, boolean>();
+function fileExists(pathname: string) {
+  let hit = known.get(pathname);
+  if (hit === undefined) {
+    let rel = '';
+    try { rel = decodeURIComponent(pathname); } catch { rel = ''; }
+    hit = !!rel && !rel.includes('..') && !rel.includes('\0') && existsSync(join(PUBLIC_DIR, rel)) && statSync(join(PUBLIC_DIR, rel)).isFile();
+    if (known.size < 5000) known.set(pathname, hit);
+  }
+  return hit;
+}
+function fileRequest(req: NextRequest) {
+  const p = req.nextUrl.pathname;
+  if (APP_FILES.has(p) || p.startsWith('/_next/') || fileExists(p)) return NextResponse.next();
+  return new NextResponse('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
 
 async function route(req: NextRequest) {
   const isProtected = PROTECTED.test(req.nextUrl.pathname);
-  if (isRealData()) {
+  const sessionPage = isProtected || SESSION_PAGES.test(req.nextUrl.pathname);
+  if (isRealData() && sessionPage) {
     const s = await realSession(req);
     if (isProtected && !s.signedIn) return s.apply(toLogin(req));
     return s.apply(intl(req));
   }
   if (isProtected && !req.cookies.get(SESSION_COOKIE)?.value) return toLogin(req);
-  return intl(req);
+  return sessionPage ? intl(req) : publicPage(req, intl(req));
+}
+
+/**
+ * A public page (language in the URL, no session work) is the same for everyone, so the CDN may keep it: it must not
+ * carry a Set-Cookie. The language cookie is written by the page itself instead (layout PREFS_SCRIPT).
+ */
+function publicPage(req: NextRequest, res: NextResponse) {
+  if (res.status === 200 && /^\/(ar|en)(\/|$)/.test(req.nextUrl.pathname)) res.headers.delete('set-cookie');
+  return res;
 }
 
 export const config = {
   // Everything except API, Next internals and static files
-  matcher: ['/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)', '/u/:path*', '/en/u/:path*', '/ar/u/:path*'], // usernames contain dots (layla.creates) → still route /u/* through i18n
+  matcher: [
+    '/((?!api|_next|_vercel|samples|brand|lottie|.*\\..*).*)',
+    '/u/:path*', '/en/u/:path*', '/ar/u/:path*', // usernames contain dots (layla.creates) → still route /u/* through i18n
+    // file requests (not the hashed build files): a missing one answers a tiny 404, see fileRequest()
+    '/((?!_next/|api/).*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|txt|xml|json|webmanifest|woff2?|ttf|otf|eot|mp4|webm|mov|m4v|mp3|wav|ogg|pdf|zip|gz|rar|7z|php|asp|aspx|env|ini|bak|old|sql|yml|yaml|log))',
+  ],
 };

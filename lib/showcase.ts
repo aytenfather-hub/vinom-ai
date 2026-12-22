@@ -8,6 +8,7 @@
  * capped on data-saver / slow networks / low-memory devices, and the first codec it can play (AV1, then H.264).
  * Nothing here changes what a page does: only which file of the same picture is fetched.
  */
+import { SITE_MEDIA_BASE } from '@/lib/site-media';
 
 /** video: short sides (px) of the clip renditions; poster: widths (px) of the still */
 export type ShowcaseItem = { name: string; video?: number[]; poster: number[] };
@@ -21,7 +22,7 @@ export type NetInfo = {
   screenPx?: number;
 };
 
-const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/site-media/v2/`;
+const BASE = `${SITE_MEDIA_BASE}v2/`;
 
 /** codec strings by the rendition's short side (a level high enough for that frame size) */
 function av1Codec(s: number) { return s > 1080 ? 'av01.0.12M.08' : s > 720 ? 'av01.0.08M.08' : 'av01.0.05M.08'; }

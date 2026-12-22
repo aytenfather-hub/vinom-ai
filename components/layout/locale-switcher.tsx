@@ -1,7 +1,6 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
 import { ChevronDown, Globe } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@/components/ui/menu';
@@ -10,9 +9,9 @@ import { cn } from '@/lib/utils';
 export function useSwitchLocale() {
   const router = useRouter();
   const pathname = usePathname();
-  const sp = useSearchParams();
+  // the query is read at click time (not with useSearchParams), so public pages that show this switcher stay static
   return (locale: string) => {
-    const q = sp.toString();
+    const q = window.location.search.slice(1);
     router.replace(`${pathname}${q ? `?${q}` : ''}`, { locale });
   };
 }

@@ -1,28 +1,21 @@
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowRight, PenLine, Share2, Quote } from 'lucide-react';
+import { ArrowRight, PenLine, Share2 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
-import { DemoTag } from '@/components/ui/badge';
-import { Avatar } from '@/components/ui/avatar';
 import { Spark } from '@/components/ui/spark';
 import { HomeHero } from '@/components/marketing/hero';
 import { Section, SectionHeader } from '@/components/marketing/section';
 import { ModelCard } from '@/components/marketing/model-card';
-import { ToolCard } from '@/components/marketing/tool-card';
-import { CommunityMasonry } from '@/components/marketing/community-masonry';
-import { PricingTeaser } from '@/components/marketing/pricing-teaser';
 import { Faq } from '@/components/marketing/faq';
 import { Reveal } from '@/components/motion/reveal';
-import { Marquee } from '@/components/motion/marquee';
 import { EmberField } from '@/components/motion/ember-field';
-import { AfterIdle } from '@/components/motion/after-idle';
-
-/** model cards sent in the first HTML: more than a wide screen shows at once */
-const FIRST_MODELS = 6;
+import { ScopedMessages } from '@/components/providers/scoped-messages';
+import { DeferredGroup, DeferredSlot } from '@/components/motion/deferred-server';
+import { homeBelowFold } from './home-more';
+import { FIRST_MODELS } from './home-config';
 import { activeModels } from '@/lib/catalog/models';
-import { getTool } from '@/lib/catalog/tools';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
 
@@ -32,7 +25,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: { absolute: `VINOM AI — ${t('title')}` }, description: t('description'), alternates: alternatesFor(locale, '/') };
 }
 
-const TOP_TOOLS = ['create-video', 'create-image', 'image-to-video', 'ad-video', 'lip-sync', 'edit-image', 'tts', 'upscale-video'];
 const STEP_ICONS = [PenLine, Spark, Share2];
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -40,16 +32,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = await getTranslations('home');
   const models = activeModels().sort((a, b) => a.order - b.order);
-  const tools = TOP_TOOLS.map((s) => getTool(s)!).filter(Boolean);
   const steps = t.raw('how.steps') as { title: string; body: string }[];
-  const testimonials = t.raw('testimonials.items') as { quote: string; name: string; role: string }[];
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   // read on the server so the wall is in the first HTML (its tiles are found at once, not after the catalog call)
   const heroWall = isRealData() ? await featureOn('ui.hero_wall').catch(() => false) : false;
-  const marquee = t.raw('marquee') as string[];
 
   return (
-    <>
+    <ScopedMessages group="home">
+    <DeferredGroup load={homeBelowFold.bind(null, locale)}>
       <HomeHero heroWall={heroWall} />
 
       {/* Models strip */}
@@ -67,14 +57,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <ModelCard model={m} />
             </div>
           ))}
-          {/* the rest of the row is off-screen sideways: it joins right after the page settles (lighter first load) */}
-          <AfterIdle>
-            {models.slice(FIRST_MODELS).map((m) => (
-              <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]">
-                <ModelCard model={m} />
-              </div>
-            ))}
-          </AfterIdle>
+          {/* the rest of the row is off-screen sideways: fetched from the server after the page settles (not in the first HTML) */}
+          <DeferredSlot name="models" />
         </Reveal>
       </Section>
 
@@ -88,7 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           action={<Button asChild variant="secondary"><Link href="/tools">{t('tools.all')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
         <Reveal className="grid grid-cols-1 gap-4 xs:grid-cols-2 lg:grid-cols-4">
-          {tools.map((tool) => <ToolCard key={tool.slug} tool={tool} compact />)}
+          <DeferredSlot name="tools" className="col-span-full min-h-[44rem] xs:min-h-[36rem] lg:min-h-[22rem]" />
         </Reveal>
       </Section>
 
@@ -102,7 +86,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           action={<Button asChild variant="secondary"><Link href="/explore">{t('community.cta')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
         <Reveal stagger={0.04} y={20}>
-          <CommunityMasonry />
+          <DeferredSlot name="community" className="min-h-[41rem] md:min-h-[53rem] lg:min-h-[65rem]" />
         </Reveal>
       </Section>
 
@@ -135,29 +119,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           subtitle={t('pricing.subtitle')}
           action={<Button asChild variant="secondary"><Link href="/pricing">{t('pricing.cta')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
-        <Reveal><PricingTeaser /></Reveal>
+        <Reveal><DeferredSlot name="pricing" className="min-h-[36rem] md:min-h-[30rem]" /></Reveal>
       </Section>
 
       {/* Testimonials (examples) */}
       <Section labelledBy="testimonials-title" className="cv-auto">
         <SectionHeader id="testimonials-title" eyebrow={t('testimonials.eyebrow')} title={t('testimonials.title')} subtitle={t('testimonials.subtitle')} />
         <Reveal className="columns-1 gap-4 md:columns-2 lg:columns-3 [&>*]:mb-4" stagger={0.06}>
-          {testimonials.map((q, i) => (
-            <figure key={i} className="flex break-inside-avoid flex-col gap-4 rounded-lg border border-line bg-surface-1 p-6">
-              <div className="flex items-center justify-between">
-                <Quote className="size-5 text-text-muted rtl:-scale-x-100" aria-hidden />
-                <DemoTag label={t('testimonials.example')} />
-              </div>
-              <blockquote className="t-body-l text-text">{q.quote}</blockquote>
-              <figcaption className="flex items-center gap-3">
-                <Avatar seed={q.name} name={q.name} size={36} />
-                <span className="flex flex-col">
-                  <span className="t-label text-text">{q.name}</span>
-                  <span className="t-caption text-text-muted">{q.role}</span>
-                </span>
-              </figcaption>
-            </figure>
-          ))}
+          <DeferredSlot name="testimonials" className="min-h-[40rem] md:min-h-[24rem]" />
         </Reveal>
       </Section>
 
@@ -169,14 +138,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       {/* Infinite marquee */}
       <div className="border-y border-line py-6 md:py-8" aria-hidden>
-        <Marquee duration={45}>
-          {marquee.map((m) => (
-            <span key={m} className="flex items-center gap-10 whitespace-nowrap">
-              <span className="t-display-m uppercase text-text">{m}</span>
-              <Spark className="size-5 text-text-muted" />
-            </span>
-          ))}
-        </Marquee>
+        <DeferredSlot name="marquee" className="h-10 md:h-12" />
       </div>
 
       {/* CTA */}
@@ -193,6 +155,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </div>
       </Section>
-    </>
+    </DeferredGroup>
+    </ScopedMessages>
   );
 }
