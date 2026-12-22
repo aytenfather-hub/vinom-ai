@@ -98,6 +98,8 @@ export interface Subscription {
   createdAt: ISODate;
   /** a paid plan given by an admin, with no Stripe subscription: no charge, ends on currentPeriodEnd */
   granted?: boolean;
+  /** internal account (the owner's own): permanent plan, no charge, left out of reports */
+  internal?: boolean;
 }
 
 export type LedgerKind =

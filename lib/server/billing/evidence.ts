@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import { TERMS_VERSION, termsUrlFor as companyTermsUrlFor } from '@/config/company';
 import enAuth from '@/messages/en/auth.json';
 import arAuth from '@/messages/ar/auth.json';
+import { internalUserIds } from '@/lib/server/billing/internal';
 
 /**
  * Dispute evidence (chargebacks): Terms acceptance at sign-up, the exact checkout consent of each order, and the
@@ -120,9 +121,10 @@ export async function listOrders(q: string): Promise<OrderListRow[]> {
   const s = q.trim();
   if (/^[0-9a-f-]{36}$/i.test(s)) query = query.or(`id.eq.${s},user_id.eq.${s}`);
   else if (s) query = query.or(`stripe_session_id.eq.${s.replace(/[^A-Za-z0-9_]/g, '')},payment_ref.eq.${s.replace(/[^A-Za-z0-9_]/g, '')}`);
-  const { data, error } = await query;
+  const [{ data, error }, internal] = await Promise.all([query, s ? Promise.resolve(new Set<string>()) : internalUserIds()]);
   if (error) throw error;
-  const rows = data ?? [];
+  // the internal (owner) account is not a sale: left out of the list, still found by an explicit search
+  const rows = (data ?? []).filter((r) => !internal.has(r.user_id));
   const ids = rows.map((r) => r.id);
   const users = [...new Set(rows.map((r) => r.user_id))];
   const [uses, emails] = await Promise.all([

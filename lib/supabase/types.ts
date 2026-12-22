@@ -2008,6 +2008,7 @@ export type Database = {
           current_period_end: string
           extra_concurrency: number
           id: string
+          internal: boolean
           interval: Database["public"]["Enums"]["billing_interval"]
           plan_id: Database["public"]["Enums"]["plan_id"]
           price_minor: number | null
@@ -2026,6 +2027,7 @@ export type Database = {
           current_period_end: string
           extra_concurrency?: number
           id?: string
+          internal?: boolean
           interval?: Database["public"]["Enums"]["billing_interval"]
           plan_id: Database["public"]["Enums"]["plan_id"]
           price_minor?: number | null
@@ -2043,6 +2045,7 @@ export type Database = {
           current_period_end?: string
           extra_concurrency?: number
           id?: string
+          internal?: boolean
           interval?: Database["public"]["Enums"]["billing_interval"]
           plan_id?: Database["public"]["Enums"]["plan_id"]
           price_minor?: number | null

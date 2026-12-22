@@ -266,10 +266,12 @@ export function BillingSection() {
             <p className="t-caption text-text-muted">{t('billing.currentPlan')}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h2 className="t-display-m" data-testid="plan-name">{l10n(plan.name, locale)}</h2>
-              {sub.cancelAtPeriodEnd ? <Badge variant="warning">{t('billing.cancels', { date: fmtDate(sub.currentPeriodEnd, locale) })}</Badge> : <Badge variant="success">{t(`billing.status.${sub.status}`)}</Badge>}
+              {sub.internal && !demo ? <Badge variant="pro" data-testid="internal-badge">{t('billing.internalBadge')}</Badge> : sub.cancelAtPeriodEnd ? <Badge variant="warning">{t('billing.cancels', { date: fmtDate(sub.currentPeriodEnd, locale) })}</Badge> : <Badge variant="success">{t(`billing.status.${sub.status}`)}</Badge>}
             </div>
             <p className="mt-2 t-body text-text-muted">
-              {free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : sub.granted ? (
+              {sub.internal && !demo ? (
+                <span data-testid="plan-internal">{t('billing.internal')}</span>
+              ) : free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : sub.granted ? (
                 <span data-testid="plan-granted">{t('billing.granted')} · {isOpenEnded(sub.currentPeriodEnd) ? t('billing.noEndDate') : t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}</span>
               ) : (
                 <>
@@ -280,9 +282,9 @@ export function BillingSection() {
             {!free ? <p className="mt-1 inline-flex items-center gap-1 t-caption text-text-muted"><Credits value={plan.monthlyCredits.toLocaleString('en-US')} className="text-text" sparkClassName="text-ember-ink" /> {t('billing.perMonthCredits')}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            {free ? (
+            {sub.internal && !demo ? null : free ? (
               <Button variant="primary" onClick={() => (demo ? setPlanOpen(true) : openModal('upgrade'))} data-testid="change-plan">{t('billing.upgrade')}</Button>
-            ) : sub.granted && !demo ? null /* an admin-given plan: nothing to cancel in Stripe */ : (
+            ) : (sub.granted || sub.internal) && !demo ? null /* an admin-given or internal plan: nothing to cancel in Stripe */ : (
               <>
                 {demo ? <Button onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.changePlan')}</Button> : null}
                 {sub.cancelAtPeriodEnd ? (

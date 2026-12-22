@@ -17,6 +17,9 @@ export async function currentPaymentsState(viewer: { admin?: boolean } = {}) {
   return paymentsState(await featureOn('payments.live'), viewer);
 }
 
+/** The permanent plan of an internal account (subscriptions.internal): Business. */
+export const INTERNAL_PLAN = 'business' as const;
+
 // ------------------------------------------------------------------------------------------ checkout
 
 export type CheckoutInput =
@@ -305,7 +308,7 @@ async function syncSubscription(s: Obj, deleted: boolean): Promise<string> {
   const userId = str(meta.user_id);
   if (!userId) return 'no_metadata';
   const sb = db();
-  const { data: row } = await sb.from('subscriptions').select('stripe_subscription_id').eq('user_id', userId).maybeSingle();
+  const { data: row } = await sb.from('subscriptions').select('stripe_subscription_id, internal').eq('user_id', userId).maybeSingle();
   // an old, replaced subscription must not overwrite the current one
   if (row?.stripe_subscription_id && row.stripe_subscription_id !== s.id && deleted) return 'stale';
   const status = deleted ? 'canceled' : SUB_STATUS[String(s.status)] ?? 'past_due';
@@ -314,10 +317,12 @@ async function syncSubscription(s: Obj, deleted: boolean): Promise<string> {
   const ended = deleted || status === 'canceled';
   // API 2025-03-31.basil: the billing period is on the subscription item
   const periodEnd = iso(num(item.current_period_end) ?? num(s.current_period_end));
+  // an internal account (the owner's own) that tested a Stripe plan goes back to its permanent plan, not to Free
+  const afterEnd = row?.internal ? INTERNAL_PLAN : 'free';
   await sb
     .from('subscriptions')
     .update({
-      plan_id: ended ? 'free' : ((str(meta.plan_id) ?? 'free') as 'basic'),
+      plan_id: ended ? afterEnd : ((str(meta.plan_id) ?? 'free') as 'basic'),
       interval: (str(meta.interval) === 'year' ? 'year' : 'month') as 'month' | 'year',
       status: ended ? 'active' : status, // back on the free plan, which is always active
       cancel_at_period_end: Boolean(s.cancel_at_period_end),

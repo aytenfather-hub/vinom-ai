@@ -20,4 +20,9 @@ describe('effectivePlanId', () => {
     expect(isGrantedPlan({ plan_id: 'free' })).toBe(false);
     expect(effectivePlanId(null, now)).toBe('free');
   });
+  it('an internal (owner) account keeps its plan for good, whatever the stored end date', () => {
+    const row = { plan_id: 'business', stripe_subscription_id: null, current_period_end: '2026-01-01T00:00:00Z', internal: true };
+    expect(isGrantedPlan(row)).toBe(false);
+    expect(effectivePlanId(row, now)).toBe('business');
+  });
 });

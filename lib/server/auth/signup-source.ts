@@ -2,6 +2,7 @@ import 'server-only';
 import { isRealData } from '@/lib/env';
 import { createServiceClient } from '@/lib/supabase/admin';
 import type { Attribution } from '@/lib/attribution';
+import { internalUserIds } from '@/lib/server/billing/internal';
 
 export type SignupMethod = 'email' | 'google' | 'apple';
 type Row = Attribution & { userId: string; method: SignupMethod; at: string };
@@ -39,10 +40,14 @@ export async function signupSourceReport(days: number): Promise<SourceReport> {
   const since = new Date(Date.now() - days * 864e5).toISOString();
   let rows: { source: string; medium: string | null; campaign: string | null; method: string; at: string }[];
   if (isRealData()) {
-    const { data, error } = await createServiceClient().from('signup_sources').select('source, medium, campaign, method, created_at')
-      .gte('created_at', since).order('created_at', { ascending: false }).limit(20000);
+    const [{ data, error }, internal] = await Promise.all([
+      createServiceClient().from('signup_sources').select('user_id, source, medium, campaign, method, created_at')
+        .gte('created_at', since).order('created_at', { ascending: false }).limit(20000),
+      internalUserIds(),
+    ]);
     if (error) throw error;
-    rows = (data ?? []).map((r) => ({ source: r.source, medium: r.medium, campaign: r.campaign, method: r.method, at: r.created_at }));
+    // internal accounts (the owner's own) are not counted in analytics
+    rows = (data ?? []).filter((r) => !internal.has(r.user_id)).map((r) => ({ source: r.source, medium: r.medium, campaign: r.campaign, method: r.method, at: r.created_at }));
   } else {
     rows = demoRows().filter((r) => r.at >= since).map((r) => ({ source: r.source, medium: r.medium ?? null, campaign: r.campaign ?? null, method: r.method, at: r.at }));
   }

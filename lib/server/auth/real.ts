@@ -10,8 +10,9 @@ import type { Database } from '@/lib/supabase/types';
 import { getPlan } from '@/config/plans';
 import { defaultPrefs } from '@/lib/server/seed';
 import { currentAal, isMfaPending } from '@/lib/server/auth/mfa';
-import type { Me, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
+import type { Me, PlanId, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
 import { effectivePlanId, isGrantedPlan } from '@/lib/plan-grant';
+import { ensureInternalMonthlyCredits } from '@/lib/server/billing/internal';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]; useCase?: string };
@@ -139,12 +140,24 @@ export async function buildRealMe(user: User): Promise<Me | null> {
     console.error('[me] wallet/subscription missing', wallet.error?.message ?? sub.error?.message);
     return null;
   }
+  // internal account (the owner's own): this month's plan credits, once per month, before the balance is read
+  let walletRow = wallet.data;
+  if (sub.data.internal && !sub.data.stripe_subscription_id && sub.data.plan_id !== 'free') {
+    try {
+      if ((await ensureInternalMonthlyCredits(id, sub.data.plan_id as PlanId)) === 'granted') {
+        const fresh = await sb.from('wallets').select('*').eq('user_id', id).single();
+        if (fresh.data) walletRow = fresh.data;
+      }
+    } catch (e) {
+      console.error('[me] internal monthly credits', e instanceof Error ? e.message.slice(0, 120) : 'error');
+    }
+  }
   const w: Wallet = {
     userId: id,
-    balance: wallet.data.balance,
-    held: wallet.data.held,
-    lifetimeSpent: wallet.data.lifetime_spent,
-    lastDailyGrant: wallet.data.last_daily_grant ?? undefined,
+    balance: walletRow.balance,
+    held: walletRow.held,
+    lifetimeSpent: walletRow.lifetime_spent,
+    lastDailyGrant: walletRow.last_daily_grant ?? undefined,
   };
   // an admin-given plan ends on its date (lib/plan-grant.ts); after that the account is on Free
   const planId = effectivePlanId(sub.data);
@@ -157,6 +170,8 @@ export async function buildRealMe(user: User): Promise<Me | null> {
     status: grantEnded ? 'active' : sub.data.status,
     currentPeriodEnd: grantEnded ? new Date(Date.now() + 100 * 365 * 864e5).toISOString() : sub.data.current_period_end,
     granted: !grantEnded && isGrantedPlan(sub.data),
+    // internal account on its permanent plan (while it tests a Stripe plan, that plan is shown as usual)
+    internal: (sub.data.internal && !sub.data.stripe_subscription_id) || undefined,
     cancelAtPeriodEnd: sub.data.cancel_at_period_end,
     createdAt: sub.data.created_at,
   };

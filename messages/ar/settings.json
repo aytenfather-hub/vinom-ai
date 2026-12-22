@@ -240,6 +240,8 @@
     "yearly": "سنوي",
     "renewsOn": "تتجدد في {date}",
     "granted": "منحة من ⁦VINOM⁩ · بدون دفع",
+    "internal": "بدون دفع · الرصيد يتجدد شهرياً",
+    "internalBadge": "حساب المالك · داخلي",
     "noEndDate": "بدون تاريخ انتهاء",
     "endsOn": "تنتهي في {date}",
     "upgrade": "ترقية الباقة",

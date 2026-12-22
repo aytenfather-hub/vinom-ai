@@ -240,6 +240,8 @@
     "yearly": "Yearly",
     "renewsOn": "renews {date}",
     "granted": "Granted by VINOM · no charge",
+    "internal": "No charge · credits renew monthly",
+    "internalBadge": "Owner account · internal",
     "noEndDate": "no end date",
     "endsOn": "ends {date}",
     "upgrade": "Upgrade plan",
