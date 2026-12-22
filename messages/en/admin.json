@@ -857,7 +857,7 @@
       },
       "webhook_endpoint": {
         "title": "Webhook endpoint for this site",
-        "body": "Stripe has an endpoint for {host}/api/billing/webhook (status: {status})."
+        "body": "Stripe has an endpoint for {host} (status: {status})."
       },
       "webhook_version": {
         "title": "Webhook API version: {version}",

@@ -59,6 +59,7 @@ export function ReadinessPage() {
 
 function detailVars(c: Check): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(c.detail ?? {})) out[k] = String(v);
+  // isolate each value (versions, hosts, event names) so it keeps its left-to-right order inside Arabic text
+  for (const [k, v] of Object.entries(c.detail ?? {})) out[k] = `\u2068${typeof v === 'boolean' ? (v ? 'ON' : 'OFF') : String(v)}\u2069`;
   return out;
 }

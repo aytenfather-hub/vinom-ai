@@ -44,10 +44,10 @@ async function stripeChecks(key: string): Promise<ReadinessCheck[]> {
   const r: StripeSetupCheck = await stripeSetupCheck().catch(() => ({ configured: true, mode: 'none', keyKind: 'none', keyOk: false, canReadEndpoints: false, webhook: null, otherHosts: [], error: 'network', at: '' }));
   const out: ReadinessCheck[] = [{ id: 'stripe_api', state: r.keyOk ? 'ok' : 'missing', where: 'stripe', detail: { kind: r.keyKind === 'restricted' ? 'restricted key' : r.keyKind === 'secret' ? 'secret key' : r.error ?? 'error' } }];
   if (!r.keyOk) return out;
-  if (!r.canReadEndpoints) return [...out, { id: 'webhook_endpoint', state: 'warn', where: 'stripe', detail: { host: new URL(siteUrl()).host, status: 'unknown: the key may not read webhook endpoints' } }];
+  if (!r.canReadEndpoints) return [...out, { id: 'webhook_endpoint', state: 'warn', where: 'stripe', detail: { host: `${new URL(siteUrl()).host}/api/billing/webhook`, status: 'unknown: the key may not read webhook endpoints' } }];
   const w = r.webhook;
-  if (!w) return [...out, { id: 'webhook_endpoint', state: 'missing', where: 'stripe', detail: { host: new URL(siteUrl()).host, status: r.otherHosts.length ? `none (endpoints on ${r.otherHosts.join(', ')})` : 'none' } }];
-  out.push({ id: 'webhook_endpoint', state: w.status === 'enabled' ? 'ok' : 'missing', where: 'stripe', detail: { host: w.host, status: w.status } });
+  if (!w) return [...out, { id: 'webhook_endpoint', state: 'missing', where: 'stripe', detail: { host: `${new URL(siteUrl()).host}/api/billing/webhook`, status: r.otherHosts.length ? `none (endpoints on ${r.otherHosts.join(', ')})` : 'none' } }];
+  out.push({ id: 'webhook_endpoint', state: w.status === 'enabled' ? 'ok' : 'missing', where: 'stripe', detail: { host: `${w.host}/api/billing/webhook`, status: w.status } });
   out.push({ id: 'webhook_version', state: w.basil ? 'ok' : 'missing', where: 'stripe', detail: { version: w.apiVersion ?? '' } });
   out.push({
     id: 'webhook_events',
