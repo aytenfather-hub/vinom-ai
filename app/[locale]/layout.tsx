@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: t('meta.title'), template: `%s · VINOM AI` },
     description: t('meta.description'),
     applicationName: 'VINOM AI',
-    icons: { icon: '/icon.svg', apple: '/brand/vinom-mark-1024.png' },
+    icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }] },
+    manifest: '/manifest.webmanifest',
     openGraph: { siteName: 'VINOM AI', images: ['/brand/vinom-mark-dark-1024.png'] },
   };
 }

@@ -4,12 +4,20 @@
  *  - vinom-media-v1   : hashed app files (/_next/static), fonts, brand art, public showcase images.
  *  - vinom-private-v1 : the signed-in person's own images. Signed URLs change on every API call, so the cache
  *                       key is the file path WITHOUT the token. Emptied on sign-out (message 'signed-out').
- * Never touched: page HTML, /api, anything that is not a GET, and video/audio (they stream with Range requests
+ *  - vinom-pages-v1   : the last copy of each PUBLIC page that the server marks as shared (cacheable), at most 40.
+ *                       Pages always come from the network first; the copy is used only when there is no network,
+ *                       or when the CDN answers "busy" (429/502/503/504). Signed-in pages are never stored. With no
+ *                       copy at all, a tiny page says the site is busy and retries by itself (never a blank screen).
+ * Never touched: /api, anything that is not a GET, and video/audio (they stream with Range requests
  * and are served by the browser's own HTTP cache, which keeps public media for a year).
  */
 const MEDIA = 'vinom-media-v1';
 const PRIV = 'vinom-private-v1';
-const KEEP = [MEDIA, PRIV];
+const PAGES = 'vinom-pages-v1';
+const KEEP = [MEDIA, PRIV, PAGES];
+const PAGES_MAX = 40;
+// pages that depend on who is signed in: never stored, never served from the device
+const PRIVATE_PAGE = /^\/(?:(?:ar|en)\/)?(app|admin|explore|u|login|signup|onboarding|verify-email|reset-password|forgot-password|dev)(\/|$)/;
 const CAP = 300 * 1024 * 1024;
 const ITEM_MAX = 25 * 1024 * 1024;
 const STORAGE = 'https://jbtlawklmzmdbatrnxlw.supabase.co';
@@ -25,6 +33,47 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'signed-out') e.waitUntil(caches.delete(PRIV));
 });
+
+/** Page loads: network first, always. The stored copy only when offline or the CDN is busy. */
+async function serveNavigation(e) {
+  const req = e.request;
+  const url = new URL(req.url);
+  const isPublic = !PRIVATE_PAGE.test(url.pathname);
+  const key = url.origin + url.pathname; // the query (utm_…) does not change a public page
+  let res;
+  try {
+    res = await fetch(req);
+  } catch (err) {
+    const copy = isPublic && (await (await caches.open(PAGES)).match(key));
+    return copy || busyPage(url, true);
+  }
+  if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) {
+    const copy = isPublic && (await (await caches.open(PAGES)).match(key));
+    return copy || busyPage(url, false);
+  }
+  const cc = res.headers.get('cache-control') || '';
+  // only the shared, cacheable version of a public page (never one made for a signed-in person)
+  if (isPublic && res.status === 200 && res.type === 'basic' && /s-maxage|public/.test(cc) && !/private|no-store/.test(cc)) {
+    const copy = res.clone();
+    e.waitUntil((async () => {
+      const c = await caches.open(PAGES);
+      await c.put(key, copy);
+      const keys = await c.keys();
+      for (let i = 0; i < keys.length - PAGES_MAX; i++) await c.delete(keys[i]); // oldest first
+    })().catch(() => {}));
+  }
+  return res;
+}
+
+/** No copy of the page on this device: a light page that retries by itself (never a blank screen). */
+function busyPage(url, offline) {
+  const ar = !/^\/en(\/|$)/.test(url.pathname);
+  const t = ar
+    ? { dir: 'rtl', lang: 'ar', h: offline ? 'ما في اتصال بالإنترنت' : 'الموقع مشغول لحظة', p: offline ? 'نعيد المحاولة أول ما يرجع الاتصال…' : 'نعيد المحاولة تلقائياً خلال ثوانٍ…', b: 'حاول الآن' }
+    : { dir: 'ltr', lang: 'en', h: offline ? 'You are offline' : 'VINOM is busy for a moment', p: offline ? 'We will try again as soon as you are back online…' : 'Retrying automatically in a few seconds…', b: 'Try now' };
+  const html = `<!doctype html><html lang="${t.lang}" dir="${t.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>VINOM AI</title><style>html{background:#0B0A0F;color:#F6F3EC;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}body{min-height:100vh;margin:0;display:grid;place-items:center;text-align:center;padding:24px}.m{width:56px;height:56px;border-radius:14px;background:#FF4A1C;margin:0 auto 20px;display:grid;place-items:center;color:#0B0A0F;font-weight:800;font-size:28px}h1{font-size:20px;margin:0 0 8px}p{opacity:.7;margin:0 0 20px}button{background:#FF4A1C;color:#0B0A0F;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700}</style></head><body><main><div class="m">V</div><h1>${t.h}</h1><p>${t.p}</p><button onclick="location.reload()">${t.b}</button></main><script>(function(){var n=Number(sessionStorage.getItem('vinom_busy')||0);if(n<6){sessionStorage.setItem('vinom_busy',n+1);setTimeout(function(){location.reload()},(3000+Math.random()*3000)*(n+1))}addEventListener('online',function(){location.reload()})})()</script></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '5' } });
+}
 
 /** Which cache (and key) a request belongs to, or null to leave it alone. */
 function route(req) {
@@ -44,6 +93,7 @@ function route(req) {
 }
 
 self.addEventListener('fetch', (e) => {
+  if (e.request.mode === 'navigate' && e.request.method === 'GET' && new URL(e.request.url).origin === self.location.origin) { e.respondWith(serveNavigation(e)); return; }
   const r = route(e.request);
   if (!r) return;
   e.respondWith(serve(e, r));
