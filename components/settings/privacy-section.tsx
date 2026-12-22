@@ -1,4 +1,5 @@
 'use client';
+import { useIsDemo } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -20,7 +21,8 @@ export function PrivacySection() {
   const toastError = useToastError();
   const { data: settings } = useSettings();
   const p = usePrivacyActions();
-  const blocked = useBlocked();
+  const isDemo = useIsDemo(); // blocking users and wiping all generations are not built for real accounts yet
+  const blocked = useBlocked(isDemo);
   const b = useBlockActions();
   const [downloading, setDownloading] = React.useState(false);
   const [blockName, setBlockName] = React.useState('');
@@ -78,7 +80,7 @@ export function PrivacySection() {
         </SettingRow>
       </SettingsCard>
 
-      <SettingsCard title={t('privacy.blocked')} description={t('privacy.blockedHint')} testId="privacy-blocked">
+      {isDemo ? <SettingsCard title={t('privacy.blocked')} description={t('privacy.blockedHint')} testId="privacy-blocked">
         <form onSubmit={block} className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start" noValidate>
           <Field htmlFor="block-user" error={err(blockErr)} className="flex-1">
             <div className="relative">
@@ -102,13 +104,15 @@ export function PrivacySection() {
             ))}
           </ul>
         )}
-      </SettingsCard>
+      </SettingsCard> : null}
 
+      {isDemo ? (
       <SettingsCard title={<span className="inline-flex items-center gap-2 text-danger"><ShieldAlert className="size-4" />{t('account.dangerZone')}</span>} className="border-[color-mix(in_oklab,var(--danger)_35%,var(--line))]">
         <SettingRow label={t('privacy.wipe')} description={t('privacy.wipeHint')} stack>
           <Button size="sm" variant="danger" onClick={() => setWipeOpen(true)} data-testid="wipe-generations">{t('privacy.wipeButton')}</Button>
         </SettingRow>
       </SettingsCard>
+      ) : null}
 
       <ConfirmDialog
         open={wipeOpen}

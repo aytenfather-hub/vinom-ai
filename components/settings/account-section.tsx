@@ -187,9 +187,11 @@ export function AccountSection() {
           const Icon = p === 'google' ? GoogleIcon : AppleIcon;
           return (
             <SettingRow key={p} label={<span className="inline-flex items-center gap-2"><Icon className="size-4" />{p === 'google' ? 'Google' : 'Apple'}</span>} description={on ? t('account.linkedOn', { email: me.user.email }) : t('account.linkedOff')}>
-              <Button size="sm" variant={on ? 'ghost' : 'secondary'} onClick={() => toggleIdentity(p, !on)} disabled={busyProvider === p} data-testid={`identity-${p}`}>
-                {busyProvider === p ? <Loader2 className="animate-spin" /> : null}{on ? t('account.disconnect') : t('account.connect')}
-              </Button>
+              {demoMode ? (
+                <Button size="sm" variant={on ? 'ghost' : 'secondary'} onClick={() => toggleIdentity(p, !on)} disabled={busyProvider === p} data-testid={`identity-${p}`}>
+                  {busyProvider === p ? <Loader2 className="animate-spin" /> : null}{on ? t('account.disconnect') : t('account.connect')}
+                </Button>
+              ) : null}
             </SettingRow>
           );
         })}

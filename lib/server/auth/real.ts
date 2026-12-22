@@ -144,7 +144,9 @@ export async function buildRealMe(user: User): Promise<Me | null> {
   let walletRow = wallet.data;
   if (sub.data.internal && !sub.data.stripe_subscription_id && sub.data.plan_id !== 'free') {
     try {
-      if ((await ensureInternalMonthlyCredits(id, sub.data.plan_id as PlanId)) === 'granted') {
+      // re-read unless nothing was asked: parallel requests (page + header) race, and the one that loses the grant
+      // (duplicate ref) must not answer with the balance it read before the other one granted
+      if ((await ensureInternalMonthlyCredits(id, sub.data.plan_id as PlanId)) !== 'cached') {
         const fresh = await sb.from('wallets').select('*').eq('user_id', id).single();
         if (fresh.data) walletRow = fresh.data;
       }

@@ -1,5 +1,5 @@
 'use client';
-import { DemoOnly } from '@/components/providers/demo-only';
+import { DemoOnly, useIsDemo } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AnimatePresence } from 'motion/react';
@@ -132,6 +132,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
   const tc = useTranslations('common');
   const m = useProjectMutations(p.id);
   const isOwner = p.role === 'owner';
+  const isDemo = useIsDemo(); // inviting people to a project is not built for real accounts yet
   const [email, setEmail] = React.useState('');
   const [role, setRole] = React.useState<'viewer' | 'editor'>('viewer');
   const [error, setError] = React.useState<string | null>(null);
@@ -177,7 +178,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
         })}
       </ul>
 
-      {isOwner ? (
+      {isOwner && isDemo ? (
         <form onSubmit={invite} className="mt-4 space-y-2 border-t border-line pt-4" data-testid="invite-form" noValidate>
           <h3 className="flex items-center gap-2 t-label text-text"><UserPlus className="size-4" />{t('invite.title')}</h3>
           <Field error={error ?? undefined}>
@@ -191,7 +192,7 @@ function MembersPanel({ p, myId }: { p: ProjectSummary; myId?: string }) {
           </div>
           <DemoOnly><p className="t-caption text-text-muted">{t('invite.demoNote')}</p></DemoOnly>
         </form>
-      ) : (
+      ) : isOwner ? null : (
         <p className="mt-4 border-t border-line pt-4 t-caption text-text-muted">{t('invite.ownerOnly')}</p>
       )}
 

@@ -176,8 +176,8 @@ export function usePrivacyActions() {
     }),
   };
 }
-export function useBlocked() {
-  return useQuery({ queryKey: sk.blocked, queryFn: () => api<{ items: BlockedUser[] }>('/api/settings/privacy/blocked').then((r) => r.items) });
+export function useBlocked(enabled = true) {
+  return useQuery({ enabled, queryKey: sk.blocked, queryFn: () => api<{ items: BlockedUser[] }>('/api/settings/privacy/blocked').then((r) => r.items) });
 }
 export function useBlockActions() {
   const qc = useQueryClient();

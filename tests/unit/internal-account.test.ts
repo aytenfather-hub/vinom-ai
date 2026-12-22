@@ -23,7 +23,7 @@ describe('internal account monthly credits', () => {
     expect(calls[0].fn).toBe('grant_credits');
     expect(calls[0].args).toMatchObject({ p_user: 'u-a', p_amount: 12000, p_kind: 'subscription', p_ref: 'internal:u-a:2026-12' });
     // the same month again: no second call (cached), and the database refuses a duplicate ref anyway
-    expect(await ensureInternalMonthlyCredits('u-a', 'business', now)).toBe('already');
+    expect(await ensureInternalMonthlyCredits('u-a', 'business', now)).toBe('cached');
     expect(calls).toHaveLength(1);
   });
 

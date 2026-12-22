@@ -300,7 +300,7 @@ export function BillingSection() {
 
       {!demo ? (
         <>
-          {!free && <p className="t-caption text-text-muted">{tr('changeViaSupport')}</p>}
+          {!free && !sub.internal && <p className="t-caption text-text-muted">{tr('changeViaSupport')}</p>}
           <RealInvoicesCard />
           <RealDetailsCard />
         </>

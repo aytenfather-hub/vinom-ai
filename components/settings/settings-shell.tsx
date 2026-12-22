@@ -4,7 +4,8 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Brain, Bell, ChevronLeft, ChevronRight, CreditCard, Gift, Globe, KeyRound, Lock, Palette, Shield, SlidersHorizontal, UserCog, UserRound, Users } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
-import { settingsNav, type SettingsSection } from '@/config/nav';
+import { demoOnlySettings, settingsNav, type SettingsSection } from '@/config/nav';
+import { useIsDemo } from '@/components/providers/demo-only';
 import { Spark } from '@/components/ui/spark';
 import { Badge } from '@/components/ui/badge';
 import { useMe } from '@/lib/api/hooks';
@@ -65,6 +66,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
 export function SettingsNavList({ active, variant }: { active: SettingsSection | null; variant: 'sidebar' | 'index' }) {
   const t = useTranslations('settings');
   const { data: me } = useMe();
+  const isDemo = useIsDemo();
   const groups: SettingsSection[][] = [
     ['profile', 'account', 'security'],
     ['billing', 'credits', 'team', 'referrals'],
@@ -78,9 +80,10 @@ export function SettingsNavList({ active, variant }: { active: SettingsSection |
   const brainOn = kitOn || prefsOn;
   const rest = settingsNav.filter((s) => !ordered.includes(s) && (s !== 'brain' || brainOn));
   if (rest.length) groups.push([...rest]);
+  const visibleGroups = isDemo ? groups : groups.map((g) => g.filter((s) => !demoOnlySettings.includes(s))).filter((g) => g.length);
   return (
     <nav aria-label={t('title')} className={cn('flex flex-col', variant === 'sidebar' ? 'gap-4' : 'gap-5')}>
-      {groups.map((g, gi) => (
+      {visibleGroups.map((g, gi) => (
         <ul key={gi} className={cn('flex flex-col', variant === 'index' && 'overflow-hidden rounded-lg border border-line bg-surface-1')}>
           {g.map((s) => {
             const Icon = sectionIcons[s];

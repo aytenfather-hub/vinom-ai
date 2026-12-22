@@ -285,7 +285,7 @@ export function AssetsBrowser() {
                       <MenuItem onSelect={() => run('move', [...selected], { folderId: null })}><FolderMinus />{t('bulk.noFolder')}</MenuItem>
                     </MenuContent>
                   </Menu>
-                  <Button variant="ghost" size="sm" onClick={() => copyShare([...selected])} data-testid="bulk-share"><Link2 /><span className="max-sm:sr-only">{t('bulk.share')}</span></Button>
+                  {isDemo ? <Button variant="ghost" size="sm" onClick={() => copyShare([...selected])} data-testid="bulk-share"><Link2 /><span className="max-sm:sr-only">{t('bulk.share')}</span></Button> : null}
                   <Button variant="ghost" size="sm" onClick={() => run(allFav ? 'unfavorite' : 'favorite', [...selected])} data-testid="bulk-favorite">
                     {allFav ? <HeartOff /> : <Heart />}<span className="max-sm:sr-only">{allFav ? t('bulk.unfavorite') : t('bulk.favorite')}</span>
                   </Button>

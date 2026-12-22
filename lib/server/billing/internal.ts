@@ -15,11 +15,15 @@ const granted = new Map<string, string>(); // userId -> month already granted (t
 
 export const internalGrantRef = (userId: string, now = new Date()) => `internal:${userId}:${now.toISOString().slice(0, 7)}`;
 
-export async function ensureInternalMonthlyCredits(userId: string, planId: PlanId, now = new Date()): Promise<'granted' | 'already'> {
+/**
+ * 'cached': this server already saw this month's grant (no database call). 'granted' / 'already': the database was
+ * asked; the balance may have changed (by this call or by a parallel one), so the caller reads it again.
+ */
+export async function ensureInternalMonthlyCredits(userId: string, planId: PlanId, now = new Date()): Promise<'granted' | 'already' | 'cached'> {
   const month = now.toISOString().slice(0, 7);
-  if (granted.get(userId) === month) return 'already';
+  if (granted.get(userId) === month) return 'cached';
   const plan = getPlan(planId);
-  if (!plan || plan.monthlyCredits <= 0) return 'already';
+  if (!plan || plan.monthlyCredits <= 0) return 'cached';
   const { error } = await createServiceClient().rpc('grant_credits', {
     p_user: userId,
     p_amount: plan.monthlyCredits,

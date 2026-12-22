@@ -67,6 +67,8 @@ export const settingsNav = [
   'profile', 'account', 'security', 'billing', 'credits', 'defaults', 'notifications', 'language', 'appearance', 'api-keys', 'referrals', 'privacy', 'team', 'brain',
 ] as const;
 export type SettingsSection = (typeof settingsNav)[number];
+/** Settings pages not built for real accounts yet: hidden on real sites (shown on demo builds only). */
+export const demoOnlySettings: readonly SettingsSection[] = ['team', 'referrals', 'api-keys'];
 
 export const adminNav = [
   'dashboard', 'users', 'sources', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'orders', 'readiness', 'content', 'flags', 'support', 'audit',

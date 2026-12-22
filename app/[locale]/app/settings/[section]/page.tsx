@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { settingsNav, type SettingsSection } from '@/config/nav';
+import { demoOnlySettings, settingsNav, type SettingsSection } from '@/config/nav';
+import { isRealData } from '@/lib/env';
 import { SettingsSectionView } from '@/components/settings/sections';
 
 const isSection = (s: string): s is SettingsSection => (settingsNav as readonly string[]).includes(s);
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function SettingsSectionPage({ params }: { params: Promise<{ locale: string; section: string }> }) {
   const { locale, section } = await params;
-  if (!isSection(section)) notFound();
+  if (!isSection(section) || (isRealData() && demoOnlySettings.includes(section))) notFound();
   setRequestLocale(locale);
   return <SettingsSectionView section={section} />;
 }

@@ -9,6 +9,7 @@ import { metaFromHeaders, recordLegalConsent } from '@/lib/server/billing/eviden
 import type { User } from '@supabase/supabase-js';
 import { decodeAttribution, splitSource } from '@/lib/attribution';
 import { recordSignupSource } from '@/lib/server/auth/signup-source';
+import { makeRecoveryPass, RECOVERY_COOKIE, RECOVERY_MAX_AGE_SEC } from '@/lib/server/auth/recovery-pass';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
 
@@ -59,7 +60,12 @@ export async function GET(req: Request) {
       }
     }
     if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
-    return NextResponse.redirect(`${base}${next}`);
+    const res = NextResponse.redirect(`${base}${next}`);
+    // an emailed reset link: Supabase marks this session "otp", so the reset route needs its own proof (one hour)
+    if (userId && tokenHash && type === 'recovery') {
+      res.cookies.set(RECOVERY_COOKIE, makeRecoveryPass(userId), { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/auth/reset', maxAge: RECOVERY_MAX_AGE_SEC });
+    }
+    return res;
   } catch (e) {
     console.error('[auth/callback]', e instanceof Error ? e.message : e);
     return NextResponse.redirect(`${base}${failTo}`);

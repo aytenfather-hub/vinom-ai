@@ -8,7 +8,8 @@ import { useRouter } from '@/i18n/navigation';
 import { tools } from '@/lib/catalog/tools';
 import { models } from '@/lib/catalog/models';
 import { presets } from '@/lib/catalog/presets';
-import { appMore, appNav, settingsNav } from '@/config/nav';
+import { appMore, appNav, demoOnlySettings, settingsNav } from '@/config/nav';
+import { useIsDemo } from '@/components/providers/demo-only';
 import { sectionSoon } from '@/config/availability';
 import { useFeature } from '@/lib/api/catalog';
 import { useAssets, useMe } from '@/lib/api/hooks';
@@ -24,6 +25,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const router = useRouter();
   const [q, setQ] = React.useState('');
   const { data: me } = useMe();
+  const isDemo = useIsDemo();
   const kitOn = useFeature('brain.brand_kit');
   const prefsOn = useFeature('brain.preferences');
   const assets = useAssets({ q: q.length > 1 ? q : undefined, limit: 6 });
@@ -83,7 +85,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                 <Command.Item value={`page ${t('pricing')}`} onSelect={() => go('/pricing')} className={item}><Sparkles /> {t('pricing')}</Command.Item>
               </Command.Group>
               <Command.Group heading={t('groupSettings')} className={group}>
-                {settingsNav.filter((s) => s !== 'brain' || kitOn || prefsOn).map((s) => (
+                {settingsNav.filter((s) => (s !== 'brain' || kitOn || prefsOn) && (isDemo || !demoOnlySettings.includes(s))).map((s) => (
                   <Command.Item key={s} value={`settings ${ts(`nav.${s}`)}`} onSelect={() => go(`/app/settings/${s}`)} className={item}>
                     <Settings /> {ts(`nav.${s}`)}
                   </Command.Item>
