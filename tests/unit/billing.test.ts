@@ -82,12 +82,14 @@ describe('payments gate', () => {
       expect(paymentsState(false, { admin: true })).toEqual({ open: true, livemode: false });
     }
   });
-  it('switch off + LIVE key: closed for everyone, admins too', () => {
-    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_x');
-    vi.stubEnv('APP_ENV', 'staging');
-    expect(paymentsState(false, { admin: true })).toMatchObject({ open: false, livemode: true, reason: 'off' });
-    vi.stubEnv('APP_ENV', 'production');
-    expect(paymentsState(false)).toMatchObject({ open: false, livemode: true, reason: 'off' });
+  it('switch off + LIVE key: real payments for admins only (the owner test payment), closed for customers', () => {
+    for (const key of ['sk_live_x', 'rk_live_x']) {
+      vi.stubEnv('STRIPE_SECRET_KEY', key);
+      vi.stubEnv('APP_ENV', 'production');
+      expect(paymentsState(false, { admin: true })).toEqual({ open: true, livemode: true });
+      expect(paymentsState(false)).toEqual({ open: false, livemode: true, reason: 'admin_only' });
+      expect(paymentsState(false, { admin: false })).toEqual({ open: false, livemode: true, reason: 'admin_only' });
+    }
   });
   it('switch on: open for everyone, live or test as the key says', () => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_x');

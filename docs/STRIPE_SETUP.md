@@ -127,7 +127,7 @@
 
 ## 10) الضريبة والأسعار
 
-- الأسعار في فينوم **شاملة الضريبة** (`tax_behavior=inclusive`)، ورمز المنتج `txcd_10105001`، و`managed_payments[enabled]=true`. كلها مثبتة باختبارات.
+- الأسعار في فينوم **شاملة الضريبة** (`tax_behavior=inclusive`)، ورمز المنتج `txcd_10105001` (وباقة Business `txcd_10105002`)، و`managed_payments[enabled]=true`. كلها مثبتة باختبارات.
 - ما في `automatic_tax` (Managed Payments بيحسبها بنفسه).
 - العملة الأساسية: USD. اتأكد إنها مفعّلة في الحساب ✱
 

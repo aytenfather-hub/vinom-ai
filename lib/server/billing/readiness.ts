@@ -1,7 +1,7 @@
 import 'server-only';
 import { appEnv, siteUrl } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
-import { isLiveKey, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, STRIPE_API_VERSION, managedPaymentsParams } from './stripe';
+import { isLiveKey, BUSINESS_TAX_CODE, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, STRIPE_API_VERSION, managedPaymentsParams } from './stripe';
 import { REQUIRED_EVENTS, stripeSetupCheck, WEBHOOK_EVENTS, type StripeSetupCheck } from './stripe-check';
 
 /**
@@ -30,7 +30,7 @@ export async function paymentsReadiness(): Promise<{ checks: ReadinessCheck[]; w
     { id: 'switch', state: 'info', where: 'admin', detail: { on: liveSwitch } },
     { id: 'emails', state: set('RESEND_API_KEY') && set('EMAIL_FROM') ? 'ok' : 'warn', env: ['RESEND_API_KEY', 'EMAIL_FROM'].filter((n) => !set(n)), where: 'hostinger' },
     { id: 'cron', state: set('CRON_SECRET') ? 'ok' : 'warn', env: ['CRON_SECRET'], where: 'hostinger' },
-    { id: 'managed_payments', state: mp ? 'ok' : 'missing', detail: { version: STRIPE_API_VERSION, taxCode: PRODUCT_TAX_CODE, taxBehavior: PRICE_TAX_BEHAVIOR } },
+    { id: 'managed_payments', state: mp ? 'ok' : 'missing', detail: { version: STRIPE_API_VERSION, taxCode: PRODUCT_TAX_CODE, taxCodeBusiness: BUSINESS_TAX_CODE, taxBehavior: PRICE_TAX_BEHAVIOR } },
     ...(await stripeChecks(key)),
   ];
   for (const c of checks) if (c.state === 'ok' && c.id !== 'app_env' && c.id !== 'emails') delete c.env;

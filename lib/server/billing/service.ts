@@ -7,7 +7,7 @@ import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
 import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, packProduct, planProduct, type Interval, type Product } from './catalog';
-import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, PRODUCT_TAX_CODE, stripe, type StripeEvent } from './stripe';
+import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, stripe, StripeError, taxCodeFor, type StripeEvent } from './stripe';
 import { termsUrlFor, type RequestMeta } from './evidence';
 
 type Locale = 'en' | 'ar';
@@ -34,7 +34,7 @@ export function lineItemFor(product: Product) {
       currency: 'usd',
       unit_amount: product.amountMinor,
       tax_behavior: PRICE_TAX_BEHAVIOR,
-      product_data: { name: `VINOM — ${product.name.en}`, tax_code: PRODUCT_TAX_CODE },
+      product_data: { name: `VINOM — ${product.name.en}`, tax_code: taxCodeFor(product) },
       ...(product.kind === 'subscription' ? { recurring: { interval: product.interval } } : {}),
     },
   };
@@ -134,7 +134,7 @@ export async function createCheckout(user: { id: string; email: string; role?: s
   const session = await stripe<{ id: string; url: string }>(
     'POST',
     '/checkout/sessions',
-    checkoutSessionParams(product, { orderId: order.id, userId: user.id, email: user.email, customerId: sub?.stripe_customer_id ?? null, locale: input.locale }),
+    checkoutSessionParams(product, { orderId: order.id, userId: user.id, email: user.email, customerId: await usableCustomer(user.id, sub?.stripe_customer_id ?? null), locale: input.locale }),
     { idempotencyKey: `checkout:${order.id}` },
   );
   await sb.from('billing_orders').update({ stripe_session_id: session.id }).eq('id', order.id);
@@ -441,6 +441,24 @@ async function onDispute(d: Obj, closed: boolean, livemode: boolean): Promise<st
 }
 
 // ------------------------------------------------------------------------------------------ helpers
+
+/**
+ * The saved Stripe customer, if it exists under the current key. A customer made in test mode does not exist in
+ * live mode (Stripe answers 404 resource_missing): it is forgotten, Checkout makes a new one from the email, and
+ * the webhook saves that one. Any other error keeps the saved id (Checkout then reports it as usual).
+ */
+export async function usableCustomer(userId: string, id: string | null): Promise<string | null> {
+  if (!id) return null;
+  try {
+    const c = await stripe<{ deleted?: boolean }>('GET', `/customers/${id}`);
+    if (!c.deleted) return id;
+  } catch (e) {
+    if (!(e instanceof StripeError && e.status === 404)) return id;
+  }
+  await db().from('subscriptions').update({ stripe_customer_id: null }).eq('user_id', userId).eq('stripe_customer_id', id);
+  console.warn('[billing] saved Stripe customer not found under this key, using the email instead');
+  return null;
+}
 
 async function rememberCustomer(userId: string, customer: string | undefined, name: string | undefined, country: string | undefined) {
   const sb = db();

@@ -5,7 +5,7 @@ import { DemoModeContext } from '@/components/providers/providers';
 
 /**
  * Can people pay yet? Real accounts: when the server says checkout is open — the `payments.live` switch is on,
- * or (admins only) a Stripe TEST key is set while the switch is off. The local demo keeps its mock checkout.
+ * or (admins only) the switch is off: test key = test cards, live key = the owner's real test payment. The local demo keeps its mock checkout.
  */
 export function usePaymentsLive(): boolean {
   const demo = React.useContext(DemoModeContext);

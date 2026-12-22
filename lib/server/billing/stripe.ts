@@ -16,13 +16,19 @@ export const STRIPE_API_VERSION = '2025-03-31.basil';
  * Stripe Managed Payments (from docs.stripe.com, checked by the owner):
  *  - `managed_payments[enabled]=true` on Checkout Session creation, for mode=payment and mode=subscription
  *  - API version 2025-03-31.basil or later (STRIPE_API_VERSION above)
- *  - every product carries an eligible tax code: txcd_10105001 (AIaaS – Cloud Based – Personal Use)
+ *  - every product carries an eligible tax code: txcd_10105001 (AIaaS – Cloud Based – Personal Use);
+ *    the Business plan txcd_10105002 (AIaaS – Cloud Based – Business Use)
  *  - fulfilment only from the webhook: checkout.session.completed, checkout.session.async_payment_succeeded,
  *    checkout.session.async_payment_failed (never from the success page)
  *  - the seller of record is Link / Lemon Squeezy LLC (a Stripe company)
  * Prices are tax-inclusive (`tax_behavior=inclusive`): the buyer pays the number shown on the site.
  */
 export const PRODUCT_TAX_CODE = 'txcd_10105001';
+/** The Business plan is sold for commercial use: AIaaS – Cloud Based – Business Use (eligible for Managed Payments). */
+export const BUSINESS_TAX_CODE = 'txcd_10105002';
+/** Tax code of one product: Business plan → business use; every other plan and every credit pack → personal use. */
+export const taxCodeFor = (product: { kind: string; planId?: string }) =>
+  product.kind === 'subscription' && product.planId === 'business' ? BUSINESS_TAX_CODE : PRODUCT_TAX_CODE;
 export const PRICE_TAX_BEHAVIOR = 'inclusive';
 /** The Checkout Session parameters that turn Managed Payments on (merged into every session we create). */
 export const managedPaymentsParams = () => ({ managed_payments: { enabled: true } });
@@ -111,7 +117,8 @@ export async function stripe<T = Record<string, unknown>>(
  * - Switch OFF + a Stripe TEST key (sk_test_/rk_test_) → test mode for ADMINS ONLY, on every site and whatever
  *   APP_ENV says: the team can run test cards on the real site while visitors (and search engines) see no checkout.
  *   Test orders are numbered TEST-VIN-… because Stripe marks them livemode=false.
- * - Switch OFF + a live key → closed for everyone.
+ * - Switch OFF + a live key → ADMINS ONLY too: the owner makes one small real payment (and refunds it) before
+ *   opening checkout to everyone. Customers still see no checkout.
  */
 export type PaymentsState = { open: boolean; livemode: boolean; reason?: 'not_configured' | 'off' | 'admin_only' };
 export function paymentsState(liveSwitch: boolean, viewer: { admin?: boolean } = {}): PaymentsState {
@@ -119,8 +126,7 @@ export function paymentsState(liveSwitch: boolean, viewer: { admin?: boolean } =
   if (!key) return { open: false, livemode: false, reason: 'not_configured' };
   const livemode = isLiveKey(key);
   if (liveSwitch) return { open: true, livemode };
-  if (!livemode) return viewer.admin ? { open: true, livemode: false } : { open: false, livemode: false, reason: 'admin_only' };
-  return { open: false, livemode, reason: 'off' };
+  return viewer.admin ? { open: true, livemode } : { open: false, livemode, reason: 'admin_only' };
 }
 
 /** Stripe-Signature: t=<unix>,v1=<hex hmac of "t.body">. Constant-time compare, 5-minute tolerance. */

@@ -52,3 +52,20 @@
 6. تجربة حقيقية بمبلغ صغير (Top-up $5) بحسابك، ثم Refund من Stripe ← تأكد إنو `charge.refunded` سجّل إشعار دائن.
 7. بس بعدها: لوحة الأدمن ← Flags ← `payments.live` = ON.
 8. الرجوع عند أي مشكلة: `payments.live` = OFF فوراً (بدون نشر). الزباين بيرجعوا يشوفوا «قريباً».
+
+## المفتاح المقيّد (Restricted key) للحي
+
+Stripe ← Developers ← API keys ← **Create restricted key** ← «Building your own integration». هذي كل الصلاحيات اللي يحتاجها الكود (مأخوذة من كل نداء لـ Stripe في الكود)، والباقي **None**:
+
+| المورد | الصلاحية | ليه |
+|---|---|---|
+| Checkout Sessions | **Write** | فتح صفحة الدفع، وإلغاء جلسة الفحص |
+| Customers | **Read** | التأكد إن الزبون المحفوظ موجود في الوضع الحالي |
+| Subscriptions | **Write** | قراءة الاشتراك، الإلغاء آخر الفترة، والإنهاء عند حذف الحساب |
+| Invoices | **Read** | دفعات الفاتورة (`invoice_payments`) لإيصال الاشتراك |
+| PaymentIntents | **Read** | ربط الدفعة بالطلب |
+| Charges | **Read** | الإيصال وبيانات الكرت (`latest_charge`) |
+| Refunds | **Read** | إشعار الدائن عند الاسترجاع |
+| Webhook Endpoints | **Read** | فحص التشغيل (يتأكد إن الـ webhook والأحداث مضبوطة) |
+
+لو نقصت صلاحية: سطر `[stripe-selftest]` في اللوقات وصفحة Readiness في الأدمن بيوضحوا، والـ webhook بيرجّع خطأ فـ Stripe بيعيد المحاولة (ما في دفعة بتضيع).
