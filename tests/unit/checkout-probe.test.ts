@@ -89,16 +89,27 @@ describe('checkout probe', () => {
     expect(expiresAt * 1000).toBeGreaterThan(Date.now() + 30 * 60 * 1000); // Stripe needs at least 30 minutes
   });
 
+  it('never sends custom_text (Stripe: "You cannot use custom_text with Managed Payments.")', async () => {
+    stubStripe((c) => (c.url.endsWith('/expire') ? new Response('{}') : new Response(JSON.stringify({ id: 'cs_test_3', url: 'https://checkout.stripe.com/c/pay/cs_test_3' }))));
+    await runCheckoutProbe(() => {});
+    const creates = calls.filter((c) => c.url.endsWith('/checkout/sessions'));
+    expect(creates).toHaveLength(3);
+    for (const c of creates) {
+      expect([...c.body.keys()].filter((k) => k.startsWith('custom_text'))).toEqual([]);
+      expect(c.body.get('managed_payments[enabled]')).toBe('true');
+    }
+  });
+
   it('when a kind fails, logs the full error and which single setting lets it open', async () => {
     stubStripe((c) => {
       if (c.url.endsWith('/expire')) return new Response('{}');
-      if (c.body.has('custom_text[submit][message]')) return stripeErr(400, { type: 'invalid_request_error', message: 'custom_text cannot be used with managed_payments' });
+      if (c.body.has('billing_address_collection')) return stripeErr(400, { type: 'invalid_request_error', message: 'You cannot use billing_address_collection with Managed Payments.' });
       return new Response(JSON.stringify({ id: 'cs_test_2', url: 'https://checkout.stripe.com/c/pay/cs_test_2' }));
     });
     const lines: string[] = [];
     await runCheckoutProbe((l) => lines.push(l));
-    expect(lines[0]).toBe('[checkout-probe] credits/pack-500 FAILED status=400 type=invalid_request_error code=- param=- request_id=req_TEST123 message="custom_text cannot be used with managed_payments"');
-    expect(lines[1]).toBe('[checkout-probe] credits/pack-500 opens when leaving out: custom_text');
+    expect(lines[0]).toBe('[checkout-probe] credits/pack-500 FAILED status=400 type=invalid_request_error code=- param=- request_id=req_TEST123 message="You cannot use billing_address_collection with Managed Payments."');
+    expect(lines[1]).toBe('[checkout-probe] credits/pack-500 opens when leaving out: billing_address_collection');
     expect(lines).toHaveLength(6);
     // every variant really leaves its setting out
     const params = checkoutSessionParams(packProduct('pack-500')!, { orderId: 'o', userId: 'u', email: 'e@x.co', customerId: null, locale: 'en' });

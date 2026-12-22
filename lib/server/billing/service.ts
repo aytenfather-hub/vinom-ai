@@ -2,7 +2,7 @@ import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { siteUrl } from '@/lib/env';
 import { pathPrefix } from '@/i18n/routing';
-import { COMPANY_LINE, TERMS_VERSION } from '@/config/company';
+import { TERMS_VERSION } from '@/config/company';
 import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
@@ -65,7 +65,8 @@ export function checkoutSessionParams(
     locale: 'auto',
     success_url: `${base}?checkout=success&order=${o.orderId}`,
     cancel_url: `${base}?checkout=cancelled`,
-    custom_text: { submit: { message: COMPANY_LINE.en } },
+    // no custom_text: Stripe refuses it with Managed Payments ("You cannot use custom_text with Managed Payments").
+    // The company line is shown in our own review-and-pay step before this page opens.
     expires_at: Math.floor((o.nowMs ?? Date.now()) / 1000) + 60 * 60, // 1 hour
   };
 }

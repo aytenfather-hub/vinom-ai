@@ -24,7 +24,6 @@ const editPrice = (p: Params, f: (pd: Params) => Params): Params => {
 
 export const PROBE_VARIANTS: Variant[] = [
   { label: 'managed_payments', drop: (p) => without(p, 'managed_payments') },
-  { label: 'custom_text', drop: (p) => without(p, 'custom_text') },
   { label: 'billing_address_collection', drop: (p) => without(p, 'billing_address_collection') },
   { label: 'customer_creation', drop: (p) => without(p, 'customer_creation') },
   { label: 'customer_email', drop: (p) => without(p, 'customer_email') },
