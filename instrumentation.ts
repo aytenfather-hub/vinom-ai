@@ -1,7 +1,8 @@
 /**
  * Runs once when the server starts, in the background (never delays startup, logs no keys):
  * - Stripe: `[stripe-selftest] …` key accepted?, test/live, webhook endpoint for this site, its API version, missing events.
- *   Also `[stripe-env] …` which payment settings are present, by name only.
+ *   Also `[stripe-env] …` which payment settings are present, by name only, and with a TEST key, once per build,
+ *   `[checkout-probe] …`: does each payment kind open a Stripe page (lib/server/billing/checkout-probe.ts).
  * - R2: write → read → delete a tiny test file: `[r2-selftest] OK …` or `FAILED …`.
  */
 export async function register() {
@@ -14,6 +15,8 @@ export async function register() {
         const { stripeSetupCheck, formatStripeCheck } = await import('./lib/server/billing/stripe-check');
         const r = await stripeSetupCheck();
         (r.keyOk ? console.log : console.error)(formatStripeCheck(r));
+        // test keys only, once per build right after a deploy: can each payment kind open a Stripe page?
+        if (r.keyOk) await (await import('./lib/server/billing/checkout-probe')).runCheckoutProbe();
       } catch (e) {
         console.error('[stripe-selftest] FAILED to run:', e instanceof Error ? e.message.slice(0, 120) : 'error');
       }

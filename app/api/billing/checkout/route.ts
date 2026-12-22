@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { fail, findClientPriceKey, ok, readJson, withUser } from '@/lib/server/http';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { createCheckout } from '@/lib/server/billing/service';
-import { StripeError } from '@/lib/server/billing/stripe';
+import { describeStripeError, StripeError } from '@/lib/server/billing/stripe';
 import { metaFromHeaders } from '@/lib/server/billing/evidence';
 
 const body = z.discriminatedUnion('kind', [
@@ -30,7 +30,7 @@ export const POST = withUser(
       return r.ok ? ok({ url: r.url, orderId: r.orderId }) : fail(r.status, r.code, r.message);
     } catch (e) {
       if (e instanceof StripeError) {
-        console.error('[checkout] stripe', e.status, e.code);
+        console.error(`[checkout] stripe ${describeStripeError(e)} kind=${parsed.data.kind}${parsed.data.kind === 'subscription' ? `/${parsed.data.planId}/${parsed.data.interval}` : `/${parsed.data.packId}`}`);
         return fail(502, 'payment_provider', 'The payment page could not be opened. Please try again.');
       }
       throw e;

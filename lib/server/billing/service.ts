@@ -37,6 +37,39 @@ export function lineItemFor(product: Product) {
   };
 }
 
+/**
+ * The Checkout Session request for one product (Managed Payments). Used by createCheckout and by the start-up
+ * checkout probe (checkout-probe.ts), so the probe sends exactly what a buyer's click sends.
+ */
+export function checkoutSessionParams(
+  product: Product,
+  o: { orderId: string; userId: string; email: string; customerId: string | null; locale: Locale; nowMs?: number },
+) {
+  const base = `${siteUrl()}${pathPrefix(o.locale)}/app/settings/billing`;
+  const meta = {
+    order_id: o.orderId,
+    user_id: o.userId,
+    kind: product.kind,
+    ...(product.kind === 'subscription' ? { plan_id: product.planId, interval: product.interval } : { pack_id: product.packId }),
+  };
+  return {
+    mode: product.kind === 'subscription' ? 'subscription' : 'payment',
+    line_items: [lineItemFor(product)],
+    ...managedPaymentsParams(),
+    client_reference_id: o.userId,
+    ...(o.customerId ? { customer: o.customerId } : { customer_email: o.email }),
+    ...(product.kind === 'credits' && !o.customerId ? { customer_creation: 'always' } : {}),
+    metadata: meta,
+    ...(product.kind === 'subscription' ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta } }),
+    billing_address_collection: 'auto',
+    locale: 'auto',
+    success_url: `${base}?checkout=success&order=${o.orderId}`,
+    cancel_url: `${base}?checkout=cancelled`,
+    custom_text: { submit: { message: COMPANY_LINE.en } },
+    expires_at: Math.floor((o.nowMs ?? Date.now()) / 1000) + 60 * 60, // 1 hour
+  };
+}
+
 export type CheckoutResult = { ok: true; url: string; orderId: string } | { ok: false; status: number; code: string; message: string };
 
 /**
@@ -94,32 +127,10 @@ export async function createCheckout(user: { id: string; email: string; role?: s
   });
   if (evErr) throw evErr;
 
-  const base = `${siteUrl()}${pathPrefix(input.locale)}/app/settings/billing`;
-  const meta = {
-    order_id: order.id,
-    user_id: user.id,
-    kind: product.kind,
-    ...(product.kind === 'subscription' ? { plan_id: product.planId, interval: product.interval } : { pack_id: product.packId }),
-  };
   const session = await stripe<{ id: string; url: string }>(
     'POST',
     '/checkout/sessions',
-    {
-      mode: product.kind === 'subscription' ? 'subscription' : 'payment',
-      line_items: [lineItemFor(product)],
-      ...managedPaymentsParams(),
-      client_reference_id: user.id,
-      ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : { customer_email: user.email }),
-      ...(product.kind === 'credits' && !sub?.stripe_customer_id ? { customer_creation: 'always' } : {}),
-      metadata: meta,
-      ...(product.kind === 'subscription' ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta } }),
-      billing_address_collection: 'auto',
-      locale: 'auto',
-      success_url: `${base}?checkout=success&order=${order.id}`,
-      cancel_url: `${base}?checkout=cancelled`,
-      custom_text: { submit: { message: COMPANY_LINE.en } },
-      expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
-    },
+    checkoutSessionParams(product, { orderId: order.id, userId: user.id, email: user.email, customerId: sub?.stripe_customer_id ?? null, locale: input.locale }),
     { idempotencyKey: `checkout:${order.id}` },
   );
   await sb.from('billing_orders').update({ stripe_session_id: session.id }).eq('id', order.id);

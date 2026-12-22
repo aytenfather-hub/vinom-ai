@@ -29,11 +29,28 @@ export const managedPaymentsParams = () => ({ managed_payments: { enabled: true 
 
 const BASE = 'https://api.stripe.com/v1';
 
+export type StripeErrorDetail = { type?: string; param?: string; requestId?: string; declineCode?: string };
+
 export class StripeError extends Error {
-  constructor(public status: number, public code: string | undefined, message: string) {
+  constructor(public status: number, public code: string | undefined, message: string, public detail: StripeErrorDetail = {}) {
     super(message);
     this.name = 'StripeError';
   }
+}
+
+/** Masks anything secret or personal that a Stripe message can echo back: keys, webhook secrets, email addresses. */
+export function redactStripeText(s: string): string {
+  return s
+    .replace(/\b(sk|rk|pk)_(test|live)_[A-Za-z0-9*]+/g, '$1_$2_[redacted]')
+    .replace(/\bwhsec_[A-Za-z0-9*]+/g, 'whsec_[redacted]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]');
+}
+
+/** One log line for a Stripe error: status, type, code, param, message, request id. Never a key or an email. */
+export function describeStripeError(e: StripeError): string {
+  const d = e.detail;
+  const msg = redactStripeText(e.message).replace(/\s+/g, ' ').slice(0, 400);
+  return `status=${e.status} type=${d.type ?? '-'} code=${e.code ?? '-'} param=${d.param ?? '-'}${d.declineCode ? ` decline_code=${d.declineCode}` : ''} request_id=${d.requestId ?? '-'} message="${msg}"`;
 }
 
 type Param = string | number | boolean | null | undefined | Param[] | { [k: string]: Param };
@@ -75,8 +92,16 @@ export async function stripe<T = Record<string, unknown>>(
     signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),
     cache: 'no-store',
   });
-  const json = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } } & T;
-  if (!res.ok) throw new StripeError(res.status, json.error?.code, json.error?.message ?? `Stripe ${res.status}`);
+  const json = (await res.json().catch(() => ({}))) as { error?: { type?: string; code?: string; param?: string; message?: string; decline_code?: string } } & T;
+  if (!res.ok) {
+    const err = json.error ?? {};
+    throw new StripeError(res.status, err.code, err.message ?? `Stripe ${res.status}`, {
+      type: err.type,
+      param: err.param,
+      declineCode: err.decline_code,
+      requestId: res.headers.get('request-id') ?? undefined,
+    });
+  }
   return json;
 }
 
