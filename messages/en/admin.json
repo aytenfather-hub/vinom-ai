@@ -794,7 +794,7 @@
     "subtitle": "What payments still need before they can open. Setting names only: no key or secret is ever shown here.",
     "ready": "Ready (nothing missing)",
     "notReady": "Not ready: something is missing",
-    "safe": "Payments stay closed until the «payments.live» switch is turned on. On the staging site a Stripe TEST key opens a test checkout only.",
+    "safe": "Visitors cannot pay until the «payments.live» switch is turned on. Until then, a Stripe TEST key opens a test checkout for admins only (test cards, orders numbered TEST-VIN).",
     "checksTitle": "Checks",
     "webhookTitle": "Stripe webhook",
     "webhookBody": "In the Stripe Dashboard (test mode first) add an endpoint with this URL, a basil API version (2025-03-31.basil or later, e.g. 2025-08-27.basil), and these events:",

@@ -26,7 +26,7 @@ export const POST = withUser(
     if (!(await rateLimit('checkout:user', user.id))) return fail(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');
     try {
       // dispute evidence: IP + user agent from the request headers (never from the body)
-      const r = await createCheckout({ id: user.id, email: user.email }, parsed.data, metaFromHeaders(req.headers));
+      const r = await createCheckout({ id: user.id, email: user.email, role: user.role }, parsed.data, metaFromHeaders(req.headers));
       return r.ok ? ok({ url: r.url, orderId: r.orderId }) : fail(r.status, r.code, r.message);
     } catch (e) {
       if (e instanceof StripeError) {

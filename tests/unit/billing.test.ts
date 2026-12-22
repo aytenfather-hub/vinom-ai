@@ -73,19 +73,27 @@ describe('payments gate', () => {
     vi.stubEnv('STRIPE_SECRET_KEY', '');
     expect(paymentsState(true)).toMatchObject({ open: false, reason: 'not_configured' });
   });
-  it('switch off: only a TEST key on staging opens checkout', () => {
-    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_x');
-    vi.stubEnv('APP_ENV', 'staging');
-    expect(paymentsState(false)).toEqual({ open: true, livemode: false });
-    vi.stubEnv('APP_ENV', 'production');
-    expect(paymentsState(false)).toMatchObject({ open: false, reason: 'off' });
+  it('switch off + TEST key: test mode for admins only, whatever APP_ENV says (live site safe for visitors)', () => {
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_test_x');
+    for (const env of ['production', 'staging', 'preview', '']) {
+      vi.stubEnv('APP_ENV', env);
+      expect(paymentsState(false)).toEqual({ open: false, livemode: false, reason: 'admin_only' });
+      expect(paymentsState(false, { admin: false })).toMatchObject({ open: false, reason: 'admin_only' });
+      expect(paymentsState(false, { admin: true })).toEqual({ open: true, livemode: false });
+    }
+  });
+  it('switch off + LIVE key: closed for everyone, admins too', () => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_x');
     vi.stubEnv('APP_ENV', 'staging');
-    expect(paymentsState(false)).toMatchObject({ open: false, livemode: true });
+    expect(paymentsState(false, { admin: true })).toMatchObject({ open: false, livemode: true, reason: 'off' });
+    vi.stubEnv('APP_ENV', 'production');
+    expect(paymentsState(false)).toMatchObject({ open: false, livemode: true, reason: 'off' });
   });
-  it('switch on: open, live or test as the key says', () => {
+  it('switch on: open for everyone, live or test as the key says', () => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_x');
     expect(paymentsState(true)).toEqual({ open: true, livemode: true });
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_test_x');
+    expect(paymentsState(true)).toEqual({ open: true, livemode: false });
   });
 });
 

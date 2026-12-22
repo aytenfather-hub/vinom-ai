@@ -6,6 +6,7 @@ import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
 import { paymentsState } from '@/lib/server/billing/stripe';
+import { getSessionUser } from '@/lib/server/session';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
@@ -41,9 +42,20 @@ export async function GET() {
       ),
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
       flags: Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])),
-      // checkout state: open with the live switch, or with a Stripe TEST key on the staging site only
-      payments: (({ open, livemode }) => ({ open, test: open && !livemode }))(paymentsState(flagValues[PUBLIC_FLAGS.indexOf('payments.live')] === true)),
+      // checkout state for THIS viewer: open for everyone with the live switch; with the switch off and a Stripe TEST
+      // key, open for admins only (the response is private, never a shared/CDN copy)
+      payments: publicPayments(await paymentsFor(flagValues[PUBLIC_FLAGS.indexOf('payments.live')] === true)),
     },
     { headers: { 'Cache-Control': 'private, no-cache' } }, // switches must show within seconds; no shared/CDN copy
   );
+}
+
+const publicPayments = ({ open, livemode }: { open: boolean; livemode: boolean }) => ({ open, test: open && !livemode });
+
+/** The viewer's role is looked up only when it matters (test mode with the switch off). */
+async function paymentsFor(liveSwitch: boolean) {
+  const anyone = paymentsState(liveSwitch);
+  if (anyone.reason !== 'admin_only') return anyone;
+  const user = await getSessionUser().catch(() => null);
+  return paymentsState(liveSwitch, { admin: user?.role === 'admin' });
 }

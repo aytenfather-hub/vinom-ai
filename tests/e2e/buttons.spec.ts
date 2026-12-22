@@ -59,10 +59,20 @@ for (const r of routes) {
     await page.goto(r.path, { waitUntil: 'networkidle' });
     const total = Math.min(60, await page.locator('button:visible:not([disabled])').count());
     const dead: string[] = [];
+    const onPage = () => page.url().endsWith(r.path) || page.url().includes(r.path + '?');
     for (let i = 0; i < total; i++) {
-      if (!page.url().endsWith(r.path) && !page.url().includes(r.path + '?')) await page.goto(r.path, { waitUntil: 'networkidle' });
+      if (!onPage()) await page.goto(r.path, { waitUntil: 'networkidle' });
       const res = await probe(page, i);
       if (res && !res.effect) dead.push(res.label || `#${i}`);
+      // A public page is tested signed out. Its demo sign-in buttons (Google, Apple, the personas on /login) sign in
+      // and then move to /app; on a cold dev server that move can land well after the probe returns. Let it land,
+      // then sign out again: otherwise it cuts off the next page.goto, or /login bounces to /app and the rest of
+      // the loop would quietly test /app's buttons instead of this page's.
+      if (r.auth === 'public' && (await page.context().cookies()).some((c) => c.name === 'vinom_session')) {
+        if (onPage()) await page.waitForURL((u) => !u.pathname.endsWith(r.path), { timeout: 30_000 }).catch(() => {});
+        await page.waitForLoadState('networkidle').catch(() => {});
+        await page.context().clearCookies({ name: 'vinom_session' });
+      }
     }
     // clicking every button really changes the shared demo store (admin disables a model, "Generate"
     // adds history items); restore the seed so tests running later or in parallel see known data

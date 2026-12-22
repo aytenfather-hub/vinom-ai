@@ -24,7 +24,9 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 vi.mock('@/lib/server/gen/agents', () => ({ featureOn: async () => false }));
-vi.mock('@/lib/server/session', () => ({ getSessionUser: async () => ({ id: 'u1', email: 'buyer@example.com', role: 'user', twoFactorEnabled: false }) }));
+// test-mode checkout (Stripe TEST key, payments.live off) is open to admins only: the buyer here is an admin
+const viewer = { role: 'admin' };
+vi.mock('@/lib/server/session', () => ({ getSessionUser: async () => ({ id: 'u1', email: 'buyer@example.com', role: viewer.role, twoFactorEnabled: false }) }));
 vi.mock('@/lib/server/rate-limit', () => ({ rateLimit: async () => true, clientIp: async () => '203.0.113.9' }));
 vi.mock('@/lib/server/auth/signup-guard', () => ({ signupAttempt: async () => ({ allowed: true, eventId: 'evt1' }), linkSignup: async () => undefined }));
 const signUp = vi.fn(async () => ({ data: { user: { id: 'new-user-1', identities: [{}] }, session: null }, error: null }));
@@ -100,6 +102,18 @@ describe('sign-up records Terms + Privacy acceptance (append-only evidence)', ()
 const consentBody = (o: Record<string, unknown> = {}) => ({ kind: 'credits', packId: 'pack-500', consent: true, locale: 'en', ...o });
 
 describe('checkout: the immediate-access box is required and its evidence is stored', () => {
+  it('test mode (TEST key, switch off): a regular user gets coming_soon, nothing written, Stripe never called', async () => {
+    mockStripe(() => ({ id: 'cs_test_x', url: 'https://checkout.stripe.com/c/pay/cs_test_x' }));
+    viewer.role = 'user';
+    try {
+      const { POST } = await import('@/app/api/billing/checkout/route');
+      const res = await POST(new Request('https://staging.example/api/billing/checkout', { method: 'POST', body: JSON.stringify(consentBody()) }), {});
+      expect(res.status).toBe(503);
+      expect((await res.json()).error.code).toBe('coming_soon');
+      expect(fake.tables.billing_orders ?? []).toHaveLength(0);
+      expect(calls).toHaveLength(0);
+    } finally { viewer.role = 'admin'; }
+  });
   it('refuses without the box (route and service), nothing written, Stripe never called', async () => {
     mockStripe(() => ({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }));
     const { POST } = await import('@/app/api/billing/checkout/route');
@@ -148,7 +162,7 @@ describe('checkout: the immediate-access box is required and its evidence is sto
 
   it('subscriptions carry the tax code too', async () => {
     mockStripe(() => ({ id: 'cs_test_2', url: 'https://checkout.stripe.com/c/pay/cs_test_2' }));
-    const r = await createCheckout({ id: 'u1', email: 'buyer@example.com' }, { kind: 'subscription', planId: 'pro', interval: 'month', consent: true, locale: 'en' }, { ip: '192.0.2.4', userAgent: 'UA' });
+    const r = await createCheckout({ id: 'u1', email: 'buyer@example.com', role: 'admin' }, { kind: 'subscription', planId: 'pro', interval: 'month', consent: true, locale: 'en' }, { ip: '192.0.2.4', userAgent: 'UA' });
     expect(r.ok).toBe(true);
     const body = decodeURIComponent(String(calls[0].init.body));
     expect(body).toContain('mode=subscription');
@@ -162,7 +176,7 @@ describe('checkout: the immediate-access box is required and its evidence is sto
     mockStripe(() => ({ id: 'cs_test_3', url: 'https://checkout.stripe.com/x' }));
     const from = fake.client.from;
     fake.client.from = ((t: string) => (t === 'order_consents' ? { insert: () => Promise.resolve({ data: null, error: { message: 'denied' } }) } : from(t))) as typeof from;
-    await expect(createCheckout({ id: 'u1', email: 'buyer@example.com' }, consentBody() as never, { ip: null, userAgent: null })).rejects.toBeTruthy();
+    await expect(createCheckout({ id: 'u1', email: 'buyer@example.com', role: 'admin' }, consentBody() as never, { ip: null, userAgent: null })).rejects.toBeTruthy();
     expect(calls).toHaveLength(0);
   });
 });

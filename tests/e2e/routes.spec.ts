@@ -87,7 +87,13 @@ for (const r of routes) {
       // direction + translation
       const dir = await page.getAttribute('html', 'dir');
       expect(dir).toBe(loc === '/ar' ? 'rtl' : 'ltr');
-      if (loc === '/ar') expect(await untranslated(page, r.auth), 'untranslated text on Arabic page').toEqual([]);
+      if (loc === '/ar') {
+        let bad = await untranslated(page, r.auth);
+        // the user-content list is cached per worker; tests running in parallel keep adding items (a "Compress Video"
+        // job from the edit-tool test). Refresh it once before calling text untranslated: real UI text still fails.
+        if (bad.length) { ugcCache.delete(r.auth); bad = await untranslated(page, r.auth); }
+        expect(bad, 'untranslated text on Arabic page').toEqual([]);
+      }
       // collect internal links for the link checker
       const links = await page.$$eval('a[href^="/"]', (as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href')!));
       fs.mkdirSync('.e2e-cache/links', { recursive: true });

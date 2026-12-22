@@ -13,8 +13,8 @@ import { termsUrlFor, type RequestMeta } from './evidence';
 type Locale = 'en' | 'ar';
 const db = () => createServiceClient();
 
-export async function currentPaymentsState() {
-  return paymentsState(await featureOn('payments.live'));
+export async function currentPaymentsState(viewer: { admin?: boolean } = {}) {
+  return paymentsState(await featureOn('payments.live'), viewer);
 }
 
 // ------------------------------------------------------------------------------------------ checkout
@@ -44,10 +44,10 @@ export type CheckoutResult = { ok: true; url: string; orderId: string } | { ok: 
  * The order row and its evidence row (the exact immediate-access words shown, that the box was ticked, time, Terms
  * version, IP and user agent from the request headers) are written before Stripe is called: no evidence, no payment.
  */
-export async function createCheckout(user: { id: string; email: string }, input: CheckoutInput, evidence: RequestMeta = { ip: null, userAgent: null }): Promise<CheckoutResult> {
+export async function createCheckout(user: { id: string; email: string; role?: string }, input: CheckoutInput, evidence: RequestMeta = { ip: null, userAgent: null }): Promise<CheckoutResult> {
   // the route already refuses a missing box; this is the same rule where the order is made
   if ((input as { consent?: unknown }).consent !== true) return { ok: false, status: 400, code: 'consent_required', message: 'Please tick the box to continue' };
-  const state = await currentPaymentsState();
+  const state = await currentPaymentsState({ admin: user.role === 'admin' });
   if (!state.open) return { ok: false, status: 503, code: state.reason === 'not_configured' ? 'not_configured' : 'coming_soon', message: 'Payments are not open yet' };
   const product = input.kind === 'credits' ? packProduct(input.packId) : planProduct(input.planId, input.interval);
   if (!product) return { ok: false, status: 400, code: 'invalid_product', message: 'Unknown product' };

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { appEnv, NotConfiguredError, serverSecret } from '@/lib/env';
+import { NotConfiguredError, serverSecret } from '@/lib/env';
 
 /**
  * Stripe over its REST API with fetch: no SDK, no extra dependency. The API version is pinned so a
@@ -81,18 +81,20 @@ export async function stripe<T = Record<string, unknown>>(
 }
 
 /**
- * Can this server take payments right now, and are they real?
- * - `payments.live` switch ON → checkout opens (live or test, as the key says).
- * - Switch OFF → only a Stripe TEST key on the staging site (APP_ENV=staging) may open checkout.
- * Production with the switch off never opens checkout, whatever key is set.
+ * Can this server take payments right now, and are they real? Asked per viewer: `admin` is the viewer's role.
+ * - `payments.live` switch ON → checkout opens for everyone (live or test, as the key says).
+ * - Switch OFF + a Stripe TEST key (sk_test_/rk_test_) → test mode for ADMINS ONLY, on every site and whatever
+ *   APP_ENV says: the team can run test cards on the real site while visitors (and search engines) see no checkout.
+ *   Test orders are numbered TEST-VIN-… because Stripe marks them livemode=false.
+ * - Switch OFF + a live key → closed for everyone.
  */
-export type PaymentsState = { open: boolean; livemode: boolean; reason?: 'not_configured' | 'off' };
-export function paymentsState(liveSwitch: boolean): PaymentsState {
+export type PaymentsState = { open: boolean; livemode: boolean; reason?: 'not_configured' | 'off' | 'admin_only' };
+export function paymentsState(liveSwitch: boolean, viewer: { admin?: boolean } = {}): PaymentsState {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (!key) return { open: false, livemode: false, reason: 'not_configured' };
   const livemode = isLiveKey(key);
   if (liveSwitch) return { open: true, livemode };
-  if (!livemode && appEnv() === 'staging') return { open: true, livemode: false };
+  if (!livemode) return viewer.admin ? { open: true, livemode: false } : { open: false, livemode: false, reason: 'admin_only' };
   return { open: false, livemode, reason: 'off' };
 }
 
