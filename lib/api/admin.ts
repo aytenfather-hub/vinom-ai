@@ -60,6 +60,8 @@ export type AdminPreset = {
 /** `target` = the reported account (owner of the item, or the reported profile). */
 export type ModerationReport = Report & { reporter: string | null; generation: AdminGeneration | null; authorStatus: string | null; target?: { id: string; displayName: string; username: string } | null };
 export type FlaggedItem = AdminGeneration & { matched: string };
+/** One item the content filter refused (admin → Moderation → Blocked). */
+export type AutoBlock = { id: string; at: string; point: string; category: string; by: string; excerpt: string | null; ref: string | null; user: { id: string; displayName: string; username: string } | null };
 export type AdminInvoice = Invoice & { customer: Person; email: string };
 export type DisputeStatus = 'needs_response' | 'under_review' | 'won' | 'lost';
 export type AdminDispute = { invoiceId: string; status: DisputeStatus; reason: string; openedAt: string; updatedAt: string; invoice: (Invoice & { customer: Person }) | null };

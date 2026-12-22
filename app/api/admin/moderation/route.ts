@@ -27,7 +27,14 @@ export const GET = withAdmin(async () => {
     .map((g) => ({ g, hit: words.find((w) => g.prompt.toLowerCase().includes(w)) }))
     .filter((x) => x.hit)
     .map(({ g, hit }) => ({ ...adminGeneration(g), matched: hit! }));
-  return ok({ reports, flagged, bannedWords: db.bannedWords, real: false });
+  const { localRuleHit } = await import('@/lib/server/gen/local-rules');
+  // demo: what the filter would have refused among the sample prompts
+  const blocks = [...db.generations.values()]
+    .map((g) => ({ g, hit: localRuleHit(g.prompt) }))
+    .filter((x) => x.hit)
+    .slice(0, 50)
+    .map(({ g, hit }) => ({ id: g.id, at: g.createdAt, point: 'prompt', category: hit!.category, by: 'local', excerpt: g.prompt.slice(0, 200), ref: g.id, user: { id: g.userId, ...profileName(g.userId) } }));
+  return ok({ reports, flagged, bannedWords: db.bannedWords, blocks, real: false });
 }, { real: true });
 
 const actionBody = z.object({

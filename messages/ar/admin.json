@@ -17,6 +17,7 @@
     "plans": "الخطط والكوبونات",
     "payments": "المدفوعات",
     "orders": "الطلبات والأدلة",
+    "readiness": "جاهزية الدفع",
     "content": "المحتوى",
     "flags": "مفاتيح الميزات",
     "support": "الدعم",
@@ -330,6 +331,7 @@
     "tabs": {
       "queue": "قائمة الانتظار",
       "flagged": "مرصود تلقائياً",
+      "blocked": "المرفوض تلقائياً",
       "resolved": "تمت معالجته",
       "words": "الكلمات المحظورة"
     },
@@ -398,7 +400,37 @@
       "empty": "لا توجد كلمات محظورة.",
       "saved": "تم حفظ الكلمات المحظورة"
     },
-    "profileReport": "بلاغ عن ملف شخصي"
+    "profileReport": "بلاغ عن ملف شخصي",
+    "blocked": {
+      "hint": "ما رفضه فلتر المحتوى قبل أي عملية مدفوعة أو قبل عرض النتيجة: الأوصاف والملفات المرفوعة والنتائج. آخر 200.",
+      "empty": "لم يُرفض أي شيء بعد.",
+      "point": {
+        "prompt": "وصف",
+        "upload": "ملف مرفوع",
+        "result": "نتيجة",
+        "avatar": "صورة الحساب"
+      },
+      "by": {
+        "local": "القواعد المدمجة",
+        "words": "الكلمات المحظورة",
+        "ai": "المراجع الذكي"
+      },
+      "category": {
+        "banned_word": "كلمة محظورة",
+        "sexual_minors": "قاصرون (جنسي)",
+        "minor_sexual": "قاصرون (جنسي)",
+        "sexual_explicit": "جنسي / عُري",
+        "sexual": "جنسي / عُري",
+        "nudity": "عُري",
+        "real_person_sexual_or_deceptive": "شخص حقيقي",
+        "hate": "كراهية",
+        "violence_extreme": "عنف شديد",
+        "self_harm": "إيذاء النفس",
+        "terrorism": "إرهاب",
+        "weapons_instructions": "أسلحة / مخدرات",
+        "other": "أخرى"
+      }
+    }
   },
   "models": {
     "title": "الموديلات والتسعير",
@@ -754,6 +786,70 @@
       "action": "الإجراء",
       "target": "الهدف",
       "details": "التفاصيل"
+    }
+  },
+  "readiness": {
+    "title": "جاهزية الدفع",
+    "subtitle": "شو ناقص قبل فتح الدفع. أسماء الإعدادات فقط: ما في أي مفتاح أو سر يظهر هنا.",
+    "ready": "جاهز (ما في شي ناقص)",
+    "notReady": "غير جاهز: في إعداد ناقص",
+    "safe": "الدفع يظل مقفولاً لحد ما يتفعّل مفتاح «payments.live». في موقع التجربة، مفتاح Stripe التجريبي يفتح دفعاً تجريبياً فقط.",
+    "checksTitle": "الفحوصات",
+    "webhookTitle": "Webhook في Stripe",
+    "webhookBody": "في لوحة Stripe (الوضع التجريبي أولاً) أضف نقطة استقبال بهذا الرابط، بإصدار API ‏2025-03-31.basil، وبهذه الأحداث:",
+    "requiredNote": "الأحداث الثلاثة المميّزة مطلوبة لـ Managed Payments (الرصيد يُضاف منها فقط).",
+    "state": {
+      "ok": "تمام",
+      "missing": "ناقص",
+      "warn": "راجِع",
+      "info": "معلومة"
+    },
+    "where": {
+      "hostinger": "hPanel ← Node.js ← Environment variables (ثم إعادة نشر)",
+      "stripe": "لوحة Stripe ← Developers ← Webhooks",
+      "admin": "الإدارة ← مفاتيح الميزات"
+    },
+    "check": {
+      "stripe_key": {
+        "title": "مفتاح Stripe السري (الوضع: {mode})",
+        "body": "استعمل مفتاحاً تجريبياً (sk_test_…) لحد يوم الإطلاق. المفتاح الحي يخصم من بطاقات حقيقية."
+      },
+      "webhook_secret": {
+        "title": "سر توقيع الـ Webhook",
+        "body": "يُنسخ من نقطة الاستقبال في Stripe ‏(whsec_…). بدونه يُرفض كل حدث من Stripe."
+      },
+      "site_url": {
+        "title": "عنوان الموقع العام",
+        "body": "يُستعمل لصفحات الرجوع بعد الدفع ولعنوان الـ Webhook تحت."
+      },
+      "app_env": {
+        "title": "نوع الموقع: {value}",
+        "body": "«staging» في موقع التجربة، و«production» في vinomai.com."
+      },
+      "live_key_off_production": {
+        "title": "لا مفتاح حي خارج الموقع الحي",
+        "body": "أي مفتاح Stripe حي في موقع غير الحي يظهر هنا كتنبيه."
+      },
+      "switch": {
+        "title": "مفتاح الدفع مفعّل: {on}",
+        "body": "مقفول لحد الإطلاق. تفعيله يفتح الخطط المدفوعة وباقات الرصيد في هذا الموقع."
+      },
+      "emails": {
+        "title": "إيميلات الإيصالات والتذكير",
+        "body": "بدونها الدفع يشتغل عادي، والإيميلات تُتخطّى."
+      },
+      "cron": {
+        "title": "سر المهام المجدولة",
+        "body": "تذكير التجديد ورصيد الخطط السنوية الشهري يشتغلوا به."
+      },
+      "managed_payments": {
+        "title": "Managed Payments في الكود",
+        "body": "API ‏{version}، ‏managed_payments[enabled]=true، رمز الضريبة {taxCode}، الأسعار شاملة ({taxBehavior})."
+      },
+      "webhook_events": {
+        "title": "أحداث الـ Webhook",
+        "body": "موجودة تحت مع عنوان نقطة الاستقبال."
+      }
     }
   }
 }

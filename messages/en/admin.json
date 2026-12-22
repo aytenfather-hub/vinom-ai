@@ -17,6 +17,7 @@
     "plans": "Plans & coupons",
     "payments": "Payments",
     "orders": "Orders & evidence",
+    "readiness": "Payments readiness",
     "content": "Content",
     "flags": "Feature flags",
     "support": "Support",
@@ -330,6 +331,7 @@
     "tabs": {
       "queue": "Queue",
       "flagged": "Auto-flagged",
+      "blocked": "Blocked",
       "resolved": "Resolved",
       "words": "Banned words"
     },
@@ -398,7 +400,37 @@
       "empty": "No banned words.",
       "saved": "Banned words saved"
     },
-    "profileReport": "Report about a profile"
+    "profileReport": "Report about a profile",
+    "blocked": {
+      "hint": "What the content filter refused before any paid call or before showing a result: prompts, uploads and results. The last 200.",
+      "empty": "Nothing has been blocked yet.",
+      "point": {
+        "prompt": "Prompt",
+        "upload": "Upload",
+        "result": "Result",
+        "avatar": "Profile photo"
+      },
+      "by": {
+        "local": "built-in rules",
+        "words": "banned words",
+        "ai": "AI reviewer"
+      },
+      "category": {
+        "banned_word": "Banned word",
+        "sexual_minors": "Minors (sexual)",
+        "minor_sexual": "Minors (sexual)",
+        "sexual_explicit": "Sexual / nudity",
+        "sexual": "Sexual / nudity",
+        "nudity": "Nudity",
+        "real_person_sexual_or_deceptive": "Real person",
+        "hate": "Hate",
+        "violence_extreme": "Extreme gore",
+        "self_harm": "Self-harm",
+        "terrorism": "Terrorism",
+        "weapons_instructions": "Weapons / drugs",
+        "other": "Other"
+      }
+    }
   },
   "models": {
     "title": "Models & pricing",
@@ -754,6 +786,70 @@
       "action": "Action",
       "target": "Target",
       "details": "Details"
+    }
+  },
+  "readiness": {
+    "title": "Payments readiness",
+    "subtitle": "What payments still need before they can open. Setting names only: no key or secret is ever shown here.",
+    "ready": "Ready (nothing missing)",
+    "notReady": "Not ready: something is missing",
+    "safe": "Payments stay closed until the «payments.live» switch is turned on. On the staging site a Stripe TEST key opens a test checkout only.",
+    "checksTitle": "Checks",
+    "webhookTitle": "Stripe webhook",
+    "webhookBody": "In the Stripe Dashboard (test mode first) add an endpoint with this URL, API version 2025-03-31.basil, and these events:",
+    "requiredNote": "The three highlighted events are required by Managed Payments (credits are granted only from them).",
+    "state": {
+      "ok": "OK",
+      "missing": "Missing",
+      "warn": "Check",
+      "info": "Info"
+    },
+    "where": {
+      "hostinger": "hPanel → Node.js → Environment variables (then redeploy)",
+      "stripe": "Stripe Dashboard → Developers → Webhooks",
+      "admin": "Admin → Feature flags"
+    },
+    "check": {
+      "stripe_key": {
+        "title": "Stripe secret key (mode: {mode})",
+        "body": "Use a test key (sk_test_…) until launch day. A live key charges real cards."
+      },
+      "webhook_secret": {
+        "title": "Webhook signing secret",
+        "body": "Copied from the webhook endpoint in Stripe (whsec_…). Without it every Stripe event is refused."
+      },
+      "site_url": {
+        "title": "Public site address",
+        "body": "Used for the return pages after checkout and for the webhook address below."
+      },
+      "app_env": {
+        "title": "Site type: {value}",
+        "body": "«staging» on the test site, «production» on vinomai.com."
+      },
+      "live_key_off_production": {
+        "title": "No live key outside production",
+        "body": "A live Stripe key on a site that is not production is flagged here."
+      },
+      "switch": {
+        "title": "Payments switch on: {on}",
+        "body": "Off until launch. Turning it on opens paid plans and credit packs on this site."
+      },
+      "emails": {
+        "title": "Receipt and reminder emails",
+        "body": "Without these, payments still work; the emails are skipped."
+      },
+      "cron": {
+        "title": "Scheduled jobs secret",
+        "body": "Renewal reminders and monthly credits of yearly plans run with it."
+      },
+      "managed_payments": {
+        "title": "Managed Payments in the code",
+        "body": "API {version}, managed_payments[enabled]=true, tax code {taxCode}, prices tax-{taxBehavior}."
+      },
+      "webhook_events": {
+        "title": "Webhook events",
+        "body": "Listed below with the endpoint address."
+      }
     }
   }
 }

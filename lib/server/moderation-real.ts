@@ -85,7 +85,25 @@ export async function moderationQueueReal() {
     const mapped = await toAdmin(hits.map((h) => h.g));
     flagged = mapped.map((g, i) => ({ ...g, matched: hits[i].hit }));
   }
-  return { reports: items, flagged, bannedWords: await bannedList(), real: true as const };
+  return { reports: items, flagged, bannedWords: await bannedList(), blocks: await autoBlocksReal(), real: true as const };
+}
+
+export type AutoBlock = { id: string; at: string; point: string; category: string; by: string; excerpt: string | null; ref: string | null; user: { id: string; displayName: string; username: string } | null };
+
+/** The last 200 items the content filter refused (prompts, uploads, results), newest first. */
+export async function autoBlocksReal(): Promise<AutoBlock[]> {
+  const { data } = await createServiceClient().from('admin_audit_log').select('id, created_at, target_id, details')
+    .eq('action', 'moderation.auto_block').order('created_at', { ascending: false }).limit(200);
+  const rows = data ?? [];
+  const who = await people(rows.map((r) => r.target_id ?? ''));
+  return rows.map((r) => {
+    const d = (r.details ?? {}) as { point?: string; category?: string; by?: string; excerpt?: string; ref?: string | null };
+    const u = r.target_id ? who.get(r.target_id) : undefined;
+    return {
+      id: String(r.id), at: r.created_at, point: d.point ?? 'prompt', category: d.category ?? 'other', by: d.by ?? (d.category === 'banned_word' ? 'words' : 'ai'),
+      excerpt: d.excerpt ?? null, ref: d.ref ?? null, user: u && r.target_id ? { id: r.target_id, displayName: u.displayName, username: u.username } : null,
+    };
+  });
 }
 
 export type ModAction = 'approve' | 'warn' | 'unpublish' | 'delete' | 'ban';

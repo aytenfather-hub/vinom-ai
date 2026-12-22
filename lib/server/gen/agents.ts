@@ -3,7 +3,8 @@ import { brandLine, getBrandKit } from '@/lib/server/brain';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { serverSecret } from '@/lib/env';
+import { integrations, serverSecret } from '@/lib/env';
+import { localRuleHit } from './local-rules';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { flagMap } from '@/lib/server/flags';
 
@@ -129,11 +130,18 @@ export function blockedMessage(m: Moderation) {
 export async function moderatePrompt(userId: string, text: string, ref: string | null = null, ctx: ModerationContext = {}): Promise<Moderation> {
   const clean = text.trim();
   if (!clean) return { allowed: true };
-  if (bannedHit(clean, await bannedWords())) {
+  if (bannedHit(clean, await bannedWords().catch(() => []))) {
     await recordSafetyBlock(userId, 'prompt', 'banned_word', ref, clean);
     return { allowed: false, reason: 'banned_word' };
   }
+  // built-in rules: always on, no key or service needed (the floor when the AI reviewer is off or down)
+  const local = localRuleHit(clean);
+  if (local) {
+    await recordSafetyBlock(userId, 'prompt', local.category, ref, clean, 'local');
+    return { allowed: false, reason: 'policy', category: local.category };
+  }
   if (!(await featureOn('agent.moderator'))) return { allowed: true };
+  if (!integrations().anthropic) return { allowed: true }; // no key: local rules + banned words only, quietly
   try {
     const verdict = await metered('moderation', userId, ref, async () => {
       const res = await claude().messages.parse({
@@ -549,12 +557,12 @@ export type SafetyPoint = 'prompt' | 'upload' | 'avatar' | 'result';
  * A moderation block the admin can see: one admin_audit_log row on the user (shown on the admin user page, newest 20),
  * and a critical admin alert (emailed) when minors are involved. Best effort: never throws.
  */
-export async function recordSafetyBlock(userId: string, point: SafetyPoint, category: string, ref: string | null = null, excerpt?: string) {
+export async function recordSafetyBlock(userId: string, point: SafetyPoint, category: string, ref: string | null = null, excerpt?: string, by: 'local' | 'ai' | 'words' = category === 'banned_word' ? 'words' : 'ai') {
   try {
     const sb = createServiceClient();
     await sb.from('admin_audit_log').insert({
       actor_id: null, action: 'moderation.auto_block', target_type: 'user', target_id: userId, reason: `${point}: ${category}`,
-      details: { point, category, ref, ...(excerpt ? { excerpt: excerpt.slice(0, 200) } : {}) },
+      details: { point, category, ref, by, ...(excerpt ? { excerpt: excerpt.slice(0, 200) } : {}) },
     });
     if (category === 'minor_sexual' || category === 'sexual_minors') {
       await sb.rpc('raise_admin_alert', {

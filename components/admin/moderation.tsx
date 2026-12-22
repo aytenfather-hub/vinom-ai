@@ -8,18 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/card';
 import { Tabs } from '@/components/ui/tabs';
-import { useAdmin, useAdminAction, type AdminGeneration, type FlaggedItem, type ModerationReport } from '@/lib/api/admin';
+import { useAdmin, useAdminAction, type AdminGeneration, type AutoBlock, type FlaggedItem, type ModerationReport } from '@/lib/api/admin';
 import { ErrorState, Mono, PageHeader, ReasonDialog, Section, StatusBadge, When } from './kit';
 import { GenThumb, GenerationDialog, modelName } from './generations';
 
-type Data = { reports: ModerationReport[]; flagged: FlaggedItem[]; bannedWords: string[]; real?: boolean };
+type Data = { reports: ModerationReport[]; flagged: FlaggedItem[]; bannedWords: string[]; blocks?: AutoBlock[]; real?: boolean };
 type Action = 'approve' | 'warn' | 'unpublish' | 'delete' | 'ban';
 type Pending = { action: Action; reportId?: string; generationId?: string; name: string } | null;
 
 export function ModerationPage() {
   const t = useTranslations('admin.moderation');
   const q = useAdmin<Data>('moderation');
-  const [tab, setTab] = React.useState<'queue' | 'flagged' | 'resolved' | 'words'>('queue');
+  const [tab, setTab] = React.useState<'queue' | 'flagged' | 'blocked' | 'resolved' | 'words'>('queue');
   const [pending, setPending] = React.useState<Pending>(null);
   const [gen, setGen] = React.useState<AdminGeneration | null>(null);
   const act = useAdminAction<{ action: Action; reportId?: string; generationId?: string; reason?: string }>((v) => ({ path: 'moderation', body: v }), {
@@ -68,6 +68,7 @@ export function ModerationPage() {
         items={[
           { value: 'queue', label: t('tabs.queue'), count: d ? open.length : undefined },
           { value: 'flagged', label: t('tabs.flagged'), count: d?.flagged.length },
+          { value: 'blocked', label: t('tabs.blocked'), count: d?.blocks?.length },
           { value: 'resolved', label: t('tabs.resolved'), count: d ? resolved.length : undefined },
           { value: 'words', label: t('tabs.words'), count: d?.bannedWords.length },
         ]}
@@ -125,6 +126,8 @@ export function ModerationPage() {
         ) : <Empty text={t('emptyResolved')} />
       ) : null}
 
+      {d && tab === 'blocked' ? <Blocked items={d.blocks ?? []} /> : null}
+
       {d && tab === 'words' ? <BannedWords words={d.bannedWords} /> : null}
 
       <ReasonDialog
@@ -145,6 +148,31 @@ export function ModerationPage() {
 
 function Empty({ text }: { text: string }) {
   return <div className="rounded-lg border border-dashed border-line px-4 py-12 text-center t-body text-text-muted">{text}</div>;
+}
+
+function Blocked({ items }: { items: AutoBlock[] }) {
+  const t = useTranslations('admin.moderation.blocked');
+  const label = (group: 'point' | 'by' | 'category', k: string) => (t.has(`${group}.${k}`) ? t(`${group}.${k}`) : k);
+  if (!items.length) return <Empty text={t('empty')} />;
+  return (
+    <div>
+      <p className="mb-3 t-caption text-text-muted">{t('hint')}</p>
+      <ul className="flex flex-col gap-2" data-testid="mod-blocked">
+        {items.map((b) => (
+          <li key={b.id} className="rounded-lg border border-line bg-surface-1 p-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 t-caption text-text-muted">
+              <Badge variant={b.category === 'sexual_minors' || b.category === 'minor_sexual' ? 'danger' : 'warning'}>{label('category', b.category)}</Badge>
+              <Badge variant="outline">{label('point', b.point)}</Badge>
+              <span>{label('by', b.by)}</span>
+              {b.user ? <><span>·</span><Link href={`/admin/users/${b.user.id}`} className="hover:text-text">{b.user.displayName}</Link></> : null}
+              <span>·</span><When iso={b.at} relative />
+            </div>
+            {b.excerpt ? <p dir="auto" className="mt-2 line-clamp-3 text-start t-body text-text">{b.excerpt}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function BannedWords({ words }: { words: string[] }) {
