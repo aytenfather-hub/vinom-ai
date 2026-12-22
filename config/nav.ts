@@ -69,5 +69,5 @@ export const settingsNav = [
 export type SettingsSection = (typeof settingsNav)[number];
 
 export const adminNav = [
-  'dashboard', 'users', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'orders', 'content', 'flags', 'support', 'audit',
+  'dashboard', 'users', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'orders', 'readiness', 'content', 'flags', 'support', 'audit',
 ] as const;
