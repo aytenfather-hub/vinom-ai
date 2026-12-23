@@ -71,3 +71,15 @@ describe('saved Stripe customer from another mode', () => {
     expect(calls.length).toBe(0);
   });
 });
+
+describe('one named test account while the switch is OFF', () => {
+  it('the tester row opens checkout for that account only (live key), no admin rights needed', async () => {
+    const { paymentsState, paymentTesterFlag } = await import('@/lib/server/billing/stripe');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'rk_live_x');
+    expect(paymentTesterFlag('u1')).toBe('payments.tester:u1');
+    expect(paymentsState(false, { tester: true })).toEqual({ open: true, livemode: true });
+    expect(paymentsState(false, { tester: false })).toEqual({ open: false, livemode: true, reason: 'admin_only' });
+    expect(paymentsState(false)).toEqual({ open: false, livemode: true, reason: 'admin_only' });
+    vi.unstubAllEnvs();
+  });
+});

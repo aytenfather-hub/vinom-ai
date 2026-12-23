@@ -119,14 +119,20 @@ export async function stripe<T = Record<string, unknown>>(
  *   Test orders are numbered TEST-VIN-… because Stripe marks them livemode=false.
  * - Switch OFF + a live key → ADMINS ONLY too: the owner makes one small real payment (and refunds it) before
  *   opening checkout to everyone. Customers still see no checkout.
+ * - A named test account (see paymentTesterFlag) counts as an admin here, and only here.
  */
 export type PaymentsState = { open: boolean; livemode: boolean; reason?: 'not_configured' | 'off' | 'admin_only' };
-export function paymentsState(liveSwitch: boolean, viewer: { admin?: boolean } = {}): PaymentsState {
+/**
+ * One named account can pay while the switch is OFF, like an admin and without any admin rights: a row in
+ * feature_flags with this key and enabled=true. Turn the row off (or delete it) and that account is closed again.
+ */
+export const paymentTesterFlag = (userId: string) => `payments.tester:${userId}`;
+export function paymentsState(liveSwitch: boolean, viewer: { admin?: boolean; tester?: boolean } = {}): PaymentsState {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (!key) return { open: false, livemode: false, reason: 'not_configured' };
   const livemode = isLiveKey(key);
   if (liveSwitch) return { open: true, livemode };
-  return viewer.admin ? { open: true, livemode } : { open: false, livemode, reason: 'admin_only' };
+  return viewer.admin || viewer.tester ? { open: true, livemode } : { open: false, livemode, reason: 'admin_only' };
 }
 
 /** Stripe-Signature: t=<unix>,v1=<hex hmac of "t.body">. Constant-time compare, 5-minute tolerance. */

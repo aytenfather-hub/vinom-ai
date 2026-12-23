@@ -7,13 +7,13 @@ import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
 import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, packProduct, planProduct, type Interval, type Product } from './catalog';
-import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, stripe, StripeError, taxCodeFor, type StripeEvent } from './stripe';
+import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, paymentTesterFlag, stripe, StripeError, taxCodeFor, type StripeEvent } from './stripe';
 import { termsUrlFor, type RequestMeta } from './evidence';
 
 type Locale = 'en' | 'ar';
 const db = () => createServiceClient();
 
-export async function currentPaymentsState(viewer: { admin?: boolean } = {}) {
+export async function currentPaymentsState(viewer: { admin?: boolean; tester?: boolean } = {}) {
   return paymentsState(await featureOn('payments.live'), viewer);
 }
 
@@ -84,7 +84,7 @@ export type CheckoutResult = { ok: true; url: string; orderId: string } | { ok: 
 export async function createCheckout(user: { id: string; email: string; role?: string }, input: CheckoutInput, evidence: RequestMeta = { ip: null, userAgent: null }): Promise<CheckoutResult> {
   // the route already refuses a missing box; this is the same rule where the order is made
   if ((input as { consent?: unknown }).consent !== true) return { ok: false, status: 400, code: 'consent_required', message: 'Please tick the box to continue' };
-  const state = await currentPaymentsState({ admin: user.role === 'admin' });
+  const state = await currentPaymentsState({ admin: user.role === 'admin', tester: await featureOn(paymentTesterFlag(user.id)) });
   if (!state.open) return { ok: false, status: 503, code: state.reason === 'not_configured' ? 'not_configured' : 'coming_soon', message: 'Payments are not open yet' };
   const product = input.kind === 'credits' ? packProduct(input.packId) : planProduct(input.planId, input.interval);
   if (!product) return { ok: false, status: 400, code: 'invalid_product', message: 'Unknown product' };

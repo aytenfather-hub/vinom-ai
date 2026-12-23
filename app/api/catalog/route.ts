@@ -5,7 +5,7 @@ import { models } from '@/lib/catalog/models';
 import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
-import { paymentsState } from '@/lib/server/billing/stripe';
+import { paymentTesterFlag, paymentsState } from '@/lib/server/billing/stripe';
 import { getSessionUser } from '@/lib/server/session';
 
 /** Studio feature flags the browser may know about (on/off only). */
@@ -52,10 +52,11 @@ export async function GET() {
 
 const publicPayments = ({ open, livemode }: { open: boolean; livemode: boolean }) => ({ open, test: open && !livemode });
 
-/** The viewer's role is looked up only when it matters (test mode with the switch off). */
+/** The viewer's role (and tester row) is looked up only when it matters: the switch is off. */
 async function paymentsFor(liveSwitch: boolean) {
   const anyone = paymentsState(liveSwitch);
   if (anyone.reason !== 'admin_only') return anyone;
   const user = await getSessionUser().catch(() => null);
-  return paymentsState(liveSwitch, { admin: user?.role === 'admin' });
+  if (!user) return anyone;
+  return paymentsState(liveSwitch, { admin: user.role === 'admin', tester: await featureOn(paymentTesterFlag(user.id)) });
 }
