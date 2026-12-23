@@ -5,10 +5,12 @@ import { liveCatalog, type LiveCatalog } from '@/lib/server/gen/catalog';
 import { liveHidden, liveSoon } from '@/lib/server/model-pages';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { models, type ModelDef } from '@/lib/catalog/models';
+import { typicalVideoRun } from '@/lib/catalog/price-examples';
 import { tools } from '@/lib/catalog/tools';
 import { helpArticles } from '@/lib/content/help';
 import { plans, topUpPacks } from '@/config/plans';
 import { defaultPriceTable, quote, type PriceTable } from '@/config/pricing';
+import { EDIT_FROM_SECONDS, editToolFrom } from '@/config/price-table';
 import { COMPANY, LEGAL_PATHS } from '@/config/company';
 import { LEGAL_TEXTS } from '@/lib/content/legal-texts.generated';
 /** same order as the tools directory (components/marketing/tools-directory TOOL_CATEGORIES) */
@@ -82,9 +84,9 @@ function typical(m: ModelDef, table: PriceTable): string | null {
       return `${quote('image.create', { model: m.slug, resolution: res, numImages: 1 }, ctx, table).total} ✦ (1 image${res ? `, ${res}` : ''})`;
     }
     if (m.kind !== 'video' || m.slug === 'wan-animate') return null;
-    const res = m.resolutions.includes('720p') ? '720p' : m.resolutions[0];
-    const d = (m.durations ?? [5]).reduce((a, b) => (Math.abs(b - 5) < Math.abs(a - 5) ? b : a));
-    return `${quote('video.create', { model: m.slug, duration: d, resolution: res, sound: false }, ctx, table).total} ✦ (${d}s, ${res})`;
+    const run = typicalVideoRun(m, table);
+    const total = quote('video.create', { model: m.slug, duration: run.duration, resolution: run.resolution, sound: run.sound }, ctx, table).total;
+    return `${total} ✦ (${run.duration}s, ${run.resolution}${run.soundMatters ? ', without sound' : ''})`;
   } catch {
     return null;
   }
@@ -148,13 +150,22 @@ export async function pricingMarkdown(origin: string): Promise<string> {
     L.push('');
   }
 
-  const editRows = Object.entries(table.toolBase).filter(([k]) => k.startsWith('edit.'));
+  // the same "from" price the /tools cards show (editToolFrom), and the unit price it comes from
+  const editRows = tools.filter((x) => x.category === 'edit');
   if (editRows.length) {
-    L.push('## Editing tools', '', '| Tool | Price |', '|---|---|');
-    for (const [k, v] of editRows) {
-      const slug = k.slice(5);
-      const name = tools.find((x) => x.slug === slug)?.name.en ?? slug;
-      L.push(`| ${name} | ${cr(v.perUnit)} ✦ per ${UNIT[v.unit]?.[0] ?? v.unit} |`);
+    L.push('## Editing tools', '', `| Tool | Price | From (one image, or a ${EDIT_FROM_SECONDS}-second clip at 1080p) |`, '|---|---|---|');
+    for (const x of editRows) {
+      const from = editToolFrom(x.slug, table);
+      let price: string | null = null;
+      if (x.slug === 'upscale-video') {
+        const m = table.modelBase['topaz-video-upscale'];
+        price = m?.res ? `${Object.entries(m.res).map(([r, v]) => `${cr(v.perUnit)} ✦ per second at ${r}`).join(', ')}` : m ? `${cr(m.perUnit)} ✦ per second` : null;
+      } else {
+        const v = table.toolBase[`edit.${x.slug}`];
+        if (v) price = `${cr(v.perUnit)} ✦ per ${v.unit === 'second' ? 'second' : UNIT[v.unit]?.[0] ?? v.unit}${x.slug === 'upscale-image' ? ' (2×; 4× costs double)' : ''}`;
+      }
+      if (price == null || from == null) continue;
+      L.push(`| ${x.name.en} | ${price} | ${from} ✦ |`);
     }
     L.push('');
   }

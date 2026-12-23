@@ -1,5 +1,6 @@
 import type { L10n, ToolCategory } from '@/lib/types';
 import { staffOnlySection } from '@/config/availability';
+import { editToolFrom } from '@/config/price-table';
 
 /**
  * Tool directory (used by /tools, /app explore grid, ⌘K search, admin).
@@ -54,17 +55,24 @@ const allTools: ToolDef[] = [
   t('sfx', 'audio', 'Sound Effects', 'مؤثرات صوتية', 'Any sound from a short description.', 'أي صوت من وصف قصير.', '/app/audio?tab=sfx', 'volume', 1),
   t('dubbing', 'audio', 'Dub & Translate', 'دبلجة وترجمة', 'Translate a video into another language.', 'ترجم فيديو إلى لغة أخرى.', '/app/audio?tab=dub', 'languages', 20),
   // ---------------- Edit
-  t('upscale-image', 'edit', 'Upscale Image', 'تكبير جودة الصورة', 'Sharpen and enlarge up to 4×.', 'وضوح وتكبير حتى 4 أضعاف.', '/app/edit/upscale-image', 'maximize', 4),
-  t('upscale-video', 'edit', 'Upscale Video', 'تكبير جودة الفيديو', 'Enhance video up to 4K.', 'حسّن الفيديو حتى 4K.', '/app/edit/upscale-video', 'monitor-up', 30),
-  t('remove-bg', 'edit', 'Remove Background', 'إزالة الخلفية', 'Clean cut-outs in one tap.', 'قص نظيف بضغطة واحدة.', '/app/edit/remove-bg', 'eraser', 1),
-  t('inpaint', 'edit', 'Remove & Fill', 'إزالة وتعبئة', 'Brush over anything to remove or replace it.', 'لوّن فوق أي شيء لإزالته أو استبداله.', '/app/edit/inpaint', 'brush', 3),
-  t('outpaint', 'edit', 'Expand Image', 'توسيع الصورة', 'Extend the canvas beyond the frame.', 'وسّع الصورة خارج حدودها.', '/app/edit/outpaint', 'expand', 4),
-  t('relight', 'edit', 'Relight', 'إعادة الإضاءة', 'Change lighting direction and mood.', 'غيّر اتجاه الإضاءة والأجواء.', '/app/edit/relight', 'sun', 4),
-  t('stabilize', 'edit', 'Stabilize', 'تثبيت الاهتزاز', 'Smooth out shaky footage.', 'نعّم اللقطات المهتزة.', '/app/edit/stabilize', 'crosshair', 20),
-  t('color', 'edit', 'Color Grade', 'تصحيح الألوان', 'Cinematic looks and auto color fix.', 'مظاهر سينمائية وتصحيح ألوان تلقائي.', '/app/edit/color', 'palette', 20),
-  t('reframe', 'edit', 'Reframe to 9:16', 'إعادة تأطير 9:16', 'Smart crop for Reels, TikTok and Shorts.', 'قص ذكي للريلز وتيك توك وشورتس.', '/app/edit/reframe', 'smartphone', 20),
-  t('compress', 'edit', 'Compress Video', 'ضغط الفيديو', 'Smaller files, same look.', 'حجم أصغر بنفس الجودة.', '/app/edit/compress', 'archive', 1),
+  t('upscale-image', 'edit', 'Upscale Image', 'تكبير جودة الصورة', 'Sharpen and enlarge up to 4×.', 'وضوح وتكبير حتى 4 أضعاف.', '/app/edit/upscale-image', 'maximize', 0), // from: editToolFrom()
+  t('upscale-video', 'edit', 'Upscale Video', 'تكبير جودة الفيديو', 'Enhance video up to 4K.', 'حسّن الفيديو حتى 4K.', '/app/edit/upscale-video', 'monitor-up', 0), // from: editToolFrom()
+  t('remove-bg', 'edit', 'Remove Background', 'إزالة الخلفية', 'Clean cut-outs in one tap.', 'قص نظيف بضغطة واحدة.', '/app/edit/remove-bg', 'eraser', 0), // from: editToolFrom()
+  t('inpaint', 'edit', 'Remove & Fill', 'إزالة وتعبئة', 'Brush over anything to remove or replace it.', 'لوّن فوق أي شيء لإزالته أو استبداله.', '/app/edit/inpaint', 'brush', 0), // from: editToolFrom()
+  t('outpaint', 'edit', 'Expand Image', 'توسيع الصورة', 'Extend the canvas beyond the frame.', 'وسّع الصورة خارج حدودها.', '/app/edit/outpaint', 'expand', 0), // from: editToolFrom()
+  t('relight', 'edit', 'Relight', 'إعادة الإضاءة', 'Change lighting direction and mood.', 'غيّر اتجاه الإضاءة والأجواء.', '/app/edit/relight', 'sun', 0), // from: editToolFrom()
+  t('stabilize', 'edit', 'Stabilize', 'تثبيت الاهتزاز', 'Smooth out shaky footage.', 'نعّم اللقطات المهتزة.', '/app/edit/stabilize', 'crosshair', 0), // from: editToolFrom()
+  t('color', 'edit', 'Color Grade', 'تصحيح الألوان', 'Cinematic looks and auto color fix.', 'مظاهر سينمائية وتصحيح ألوان تلقائي.', '/app/edit/color', 'palette', 0), // from: editToolFrom()
+  t('reframe', 'edit', 'Reframe to 9:16', 'إعادة تأطير 9:16', 'Smart crop for Reels, TikTok and Shorts.', 'قص ذكي للريلز وتيك توك وشورتس.', '/app/edit/reframe', 'smartphone', 0), // from: editToolFrom()
+  t('compress', 'edit', 'Compress Video', 'ضغط الفيديو', 'Smaller files, same look.', 'حجم أصغر بنفس الجودة.', '/app/edit/compress', 'archive', 0), // from: editToolFrom()
 ];
+
+/** Edit tools: the "from" price comes from the price table (editToolFrom), never a typed number. */
+for (const x of allTools) {
+  if (x.category !== 'edit') continue;
+  const from = editToolFrom(x.slug);
+  if (from != null) x.fromCost = from;
+}
 
 /** Tool lists (home, /tools, ⌘K): staff-only studios are left out on the real site until they are ready. */
 export const tools: ToolDef[] = allTools.filter((x) => !staffOnlySection(x.href));

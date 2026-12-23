@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const host = 'vinomai.com';
+let host = 'vinomai.com';
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host }) }));
 
 import { plans, topUpPacks } from '@/config/plans';
@@ -60,6 +60,20 @@ describe('/llms.txt', () => {
     expect(t).toContain(`${O}/ar/pricing)`);
     expect(t).toContain(`${O}/ar${LEGAL_PATHS.refunds})`);
     for (const line of t.split('\n').filter((l) => l.startsWith('- ['))) expect(line).toMatch(/^- \[[^\]]+\]\(https:\/\/vinomai\.com\/[^)]*\)(: .+)?$/);
+  });
+
+  it('every link names https://vinomai.com, whatever host served the request', async () => {
+    for (const h of ['open-deepskyblue-dolphin-04.hostingersite.com', 'poetic-lemonchiffon-rail-50.hostingersite.com', 'vinomai.com']) {
+      host = h;
+      for (const mod of [await import('@/app/llms.txt/route'), await import('@/app/pricing.md/route')]) {
+        const body = await (await mod.GET()).text();
+        const urls = body.match(/https?:\/\/[^\s)|]+/g) ?? [];
+        expect(urls.length).toBeGreaterThan(5);
+        for (const u of urls) expect(u.startsWith('https://vinomai.com/') || u === 'https://vinomai.com.' || u === 'https://vinomai.com', u).toBe(true);
+        expect(body).not.toContain('hostingersite');
+      }
+    }
+    host = 'vinomai.com';
   });
 
   it('the routes answer text/plain and text/markdown (demo data: on)', async () => {

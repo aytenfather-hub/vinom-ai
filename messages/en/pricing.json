@@ -116,7 +116,8 @@
     "kinds": {
       "image": "Image",
       "video": "Video"
-    }
+    },
+    "silent": "without sound"
   },
   "renewalNote": "Plans renew automatically: your card is charged at the end of each monthly or yearly period until you cancel. Cancel any time in Account → Billing; your plan stays active until the end of the period you paid for, and the current period is not refunded except under our 14-day Refund Policy.",
   "agentLink": "Are you an AI agent? <link>Read our pricing in Markdown</link>"

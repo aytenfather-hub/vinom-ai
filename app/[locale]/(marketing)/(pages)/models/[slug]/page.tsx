@@ -16,7 +16,8 @@ import { modelBase, quote } from '@/config/pricing';
 import { pickAudio, sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
 import { modelPagesLive, liveSoon, liveHidden, realExamples } from '@/lib/server/model-pages';
-import type { PriceTable } from '@/config/price-table';
+import { defaultPriceTable, type PriceTable } from '@/config/price-table';
+import { longVideoRun, typicalVideoRun, type VideoRun } from '@/lib/catalog/price-examples';
 
 /** live availability, prices and real examples (flag `models.pages`) refresh every 5 minutes */
 export const revalidate = 300;
@@ -40,16 +41,23 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 const CTX = { planId: 'ultimate', planMaxResolution: '4K', planBoostIncluded: true } as const;
 
 /** Pricing examples, computed with the same pure quote() the server uses. */
-function examples(m: ModelDef, table?: PriceTable): { key: string; total: number }[] {
-  const has = (c: string) => m.capabilities.includes(c as never);
+type Example = { key: string; total: number; run?: VideoRun };
+function examples(m: ModelDef, table?: PriceTable): Example[] {
+  // video: runs the model can really make (lengths/resolutions it offers), sound named when it changes the price
+  if (m.kind === 'video' && m.slug !== 'wan-animate') {
+    const tb = table ?? defaultPriceTable;
+    return [typicalVideoRun(m, tb), longVideoRun(m, tb)].flatMap((run, i) => {
+      try {
+        return [{ key: `run${i}`, run, total: quote('video.create', { model: m.slug, duration: run.duration, resolution: run.resolution, sound: run.sound }, CTX, table).total }];
+      } catch { return []; }
+    });
+  }
   const runs: [string, string, Record<string, unknown>][] =
     m.kind === 'image'
       ? [['image1', 'image.create', { model: m.slug, resolution: '1K', numImages: 1 }], ['image4', 'image.create', { model: m.slug, resolution: '2K', numImages: 4 }]]
       : m.slug === 'wan-animate'
         ? [['motion5', 'video.motion', { model: m.slug, duration: 5, resolution: '720p' }], ['motion10', 'video.motion', { model: m.slug, duration: 10, resolution: '720p' }]]
-        : m.kind === 'video'
-          ? [['video5', 'video.create', { model: m.slug, duration: 5, resolution: '720p' }], [has('sound') ? 'video8' : 'video8ns', 'video.create', { model: m.slug, duration: 8, resolution: '1080p', sound: has('sound') }]]
-          : m.slug === 'eleven-flash-v2-5'
+        : m.slug === 'eleven-flash-v2-5'
             ? [['tts', 'audio.tts', { model: m.slug, chars: 500 }], ['tts2', 'audio.tts', { model: m.slug, chars: 2000 }]]
             : m.slug === 'eleven-music'
               ? [['music30', 'audio.music', { model: m.slug, duration: 30 }], ['music120', 'audio.music', { model: m.slug, duration: 120 }]]
@@ -155,7 +163,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
               <ul className="flex flex-col gap-2">
                 {ex.map((e) => (
                   <li key={e.key} className="flex items-center justify-between gap-3 t-caption">
-                    <span className="text-text-muted">{t(`example.${e.key}`)}</span>
+                    <span className="text-text-muted">{e.run ? t(e.run.sound ? 'example.videoRunSound' : e.run.soundMatters ? 'example.videoRunSilent' : 'example.videoRun', { s: e.run.duration, res: e.run.resolution }) : t(`example.${e.key}`)}</span>
                     <Credits value={e.total} className="text-ember-ink" />
                   </li>
                 ))}

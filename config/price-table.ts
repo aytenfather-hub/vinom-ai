@@ -116,6 +116,27 @@ export const toolBase: Record<string, ToolPrice> = {
 
 export const defaultPriceTable: PriceTable = { modelBase, toolBase };
 
+/** The clip length the "from" price of a video edit tool is shown for (the edit studio's default length too). */
+export const EDIT_FROM_SECONDS = 5;
+const EDIT_IMAGE_TOOLS = ['upscale-image', 'remove-bg', 'inpaint', 'outpaint', 'relight'];
+
+/**
+ * "From" price of an edit tool: one image at the default settings (2× for upscale), or a 5-second clip at 1080p.
+ * The same numbers quote() charges (tests/unit/edit-from-price.test.ts holds them equal); kept here, without the
+ * zod schemas, so tool cards can show it. Shown on /tools, the home tool cards and /pricing.md.
+ */
+export function editToolFrom(slug: string, table: PriceTable = defaultPriceTable): number | null {
+  if (slug === 'upscale-video') {
+    const m = table.modelBase['topaz-video-upscale'];
+    const per = m?.res?.['1080p']?.perUnit ?? m?.perUnit;
+    return per == null ? null : Number(per) * EDIT_FROM_SECONDS;
+  }
+  const tb = table.toolBase[`edit.${slug}`];
+  if (!tb) return null;
+  if (EDIT_IMAGE_TOOLS.includes(slug)) return Number(tb.perUnit);
+  return tb.unit === 'second' ? Number(tb.perUnit) * EDIT_FROM_SECONDS : Number(tb.perUnit);
+}
+
 // ---------------------------------------------------------------- multipliers
 export const multipliers = {
   imageResolution: { '1K': 1, '2K': 1.5, '4K': 3 } as Record<string, number>,

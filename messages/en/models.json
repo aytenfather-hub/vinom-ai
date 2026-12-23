@@ -91,7 +91,10 @@
     "music120": "2 min track",
     "sfx1": "1 sound · 5 s",
     "sfx4": "4 variations",
-    "video8ns": "8 s · 1080p"
+    "video8ns": "8 s · 1080p",
+    "videoRun": "{s} s · {res}",
+    "videoRunSound": "{s} s · {res} · sound",
+    "videoRunSilent": "{s} s · {res} · without sound"
   },
   "gridTitle": "All models"
 }
