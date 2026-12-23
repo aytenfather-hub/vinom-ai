@@ -4,13 +4,15 @@ import { useTranslations } from 'next-intl';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 
-export type HelpSearchItem = { slug: string; title: string; excerpt: string; category: string; /** other-language title + excerpt, so either language finds the article */ alt?: string };
+export type HelpSearchItem = { slug: string; title: string; excerpt: string; category: string; /** other-language title + excerpt, so either language finds the article */ alt?: string; /** link (no language prefix); default /help/<slug> */ href?: string };
 
 /** Normalise for matching: lower-case, strip Arabic diacritics/tatweel, unify alef/yaa/taa marbuta. */
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 
-export function HelpSearch({ items, popular }: { items: HelpSearchItem[]; popular: string[] }) {
+/** `label`/`placeholder`/`id`: for a search beyond help articles (the 404 page searches the whole site). */
+export function HelpSearch({ items, popular, label, placeholder, id = 'help' }: { items: HelpSearchItem[]; popular: string[]; label?: string; placeholder?: string; id?: string }) {
+  const site = id !== 'help'; // a whole-site search counts results, not articles
   const t = useTranslations('help');
   const [q, setQ] = React.useState('');
   const query = norm(q.trim());
@@ -36,18 +38,18 @@ export function HelpSearch({ items, popular }: { items: HelpSearchItem[]; popula
   return (
     <div className="w-full max-w-2xl">
       <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
-        <label htmlFor="help-q" className="sr-only">{t('searchLabel')}</label>
+        <label htmlFor={`${id}-q`} className="sr-only">{label ?? t('searchLabel')}</label>
         <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-text-muted" aria-hidden />
         <input
-          id="help-q"
+          id={`${id}-q`}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t('searchPlaceholder')}
+          placeholder={placeholder ?? t('searchPlaceholder')}
           autoComplete="off"
-          aria-controls="help-results"
+          aria-controls={`${id}-results`}
           className="h-14 w-full rounded-lg border border-line bg-surface-2 pe-12 ps-12 t-body-l text-text outline-none transition-colors placeholder:text-text-muted/70 focus:border-ultra focus:ring-2 focus:ring-ultra-soft [&::-webkit-search-cancel-button]:hidden"
-          data-testid="help-search"
+          data-testid={`${id}-search`}
         />
         {q ? (
           <button type="button" onClick={() => setQ('')} className="absolute end-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text" aria-label={t('clearSearch')}>
@@ -55,15 +57,15 @@ export function HelpSearch({ items, popular }: { items: HelpSearchItem[]; popula
           </button>
         ) : null}
       </form>
-      <div id="help-results" aria-live="polite">
+      <div id={`${id}-results`} aria-live="polite">
         {query ? (
           <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface-1 text-start">
-            <p className="border-b border-line px-4 py-2 t-caption text-text-muted">{t('resultsCount', { n: results.length })}</p>
+            <p className="border-b border-line px-4 py-2 t-caption text-text-muted">{site ? t('siteResultsCount', { n: results.length }) : t('resultsCount', { n: results.length })}</p>
             {results.length ? (
               <ul>
                 {results.map((r) => (
-                  <li key={r.slug}>
-                    <Link href={`/help/${r.slug}`} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-surface-2">
+                  <li key={r.href ?? r.slug}>
+                    <Link href={r.href ?? `/help/${r.slug}`} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-surface-2">
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="t-label text-text">{r.title}</span>
                         <span className="truncate t-caption text-text-muted">{r.category} · {r.excerpt}</span>

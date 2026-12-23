@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { CompanyCard } from '@/components/company/company-card';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -14,7 +15,7 @@ import { pickImage, pickVideo } from '@/lib/samples';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'marketing.about' });
-  return { title: t('meta.title'), description: t('meta.description') };
+  return { title: t('meta.title'), description: t('meta.description'), alternates: alternatesFor(locale, '/about') };
 }
 
 const VALUES = [

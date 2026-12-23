@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-expect-error plain ESM script without types
 import { MAX_HTML_SMAXAGE, foreignHtml, pageAssets, parseCacheControl, responseProblems } from '../../scripts/live-check-lib.mjs';
-import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
+import { chunkGuardScript } from '@/lib/chunk-guard';
+import { GUARD_COPY } from '@/lib/chunk-guard-copy.mjs';
+import { GUARD_FONTS } from '@/lib/chunk-guard-fonts';
 
 /**
  * The blank-page incident (Dec 2026): the CDN served "/" from the site vinomai.com used to point at, kept 30 days
@@ -61,11 +63,16 @@ describe('settings that keep HTML fresh', () => {
 });
 
 describe('chunk guard (never a blank page)', () => {
-  it('is valid plain script, reloads once past the CDN, then shows a message in the page language', () => {
-    expect(() => new Function(CHUNK_GUARD_SCRIPT)).not.toThrow();
-    expect(CHUNK_GUARD_SCRIPT).toMatch(/_fresh/);
-    expect(CHUNK_GUARD_SCRIPT).toMatch(/60000/);
-    expect(CHUNK_GUARD_SCRIPT).toMatch(/أعد التحميل/);
-    expect(CHUNK_GUARD_SCRIPT).not.toMatch(/=>|\bconst\b|\blet\b/); // ES5: runs before anything else, in old browsers too
+  it.each(['ar', 'en'])('%s: valid plain script, reloads once past the CDN, then the VINOM screen in that language', (l) => {
+    const js = chunkGuardScript(l);
+    expect(() => new Function(js)).not.toThrow();
+    expect(js).toMatch(/_fresh/);
+    expect(js).toMatch(/60000/);
+    for (const v of Object.values(GUARD_COPY[l as 'ar' | 'en'])) expect(js).toContain(v);
+    expect(js).toContain(GUARD_FONTS[l as 'ar' | 'en'].display); // VINOM's own font travels inside the page
+    expect(js).toContain('info@vinomai.com');
+    expect(js.replace(/data:font\/woff2;base64,[A-Za-z0-9+/=]+/g, '')).not.toMatch(/=>|\bconst\b|\blet\b/); // ES5
+    expect(js.length).toBeLessThan(l === 'ar' ? 36000 : 17000); // the site's own fonts, cut to this screen's letters: ~20 KB Arabic (Plex Arabic text), ~8 KB English
+    for (const face of ['Guard Display', 'Guard Label', 'Guard Body']) expect(js).toContain(face);
   });
 });

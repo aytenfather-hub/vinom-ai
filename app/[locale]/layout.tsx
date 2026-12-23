@@ -1,5 +1,5 @@
 import { dataMode } from '@/lib/env';
-import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
+import { chunkGuardScript } from '@/lib/chunk-guard';
 import { SITE_ORIGIN } from '@/lib/seo/index-policy';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
@@ -11,6 +11,7 @@ import { fontVars } from '../fonts';
 import { Providers } from '@/components/providers/providers';
 import { ConsentMount } from '@/components/consent/consent-mount';
 import { organizationJsonLd } from '@/config/company';
+import { GOOGLE_SITE_VERIFICATION } from '@/config/site-verification';
 
 const ORG_LD = JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c');
 import '../globals.css';
@@ -41,7 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
     },
     manifest: '/manifest.webmanifest',
-    openGraph: { siteName: 'VINOM AI', images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: 'VINOM AI — Make it move.' }] },
+    ...(GOOGLE_SITE_VERIFICATION ? { verification: { google: GOOGLE_SITE_VERIFICATION } } : {}),
+    openGraph: { siteName: 'VINOM AI', type: 'website', locale: locale === 'ar' ? 'ar_AE' : 'en_US', alternateLocale: locale === 'ar' ? ['en_US'] : ['ar_AE'], images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: 'VINOM AI — Make it move.' }] },
     twitter: { card: 'summary_large_image', images: ['/brand/vinom-og-1200x630.jpg'] },
   };
 }
@@ -70,7 +72,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale} dir={dirOf(locale)} data-theme="dark" data-theme-pref="dark" className={fontVars} suppressHydrationWarning>
       <head>
         {/* first: a file that fails to load reloads the page once, then shows a message (never a blank page) */}
-        <script dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: chunkGuardScript(locale) }} />
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
         {/* every page shows media from the storage host: open that connection while the HTML is still arriving */}

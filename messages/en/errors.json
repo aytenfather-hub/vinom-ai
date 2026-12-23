@@ -3,7 +3,20 @@
     "title": "Lost the spark",
     "body": "This page moved or never existed. Let's get you back to making things move.",
     "home": "Back home",
-    "explore": "Explore creations"
+    "explore": "Explore creations",
+    "searchLabel": "Search VINOM",
+    "searchPlaceholder": "Search: video, Arabic voice, pricing, refunds…",
+    "suggest": ["Image to video", "Arabic voice", "Pricing"],
+    "popularTitle": "Where people usually go",
+    "oldLink": "Came from an old link? VINOM has been rebuilt, and these pages are its new home.",
+    "links": {
+      "video": { "title": "Video tools", "body": "From an idea or a photo to a video with sound" },
+      "image": { "title": "Image tools", "body": "Images, product shots and portraits in any style" },
+      "audio": { "title": "Audio tools", "body": "Arabic voices, music and dubbing" },
+      "pricing": { "title": "Pricing", "body": "Plans and credits, clearly" },
+      "help": { "title": "Help center", "body": "Quick answers to common questions" },
+      "contact": { "title": "Contact us", "body": "info@vinomai.com" }
+    }
   },
   "500": {
     "title": "Something broke",

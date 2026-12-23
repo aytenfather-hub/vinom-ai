@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const a = getHelpArticle(slug);
   const t = await getTranslations({ locale, namespace: 'help' });
   if (!a) return { title: t('meta.title') };
-  return { title: `${l10n(a.title, locale)} · ${t('meta.title')}`, description: l10n(a.excerpt, locale) };
+  return { title: `${l10n(a.title, locale)} · ${t('meta.title')}`, description: l10n(a.excerpt, locale), alternates: alternatesFor(locale, `/help/${a.slug}`) };
 }
 
 export default async function HelpArticlePage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
