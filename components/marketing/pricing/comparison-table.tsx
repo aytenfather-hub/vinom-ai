@@ -34,7 +34,7 @@ export function ComparisonTable({ hide = [] }: { hide?: readonly string[] }) {
                   <td key={p.id} className={cn('px-4 py-3.5 text-center t-body', p.popular && 'bg-surface-2')}>
                     {typeof v === 'boolean' ? (
                       v ? <><Check className="mx-auto size-4 text-success" aria-hidden /><span className="sr-only">{t('yes')}</span></> : <><Minus className="mx-auto size-4 text-text-muted" aria-hidden /><span className="sr-only">{t('no')}</span></>
-                    ) : row === 'monthlyCredits' || row === 'dailyFreeCredits' ? (
+                    ) : row === 'monthlyCredits' || row === 'trialCredits' ? (
                       <Credits value={fmtNumber(Number(v), locale)} className="text-ember-ink" />
                     ) : (
                       <span className="font-mono text-[14px]" dir="ltr">{typeof v === 'number' ? fmtNumber(v, locale) : v}</span>

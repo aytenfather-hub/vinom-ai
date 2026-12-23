@@ -12,6 +12,7 @@ import { LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 import { recordLegalConsent, requestMeta } from '@/lib/server/billing/evidence';
 import { sanitizeAttribution } from '@/lib/attribution';
 import { recordSignupSource } from '@/lib/server/auth/signup-source';
+import { isDisposableEmail } from '@/lib/disposable-email';
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
@@ -29,6 +30,8 @@ const body = z.object({
 export async function POST(req: Request) {
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_signup', parsed.error.issues[0]?.message ?? 'Invalid');
+  // temporary inboxes can't open accounts (keeps the one-time free trial for real people)
+  if (isDisposableEmail(parsed.data.email)) return fail(400, 'disposable_email', 'Temporary email addresses can’t be used. Sign up with your own email.');
   return isRealData() ? realSignup(parsed.data) : demoSignup(parsed.data);
 }
 

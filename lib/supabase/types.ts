@@ -894,6 +894,7 @@ export type Database = {
           id: string
           settled_at: string | null
           status: Database["public"]["Enums"]["hold_status"]
+          trial_amount: number
           user_id: string
         }
         ComputedFields: never
@@ -904,6 +905,7 @@ export type Database = {
           id?: string
           settled_at?: string | null
           status?: Database["public"]["Enums"]["hold_status"]
+          trial_amount?: number
           user_id: string
         }
         Update: {
@@ -913,6 +915,44 @@ export type Database = {
           id?: string
           settled_at?: string | null
           status?: Database["public"]["Enums"]["hold_status"]
+          trial_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_trials: {
+        Row: {
+          amount: number
+          device_id: string | null
+          email_canon: string
+          expired_amount: number | null
+          expired_at: string | null
+          expires_at: string
+          granted_at: string
+          ip: unknown
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          device_id?: string | null
+          email_canon: string
+          expired_amount?: number | null
+          expired_at?: string | null
+          expires_at: string
+          granted_at?: string
+          ip?: unknown
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          device_id?: string | null
+          email_canon?: string
+          expired_amount?: number | null
+          expired_at?: string | null
+          expires_at?: string
+          granted_at?: string
+          ip?: unknown
           user_id?: string
         }
         Relationships: []
@@ -2212,6 +2252,9 @@ export type Database = {
           held: number
           last_daily_grant: string | null
           lifetime_spent: number
+          trial_balance: number
+          trial_expires_at: string | null
+          trial_granted_at: string | null
           updated_at: string
           user_id: string
         }
@@ -2221,6 +2264,9 @@ export type Database = {
           held?: number
           last_daily_grant?: string | null
           lifetime_spent?: number
+          trial_balance?: number
+          trial_expires_at?: string | null
+          trial_granted_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -2229,6 +2275,9 @@ export type Database = {
           held?: number
           last_daily_grant?: string | null
           lifetime_spent?: number
+          trial_balance?: number
+          trial_expires_at?: string | null
+          trial_granted_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2354,6 +2403,14 @@ export type Database = {
       }
       capture_credits: { Args: { p_generation: string }; Returns: undefined }
       claim_generation_finish: { Args: { p_gen: string }; Returns: boolean }
+      expire_trial_credits: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          first_time: boolean
+          user_id: string
+        }[]
+      }
       finish_generation: {
         Args: {
           p_actual_usd: number
@@ -2378,6 +2435,16 @@ export type Database = {
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
       record_order_first_use: { Args: { p_user: string }; Returns: number }
+      grant_trial_credits: {
+        Args: {
+          p_amount: number
+          p_days: number
+          p_email: string
+          p_peer_limit?: number
+          p_user: string
+        }
+        Returns: number
+      }
       issue_billing_document: {
         Args: {
           p_currency: string

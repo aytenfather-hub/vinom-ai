@@ -59,7 +59,8 @@
       "filmStudio": "Film Studio",
       "characters": "Saved characters",
       "apiAccess": "API access",
-      "prioritySupport": "Priority support"
+      "prioritySupport": "Priority support",
+      "trialCredits": "Free trial credits (once)"
     }
   },
   "topup": {

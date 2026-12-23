@@ -144,5 +144,13 @@
   },
   "notEnough": "Not enough credits",
   "paidOnly": "On paid plans",
-  "closedNote": "Plans and credit packs can't be bought on the site yet. Free accounts get {n} credits every day."
+  "closedNote": "Plans and credit packs can't be bought on the site yet. Free accounts get {n} credits every day.",
+  "trial": {
+    "banner": "Your trial credits end in {days, plural, one {# day} other {# days}}: {n} ✦ left",
+    "ends": "ends {date}",
+    "plans": "See plans",
+    "dismiss": "Hide this notice",
+    "short": "trial · ends {date}",
+    "aria": "{n} credits left, of which {trial} are trial credits ending {date}. Top up"
+  }
 }

@@ -5,11 +5,15 @@ export const plans: Plan[] = [
   {
     id: 'free',
     name: { en: 'Free', ar: 'مجاني' },
-    tagline: { en: 'Try VINOM with daily credits', ar: 'جرّب ڤينوم برصيد يومي' },
+    tagline: { en: 'Try VINOM with free trial credits', ar: 'جرّب ڤينوم برصيد تجربة مجاني' },
     priceMonthly: 0,
     priceYearly: 0,
     monthlyCredits: 0,
-    dailyFreeCredits: 10,
+    // Free trial (owner decision, Dec 2026): granted once after the email is confirmed, expires after trialDays,
+    // never renews. The old 10-a-day grant (plans.daily_free_credits in the database) is only used while the
+    // switch credits.trial_v1 is off.
+    trialCredits: 50,
+    trialDays: 30,
     concurrency: 1,
     boostSpeed: false,
     maxResolution: '720p',
@@ -96,7 +100,7 @@ export const concurrencyAddOns = [
 /** Rows for the full comparison table on /pricing (values resolved per plan). */
 export const comparisonRows = [
   'monthlyCredits',
-  'dailyFreeCredits',
+  'trialCredits',
   'concurrency',
   'boostSpeed',
   'maxResolution',
@@ -114,7 +118,7 @@ export const comparisonRows = [
 export function planFeature(plan: Plan, row: (typeof comparisonRows)[number]): string | number | boolean {
   switch (row) {
     case 'monthlyCredits': return plan.monthlyCredits;
-    case 'dailyFreeCredits': return plan.dailyFreeCredits ?? false;
+    case 'trialCredits': return plan.trialCredits ?? false;
     case 'concurrency': return plan.concurrency;
     case 'boostSpeed': return plan.boostSpeed;
     case 'maxResolution': return plan.maxResolution;
@@ -129,3 +133,9 @@ export function planFeature(plan: Plan, row: (typeof comparisonRows)[number]): s
     case 'prioritySupport': return ['ultimate', 'business'].includes(plan.id);
   }
 }
+
+/** The free trial, from the Free plan above (one source for every page, email and llms.txt). */
+export const TRIAL_CREDITS = plans.find((p) => p.id === 'free')?.trialCredits ?? 0;
+export const TRIAL_DAYS = plans.find((p) => p.id === 'free')?.trialDays ?? 0;
+/** Reminder email and in-app banner this many days before the trial ends. */
+export const TRIAL_NOTICE_DAYS = 3;

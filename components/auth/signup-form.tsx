@@ -66,6 +66,9 @@ export function SignupForm() {
       if (code === 'email_taken') {
         setErrors({ email: t('signup.emailTaken') });
         document.getElementById('signup-email')?.focus();
+      } else if (code === 'disposable_email') {
+        setErrors({ email: t('signup.disposableEmail') });
+        document.getElementById('signup-email')?.focus();
       } else if (code === 'weak_password') {
         setErrors({ password: t('signup.weakPassword') });
         document.getElementById('signup-password')?.focus();
