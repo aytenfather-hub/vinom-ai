@@ -311,9 +311,13 @@ export function trialCreditsEndingEmail(
     ],
     button: { label: ar ? 'ابدأ الحين' : 'Start now', url: v.startUrl, fallback: false },
     note: [
-      ar
-        ? `رصيد التجربة ما بيتجدد بعد الانتهاء. لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
-        : `Trial credits don’t renew. To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`,
+      v.fromPrice
+        ? ar
+          ? `رصيد التجربة ما بيتجدد بعد الانتهاء. لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `Trial credits don’t renew. To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`
+        : ar
+          ? 'رصيد التجربة ما بيتجدد بعد الانتهاء، والتكلفة بتظهر ليك قبل كل توليد.'
+          : 'Trial credits don’t renew, and you always see the cost before you generate.',
       ar ? 'فريق VINOM' : '— The VINOM team',
     ],
     reason: TRIAL_FOOT[l],
@@ -323,7 +327,7 @@ export function trialCreditsEndingEmail(
 /** The day the trial ends, if credits were left unused (they are removed). */
 export function trialCreditsExpiredEmail(
   l: EmailLocale,
-  v: { name?: string | null; expired: number; made: number; days: number; fromPrice: string; plansUrl: string; libraryUrl: string },
+  v: { name?: string | null; expired: number; made: number; days: number; fromPrice: string; plansUrl: string; libraryUrl: string; appUrl?: string },
 ): EmailContent {
   const ar = l === 'ar';
   const n = num(v.expired);
@@ -345,18 +349,23 @@ export function trialCreditsExpiredEmail(
         : ar
           ? 'حسابك وإعداداتك محفوظة زي ما هي.'
           : 'Your account and settings are saved as they are.',
-      ar
-        ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
-        : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`,
+      ...(v.fromPrice
+        ? [ar
+          ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`]
+        : []),
     ],
-    button: { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false },
+    // no price while plans can't be bought on the site (payments.live off): the button opens the app instead
+    button: v.fromPrice
+      ? { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false }
+      : { label: ar ? 'افتح ڤينوم' : 'Open VINOM', url: v.appUrl ?? v.plansUrl, fallback: false },
     note: [ar ? `مكتبتك: ${v.libraryUrl}` : `Your library: ${v.libraryUrl}`, ar ? 'فريق VINOM' : '— The VINOM team'],
     reason: TRIAL_FOOT[l],
   };
 }
 
 /** The trial credits are used up (balance at zero) before the end date. */
-export function trialCreditsOutEmail(l: EmailLocale, v: { name?: string | null; fromPrice: string; plansUrl: string }): EmailContent {
+export function trialCreditsOutEmail(l: EmailLocale, v: { name?: string | null; fromPrice: string; plansUrl: string; appUrl?: string }): EmailContent {
   const ar = l === 'ar';
   return {
     eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
@@ -368,11 +377,16 @@ export function trialCreditsOutEmail(l: EmailLocale, v: { name?: string | null; 
       ar
         ? 'استعملت كل رصيد التجربة المجاني. أعمالك محفوظة في مكتبتك زي ما هي.'
         : 'You’ve used all your free trial credits. Everything you made is saved in your library.',
-      ar
-        ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
-        : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`,
+      ...(v.fromPrice
+        ? [ar
+          ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`]
+        : []),
     ],
-    button: { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false },
+    // no price while plans can't be bought on the site (payments.live off): the button opens the app instead
+    button: v.fromPrice
+      ? { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false }
+      : { label: ar ? 'افتح ڤينوم' : 'Open VINOM', url: v.appUrl ?? v.plansUrl, fallback: false },
     note: [ar ? 'رصيد التجربة مرة واحدة لكل حساب وما بيتجدد.' : 'Trial credits are once per account and don’t renew.', ar ? 'فريق VINOM' : '— The VINOM team'],
     reason: TRIAL_FOOT[l],
   };

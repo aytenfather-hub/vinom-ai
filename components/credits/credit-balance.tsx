@@ -40,11 +40,14 @@ export function CreditBalance({ className, compact }: { className?: string; comp
     >
       <motion.span animate={controls} className="inline-grid text-ember-ink"><Spark className="size-3.5" /></motion.span>
       <NumberRoll value={me.wallet.balance} className="t-credits" />
-      {!compact && (
-        <span className="t-caption text-text-muted max-sm:hidden" data-testid={trial ? 'credit-balance-trial' : undefined}>
-          {trial ? t('trial.short', { date: fmtDate(trial.expiresAt, locale, { day: 'numeric', month: 'short' }) }) : t('left')}
+      {trial ? (
+        // a running trial is named next to the balance (in the header too, where the chip is otherwise compact)
+        <span className={cn('t-caption text-text-muted', compact ? 'max-md:hidden' : 'max-sm:hidden')} data-testid="credit-balance-trial">
+          {t('trial.short', { date: fmtDate(trial.expiresAt, locale, { day: 'numeric', month: 'short' }) })}
         </span>
-      )}
+      ) : !compact ? (
+        <span className="t-caption text-text-muted max-sm:hidden">{t('left')}</span>
+      ) : null}
     </button>
   );
 }

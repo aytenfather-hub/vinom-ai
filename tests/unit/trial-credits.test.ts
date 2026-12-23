@@ -125,4 +125,14 @@ describe('free trial emails (ar/en, VINOM layout)', () => {
       expect(renderLayout(l, SITE, x).html).toContain('6');
     }
   });
+  it('while payments are off (no price given): no price, and the button opens the app', () => {
+    for (const l of ['ar', 'en'] as const) {
+      const e = trialCreditsEndingEmail(l, { name: 'Layla', balance: 5, expiresOn: '2027-01-22T21:00:00Z', fromPrice: '', startUrl: `${SITE}/${l}/app`, plansUrl: `${SITE}/${l}/pricing` });
+      const x = trialCreditsExpiredEmail(l, { name: 'Layla', expired: 5, made: 0, days: TRIAL_DAYS, fromPrice: '', plansUrl: `${SITE}/${l}/pricing`, libraryUrl: `${SITE}/${l}/app/library`, appUrl: `${SITE}/${l}/app` });
+      const o = trialCreditsOutEmail(l, { name: 'Layla', fromPrice: '', plansUrl: `${SITE}/${l}/pricing`, appUrl: `${SITE}/${l}/app` });
+      for (const m of [e, x, o]) expect(renderLayout(l, SITE, m).html).not.toMatch(/\$\d|plans start|الباقات تبدأ/);
+      expect(x.button?.url).toBe(`${SITE}/${l}/app`);
+      expect(o.button?.url).toBe(`${SITE}/${l}/app`);
+    }
+  });
 });
