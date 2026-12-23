@@ -160,10 +160,26 @@ describe('checkout: the immediate-access box is required and its evidence is sto
     expect((calls[0].init.headers as Record<string, string>)['Stripe-Version']).toBe(STRIPE_API_VERSION);
   });
 
-  it('subscriptions carry the tax code too', async () => {
+  it('subscriptions need the separate automatic-renewal box; without it nothing is created', async () => {
+    mockStripe(() => ({ id: 'cs_test_x', url: 'https://checkout.stripe.com/c/pay/cs_test_x' }));
+    const r = await createCheckout({ id: 'u1', email: 'buyer@example.com', role: 'admin' }, { kind: 'subscription', planId: 'pro', interval: 'month', consent: true, locale: 'en' } as never, { ip: '192.0.2.4', userAgent: 'UA' });
+    expect(r).toMatchObject({ ok: false, code: 'consent_required' });
+    expect(fake.tables.billing_orders ?? []).toHaveLength(0);
+    expect(calls).toHaveLength(0);
+    const { POST } = await import('@/app/api/billing/checkout/route');
+    const res = await POST(new Request('https://staging.example/api/billing/checkout', { method: 'POST', body: JSON.stringify({ kind: 'subscription', planId: 'pro', interval: 'month', consent: true, locale: 'en' }) }), {});
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('consent_required');
+  });
+
+  it('subscriptions carry the tax code too, and the renewal words are stored with the order', async () => {
     mockStripe(() => ({ id: 'cs_test_2', url: 'https://checkout.stripe.com/c/pay/cs_test_2' }));
-    const r = await createCheckout({ id: 'u1', email: 'buyer@example.com', role: 'admin' }, { kind: 'subscription', planId: 'pro', interval: 'month', consent: true, locale: 'en' }, { ip: '192.0.2.4', userAgent: 'UA' });
+    const r = await createCheckout({ id: 'u1', email: 'buyer@example.com', role: 'admin' }, { kind: 'subscription', planId: 'pro', interval: 'month', consent: true, renewalConsent: true, locale: 'en' }, { ip: '192.0.2.4', userAgent: 'UA' });
     expect(r.ok).toBe(true);
+    const ev = fake.tables.order_consents![0] as { consent_text: string; consent_text_version: string };
+    expect(ev.consent_text).toContain(IMMEDIATE_ACCESS_TEXT.en);
+    expect(ev.consent_text).toContain('my plan renews automatically and my card is charged $29 every month until I cancel');
+    expect(ev.consent_text_version).toBe(`${IMMEDIATE_ACCESS_VERSION}+ar-2026-12-24`);
     const body = decodeURIComponent(String(calls[0].init.body));
     expect(body).toContain('mode=subscription');
     expect(body).toContain('managed_payments[enabled]=true');

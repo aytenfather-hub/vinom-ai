@@ -83,7 +83,8 @@ We always use the Credits that expire soonest first.
 - **it renews automatically** at the end of each billing period (monthly or yearly, as chosen) at the price then in force, and your payment method is charged, **until you cancel**;
 - we show you the price, billing period, renewal date and how to cancel **before** you buy;
 - for yearly plans, and for any plan where we are legally required to, we send you a **reminder before renewal**;
-- **you can cancel at any time** from Account → Billing, in as few steps as you used to sign up. Cancellation stops the next renewal. You keep access to your plan and its Credits until the end of the period you have paid for.
+- **you can cancel at any time** from Account → Billing, in as few steps as you used to sign up. Cancellation stops the next renewal. You keep access to your plan and its Credits until the end of the period you have paid for. The current period is not refunded, except under the 14-day rule in our [Refund Policy](/legal/refunds);
+- before you pay, you **agree to the automatic renewal** by ticking a separate box that shows the price and billing period.
 
 6.4 **Price increases.** We will give you at least **30 days' notice** before a subscription price increase takes effect. The new price applies from your next renewal after the notice period. If you do not want to pay it, cancel before the renewal date.
 

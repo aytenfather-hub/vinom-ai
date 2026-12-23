@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formEncode, paymentsState, verifyStripeSignature } from '@/lib/server/billing/stripe';
-import { IMMEDIATE_ACCESS_TEXT, nextRenewal, packProduct, planProduct } from '@/lib/server/billing/catalog';
+import { IMMEDIATE_ACCESS_TEXT, RENEWAL_CONSENT_TEXT, renewalConsentText, nextRenewal, packProduct, planProduct } from '@/lib/server/billing/catalog';
 import { yearlyMonthIndex } from '@/lib/server/billing/reminders';
 import en from '@/messages/en/credits.json';
 import ar from '@/messages/ar/credits.json';
@@ -59,6 +59,11 @@ describe('immediate-access consent', () => {
   it('the checkbox text shown is exactly the text stored with the order', () => {
     expect(en.checkout.consent).toBe(IMMEDIATE_ACCESS_TEXT.en);
     expect(ar.checkout.consent).toBe(IMMEDIATE_ACCESS_TEXT.ar);
+    // the automatic-renewal box: same words on screen and in the stored evidence
+    expect(en.checkout.renewalConsent).toBe(RENEWAL_CONSENT_TEXT.en);
+    expect(ar.checkout.renewalConsent).toBe(RENEWAL_CONSENT_TEXT.ar);
+    expect(renewalConsentText('en', '$9', 'month')).toBe('I agree that my plan renews automatically and my card is charged $9 every month until I cancel. Cancelling stops the next renewal only; the current period is not refunded, except under the 14-day rule in the Refund Policy.');
+    expect(renewalConsentText('ar', '$96', 'year')).toContain('كل سنة');
   });
   it('mentions the 14-day right in both languages, and never VAT', () => {
     expect(IMMEDIATE_ACCESS_TEXT.en).toContain('14-day');

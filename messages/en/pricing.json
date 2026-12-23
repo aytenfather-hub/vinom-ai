@@ -77,7 +77,7 @@
     "items": [
       {
         "q": "Can I change or cancel my plan at any time?",
-        "a": "Yes. Upgrades apply immediately and add the new plan's credits. Cancelling keeps your plan until the end of the billing period."
+        "a": "Yes. Upgrades apply immediately and add the new plan's credits. Plans renew automatically until you cancel. Cancelling stops the next renewal and keeps your plan until the end of the billing period; the current period is not refunded, except within 14 days if you have not used its credits."
       },
       {
         "q": "Do unused credits roll over?",
@@ -117,5 +117,6 @@
       "image": "Image",
       "video": "Video"
     }
-  }
+  },
+  "renewalNote": "Plans renew automatically: your card is charged at the end of each monthly or yearly period until you cancel. Cancel any time in Account → Billing; your plan stays active until the end of the period you paid for, and the current period is not refunded except under our 14-day Refund Policy."
 }

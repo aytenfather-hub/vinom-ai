@@ -58,7 +58,7 @@ describe('legal texts', () => {
       expect(ar.sections.map((s) => s.id)).toEqual(en.sections.map((s) => s.id));
       const ids = (p: typeof en) => p.sections.flatMap((s) => s.blocks).flatMap((b) => (b.t === 'p' && b.id ? [b.id] : []));
       expect(ids(ar)).toEqual(ids(en));
-      expect(en.updated).toBe('23 December 2026');
+      expect(en.updated).toBe('24 December 2026');
     }
     expect(parseLegal(LEGAL_TEXTS.en.terms).sections).toHaveLength(21);
   });
@@ -122,7 +122,7 @@ describe('refund policy', () => {
     expect(en).toContain('<h1 class="t-display-l">Refund Policy</h1>');
     expect(en).toContain('id="s2"');
     expect(en).toContain('id="c2-3"');
-    expect(en).toContain('23 December 2026');
+    expect(en).toContain('24 December 2026');
     expect(en).toContain('data-testid="legal-versions"');
     expect(en).toContain(`href="/en/legal/refunds/v/${LEGAL_VERSION}"`);
     expect(en).toContain('href="/ar/legal/refunds"');

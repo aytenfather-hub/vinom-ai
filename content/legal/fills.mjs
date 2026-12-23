@@ -12,7 +12,7 @@ import fs from 'node:fs';
  * every signup and order). Any change to a published text needs a new date here: the build stores a snapshot per
  * version in content/legal/versions/ and keeps the older ones untouched (see scripts/build-legal.mjs).
  */
-export const LEGAL_UPDATED = '2026-12-23';
+export const LEGAL_UPDATED = '2026-12-24';
 
 /**
  * Registered office: one value for the whole site (config/registered-office.json). Empty until the owner gives the

@@ -4,7 +4,7 @@
 
 This Refund Policy explains when you can get your money back for purchases on VINOM, operated by **Rival Shop Ltd** (trading as VINOM). It forms part of our [Terms of Service](/legal/terms) and gives more detail on sections 7 and 8 of those Terms. Words such as "Consumer", "Business User", "Credits" and "Account" have the meaning given in the Terms.
 
-> **In short:** You can cancel a credit pack, a subscription or a subscription renewal within 14 days for a full refund, as long as you have not used any Credits from it. Once you use any of those Credits, that purchase is no longer refundable unless something is wrong on our side. Cancelling a subscription stops the next renewal; it does not refund the current period. Failed generations are refunded in Credits automatically. Your legal rights are never affected.
+> **In short:** You can cancel a credit pack, a subscription or a subscription renewal within 14 days for a full refund, as long as you have not used any Credits from it. Once you use any of those Credits, that purchase is no longer refundable unless something is wrong on our side. Subscriptions **renew automatically** and your card is charged at the end of each period until you cancel. Cancelling stops the next renewal; it does not refund the current period. Failed generations are refunded in Credits automatically. Your legal rights are never affected.
 
 ---
 
@@ -34,7 +34,7 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 3.2 **Renewals.** The same rule applies to every monthly and yearly renewal: if you ask us within **14 days of the renewal date** and you have not used any Credits from the renewed period, you receive a **full refund**, the renewed period is cancelled and its Credits are removed. Once you use any Credits from the renewed period, that renewal is **not refundable**, except where the Service is faulty or we made an error, or where the law requires otherwise. For yearly plans we remind you before each renewal, so you have time to cancel.
 
-3.3 **Cancel at any time.** You can cancel a subscription at any time from Account → Billing. Cancelling **stops the next renewal**. Your plan, and the Credits of the current period, stay available until the end of the period you have paid for. Cancelling does not by itself refund the current period, except as set out in this policy.
+3.3 **Automatic renewal and cancelling.** A subscription **renews automatically** at the end of each billing period (monthly or yearly, as you chose), and your payment method is **charged the plan price for the next period, until you cancel**. You agree to this with a separate box before you pay. You can cancel at any time from Account → Billing. Cancelling **stops the next renewal only**: your plan, and the Credits of the current period, stay available until the end of the period you have paid for. The current period is **not refunded**, except under the 14-day rule in sections 3.1 and 3.2, or as set out in section 5.
 
 ## 4. Business Users
 

@@ -128,12 +128,17 @@
     },
     "consent": "I request immediate access, and I understand that I lose my 14-day right to cancel once I start using the credits.",
     "consentRequired": "Please tick the box to continue.",
-    "provider": "The service is provided by Rival Shop Ltd (trading as VINOM). By paying you agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>.",
+    "provider": "The service is provided by Rival Shop Ltd (trading as VINOM). By paying you agree to the <terms>Terms</terms>, the <refunds>Refund Policy</refunds> and the <privacy>Privacy Policy</privacy>.",
     "pay": "Continue to payment · {price}",
     "redirecting": "Opening the secure payment page…",
     "testMode": "Test mode: use a Stripe test card. No real money is taken.",
     "error": "The payment page could not be opened. Please try again.",
     "hasSubscription": "You already have a plan. Cancel it first, or contact support to change it.",
-    "secure": "Payments are processed securely by Stripe. We never see your full card number."
+    "secure": "Payments are processed securely by Stripe. We never see your full card number.",
+    "renewalConsent": "I agree that my plan renews automatically and my card is charged {price} every {period} until I cancel. Cancelling stops the next renewal only; the current period is not refunded, except under the 14-day rule in the Refund Policy.",
+    "renewalPeriod": {
+      "month": "month",
+      "year": "year"
+    }
   }
 }

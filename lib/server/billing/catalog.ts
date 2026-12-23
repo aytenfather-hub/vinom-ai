@@ -15,6 +15,20 @@ export const IMMEDIATE_ACCESS_TEXT: L10nText = {
 };
 export const IMMEDIATE_ACCESS_VERSION = 'ia-2026-12-20';
 
+/**
+ * The exact words of the automatic-renewal agreement (Terms 6.3, Refund Policy 3.3): a second unticked box, shown
+ * for subscriptions only. {price} and {period} are filled with the plan's price and billing period, as shown.
+ */
+export const RENEWAL_CONSENT_TEXT: L10nText = {
+  en: 'I agree that my plan renews automatically and my card is charged {price} every {period} until I cancel. Cancelling stops the next renewal only; the current period is not refunded, except under the 14-day rule in the Refund Policy.',
+  ar: 'أوافق على أن باقتي تتجدد تلقائياً وأن {price} تُخصم من بطاقتي كل {period} إلى أن ألغيها. الإلغاء يوقف التجديد التالي فقط، ولا يُردّ مبلغ الفترة الحالية إلا وفق قاعدة الـ14 يوماً في سياسة الاسترداد.',
+};
+export const RENEWAL_CONSENT_VERSION = 'ar-2026-12-24';
+export const RENEWAL_PERIOD_WORD: Record<'en' | 'ar', Record<'month' | 'year', string>> = { en: { month: 'month', year: 'year' }, ar: { month: 'شهر', year: 'سنة' } };
+/** The renewal sentence exactly as the buyer saw it. */
+export const renewalConsentText = (locale: 'en' | 'ar', price: string, interval: 'month' | 'year') =>
+  RENEWAL_CONSENT_TEXT[locale].replace('{price}', price).replace('{period}', RENEWAL_PERIOD_WORD[locale][interval]);
+
 export type PaidPlanId = Exclude<PlanId, 'free'>;
 export type Interval = 'month' | 'year';
 

@@ -6,7 +6,8 @@ import { TERMS_VERSION } from '@/config/company';
 import { featureOn } from '@/lib/server/gen/agents';
 import type { BillingDoc, BillingLine, Currency, L10nText } from '@/lib/billing/types';
 import type { Json } from '@/lib/supabase/types';
-import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, packProduct, planProduct, type Interval, type Product } from './catalog';
+import { IMMEDIATE_ACCESS_TEXT, IMMEDIATE_ACCESS_VERSION, RENEWAL_CONSENT_VERSION, renewalConsentText, packProduct, planProduct, type Interval, type Product } from './catalog';
+import { fmtMoney } from '@/lib/utils';
 import { managedPaymentsParams, paymentsState, PRICE_TAX_BEHAVIOR, paymentTesterFlag, stripe, StripeError, taxCodeFor, type StripeEvent } from './stripe';
 import { termsUrlFor, type RequestMeta } from './evidence';
 
@@ -24,7 +25,7 @@ export const INTERNAL_PLAN = 'business' as const;
 
 export type CheckoutInput =
   | { kind: 'credits'; packId: string; consent: true; locale: Locale }
-  | { kind: 'subscription'; planId: string; interval: Interval; consent: true; locale: Locale };
+  | { kind: 'subscription'; planId: string; interval: Interval; consent: true; renewalConsent: true; locale: Locale };
 
 /** The line item of one product: priced here (tax-inclusive, so the buyer pays the shown price), with the Managed Payments tax code. */
 export function lineItemFor(product: Product) {
@@ -88,6 +89,14 @@ export async function createCheckout(user: { id: string; email: string; role?: s
   if (!state.open) return { ok: false, status: 503, code: state.reason === 'not_configured' ? 'not_configured' : 'coming_soon', message: 'Payments are not open yet' };
   const product = input.kind === 'credits' ? packProduct(input.packId) : planProduct(input.planId, input.interval);
   if (!product) return { ok: false, status: 400, code: 'invalid_product', message: 'Unknown product' };
+  if (product.kind === 'subscription' && (input as { renewalConsent?: unknown }).renewalConsent !== true) {
+    return { ok: false, status: 400, code: 'consent_required', message: 'Please tick the box to continue' };
+  }
+  // The exact words the buyer agreed to: immediate access, plus automatic renewal for a subscription.
+  const consentWords = product.kind === 'subscription'
+    ? `${IMMEDIATE_ACCESS_TEXT[input.locale]} || ${renewalConsentText(input.locale, fmtMoney(product.amountMinor / 100, input.locale), product.interval)}`
+    : IMMEDIATE_ACCESS_TEXT[input.locale];
+  const consentVersion = product.kind === 'subscription' ? `${IMMEDIATE_ACCESS_VERSION}+${RENEWAL_CONSENT_VERSION}` : IMMEDIATE_ACCESS_VERSION;
 
   const sb = db();
   const { data: sub } = await sb.from('subscriptions').select('plan_id, status, stripe_customer_id, stripe_subscription_id').eq('user_id', user.id).maybeSingle();
@@ -109,7 +118,7 @@ export async function createCheckout(user: { id: string; email: string; role?: s
       currency: 'USD',
       immediate_access_consent: true,
       consent_at: now,
-      consent_text: `${IMMEDIATE_ACCESS_VERSION} | ${input.locale} | ${IMMEDIATE_ACCESS_TEXT[input.locale]}`,
+      consent_text: `${consentVersion} | ${input.locale} | ${consentWords}`,
       terms_version: TERMS_VERSION,
       livemode: state.livemode,
     })
@@ -122,8 +131,8 @@ export async function createCheckout(user: { id: string; email: string; role?: s
     user_id: user.id,
     consented_at: now,
     consent_checked: true,
-    consent_text: IMMEDIATE_ACCESS_TEXT[input.locale],
-    consent_text_version: IMMEDIATE_ACCESS_VERSION,
+    consent_text: consentWords,
+    consent_text_version: consentVersion,
     locale: input.locale,
     terms_version: TERMS_VERSION,
     ip: evidence.ip,

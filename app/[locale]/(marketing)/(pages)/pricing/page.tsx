@@ -34,6 +34,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
         <PlanCards />
         <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>
+        <p className="mx-auto mt-2 max-w-2xl text-center t-caption text-text-muted" data-testid="price-renewal-note">{t('renewalNote')}</p>
       </Section>
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">
