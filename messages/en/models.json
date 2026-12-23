@@ -2,6 +2,7 @@
   "meta": {
     "title": "AI models",
     "description": "Every image, video and audio model on VINOM with capabilities, tags and the credit price per unit.",
+    "detailTitle": "{name}: AI {kind, select, image {image} video {video} audio {audio} other {media}} generator",
     "detailDescription": "{name} on VINOM: {description} See capabilities, pricing examples and samples."
   },
   "eyebrow": "Models",

@@ -1,3 +1,4 @@
+import { faqJsonLd, jsonLdHtml, softwareApplicationJsonLd } from '@/lib/seo/structured-data';
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -41,6 +42,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <ScopedMessages group="home">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([softwareApplicationJsonLd(locale), faqJsonLd(faq)]) }} />
     <DeferredGroup load={homeBelowFold.bind(null, locale)}>
       <HomeHero heroWall={heroWall} />
 

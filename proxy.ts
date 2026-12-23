@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { isRealData, supabasePublic } from './lib/env';
 import { forwardedClientHeaders } from './lib/supabase/forward';
 import { canonicalLinkHeader, isIndexableHost, SITE_ORIGIN } from './lib/seo/index-policy';
+import { legacyTarget } from './config/legacy-paths';
+import { preferredLocale } from './lib/preferred-locale';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
 
@@ -20,10 +22,12 @@ const PROTECTED = /^\/(?:(?:ar|en)\/)?(app|admin)(\/|$)/;
 const SESSION_PAGES = /^\/(?:(?:ar|en)\/)?(app|admin|explore|u|login|signup|onboarding|verify-email|reset-password|forgot-password)(\/|$)/;
 const hasSupabaseSession = (req: NextRequest) => req.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
 
+const localeOf = (req: NextRequest) => preferredLocale(req.cookies.get('VINOM_LOCALE')?.value, req.headers.get('accept-language'));
+
 function toLogin(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  // the page's own prefix decides; a bare path follows the saved language
-  const isAr = /^\/ar(\/|$)/.test(pathname) || (!/^\/en(\/|$)/.test(pathname) && req.cookies.get('VINOM_LOCALE')?.value === 'ar');
+  // the page's own prefix decides; a bare path follows the saved language, else the browser's
+  const isAr = /^\/ar(\/|$)/.test(pathname) || (!/^\/en(\/|$)/.test(pathname) && localeOf(req) === 'ar');
   const url = req.nextUrl.clone();
   url.pathname = isAr ? '/ar/login' : '/en/login';
   url.search = `?next=${encodeURIComponent(pathname + search)}`;
@@ -85,8 +89,17 @@ const hostOf = (req: NextRequest) => (req.headers.get('x-forwarded-host') ?? req
 
 export default async function proxy(req: NextRequest) {
   // one public name: www.vinomai.com → vinomai.com, same path and query
-  if (hostOf(req) === 'www.vinomai.com') return NextResponse.redirect(`${SITE_ORIGIN}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  // a link from the site vinomai.com pointed at before (Google still lists them): for good, to the closest page now
+  const old = FILE_LIKE.test(req.nextUrl.pathname) ? null : legacyTarget(req.nextUrl.pathname);
+  const oldPath = old ? `/${old.locale ?? localeOf(req)}${old.to === '/' ? '' : old.to}` : null;
+  // one public name, one step: www.vinomai.com/videos → vinomai.com/ar/tools/video
+  if (hostOf(req) === 'www.vinomai.com') return noStaleHtml(NextResponse.redirect(`${SITE_ORIGIN}${oldPath ?? req.nextUrl.pathname}${req.nextUrl.search}`, 301));
   if (FILE_LIKE.test(req.nextUrl.pathname)) return fileRequest(req);
+  if (old && oldPath) {
+    const url = req.nextUrl.clone();
+    url.pathname = oldPath;
+    return noStaleHtml(seo(req, NextResponse.redirect(url, 301)));
+  }
   return noStaleHtml(seo(req, await route(req)));
 }
 

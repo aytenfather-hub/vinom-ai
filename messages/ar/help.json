@@ -10,6 +10,7 @@
   "searchPlaceholder": "ابحث: استرداد، رصيد، استنساخ الصوت…",
   "clearSearch": "مسح البحث",
   "resultsCount": "{n, plural, =0 {لا توجد مقالات} one {مقال واحد} two {مقالان} few {# مقالات} many {# مقالاً} other {# مقال}}",
+  "siteResultsCount": "{n, plural, =0 {ما في نتايج} one {نتيجة وحدة} two {نتيجتين} few {# نتايج} many {# نتيجة} other {# نتيجة}}",
   "noResults": "لا يوجد ما يطابق «{q}» حتى الآن.",
   "askUs": "اسأل فريقنا بدلاً من ذلك",
   "trySearching": "جرّب:",
