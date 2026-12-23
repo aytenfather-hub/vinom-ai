@@ -335,7 +335,10 @@ export function trialCreditsExpiredEmail(
   return {
     eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
     subject: ar ? 'انتهى رصيد التجربة في VINOM' : 'Your VINOM trial credits have ended',
-    preheader: ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.',
+    // plans are only mentioned while they can be bought (a price is given only then)
+    preheader: v.fromPrice
+      ? ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.'
+      : ar ? 'أعمالك محفوظة في مكتبتك.' : 'Everything you made is saved in your library.',
     heading: ar ? 'انتهى رصيد التجربة' : 'Your trial credits have ended',
     paragraphs: [
       hi(l, v.name),
@@ -344,8 +347,12 @@ export function trialCreditsExpiredEmail(
         : `Your free trial period (${num(v.days)} days) has ended and the unused ${b(`${n} ✦`)} were removed. Any credits you bought are not affected.`,
       v.made > 0
         ? ar
-          ? `في فترة التجربة عملت ${bl(made)} ${v.made === 1 ? 'عمل' : 'أعمال'}، وكلها محفوظة في مكتبتك.`
-          : `During your trial you made ${b(made)} ${v.made === 1 ? 'piece' : 'pieces'}, and they are all saved in your library.`
+          ? v.made === 1
+            ? 'في فترة التجربة عملت عمل واحد، وهو محفوظ في مكتبتك.'
+            : v.made === 2
+              ? 'في فترة التجربة عملت عملين، وهم محفوظين في مكتبتك.'
+              : `في فترة التجربة عملت ${bl(made)} ${v.made <= 10 ? 'أعمال' : 'عمل'}، وكلها محفوظة في مكتبتك.`
+          : v.made === 1 ? 'During your trial you made one piece, and it is saved in your library.' : `During your trial you made ${b(made)} pieces, and they are all saved in your library.`
         : ar
           ? 'حسابك وإعداداتك محفوظة زي ما هي.'
           : 'Your account and settings are saved as they are.',
@@ -370,7 +377,10 @@ export function trialCreditsOutEmail(l: EmailLocale, v: { name?: string | null; 
   return {
     eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
     subject: ar ? 'خلص رصيد التجربة في VINOM' : 'You’ve used your VINOM trial credits',
-    preheader: ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.',
+    // plans are only mentioned while they can be bought (a price is given only then)
+    preheader: v.fromPrice
+      ? ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.'
+      : ar ? 'أعمالك محفوظة في مكتبتك.' : 'Everything you made is saved in your library.',
     heading: ar ? 'خلص رصيد التجربة' : 'You’ve used your trial credits',
     paragraphs: [
       hi(l, v.name),

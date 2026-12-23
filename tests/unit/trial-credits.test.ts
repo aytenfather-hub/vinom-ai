@@ -140,4 +140,12 @@ describe('free trial emails (ar/en, VINOM layout)', () => {
     expect(flow).toMatch(/claimed \|\| alreadyClaimed \|\| blocked \|\| trial \?/);
     expect(readFileSync('lib/server/auth/credits-real.ts', 'utf8')).toMatch(/received \? null : \(\(await ensureTrialCredits\(userId\)\)\.blocked/);
   });
+  it('the expiry email reads naturally for 1 and 2 pieces and promises no plans while payments are off', () => {
+    const base = { name: 'Layla', expired: 5, days: TRIAL_DAYS, fromPrice: '', plansUrl: `${SITE}/ar/pricing`, libraryUrl: `${SITE}/ar/app/library`, appUrl: `${SITE}/ar/app` };
+    const one = renderLayout('ar', SITE, trialCreditsExpiredEmail('ar', { ...base, made: 1 }));
+    expect(one.text).toMatch(/عملت عمل واحد/);
+    expect(one.html).not.toMatch(/الباقات متاحة/);
+    expect(renderLayout('ar', SITE, trialCreditsExpiredEmail('ar', { ...base, made: 2 })).text).toMatch(/عملت عملين/);
+    expect(renderLayout('en', SITE, trialCreditsExpiredEmail('en', { ...base, made: 1 })).html).not.toMatch(/Plans are there/);
+  });
 });
