@@ -42,7 +42,7 @@ export function GenerateButton({
   strikeCost?: number | null;
 }) {
   const t = useTranslations('credits');
-  // payments off: say what is wrong instead of offering to buy (the dialogs explain the free daily credits)
+  // payments off: say what is wrong instead of offering to buy (the dialogs explain the free trial credits)
   const canPay = usePaymentsLive();
   const reduce = useReducedMotionSafe();
   const [bursts, setBursts] = React.useState<number[]>([]);

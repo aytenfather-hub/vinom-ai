@@ -259,13 +259,18 @@ describe('legal versions: real publication day', () => {
   it('the current version shows the day it went live, never a future day; 2026-12-24 stays frozen but shows 23 December', async () => {
     const { LEGAL_VERSIONS: V } = await import('@/lib/content/legal-version.generated');
     const { legalDateOf } = await import('@/config/company');
-    expect(V[0].version).toBe('2026-12-23.3');
+    expect(V[0].version).toBe('2026-12-23.4');
+    expect(legalDateOf('2026-12-23.4')).toBe('2026-12-23');
     expect(legalDateOf('2026-12-23.3')).toBe('2026-12-23');
     expect(legalDateOf('2026-12-24')).toBe('2026-12-23');
-    expect(V.map((v) => v.version)).toEqual(['2026-12-23.3', '2026-12-24', '2026-12-23', '2026-12-20']);
+    expect(V.map((v) => v.version)).toEqual(['2026-12-23.4', '2026-12-23.3', '2026-12-24', '2026-12-23', '2026-12-20']);
     const fs = await import('node:fs');
     expect(fs.readFileSync('content/legal/versions/2026-12-24/en/terms.md', 'utf8')).toContain('24 December 2026');
     expect(fs.readFileSync('content/legal/versions/2026-12-23.3/en/terms.md', 'utf8')).toContain('trading as **VINOM AI**');
     expect(fs.readFileSync('content/legal/versions/2026-12-23.3/ar/terms.md', 'utf8')).not.toContain('[[');
+    // 2026-12-23.4: the free trial clause (50 once, 30 days, no renewal); the older text stays as it was
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.4/en/terms.md', 'utf8')).toContain('**expire 30 days after they are given**');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.4/ar/terms.md', 'utf8')).toContain('**تنتهي صلاحيته بعد 30 يوماً من منحه**');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.3/en/terms.md', 'utf8')).not.toContain('Free trial Credits');
   });
 });

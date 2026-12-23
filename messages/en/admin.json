@@ -545,7 +545,7 @@
     "plansHint": "Prices and limits come from the plan config (read-only in Phase 1).",
     "couponsTitle": "Coupons",
     "popular": "Popular",
-    "daily": "✦ {n}/day",
+    "daily": "✦ {n} trial",
     "upgrade": "Upgrade",
     "percentOff": "{n}% OFF",
     "preview": "Header preview",

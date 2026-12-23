@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { adminAlertContent, authEmailContent, renderLayout, type AuthEmailKind } from '@/lib/server/email/templates';
-import { creditNoteEmail, creditsExhaustedEmail, lowCreditsEmail, receiptEmail, renewalReminderEmail, trialEndingEmail, welcomeEmail } from '@/lib/server/email/billing-templates';
+import { creditNoteEmail, creditsExhaustedEmail, lowCreditsEmail, receiptEmail, renewalReminderEmail, trialCreditsEndingEmail, trialCreditsExpiredEmail, trialCreditsOutEmail, trialEndingEmail, welcomeEmail } from '@/lib/server/email/billing-templates';
 
 /**
  * One sample of every email we send, Arabic and English, rendered through the real layout. Nothing is sent.
@@ -21,6 +21,9 @@ const samples = (l: 'ar' | 'en') => ({
   trial_ending: trialEndingEmail(l, { name, planName: 'Creator', amountText: '$19.00', chargesOn: '2026-12-25T00:00:00Z', manageUrl: `${SITE}/${l}/app/settings/billing` }),
   low_credits: lowCreditsEmail(l, { name, balance: 12, topUpUrl: `${SITE}/${l}/pricing` }),
   credits_out: creditsExhaustedEmail(l, { name, topUpUrl: `${SITE}/${l}/pricing` }),
+  trial_credits_ending: trialCreditsEndingEmail(l, { name, balance: 32, expiresOn: '2027-01-22T21:00:00Z', fromPrice: '$9', startUrl: `${SITE}/${l}/app`, plansUrl: `${SITE}/${l}/pricing` }),
+  trial_credits_expired: trialCreditsExpiredEmail(l, { name, expired: 18, made: 6, days: 30, fromPrice: '$9', plansUrl: `${SITE}/${l}/pricing`, libraryUrl: `${SITE}/${l}/app/library` }),
+  trial_credits_out: trialCreditsOutEmail(l, { name, fromPrice: '$9', plansUrl: `${SITE}/${l}/pricing` }),
   credit_note: creditNoteEmail(l, { name, creditNoteNumber: 'CN-2026-000007', invoiceNumber: 'VIN-2026-000123', amountText: '$19.00', url: `${SITE}/${l}/app/settings/billing` }),
   admin_alert: adminAlertContent(l, [{ kind: 'safety_check_unavailable', severity: 'warning', title: 'The image safety check could not run', created_at: '2026-12-22T08:00:00Z' }], `${SITE}/${l}/admin`),
   ...Object.fromEntries(AUTH.map((k) => [`auth_${k}`, authEmailContent(k, l, { name, email: 'layla@example.com', newEmail: 'new@example.com', url: `${SITE}/api/auth/callback?sample=1`, code: '123456' })])),

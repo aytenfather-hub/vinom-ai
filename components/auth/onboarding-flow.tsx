@@ -16,7 +16,7 @@ import { Progress } from '@/components/ui/controls';
 import { NumberRoll } from '@/components/ui/number-roll';
 import { Spark } from '@/components/ui/spark';
 import { plans } from '@/config/plans';
-import { cn, l10n } from '@/lib/utils';
+import { cn, fmtDate, l10n } from '@/lib/utils';
 import { slideX } from '@/lib/motion';
 import { INTERESTS, USE_CASES, WELCOME_BONUS, type Interest, type UseCase } from './onboarding-options';
 
@@ -27,10 +27,12 @@ const USE_CASE_ICON: Record<UseCase, React.ComponentType<{ className?: string }>
   creator: Sparkles, marketer: Megaphone, brand: Store, agency: Building2, filmmaker: Clapperboard, developer: Code2, student: GraduationCap, fun: Smile,
 };
 
-export type GiftBlock = 'email_unconfirmed' | 'signup_limit';
+export type GiftBlock = 'email_unconfirmed' | 'signup_limit' | 'disposable_email' | 'email_used' | 'network_limit' | 'gift_taken' | 'not_free';
+/** The free trial (switch credits.trial_v1): the welcome gift became the one-time trial, granted when the page loads. */
+export type TrialInfo = { amount: number; expiresAt: string | null };
 
-export function OnboardingFlow({ name, initialBalance, initialInterests, alreadyClaimed, giftBlocked = null, plan: planParam }: {
-  name: string; initialBalance: number; initialInterests: string[]; alreadyClaimed: boolean; giftBlocked?: GiftBlock | null; plan?: string;
+export function OnboardingFlow({ name, initialBalance, initialInterests, alreadyClaimed, giftBlocked = null, plan: planParam, trial = null }: {
+  name: string; initialBalance: number; initialInterests: string[]; alreadyClaimed: boolean; giftBlocked?: GiftBlock | null; plan?: string; trial?: TrialInfo | null;
 }) {
   const t = useTranslations('auth.onboarding');
   const locale = useLocale();
@@ -166,6 +168,7 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
               blocked={blocked}
               busy={busy}
               onClaim={claim}
+              trial={trial}
             />
           )}
         </motion.section>
@@ -206,11 +209,13 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
   );
 }
 
-function GiftStep({ headingRef, balance, claimed, blocked, busy, onClaim }: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>; balance: number; claimed: null | 'new' | 'already' | 'blocked'; blocked: GiftBlock | null; busy: boolean; onClaim: () => void;
+function GiftStep({ headingRef, balance, claimed, blocked, busy, onClaim, trial }: {
+  headingRef: React.RefObject<HTMLHeadingElement | null>; balance: number; claimed: null | 'new' | 'already' | 'blocked'; blocked: GiftBlock | null; busy: boolean; onClaim: () => void; trial: TrialInfo | null;
 }) {
   const t = useTranslations('auth.onboarding');
+  const locale = useLocale();
   const reduce = useReducedMotion();
+  if (trial) return <TrialStep headingRef={headingRef} balance={balance} blocked={blocked} trial={trial} reduce={!!reduce} locale={locale} />;
   const fresh = claimed === 'new';
   return (
     <>
@@ -248,6 +253,42 @@ function GiftStep({ headingRef, balance, claimed, blocked, busy, onClaim }: {
         ) : null}
       </div>
       <p className="flex items-center gap-2 t-caption text-text-muted"><Briefcase className="size-3.5" aria-hidden />{t('giftNote')}</p>
+    </>
+  );
+}
+
+/** The trial step: the credits were granted when the page loaded (or why not). Nothing to claim, so no button here. */
+function TrialStep({ headingRef, balance, blocked, trial, reduce, locale }: {
+  headingRef: React.RefObject<HTMLHeadingElement | null>; balance: number; blocked: GiftBlock | null; trial: TrialInfo; reduce: boolean; locale: string;
+}) {
+  const t = useTranslations('auth.onboarding');
+  const ready = !!trial.expiresAt;
+  const body = ready
+    ? t('trialBody', { n: trial.amount, date: fmtDate(trial.expiresAt as string, locale, { day: 'numeric', month: 'long', year: 'numeric' }) })
+    : blocked === 'email_unconfirmed' ? t('trialUnconfirmed')
+    : blocked ? t('trialUnavailable')
+    : t('alreadyClaimed');
+  return (
+    <>
+      <header className="flex flex-col gap-2">
+        <h1 id="onb-title" ref={headingRef} tabIndex={-1} className="t-display-m outline-none">{ready ? t('trialTitle') : t('giftDoneTitle')}</h1>
+        <p className="t-body text-text-muted" data-testid="onboarding-trial">{body}</p>
+      </header>
+      <div className="relative grid place-items-center overflow-hidden rounded-lg border border-line bg-surface-1 px-4 py-10">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_40%,var(--ember-soft),transparent)]" aria-hidden />
+        {ready && !reduce ? <SparkBurst /> : null}
+        <div className="relative grid size-20 place-items-center rounded-lg bg-ember text-on-ember shadow-ember" aria-hidden>
+          {ready ? <PartyPopper className="size-9" /> : <Gift className="size-9" />}
+        </div>
+        <div className="relative mt-5 flex flex-col items-center gap-1">
+          <span className="t-caption text-text-muted">{t('balance')}</span>
+          <span className="inline-flex items-center gap-2 font-mono text-[40px] font-semibold leading-none text-text" aria-live="polite" data-testid="onboarding-balance">
+            <Spark className="size-7 text-ember-ink" />
+            <NumberRoll value={balance} durationMs={1200} />
+          </span>
+        </div>
+      </div>
+      <p className="flex items-center gap-2 t-caption text-text-muted"><Briefcase className="size-3.5" aria-hidden />{t('trialNote')}</p>
     </>
   );
 }

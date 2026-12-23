@@ -44,7 +44,9 @@ export const POST = withUser(async (user, req) => {
   profile.onboarded = true;
   const ref = `welcome:${user.id}`;
   const already = db.ledger.some((l) => l.userId === user.id && l.ref === ref);
-  if (!already) grant(user.id, WELCOME_BONUS, 'bonus', 'Welcome gift', ref);
+  // the trial replaces the welcome gift (demo mode follows config/plans like the database does)
+  const trialRuns = db.ledger.some((l) => l.userId === user.id && l.ref === `trial:${user.id}`);
+  if (!already && !trialRuns) grant(user.id, WELCOME_BONUS, 'bonus', 'Welcome gift', ref);
   const wallet = db.wallets.get(user.id);
-  return ok({ granted: already ? 0 : WELCOME_BONUS, alreadyClaimed: already, balance: wallet?.balance ?? 0 });
+  return ok({ granted: already || trialRuns ? 0 : WELCOME_BONUS, alreadyClaimed: already || trialRuns, balance: wallet?.balance ?? 0 });
 }, { real: true });

@@ -106,7 +106,9 @@
     "reason": {
       "failed": "generation failed",
       "canceled": "canceled"
-    }
+    },
+    "trial": "Free trial credits · expire {date}",
+    "trialExpired": "Free trial credits expired"
   },
   "checkout": {
     "title": "Review and pay",
@@ -144,7 +146,7 @@
   },
   "notEnough": "Not enough credits",
   "paidOnly": "On paid plans",
-  "closedNote": "Plans and credit packs can't be bought on the site yet. Free accounts get {n} credits every day.",
+  "closedNote": "Plans and credit packs can't be bought on the site yet. New accounts get {n} free trial credits once.",
   "trial": {
     "banner": "Your trial credits end in {days, plural, one {# day} other {# days}}: {n} ✦ left",
     "ends": "ends {date}",

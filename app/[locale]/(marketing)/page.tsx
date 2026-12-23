@@ -1,4 +1,5 @@
 import { faqJsonLd, jsonLdHtml, softwareApplicationJsonLd } from '@/lib/seo/structured-data';
+import { TRIAL_CREDITS } from '@/config/plans';
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -120,7 +121,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           id="pricing-title"
           eyebrow={t('pricing.eyebrow')}
           title={t('pricing.title')}
-          subtitle={t('pricing.subtitle')}
+          subtitle={t('pricing.subtitle', { n: TRIAL_CREDITS })}
           action={<Button asChild variant="secondary"><Link href="/pricing">{t('pricing.cta')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
         <Reveal><DeferredSlot name="pricing" className="min-h-[36rem] md:min-h-[30rem]" /></Reveal>
@@ -151,7 +152,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <EmberField count={90} />
           <div className="relative flex flex-col items-center gap-5">
             <h2 id="cta-title" className="t-display-l max-w-3xl text-balance">{t('cta.title')}</h2>
-            <p className="max-w-lg t-body-l text-text-muted">{t('cta.subtitle')}</p>
+            <p className="max-w-lg t-body-l text-text-muted">{t('cta.subtitle', { n: TRIAL_CREDITS })}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button asChild variant="primary" size="xl" data-testid="home-cta-start"><Link href="/signup">{t('cta.primary')}</Link></Button>
               <Button asChild variant="secondary" size="xl"><Link href="/explore">{t('cta.secondary')}</Link></Button>

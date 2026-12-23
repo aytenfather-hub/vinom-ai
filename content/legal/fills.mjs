@@ -12,7 +12,7 @@ import fs from 'node:fs';
  * every signup and order). Any change to a published text needs a new date here: the build stores a snapshot per
  * version in content/legal/versions/ and keeps the older ones untouched (see scripts/build-legal.mjs).
  */
-export const LEGAL_UPDATED = '2026-12-23.3';
+export const LEGAL_UPDATED = '2026-12-23.4';
 
 /**
  * Every published version in the order it went live, with the day it went live (UK). The version id is
@@ -26,6 +26,8 @@ export const LEGAL_PUBLISHED = [
   ['2026-12-23', '2026-12-23'],
   ['2026-12-24', '2026-12-23'],
   ['2026-12-23.3', '2026-12-23'],
+  // free trial: 50 Credits once, expire after 30 days (clause 5.4)
+  ['2026-12-23.4', '2026-12-23'],
 ];
 export const publishedOn = (v) => (LEGAL_PUBLISHED.find(([id]) => id === v) ?? [v, v.slice(0, 10)])[1];
 

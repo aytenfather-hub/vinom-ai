@@ -1,4 +1,5 @@
 import { alternatesFor } from '@/i18n/routing';
+import { TRIAL_CREDITS } from '@/config/plans';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -79,7 +80,7 @@ export default async function BlogPostPage({ params }: Props) {
           <aside className="mt-12 flex flex-col items-start gap-4 rounded-lg border border-line bg-surface-1 p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-[18px] font-semibold text-text">{t('blog.ctaTitle')}</p>
-              <p className="t-body text-text-muted">{t('blog.ctaBody')}</p>
+              <p className="t-body text-text-muted">{t('blog.ctaBody', { n: TRIAL_CREDITS })}</p>
             </div>
             <Button asChild variant="primary" size="lg"><Link href="/signup" data-testid="blog-cta">{t('blog.ctaButton')}</Link></Button>
           </aside>

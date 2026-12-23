@@ -66,7 +66,8 @@ In these Terms:
 5.3 **Failed generations.** If a generation fails because of a technical error on our side or our provider's side, the Credits used for it are returned to your Account automatically. Credits are not returned when a generation completes as requested but you are unhappy with the creative result, or when a request is blocked because it breaches our Acceptable Use Policy.
 
 5.4 **Types of Credits and expiry.**
-- **Welcome / free Credits** given at sign-up or in promotions have no monetary value, may expire as stated when they are given, and may be withdrawn if obtained through abuse.
+- **Free trial Credits.** A new Account gets a one-time free trial of **50 Credits** after its email address is confirmed. They are given **once per person** (not again for a new Account with the same email, or one opened from the same network or device beyond our limit), **expire 30 days after they are given**, **do not renew** and are removed when they expire. They have no cash value, cannot be refunded or transferred, and may be withdrawn if obtained through abuse (for example with temporary email addresses or multiple Accounts). Trial Credits are used before any other Credits; Credits you buy never expire with them.
+- **Other free Credits** given in promotions, contests or referrals have no monetary value, may expire as stated when they are given, and may be withdrawn if obtained through abuse.
 - **Subscription Credits** (your monthly plan Credits) are added at the start of each billing period and renew every billing cycle.
 - **Purchased Credit packs** do not expire while your Account is active.
 We always use the Credits that expire soonest first.

@@ -92,7 +92,7 @@ export function PlanCards() {
                 {p.monthlyCredits ? (
                   <span className="inline-flex flex-wrap items-center gap-1.5"><Credits value={fmtNumber(p.monthlyCredits, locale)} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsMo')}</span></span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5"><Credits value={p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
+                  <span className="inline-flex items-center gap-1.5"><Credits value={p.trialCredits ?? p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
                 )}
               </div>
               <ul className="flex flex-col gap-2 t-caption text-text">

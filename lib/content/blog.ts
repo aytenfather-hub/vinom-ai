@@ -155,7 +155,7 @@ export const blogPosts: BlogPost[] = [
         { en: 'Generate one result while exploring, four once the prompt is right.', ar: 'ولّد نتيجة واحدة أثناء الاستكشاف، وأربعاً عندما يستقر الوصف.' },
         { en: 'Upscale your favourite instead of regenerating it at 4K.', ar: 'كبّر النتيجة المفضلة بدل إعادة توليدها بدقة 4K.' },
         { en: 'Use image-to-video with a frame you already like — fewer surprises, fewer reruns.', ar: 'استخدم تحويل الصورة إلى فيديو مع إطار يعجبك — مفاجآت أقل وإعادات أقل.' },
-        { en: 'Claim your daily free credits and invite friends for referral bonuses.', ar: 'استلم رصيدك المجاني اليومي وادعُ أصدقاءك لتحصل على مكافآت الإحالة.' },
+        { en: 'Use your free trial credits and invite friends for referral bonuses.', ar: 'استعمل رصيد التجربة المجاني وادعُ أصدقاءك لتحصل على مكافآت الإحالة.' },
         { en: 'Yearly plans include more credits per dollar than monthly ones.', ar: 'الخطط السنوية تعطيك رصيداً أكثر مقابل كل دولار من الخطط الشهرية.' },
       ] },
       { t: 'tip', text: {

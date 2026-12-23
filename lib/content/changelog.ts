@@ -1,4 +1,5 @@
 import type { L10n } from '@/lib/types';
+import { TRIAL_CREDITS, TRIAL_DAYS } from '@/config/plans';
 
 /** Product changelog (Phase 1: in code; Phase 2: managed from /admin/content). Newest first. */
 export type ChangeTag = 'new' | 'improved' | 'fixed';
@@ -15,6 +16,17 @@ export interface ChangelogEntry {
 }
 
 export const changelog: ChangelogEntry[] = [
+  {
+    id: 'v2-15', date: '2026-12-23', version: '2.15', seed: 'cl-trial', href: '/pricing',
+    title: { en: 'Free trial credits', ar: 'رصيد التجربة المجاني' },
+    summary: { en: `New accounts get ${TRIAL_CREDITS} free trial credits once, after confirming their email. They expire after ${TRIAL_DAYS} days and replace the daily free credits.`, ar: `الحساب الجديد يحصل على ${TRIAL_CREDITS} رصيد تجربة مجاني مرة واحدة بعد تأكيد بريده. ينتهي بعد ${TRIAL_DAYS} يوماً، ويحل محل الرصيد اليومي المجاني.` },
+    changes: [
+      { tag: 'new', text: { en: 'The balance at the top shows how many trial credits are left and when they end.', ar: 'الرصيد في الأعلى يعرض كم باقي من رصيد التجربة ومتى ينتهي.' } },
+      { tag: 'new', text: { en: 'A reminder 3 days before the trial ends, in the site and by email.', ar: 'تنبيه قبل انتهاء التجربة بـ 3 أيام، في الموقع وبالإيميل.' } },
+      { tag: 'improved', text: { en: 'Trial credits are used first, so credits you buy are kept.', ar: 'رصيد التجربة يُصرف أولاً، فيبقى الرصيد الذي تشتريه محفوظاً.' } },
+      { tag: 'improved', text: { en: 'Existing accounts keep their current balance.', ar: 'الحسابات الحالية تحتفظ برصيدها كما هو.' } },
+    ],
+  },
   {
     id: 'v2-14', date: '2026-12-15', version: '2.14', seed: 'cl-agent', href: '/app/agent',
     title: { en: 'AI Director', ar: 'المخرج الذكي' },

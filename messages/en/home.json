@@ -7,7 +7,7 @@
     "eyebrow": "Images · Video · Sound",
     "title": "Make it move",
     "subtitle": "Turn one idea into images, video and sound. Pick a model, see the cost in credits, then press Generate.",
-    "trust": "{n} free credits every day · No card needed"
+    "trust": "{n} free trial credits · No card needed"
   },
   "prompt": {
     "label": "Describe what you want to create",
@@ -88,11 +88,11 @@
   "pricing": {
     "eyebrow": "Pricing",
     "title": "Simple credit pricing",
-    "subtitle": "Start free with daily credits. Upgrade when you need more speed, 4K or commercial use.",
+    "subtitle": "Start free with {n} trial credits. Upgrade when you need more speed, 4K or commercial use.",
     "cta": "Compare all plans",
     "see": "See {plan}",
     "free": "Free forever",
-    "daily": "{n} credits every day"
+    "daily": "{n} free trial credits, once"
   },
   "testimonials": {
     "eyebrow": "Creators",
@@ -176,7 +176,7 @@
   ],
   "cta": {
     "title": "Your next idea is one prompt away",
-    "subtitle": "Start with free daily credits. No card, no setup.",
+    "subtitle": "Start with {n} free trial credits. No card, no setup.",
     "primary": "Start free",
     "secondary": "Explore the gallery"
   }

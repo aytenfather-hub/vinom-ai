@@ -99,14 +99,16 @@ describe('plan numbers in text come from config/plans', () => {
 
   it('help articles state each plan as configured, and the button example is a real quote', () => {
     const text = JSON.stringify(helpArticles);
-    expect(text).toContain(`Free plan: ${free.dailyFreeCredits} credits every day`);
+    expect(free.dailyFreeCredits).toBeUndefined(); // the daily grant ended with the free trial (Dec 2026)
+    expect(text).toContain(`Free plan: ${free.trialCredits} free trial credits, once per person`);
+    expect(text).toContain(`expire ${free.trialDays} days after you receive them`);
     for (const p of plans.filter((x) => x.monthlyCredits > 0)) expect(text, p.id).toContain(n(p.monthlyCredits));
     const ex = quote('image.create', { model: 'flux-schnell', resolution: '1K', numImages: 1 }, DISPLAY_CTX).total;
     expect(text).toContain(`Generate ✦ ${ex}`);
     expect(text).toContain(`توليد ✦ ${ex}`);
   });
 
-  it('the home page line takes the daily credits as a value', () => {
+  it('the home page line takes the trial credits as a value', () => {
     for (const l of ['en', 'ar']) {
       const home = JSON.parse(readFileSync(join(process.cwd(), 'messages', l, 'home.json'), 'utf8'));
       expect(home.hero.trust, l).toContain('{n}');
@@ -114,15 +116,16 @@ describe('plan numbers in text come from config/plans', () => {
     }
     const hero = readFileSync(join(process.cwd(), 'components/marketing/hero.tsx'), 'utf8');
     expect(hero).toContain("t('trust', { n: FREE_DAILY })");
-    expect(hero).toContain("FREE_DAILY = plans.find((p) => p.id === 'free')?.dailyFreeCredits");
+    expect(hero).toContain('FREE_DAILY = TRIAL_CREDITS');
   });
 
   it('llms.txt states the free credits and the cheapest plan from config', async () => {
     const { llmsText } = await import('@/lib/seo/llms');
     const txt = await llmsText('https://vinomai.com');
     const cheapest = Math.min(...plans.filter((p) => p.priceMonthly > 0).map((p) => p.priceMonthly));
-    expect(txt).toContain(`Free accounts get ${free.dailyFreeCredits} credits a day; paid plans start at $${cheapest} a month.`);
-    expect(txt).toContain(`فيه ${free.dailyFreeCredits} رصيد كل يوم`);
+    expect(txt).toContain(`New accounts get ${free.trialCredits} free trial credits once (no card needed; they expire after ${free.trialDays} days and don’t renew); paid plans start at $${cheapest} a month.`);
+    expect(txt).toContain(`يحصل على ${free.trialCredits} رصيد تجربة مجاني مرة واحدة`);
+    expect(txt).not.toMatch(/credits a day|رصيد كل يوم/);
   });
 });
 

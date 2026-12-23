@@ -36,7 +36,22 @@ const TRIAL_ERRORS: Record<string, TrialBlock> = {
  * email), refuses paid plans and accounts that already got the old welcome gift, and caps trial accounts per
  * network/browser. Temporary-email addresses and accounts flagged by the sign-up guard get none.
  */
+/** Answers that won't change soon (paid plan, gift already taken, email used…): /api/me runs this on every load, so keep them an hour. */
+const SETTLED_MS = 60 * 60 * 1000;
+const settled = new Map<string, { at: number; result: TrialResult }>();
+
 export async function ensureTrialCredits(userId: string): Promise<TrialResult> {
+  const memo = settled.get(userId);
+  if (memo && Date.now() - memo.at < SETTLED_MS) return memo.result;
+  const result = await trialOnce(userId);
+  if (result.alreadyClaimed || (result.blocked && result.blocked !== 'email_unconfirmed')) {
+    if (settled.size > 5000) settled.clear();
+    settled.set(userId, { at: Date.now(), result: { ...result, granted: 0 } });
+  }
+  return result;
+}
+
+async function trialOnce(userId: string): Promise<TrialResult> {
   const db = createServiceClient();
   const { count, error: cErr } = await db.from('credit_trials').select('user_id', { count: 'exact', head: true }).eq('user_id', userId);
   if (cErr) throw cErr;

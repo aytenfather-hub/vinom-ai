@@ -1,4 +1,5 @@
 import { faqJsonLd, jsonLdHtml, softwareApplicationJsonLd } from '@/lib/seo/structured-data';
+import { TRIAL_CREDITS } from '@/config/plans';
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -23,7 +24,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'pricing.meta' });
-  return { title: t('title'), description: t('description'), alternates: alternatesFor(locale, '/pricing') };
+  return { title: t('title'), description: t('description', { n: TRIAL_CREDITS }), alternates: alternatesFor(locale, '/pricing') };
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
