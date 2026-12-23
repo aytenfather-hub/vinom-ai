@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateElevenCredits, parseElevenSubscription, PAUSE_BELOW } from '@/lib/server/gen/quota-math';
+import { estimateElevenCredits, LOW_CREDITS_DEFAULT, lowCreditsFloor, parseElevenSubscription, PAUSE_BELOW } from '@/lib/server/gen/quota-math';
 
 describe('ElevenLabs quota', () => {
   const now = new Date('2026-12-19T00:00:00Z');
@@ -35,5 +35,20 @@ describe('ElevenLabs quota', () => {
     expect(estimateElevenCredits('audio.sfx', 'eleven-sfx', { duration: 99, variations: 9 }, 'boom')).toBe(40 * 22 * 4);
     expect(estimateElevenCredits('audio.music', 'eleven-music', { duration: 30 }, 'calm')).toBe(450);
     expect(estimateElevenCredits('image.create', 'flux-schnell', {}, 'cat')).toBe(0);
+  });
+});
+
+describe('lowCreditsFloor', () => {
+  it('defaults to 8,000 when the setting is missing or invalid', () => {
+    expect(LOW_CREDITS_DEFAULT).toBe(8000);
+    expect(lowCreditsFloor(null)).toBe(8000);
+    expect(lowCreditsFloor(undefined)).toBe(8000);
+    expect(lowCreditsFloor('abc')).toBe(8000);
+    expect(lowCreditsFloor(-5)).toBe(8000);
+  });
+  it('uses the admin setting when it is a number', () => {
+    expect(lowCreditsFloor(5000)).toBe(5000);
+    expect(lowCreditsFloor('12000')).toBe(12000);
+    expect(lowCreditsFloor(0)).toBe(0);
   });
 });

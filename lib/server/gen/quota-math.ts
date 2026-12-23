@@ -23,6 +23,13 @@ export interface ElevenQuota {
 /** Below this many credits audio pauses for everyone (no job can be finished with less). */
 export const PAUSE_BELOW = 20;
 
+/** Alert the admin under this many credits left (app_settings elevenlabs.alert_remaining, default 8,000). */
+export const LOW_CREDITS_DEFAULT = 8000;
+export function lowCreditsFloor(setting: unknown): number {
+  const n = Number(setting);
+  return setting !== null && setting !== undefined && Number.isFinite(n) && n >= 0 ? n : LOW_CREDITS_DEFAULT;
+}
+
 export function parseElevenSubscription(body: unknown, now: Date): ElevenQuota {
   const b = (body ?? {}) as Record<string, unknown>;
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
