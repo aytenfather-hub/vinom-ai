@@ -171,3 +171,15 @@ describe('priority queue (Boost)', () => {
     expect(fs.readFileSync('lib/seo/llms.ts', 'utf8')).not.toMatch(/Priority queue|Boost speed|boostSpeed/);
   });
 });
+
+describe('video studio how-it-works while some edits are hidden', () => {
+  it('step 2 lists only the open edits, in both languages', () => {
+    const src = fs.readFileSync('components/video/video-studio.tsx', 'utf8');
+    expect(src).toMatch(/editOps\.length < EDIT_OPS\.length\s*\n?\s*\? t\('how\.edit\.2\.bodyOps'/);
+    for (const l of ['en', 'ar']) {
+      const m = JSON.parse(fs.readFileSync(`messages/${l}/video.json`, 'utf8'));
+      expect(m.how.edit['2'].bodyOps).toContain('{ops}');
+      expect(typeof m.listSep).toBe('string');
+    }
+  });
+});

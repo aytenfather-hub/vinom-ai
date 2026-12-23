@@ -230,7 +230,13 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
               actions={videoActions}
               communityKind="video"
               emptyTitle={t('emptyTitle')}
-              how={[1, 2, 3].map((i) => ({ title: t(`how.${tab}.${i}.title` as 'how.create.1.title'), body: t(`how.${tab}.${i}.body` as 'how.create.1.body') }))}
+              how={[1, 2, 3].map((i) => ({
+                title: t(`how.${tab}.${i}.title` as 'how.create.1.title'),
+                // while some edits are hidden, step 2 lists only the edits that are open
+                body: tab === 'edit' && i === 2 && editOps.length < EDIT_OPS.length
+                  ? t('how.edit.2.bodyOps', { ops: editOps.map((o) => t(`ops.${o}.label`)).join(t('listSep')) })
+                  : t(`how.${tab}.${i}.body` as 'how.create.1.body'),
+              }))}
             />
             <div className="h-28 lg:hidden" aria-hidden />
           </div>

@@ -1,4 +1,5 @@
 {
+  "listSep": ", ",
   "meta": {
     "title": "Video studio",
     "description": "Create, edit and animate video with VINOM models — presets, start and end frames, sound, motion control."
@@ -115,7 +116,7 @@
     },
     "edit": {
       "1": { "title": "Add a clip", "body": "Upload a video of 1–10 seconds or pick one of your generations." },
-      "2": { "title": "Choose an edit", "body": "Extend, replace an object, change the background, lip-sync, voice, frame rate or resolution." },
+      "2": { "title": "Choose an edit", "body": "Extend, replace an object, change the background, lip-sync, voice, frame rate or resolution.", "bodyOps": "Pick what to change: {ops}." },
       "3": { "title": "Generate", "body": "The edited clip appears in your history. Failed edits are refunded automatically." }
     },
     "motion": {
