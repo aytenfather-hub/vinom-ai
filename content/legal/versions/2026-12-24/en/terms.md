@@ -47,7 +47,7 @@ In these Terms:
 
 4.1 **What VINOM does.** VINOM is an AI creative studio that lets you generate and edit images, videos, audio and related content using AI models, including Third-Party Models.
 
-4.2 **AI is unpredictable.** Outputs are generated automatically by AI systems. They may be inaccurate, unexpected, imperfect, similar to content generated for other users, or different from what you intended. The same Input may produce different Outputs. You are responsible for reviewing every Output before you use, publish or rely on it.
+4.2 **AI is unpredictable.** Outputs are generated automatically by AI systems. They may be inaccurate, contain errors, be unexpected or imperfect, be similar to content generated for other users, or be different from what you intended. The same Input may produce different Outputs. You are responsible for reviewing every Output before you use, publish or rely on it.
 
 4.3 **Third-Party Models.** Some features are powered by Third-Party Models. Their availability, quality, speed, limits and pricing in Credits may change, and a provider may withdraw a model. We will try to give reasonable notice of material changes. Your use of a Third-Party Model through VINOM is governed by these Terms; you do not need a separate account with the provider.
 
@@ -84,7 +84,7 @@ We always use the Credits that expire soonest first.
 - we show you the price, billing period, renewal date and how to cancel **before** you buy;
 - for yearly plans, and for any plan where we are legally required to, we send you a **reminder before renewal**;
 - **you can cancel at any time** from Account → Billing, in as few steps as you used to sign up. Cancellation stops the next renewal. You keep access to your plan and its Credits until the end of the period you have paid for. The current period is not refunded, except under the 14-day rule in our [Refund Policy](/legal/refunds);
-- before you pay, you **agree to the automatic renewal** by ticking a separate box that shows the price and billing period.
+- before you pay, you **agree to the automatic renewal** by ticking the agreement box, after we have shown you the price and billing period.
 
 6.4 **Price increases.** We will give you at least **30 days' notice** before a subscription price increase takes effect. The new price applies from your next renewal after the notice period. If you do not want to pay it, cancel before the renewal date.
 

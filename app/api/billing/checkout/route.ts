@@ -7,7 +7,7 @@ import { metaFromHeaders } from '@/lib/server/billing/evidence';
 
 const body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('credits'), packId: z.string().max(40), consent: z.literal(true), locale: z.enum(['en', 'ar']) }),
-  z.object({ kind: z.literal('subscription'), planId: z.string().max(20), interval: z.enum(['month', 'year']), consent: z.literal(true), renewalConsent: z.literal(true), locale: z.enum(['en', 'ar']) }),
+  z.object({ kind: z.literal('subscription'), planId: z.string().max(20), interval: z.enum(['month', 'year']), consent: z.literal(true), locale: z.enum(['en', 'ar']) }),
 ]);
 
 /**
@@ -20,7 +20,7 @@ export const POST = withUser(
     if (findClientPriceKey(raw)) return fail(400, 'price_not_allowed', 'Prices are set by the server');
     const parsed = body.safeParse(raw);
     if (!parsed.success) {
-      const consentMissing = parsed.error.issues.some((i) => i.path[0] === 'consent' || i.path[0] === 'renewalConsent');
+      const consentMissing = parsed.error.issues.some((i) => i.path[0] === 'consent');
       return fail(400, consentMissing ? 'consent_required' : 'invalid_request', consentMissing ? 'Please tick the box to continue' : 'Invalid request');
     }
     if (!(await rateLimit('checkout:user', user.id))) return fail(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');

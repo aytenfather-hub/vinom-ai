@@ -7,7 +7,7 @@
 import 'server-only';
 import PDFDocument from 'pdfkit';
 import { COMPANY } from '@/config/company';
-import { IMMEDIATE_ACCESS_TEXT } from './catalog';
+import { CHECKOUT_CONSENT_VERSION, IMMEDIATE_ACCESS_TEXT, checkoutConsentText } from './catalog';
 import type { OrderEvidence } from './evidence';
 import { header } from './pdf';
 import { defaultFontPath, registerFonts } from './pdf-fonts';
@@ -151,12 +151,12 @@ export async function renderEvidencePdf(ev: OrderEvidence, opts: { generatedAt?:
   row('Name', ev.user.name);
   row('Account created', fmtUtc(ev.user.createdAt));
 
-  section('Consent at checkout (immediate access)');
+  section('Consent at checkout (agreement box)');
   if (ev.consent) {
     row('Box ticked', ev.consent.checked ? 'Yes — the order cannot be placed without it' : 'No', { strong: true });
     row('Time', fmtUtc(ev.consent.at));
     row('Words shown', ev.consent.text);
-    if (ev.consent.locale === 'ar') row('English translation', IMMEDIATE_ACCESS_TEXT.en);
+    if (ev.consent.locale === 'ar') row('English translation', ev.consent.textVersion === CHECKOUT_CONSENT_VERSION ? checkoutConsentText('en', ev.order.kind === 'subscription' ? 'subscription' : 'credits') : IMMEDIATE_ACCESS_TEXT.en);
     row('Language', ev.consent.locale === 'ar' ? 'Arabic' : ev.consent.locale === 'en' ? 'English' : ev.consent.locale);
     row('Text version', ev.consent.textVersion);
     row('Terms version', ev.consent.termsVersion);

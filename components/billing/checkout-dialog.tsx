@@ -32,6 +32,15 @@ export function ProviderLine({ className }: { className?: string }) {
   );
 }
 
+/** A policy link inside the agreement box: opens in a new tab and does not tick the box. */
+function PolicyLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()} className="underline underline-offset-2 hover:text-text">
+      {children}
+    </Link>
+  );
+}
+
 function nextRenewal(yearly: boolean) {
   const d = new Date();
   if (yearly) d.setFullYear(d.getFullYear() + 1);
@@ -53,11 +62,10 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
   const topUp = useTopUp();
   const subscribe = useSubscribe();
   const [agreed, setAgreed] = React.useState(false);
-  const [renewAgreed, setRenewAgreed] = React.useState(false);
   const [showError, setShowError] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
-    if (open) { setAgreed(false); setRenewAgreed(false); setShowError(false); setBusy(false); }
+    if (open) { setAgreed(false); setShowError(false); setBusy(false); }
   }, [open, item]);
   if (!item) return null;
 
@@ -74,7 +82,7 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
   const renew = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'long' }).format(nextRenewal(yearly));
 
   const pay = async () => {
-    if (!agreed || (item.kind === 'subscription' && !renewAgreed)) { setShowError(true); return; }
+    if (!agreed) { setShowError(true); return; }
     setBusy(true);
     try {
       if (demo) {
@@ -87,7 +95,7 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
       }
       const body = item.kind === 'credits'
         ? { kind: 'credits', packId: item.packId, consent: true, locale }
-        : { kind: 'subscription', planId: item.planId, interval: item.interval === 'yearly' ? 'year' : 'month', consent: true, renewalConsent: true, locale };
+        : { kind: 'subscription', planId: item.planId, interval: item.interval === 'yearly' ? 'year' : 'month', consent: true, locale };
       const res = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: { code?: string } };
       if (res.ok && json.url && /^https:\/\/checkout\.stripe\.com\//.test(json.url)) {
@@ -148,22 +156,21 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
               data-testid="checkout-consent"
               className="mt-0.5"
             />
-            <span className="t-label">{t('consent')}</span>
+            <span className="t-label" data-testid="checkout-agreement">
+              {t.rich('agreement.lead', {
+                terms: (c) => <PolicyLink href={LEGAL_PATHS.terms}>{c}</PolicyLink>,
+                refunds: (c) => <PolicyLink href={LEGAL_PATHS.refunds}>{c}</PolicyLink>,
+                privacy: (c) => <PolicyLink href={LEGAL_PATHS.privacy}>{c}</PolicyLink>,
+                aup: (c) => <PolicyLink href={LEGAL_PATHS.acceptableUse}>{c}</PolicyLink>,
+              })}
+              <ul className="mt-2 list-disc space-y-1 ps-5 t-caption text-text-muted">
+                {(plan ? (['renewal', 'immediate', 'ai', 'aup'] as const) : (['immediate', 'ai', 'aup'] as const)).map((k) => (
+                  <li key={k} data-testid={`agreement-${k}`}>{t(`agreement.${k}`)}</li>
+                ))}
+              </ul>
+            </span>
           </label>
-          {plan && (
-            <label className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-3', showError && !renewAgreed ? 'border-danger' : 'border-line')}>
-              <Checkbox
-                checked={renewAgreed}
-                onCheckedChange={(v) => { setRenewAgreed(v === true); if (v === true && agreed) setShowError(false); }}
-                aria-required="true"
-                aria-invalid={showError && !renewAgreed}
-                data-testid="checkout-renewal-consent"
-                className="mt-0.5"
-              />
-              <span className="t-label">{t('renewalConsent', { price: locale === 'ar' ? `\u2066${price}\u2069` : price, period: t(yearly ? 'renewalPeriod.year' : 'renewalPeriod.month') })}</span>
-            </label>
-          )}
-          {showError && (!agreed || (plan && !renewAgreed)) && <p role="alert" className="-mt-2 t-caption text-danger">{t('consentRequired')}</p>}
+          {showError && !agreed && <p role="alert" className="-mt-2 t-caption text-danger">{t('consentRequired')}</p>}
 
           {test && <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 t-caption" data-testid="checkout-test-mode">{t('testMode')}</p>}
           <ProviderLine />

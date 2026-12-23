@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formEncode, paymentsState, verifyStripeSignature } from '@/lib/server/billing/stripe';
-import { IMMEDIATE_ACCESS_TEXT, RENEWAL_CONSENT_TEXT, renewalConsentText, nextRenewal, packProduct, planProduct } from '@/lib/server/billing/catalog';
+import { CHECKOUT_CONSENT, checkoutConsentText, nextRenewal, packProduct, planProduct } from '@/lib/server/billing/catalog';
 import { yearlyMonthIndex } from '@/lib/server/billing/reminders';
 import en from '@/messages/en/credits.json';
 import ar from '@/messages/ar/credits.json';
@@ -55,20 +55,29 @@ describe('server pricing', () => {
   });
 });
 
-describe('immediate-access consent', () => {
-  it('the checkbox text shown is exactly the text stored with the order', () => {
-    expect(en.checkout.consent).toBe(IMMEDIATE_ACCESS_TEXT.en);
-    expect(ar.checkout.consent).toBe(IMMEDIATE_ACCESS_TEXT.ar);
-    // the automatic-renewal box: same words on screen and in the stored evidence
-    expect(en.checkout.renewalConsent).toBe(RENEWAL_CONSENT_TEXT.en);
-    expect(ar.checkout.renewalConsent).toBe(RENEWAL_CONSENT_TEXT.ar);
-    expect(renewalConsentText('en', '$9', 'month')).toBe('I agree that my plan renews automatically and my card is charged $9 every month until I cancel. Cancelling stops the next renewal only; the current period is not refunded, except under the 14-day rule in the Refund Policy.');
-    expect(renewalConsentText('ar', '$96', 'year')).toContain('كل سنة');
-    expect(renewalConsentText('ar', '$96', 'year')).toContain('\u2066$96\u2069');
+describe('checkout agreement (one box)', () => {
+  it('the words shown are exactly the words stored with the order', () => {
+    expect(en.checkout.agreement).toEqual(CHECKOUT_CONSENT.en);
+    expect(ar.checkout.agreement).toEqual(CHECKOUT_CONSENT.ar);
   });
-  it('mentions the 14-day right in both languages, and never VAT', () => {
-    expect(IMMEDIATE_ACCESS_TEXT.en).toContain('14-day');
-    expect(IMMEDIATE_ACCESS_TEXT.ar).toContain('14');
+  it('subscriptions: policies + renewal + immediate access + AI + acceptable use; credit packs: no renewal line', () => {
+    const sub = checkoutConsentText('ar', 'subscription');
+    expect(sub.split('\n')).toEqual([
+      'أوافق على شروط الخدمة وسياسة الاسترداد وسياسة الخصوصية وسياسة الاستخدام المقبول، وأفهم أن:',
+      '• الاشتراك يتجدد ويُخصم تلقائياً في نهاية كل فترة حتى ألغيه، والإلغاء يوقف التجديد القادم فقط.',
+      '• أطلب بدء الخدمة فوراً، ولا يُسترد المبلغ بعد استخدام أي رصيد، إلا وفق سياسة الاسترداد (14\u00A0يوماً).',
+      '• المحتوى مُولَّد بالذكاء الاصطناعي وقد يكون غير دقيق أو يحتوي أخطاء، وأنا المسؤول عن مراجعته واستخدامه.',
+      '• ألتزم بعدم إنشاء محتوى مخالف لسياسة الاستخدام.',
+    ]);
+    const pack = checkoutConsentText('en', 'credits');
+    expect(pack).not.toContain('renews');
+    expect(pack.split('\n')).toHaveLength(4);
+    expect(checkoutConsentText('en', 'subscription')).toContain('renews and is charged automatically');
+    for (const l of ['en', 'ar'] as const) for (const k of ['credits', 'subscription'] as const) expect(checkoutConsentText(l, k).length).toBeLessThan(1000);
+  });
+  it('mentions the 14-day rule in both languages, and never VAT', () => {
+    expect(CHECKOUT_CONSENT.en.immediate).toContain('14 days');
+    expect(CHECKOUT_CONSENT.ar.immediate).toContain('14');
     expect(JSON.stringify([en.checkout, ar.checkout])).not.toMatch(/VAT|ضريبة/);
   });
 });
