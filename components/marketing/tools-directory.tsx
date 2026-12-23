@@ -9,12 +9,15 @@ import { cn } from '@/lib/utils';
 
 export const TOOL_CATEGORIES: ToolCategory[] = TOOL_CATEGORY_ORDER;
 
+/** `hidden`: slugs of tools that are not ready yet (lib/server/ready hiddenTools()): no card, not counted. */
+const shown = (c: ToolCategory, hidden?: string[]) => toolsByCategory(c).filter((x) => !hidden?.includes(x.slug));
+
 /** Category chips (links). Active = surface-3 chip + ember underline. */
-export function ToolCategoryNav({ active }: { active: ToolCategory | 'all' }) {
+export function ToolCategoryNav({ active, hidden }: { active: ToolCategory | 'all'; hidden?: string[] }) {
   const t = useTranslations('tools');
   const items: { key: ToolCategory | 'all'; href: string; label: string; n: number }[] = [
-    { key: 'all', href: '/tools', label: t('all'), n: tools.length },
-    ...TOOL_CATEGORIES.map((c) => ({ key: c, href: `/tools/${c}`, label: t(`cat.${c}`), n: toolsByCategory(c).length })),
+    { key: 'all', href: '/tools', label: t('all'), n: tools.filter((x) => !hidden?.includes(x.slug)).length },
+    ...TOOL_CATEGORIES.map((c) => ({ key: c, href: `/tools/${c}`, label: t(`cat.${c}`), n: shown(c, hidden).length })),
   ];
   return (
     <nav aria-label={t('nav')} className="no-scrollbar -mx-4 mb-10 flex gap-1 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">
@@ -39,15 +42,15 @@ export function ToolCategoryNav({ active }: { active: ToolCategory | 'all' }) {
 }
 
 /** `prices`: live "from" prices by tool slug (lib/server/display-prices toolPrices()). */
-export function ToolGrid({ category, prices }: { category: ToolCategory; prices?: Record<string, number> }) {
+export function ToolGrid({ category, prices, hidden }: { category: ToolCategory; prices?: Record<string, number>; hidden?: string[] }) {
   return (
     <Reveal className="grid gap-4 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" stagger={0.05}>
-      {toolsByCategory(category).map((tool) => <ToolCard key={tool.slug} tool={tool} cost={prices?.[tool.slug]} />)}
+      {shown(category, hidden).map((tool) => <ToolCard key={tool.slug} tool={tool} cost={prices?.[tool.slug]} />)}
     </Reveal>
   );
 }
 
-export function ToolCategorySection({ category, withLink = true, prices }: { category: ToolCategory; withLink?: boolean; prices?: Record<string, number> }) {
+export function ToolCategorySection({ category, withLink = true, prices, hidden }: { category: ToolCategory; withLink?: boolean; prices?: Record<string, number>; hidden?: string[] }) {
   const t = useTranslations('tools');
   const cat = t(`cat.${category}`);
   return (
@@ -55,7 +58,7 @@ export function ToolCategorySection({ category, withLink = true, prices }: { cat
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="flex max-w-2xl flex-col gap-2">
           <h2 id={`cat-${category}`} className="t-display-m">
-            {cat} <span className="align-middle font-mono text-[14px] font-medium text-text-muted">{t('count', { n: toolsByCategory(category).length })}</span>
+            {cat} <span className="align-middle font-mono text-[14px] font-medium text-text-muted">{t('count', { n: shown(category, hidden).length })}</span>
           </h2>
           <p className="t-body text-text-muted">{t(`catIntro.${category}`)}</p>
         </div>
@@ -65,7 +68,7 @@ export function ToolCategorySection({ category, withLink = true, prices }: { cat
           </Link>
         ) : null}
       </div>
-      <ToolGrid category={category} prices={prices} />
+      <ToolGrid category={category} prices={prices} hidden={hidden} />
     </section>
   );
 }

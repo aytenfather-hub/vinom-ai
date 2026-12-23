@@ -7,6 +7,7 @@ import { Segmented } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
 import { GenArt } from '@/components/media/gen-art';
 import { Link } from '@/i18n/navigation';
+import { staffOnlySection } from '@/config/availability';
 import { changelog, type ChangeTag } from '@/lib/content/changelog';
 import { duration, ease } from '@/lib/motion';
 import { fmtDate } from '@/lib/utils';
@@ -72,7 +73,7 @@ export function ChangelogTimeline() {
                     </li>
                   ))}
                 </ul>
-                {e.href ? (
+                {e.href && !staffOnlySection(e.href) ? (
                   <Link href={e.href} className="mt-5 inline-flex min-h-10 items-center gap-1.5 t-label text-text hover:underline">
                     {t('changelog.tryIt')}<ArrowRight className="size-4 rtl:-scale-x-100" />
                   </Link>

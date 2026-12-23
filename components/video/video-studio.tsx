@@ -11,7 +11,9 @@ import type { MentionItem } from '@/components/studio/prompt-box';
 import type { RefItem } from '@/components/studio/reference-uploader';
 import { StudioFooter } from '@/components/image/studio-footer';
 import { useMe } from '@/lib/api/hooks';
-import { useFeature } from '@/lib/api/catalog';
+import { useFeature, useFlags } from '@/lib/api/catalog';
+import { notReady } from '@/config/availability';
+import { isRealData } from '@/lib/env';
 import { useUi } from '@/lib/stores/ui';
 import { getModel } from '@/lib/catalog/models';
 import { getPreset } from '@/lib/catalog/presets';
@@ -36,6 +38,10 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const openModal = useUi((s) => s.openModal);
   const planRank = RES_RANK[me?.plan.maxResolution ?? '720p'] ?? 1;
   const realLipsync = useFeature('studio.lipsync');
+  // Edit Video's operations other than lip sync do not run for real yet: hidden until `ready.video_edit` is on
+  const flags = useFlags();
+  const flagsKnown = flags !== undefined || !isRealData();
+  const editOps = React.useMemo<EditOp[]>(() => (notReady('edit-video', flags) ? (realLipsync ? ['lipsync'] : []) : EDIT_OPS), [flags, realLipsync]);
   const onLocked = React.useCallback(() => openModal('upgrade', { reason: 'resolution_locked' }), [openModal]);
 
   // ---------------------------------------------------------------- state (lifted, so switching tabs keeps settings)
@@ -74,6 +80,9 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
 
   const patchCreate = React.useCallback((p: Partial<CreateState>) => setCreate((s) => ({ ...s, ...p })), []);
   const patchEdit = React.useCallback((p: Partial<EditState>) => setEdit((s) => ({ ...s, ...p })), []);
+  // keep the chosen operation one the customer can use; no operation at all → no edit tab
+  React.useEffect(() => { if (editOps.length && !editOps.includes(edit.op)) patchEdit({ op: editOps[0] }); }, [editOps, edit.op, patchEdit]);
+  React.useEffect(() => { if (flagsKnown && !editOps.length && tab === 'edit') setTabState('create'); }, [flagsKnown, editOps, tab]);
   const patchMotion = React.useCallback((p: Partial<MotionState>) => setMotion((s) => ({ ...s, ...p })), []);
 
   // keep Create valid for the model / plan
@@ -173,7 +182,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
       onChange={setTab}
       items={[
         { value: 'create', label: t('tabs.create'), icon: <Clapperboard /> },
-        { value: 'edit', label: t('tabs.edit'), icon: <Wand2 /> },
+        ...(editOps.length ? [{ value: 'edit' as const, label: editOps.length === 1 ? t(`ops.${editOps[0]}.label`) : t('tabs.edit'), icon: <Wand2 /> }] : []),
         { value: 'motion', label: t('tabs.motion'), icon: <PersonStanding /> },
       ]}
     />
@@ -189,7 +198,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const panel = (
     <div className="[&>*+*]:mt-3" data-testid={`video-panel-${tab}`}>
       {tab === 'create' && <CreatePanel s={create} set={patchCreate} mentions={mentions} lockedRes={lockedFor(cm?.resolutions ?? []) as VideoRes[]} onLocked={onLocked} />}
-      {tab === 'edit' && <EditPanel s={edit} set={patchEdit} lockedRes={lockedFor(['720p', '1080p', '4K'])} onLocked={onLocked} realLipsync={realLipsync} />}
+      {tab === 'edit' && <EditPanel s={edit} set={patchEdit} lockedRes={lockedFor(['720p', '1080p', '4K'])} onLocked={onLocked} realLipsync={realLipsync} ops={editOps} />}
       {tab === 'motion' && <MotionPanel s={motion} set={patchMotion} lockedRes={lockedFor(['720p', '1080p'])} onLocked={onLocked} />}
     </div>
   );

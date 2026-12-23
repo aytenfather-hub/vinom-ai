@@ -10,6 +10,8 @@ import { LegalToc } from '@/components/company/legal-toc';
 import { API_BASE, authSamples, createResponse, createSamples, creditsSamples, getResponse, getSamples, rateLimitSamples, webhookSamples } from '@/components/company/api-samples';
 import { cn, l10n } from '@/lib/utils';
 import { getPlan } from '@/config/plans';
+import { hiddenPages } from '@/lib/server/ready';
+import { notFound } from 'next/navigation';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -59,6 +61,8 @@ const td = 'border-b border-line px-3 py-2.5 t-body align-top';
 export default async function DevelopersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // not live yet (config/availability READY_PAGES): no page until its flag is on
+  if ((await hiddenPages()).includes('/developers')) notFound();
   const t = await getTranslations('marketing.developers');
   const toc = SECTIONS.map((id) => ({ id, title: t(`nav.${id}`) }));
   return (

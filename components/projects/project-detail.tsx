@@ -23,6 +23,7 @@ import { useProject, useProjectMutations, type MemberView, type ProjectSummary }
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { kindIcon } from './projects-view';
+import { hiddenSection } from '@/config/availability';
 
 export function ProjectDetail({ id }: { id: string }) {
   const t = useTranslations('projects');
@@ -63,7 +64,7 @@ export function ProjectDetail({ id }: { id: string }) {
           <p className="mt-2 t-caption text-text-muted">{t('detail.created', { date: fmtDate(p.createdAt, locale) })} · {t('card.updated', { time: fmtRelative(p.updatedAt, locale) })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {p.kind !== 'general' ? <Button asChild variant="secondary"><Link href={p.href}><ExternalLink />{t(`detail.openStudio.${p.kind}`)}</Link></Button> : null}
+          {p.kind !== 'general' && !hiddenSection(p.href, me?.user.role === 'admin') ? <Button asChild variant="secondary"><Link href={p.href}><ExternalLink />{t(`detail.openStudio.${p.kind}`)}</Link></Button> : null}
           {canEdit ? <Button variant="outline" onClick={() => setEditing(true)} data-testid="project-edit"><Pencil />{t('detail.edit')}</Button> : null}
           {p.role === 'owner' ? <Button variant="danger" onClick={() => setDel(true)} data-testid="project-delete-btn"><Trash2 />{t('detail.delete')}</Button> : null}
         </div>

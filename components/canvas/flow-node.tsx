@@ -9,6 +9,7 @@ import { Credits } from '@/components/ui/spark';
 import { MediaTile } from '@/components/media/media-tile';
 import { GenArt } from '@/components/media/gen-art';
 import { models } from '@/lib/catalog/models';
+import { modelAvailable, modelHidden, useCatalog } from '@/lib/api/catalog';
 import { cn } from '@/lib/utils';
 import type { CanvasNode, CanvasNodeData, Issue, NodeKind } from './graph';
 
@@ -45,14 +46,22 @@ export function NodeStatus({ d }: { d: CanvasNodeData }) {
   );
 }
 
+/** Models the live catalog serves right now (the node's current model stays listed so the select shows it). */
+function useModelChoices(list: typeof IMAGE_MODELS, current?: string) {
+  const catalog = useCatalog();
+  return list.filter((m) => m.slug === current || (modelAvailable(catalog.data, m.slug, true) && !modelHidden(catalog.data, m)));
+}
+
 export function NodeSettings({ id, d, kindIn }: { id: string; d: CanvasNodeData; kindIn?: string | null }) {
   const t = useTranslations('canvas');
   const { update } = useCanvas();
+  const imageModels = useModelChoices(IMAGE_MODELS, d.model);
+  const videoModels = useModelChoices(VIDEO_MODELS, d.model);
   if (d.kind === 'image')
     return (
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 t-caption text-text-muted">{t('settings.model')}
-          <Select ariaLabel={t('settings.model')} value={d.model} onValueChange={(v) => update(id, { model: v })} options={IMAGE_MODELS.map((m) => ({ value: m.slug, label: m.name }))} />
+          <Select ariaLabel={t('settings.model')} value={d.model} onValueChange={(v) => update(id, { model: v })} options={imageModels.map((m) => ({ value: m.slug, label: m.name }))} />
         </label>
         <div className="flex flex-col gap-1.5 t-caption text-text-muted">{t('settings.aspect')}
           <Segmented size="sm" ariaLabel={t('settings.aspect')} value={d.aspectRatio ?? '16:9'} onChange={(v) => update(id, { aspectRatio: v })} options={RATIOS.map((r) => ({ value: r, label: r }))} />
@@ -63,7 +72,7 @@ export function NodeSettings({ id, d, kindIn }: { id: string; d: CanvasNodeData;
     return (
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 t-caption text-text-muted">{t('settings.model')}
-          <Select ariaLabel={t('settings.model')} value={d.model} onValueChange={(v) => update(id, { model: v })} options={VIDEO_MODELS.map((m) => ({ value: m.slug, label: m.name }))} />
+          <Select ariaLabel={t('settings.model')} value={d.model} onValueChange={(v) => update(id, { model: v })} options={videoModels.map((m) => ({ value: m.slug, label: m.name }))} />
         </label>
         <div className="flex flex-col gap-1.5 t-caption text-text-muted">{t('settings.duration')}
           <Segmented size="sm" ariaLabel={t('settings.duration')} value={d.duration ?? 5} onChange={(v) => update(id, { duration: v })} options={DURATIONS.map((x) => ({ value: x, label: `${x}s` }))} />

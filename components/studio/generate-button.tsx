@@ -9,6 +9,7 @@ import { NumberRoll } from '@/components/ui/number-roll';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu';
 import type { Quote } from '@/config/pricing';
 import { cn } from '@/lib/utils';
+import { usePaymentsLive } from '@/lib/use-payments';
 
 export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' | 'invalid' | 'signin' | 'busy';
 
@@ -41,6 +42,8 @@ export function GenerateButton({
   strikeCost?: number | null;
 }) {
   const t = useTranslations('credits');
+  // payments off: say what is wrong instead of offering to buy (the dialogs explain the free daily credits)
+  const canPay = usePaymentsLive();
   const reduce = useReducedMotionSafe();
   const [bursts, setBursts] = React.useState<number[]>([]);
   const running = typeof progress === 'number' && progress < 100;
@@ -57,7 +60,7 @@ export function GenerateButton({
   if (state === 'insufficient') {
     return (
       <button type="button" onClick={press} data-testid={testId} data-state="insufficient" className={cn('flex h-14 w-full items-center justify-center gap-2 rounded-pill border border-line bg-surface-2 t-label text-[15px] font-bold text-ember-ink hover:bg-surface-3', className)}>
-        {t('getCredits')}
+        {canPay ? t('getCredits') : t('notEnough')}
         <span className="t-credits inline-flex items-center gap-1 opacity-80" dir="ltr"><Spark className="size-3.5" />{cost}</span>
       </button>
     );
@@ -65,7 +68,7 @@ export function GenerateButton({
   if (state === 'locked') {
     return (
       <button type="button" onClick={press} data-testid={testId} data-state="locked" className={cn('flex h-14 w-full items-center justify-center gap-2 rounded-pill border border-line bg-surface-2 t-label text-[15px] font-bold text-text hover:bg-surface-3', className)}>
-        <Lock className="size-4" />{t('upgradeToUse')}
+        <Lock className="size-4" />{canPay ? t('upgradeToUse') : t('paidOnly')}
       </button>
     );
   }

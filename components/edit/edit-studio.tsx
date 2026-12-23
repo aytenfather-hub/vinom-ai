@@ -19,7 +19,8 @@ import { useGenerations, useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { useRouter } from '@/i18n/navigation';
 import { editTools, getTool, type EditToolSlug } from '@/lib/catalog/tools';
-import { editToolSoon } from '@/config/availability';
+import { editToolSoon, notReady } from '@/config/availability';
+import { useFlags } from '@/lib/api/catalog';
 import { cn, l10n } from '@/lib/utils';
 import type { Generation } from '@/lib/types';
 import { CompareSlider } from './compare-slider';
@@ -124,6 +125,7 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
   }, [list.data, runs, source]);
   React.useEffect(() => { if (result) setView('compare'); }, [result?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const flags = useFlags();
   const disabledHint = !source ? t('hint.needSource') : slug === 'inpaint' && !s.strokes.length ? t('inpaint.needMask') : null;
 
   const toolSwitcher = (
@@ -134,7 +136,7 @@ export function EditStudio({ slug, src }: { slug: EditToolSlug; src?: string }) 
         const keep = source && editToolKind[v as EditToolSlug] === kind && !source.url.startsWith('data:') ? `?src=${encodeURIComponent(source.url)}` : '';
         router.push(`/app/edit/${v}${keep}`);
       }}
-      options={editTools.map((x) => {
+      options={editTools.filter((x) => x === slug || !notReady(x, flags)).map((x) => {
         const d = getTool(x);
         const soon = editToolSoon(x) && x !== slug;
         return { value: x, disabled: soon, label: <span className="inline-flex items-center gap-2"><Icon name={d?.icon ?? 'sparkles'} className="size-4 text-text-muted" />{d ? l10n(d.name, locale) : x}{editToolSoon(x) && <span className="rounded-full bg-surface-3 px-1.5 py-px text-[10px] text-text-muted">{tc('comingSoon')}</span>}</span> };

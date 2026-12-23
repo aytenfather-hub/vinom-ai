@@ -24,6 +24,7 @@ import { useDemoCheckout } from '@/lib/use-payments';
 import { useUi } from '@/lib/stores/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckoutReturnNote, RealDetailsCard, RealInvoicesCard, setPlanCancel } from './billing-real';
+import { usePaymentsLive } from '@/lib/use-payments';
 
 const BRAND_LABEL: Record<PaymentMethod['brand'], string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', mada: 'mada', applepay: 'Apple Pay' };
 
@@ -211,6 +212,7 @@ function AddressCard({ source, email }: { source: BillingAddressForm; email: str
 }
 
 export function BillingSection() {
+  const canPay = usePaymentsLive();
   const t = useTranslations('settings');
   const sys = useSystemText();
   const locale = useLocale();
@@ -282,9 +284,9 @@ export function BillingSection() {
             {!free ? <p className="mt-1 inline-flex items-center gap-1 t-caption text-text-muted"><Credits value={plan.monthlyCredits.toLocaleString('en-US')} className="text-text" sparkClassName="text-ember-ink" /> {t('billing.perMonthCredits')}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            {sub.internal && !demo ? null : free ? (
+            {sub.internal && !demo ? null : free ? (!canPay ? null : (
               <Button variant="primary" onClick={() => (demo ? setPlanOpen(true) : openModal('upgrade'))} data-testid="change-plan">{t('billing.upgrade')}</Button>
-            ) : (sub.granted || sub.internal) && !demo ? null /* an admin-given or internal plan: nothing to cancel in Stripe */ : (
+            )) : (sub.granted || sub.internal) && !demo ? null /* an admin-given or internal plan: nothing to cancel in Stripe */ : (
               <>
                 {demo ? <Button onClick={() => setPlanOpen(true)} data-testid="change-plan">{t('billing.changePlan')}</Button> : null}
                 {sub.cancelAtPeriodEnd ? (

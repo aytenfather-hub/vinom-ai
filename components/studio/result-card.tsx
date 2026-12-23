@@ -17,7 +17,9 @@ import { Credits } from '@/components/ui/spark';
 import { DemoTag } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { CaptionDialog } from '@/components/studio/caption-dialog';
-import { useFeature } from '@/lib/api/catalog';
+import { useFeature, useFlags } from '@/lib/api/catalog';
+import { notReady } from '@/config/availability';
+import { EDIT_IMAGE_MODEL } from '@/lib/catalog/tools';
 import { useCreateGeneration, useGenerationActions } from '@/lib/api/hooks';
 import { getModel } from '@/lib/catalog/models';
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
@@ -109,7 +111,9 @@ export function ResultActions({ g, output, actions, onExpand, onRerun, className
   const [confirm, setConfirm] = React.useState(false);
   const [captionOpen, setCaptionOpen] = React.useState(false);
   const writerOn = useFeature('agent.writer');
-  const has = (a: ResultAction) => actions.includes(a);
+  // Extend / Change voice run on Edit Video, which is hidden until `ready.video_edit` is on (config/availability)
+  const flags = useFlags();
+  const has = (a: ResultAction) => actions.includes(a) && !((a === 'extend' || a === 'changeVoice') && notReady('edit-video', flags));
   const url = output?.url ?? g.outputs[0]?.url;
 
   const rerun = () => {
@@ -127,7 +131,7 @@ export function ResultActions({ g, output, actions, onExpand, onRerun, className
   const items: { key: ResultAction; icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean }[] = [];
   if (has('rerun')) items.push({ key: 'rerun', icon: <RotateCcw />, label: t('actions.rerun'), onClick: rerun });
   if (has('upscale') && url) items.push({ key: 'upscale', icon: <Maximize />, label: t('actions.upscale'), onClick: () => go(`/app/edit/${output?.kind === 'video' || g.outputs[0]?.kind === 'video' ? 'upscale-video' : 'upscale-image'}?src=${encodeURIComponent(url)}`) });
-  if (has('edit') && url) items.push({ key: 'edit', icon: <Pencil />, label: t('actions.edit'), onClick: () => go(`/app/image?model=ember-edit&ref=${encodeURIComponent(url)}`) });
+  if (has('edit') && url) items.push({ key: 'edit', icon: <Pencil />, label: t('actions.edit'), onClick: () => go(`/app/image?model=${EDIT_IMAGE_MODEL}&ref=${encodeURIComponent(url)}`) });
   if (has('animate') && url) items.push({ key: 'animate', icon: <Play />, label: t('actions.animate'), onClick: () => go(`/app/video?start=${encodeURIComponent(url)}`) });
   if (has('changeVoice') && url) items.push({ key: 'changeVoice', icon: <Mic />, label: t('actions.changeVoice'), onClick: () => go(`/app/video?tab=edit&op=voice&src=${encodeURIComponent(url)}`) });
   if (has('extend') && url) items.push({ key: 'extend', icon: <StretchHorizontal />, label: t('actions.extend'), onClick: () => go(`/app/video?tab=edit&op=extend&src=${encodeURIComponent(url)}`) });

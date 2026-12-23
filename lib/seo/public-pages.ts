@@ -65,13 +65,22 @@ const CATEGORY: Record<string, L10n> = {
 /** Model pages that are public: no internal utilities (scribe, lip-sync, dubbing…) and no retired models. */
 export const publicModels = () => models.filter((m) => !m.utility && m.enabled);
 
-/** Every public page, in the order the sitemap lists them. */
-export function publicPages(): PublicPage[] {
+/**
+ * Every public page, in the order the sitemap lists them. `hidden`: tools that are not ready yet
+ * (lib/server/ready hiddenTools()): they are left out of their category's line. `hiddenPaths`: pages that are not
+ * ready yet (lib/server/ready hiddenPages()): left out.
+ */
+export function publicPages(hidden: readonly string[] = [], hiddenPaths: readonly string[] = []): PublicPage[] {
+  const shown = (c: string) => tools.filter((x) => x.category === c && !hidden.includes(x.slug));
+  return allPages(shown).filter((p) => !hiddenPaths.includes(p.path));
+}
+
+function allPages(shown: (c: string) => typeof tools): PublicPage[] {
   return [
     ...PAGES,
     ...TOOL_CATEGORY_ORDER.map((c): PublicPage => ({
       path: `/tools/${c}`, group: 'tools', priority: 0.8, title: CATEGORY[c] ?? { en: c, ar: c },
-      about: { en: tools.filter((x) => x.category === c).map((x) => x.name.en).join(', '), ar: tools.filter((x) => x.category === c).map((x) => x.name.ar).join('، ') },
+      about: { en: shown(c).map((x) => x.name.en).join(', '), ar: shown(c).map((x) => x.name.ar).join('، ') },
     })),
     ...publicModels().map((m): PublicPage => ({
       path: `/models/${m.slug}`, group: 'models', priority: 0.7, title: { en: m.name, ar: m.name }, about: m.description, model: m,

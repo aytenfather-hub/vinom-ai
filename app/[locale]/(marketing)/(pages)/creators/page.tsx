@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Credits } from '@/components/ui/spark';
 import { Link } from '@/i18n/navigation';
 import { cn, fmtNumber } from '@/lib/utils';
+import { creatorsApplyOpen } from '@/lib/server/ready';
+import { COMPANY } from '@/config/company';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -45,6 +47,7 @@ export default async function CreatorsPage({ params }: Props) {
   const t = await getTranslations('content');
   const tc = await getTranslations('common');
   const creators = featuredCreators(6);
+  const applyOpen = await creatorsApplyOpen();
 
   return (
     <>
@@ -159,7 +162,14 @@ export default async function CreatorsPage({ params }: Props) {
               ))}
             </ol>
           </div>
-          <CreatorApplyForm />
+          {applyOpen ? <CreatorApplyForm /> : (
+            // the online form is not open yet (flag ready.creators_apply): apply by email instead
+            <div className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface-1 p-6" data-testid="creators-apply-email">
+              <p className="t-body-l text-text">{t('creators.applyByEmail')}</p>
+              <Button asChild variant="primary" size="lg"><a href={`mailto:${COMPANY.email.support}?subject=${encodeURIComponent('VINOM creators')}`}>{t('creators.applyEmailCta')}</a></Button>
+              <span className="t-caption text-text-muted" dir="ltr">{COMPANY.email.support}</span>
+            </div>
+          )}
         </div>
       </section>
     </>

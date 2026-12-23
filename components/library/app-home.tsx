@@ -17,6 +17,7 @@ import { FailedTile, PendingTile, genCaption } from '@/components/studio/result-
 import { useExplore, useGenerations, useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { tools } from '@/lib/catalog/tools';
+import { notReady } from '@/config/availability';
 import { toolFromCost } from '@/lib/catalog/tool-prices';
 import { useCatalog } from '@/lib/api/catalog';
 import { catalogOpen } from '@/lib/api/catalog-prices';
@@ -28,6 +29,8 @@ import { SectionHead } from './page-header';
 import { NextStepStrip } from './next-step';
 
 import { useSessionState } from '@/lib/use-session-state';
+import { usePaymentsLive } from '@/lib/use-payments';
+import { PaymentsClosedNote } from '@/components/credits/closed-note';
 type QuickKind = 'image' | 'video' | 'audio';
 const quickHref: Record<QuickKind, string> = { image: '/app/image', video: '/app/video', audio: '/app/audio?tab=tts' };
 
@@ -96,6 +99,7 @@ function QuickCreate() {
 }
 
 function LowCreditBanner() {
+  const canPay = usePaymentsLive();
   const t = useTranslations('app');
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
@@ -107,12 +111,14 @@ function LowCreditBanner() {
       <AlertTriangle className="size-5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="t-label text-text">{t('lowCredits.title', { n: me.wallet.balance })}</p>
-        <p className="t-caption text-text-muted">{t('lowCredits.body')}</p>
+        {canPay ? <p className="t-caption text-text-muted">{t('lowCredits.body')}</p> : <PaymentsClosedNote />}
       </div>
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onClick={() => openModal('upgrade', { reason: 'low_credits' })}>{t('lowCredits.upgrade')}</Button>
-        <Button variant="bone" size="sm" onClick={() => openModal('topup')} data-testid="low-credit-topup">{t('lowCredits.topup')}</Button>
-      </div>
+      {canPay ? (
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={() => openModal('upgrade', { reason: 'low_credits' })}>{t('lowCredits.upgrade')}</Button>
+          <Button variant="bone" size="sm" onClick={() => openModal('topup')} data-testid="low-credit-topup">{t('lowCredits.topup')}</Button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -121,10 +127,12 @@ function FeaturedTools() {
   const t = useTranslations('app');
   const locale = useLocale();
   const cat = useCatalog();
+  const flags = cat.data?.flags;
   const featured = React.useMemo(() => {
-    const tagged = tools.filter((x) => x.tags?.includes('popular') || x.tags?.includes('new'));
-    return [...tagged, ...tools.filter((x) => !tagged.includes(x))].slice(0, 10);
-  }, []);
+    const ready = tools.filter((x) => !notReady(x.slug, flags));
+    const tagged = ready.filter((x) => x.tags?.includes('popular') || x.tags?.includes('new'));
+    return [...tagged, ...ready.filter((x) => !tagged.includes(x))].slice(0, 10);
+  }, [flags]);
   return (
     <section aria-labelledby="home-tools">
       <SectionHead id="home-tools" title={t('featured.title')} action={<Button asChild variant="ghost" size="sm"><Link href="/tools">{t('featured.all')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>} />

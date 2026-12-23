@@ -13,11 +13,13 @@ import { useSettings, useUpdatePreferences } from '@/lib/api/settings';
 import { useUi } from '@/lib/stores/ui';
 import { ASPECTS, IMAGE_RESOLUTIONS, VIDEO_RESOLUTIONS, preferencesPatchSchema } from './schemas';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingRow, SettingsCard, useSaver, useSettingsForm, useUnsavedGuard } from './kit';
+import { usePaymentsLive } from '@/lib/use-payments';
 
 const defaultsSchema = preferencesPatchSchema.shape.defaults.unwrap();
 type DefaultsForm = z.infer<typeof defaultsSchema>;
 
 export function DefaultsSection() {
+  const canPay = usePaymentsLive();
   const t = useTranslations('settings');
   const save = useSaver();
   const openModal = useUi((s) => s.openModal);
@@ -100,7 +102,7 @@ export function DefaultsSection() {
           stack
         >
           <div className="flex items-center gap-2">
-            {watermarkLocked ? <Button size="sm" variant="outline" onClick={() => openModal('upgrade', { reason: 'feature_locked' })} data-testid="watermark-upgrade">{t('defaults.removeWatermark')}</Button> : null}
+            {watermarkLocked && canPay ? <Button size="sm" variant="outline" onClick={() => openModal('upgrade', { reason: 'feature_locked' })} data-testid="watermark-upgrade">{t('defaults.removeWatermark')}</Button> : null}
             <Switch id="df-wm" checked={v.watermark} disabled={watermarkLocked} onCheckedChange={(c) => form.set('watermark', c)} data-testid="default-watermark" />
           </div>
         </SettingRow>

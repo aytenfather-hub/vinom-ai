@@ -93,9 +93,12 @@ export function CharacterDetail({ id }: { id: string }) {
             <Button variant="secondary" size="lg" asChild={ready} disabled={!ready} data-testid="use-in-image">
               {ready ? <Link href={`/app/image?prompt=${encodeURIComponent(mention)}`}><ImageIcon />{t('useImage')}</Link> : <><ImageIcon />{t('useImage')}</>}
             </Button>
-            <Button variant="secondary" size="lg" asChild={ready && !isRealData()} disabled={!ready || isRealData()} title={isRealData() ? t('videoSoon') : undefined} data-testid="use-in-video">
-              {ready && !isRealData() ? <Link href={`/app/video?prompt=${encodeURIComponent(mention)}`}><Clapperboard />{t('useVideo')}</Link> : <><Clapperboard />{t('useVideo')}</>}
-            </Button>
+            {/* characters in video are not live on the real site yet: no button there until they are */}
+            {!isRealData() ? (
+              <Button variant="secondary" size="lg" asChild={ready} disabled={!ready} data-testid="use-in-video">
+                {ready ? <Link href={`/app/video?prompt=${encodeURIComponent(mention)}`}><Clapperboard />{t('useVideo')}</Link> : <><Clapperboard />{t('useVideo')}</>}
+              </Button>
+            ) : null}
           </div>
         </div>
 

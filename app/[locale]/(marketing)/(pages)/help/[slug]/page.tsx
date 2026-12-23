@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { HelpfulVote } from '@/components/company/helpful-vote';
 import { getHelpArticle, helpArticles } from '@/lib/content/help';
 import { fmtDate, l10n } from '@/lib/utils';
+import { hiddenPages } from '@/lib/server/ready';
 
 export function generateStaticParams() {
   return helpArticles.map((a) => ({ slug: a.slug }));
@@ -24,9 +25,10 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ lo
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const a = getHelpArticle(slug);
-  if (!a) notFound();
+  if (!a || (await hiddenPages()).includes(`/help/${slug}`)) notFound();
   const t = await getTranslations('help');
-  const related = a.related.map(getHelpArticle).filter((x): x is NonNullable<typeof x> => !!x);
+  const hid = await hiddenPages();
+  const related = a.related.map(getHelpArticle).filter((x): x is NonNullable<typeof x> => !!x && !hid.includes(`/help/${x.slug}`));
   return (
     <div className="container-page pb-10 pt-10 md:pt-14">
       <nav aria-label={t('article.breadcrumb')} className="mb-6">

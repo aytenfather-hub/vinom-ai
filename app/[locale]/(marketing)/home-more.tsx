@@ -13,6 +13,7 @@ import { Spark } from '@/components/ui/spark';
 import { Marquee } from '@/components/motion/marquee';
 import { activeModels } from '@/lib/catalog/models';
 import { getTool } from '@/lib/catalog/tools';
+import { hiddenTools } from '@/lib/server/ready';
 import { modelUnitPrices, toolPrices } from '@/lib/server/display-prices';
 import { FIRST_MODELS, TOP_TOOLS } from './home-config';
 
@@ -25,8 +26,8 @@ export async function homeBelowFold(locale: string) {
   setRequestLocale(loc);
   const t = await getTranslations({ locale: loc, namespace: 'home' });
   const models = activeModels().sort((a, b) => a.order - b.order).slice(FIRST_MODELS);
-  const tools = TOP_TOOLS.map((s) => getTool(s)!).filter(Boolean);
-  const [prices, unit] = await Promise.all([toolPrices(), modelUnitPrices()]);
+  const [prices, unit, hidden] = await Promise.all([toolPrices(), modelUnitPrices(), hiddenTools()]);
+  const tools = TOP_TOOLS.filter((s) => !hidden.includes(s)).map((s) => getTool(s)!).filter(Boolean);
   const testimonials = t.raw('testimonials.items') as { quote: string; name: string; role: string }[];
   const marquee = t.raw('marquee') as string[];
   return {

@@ -20,6 +20,7 @@ import { cn, fmtDate, fmtNumber } from '@/lib/utils';
 import { useSystemText } from '@/lib/i18n/system-text';
 
 import { useSessionState } from '@/lib/use-session-state';
+import { usePaymentsLive } from '@/lib/use-payments';
 const alertSchema = z.object({
   lowCreditAlert: z.boolean(),
   lowCreditThreshold: z.number({ error: 'int' }).int('int').min(0, 'min0').max(100000, 'tooLarge'),
@@ -105,6 +106,7 @@ function AlertCard({ source }: { source: AlertForm }) {
 const KIND_FILTERS = ['all', 'spend', 'refund', 'purchase', 'subscription'] as const;
 
 export function CreditsSection() {
+  const canPay = usePaymentsLive();
   const t = useTranslations('settings');
   const tc = useTranslations('credits');
   const sys = useSystemText();
@@ -151,7 +153,7 @@ export function CreditsSection() {
             </div>
             {low ? <p className="mt-2 inline-flex items-center gap-1.5 t-caption text-warning" role="status"><BellRing className="size-3.5" />{t('credits.lowNow', { n: me.preferences.lowCreditThreshold })}</p> : null}
           </div>
-          <Button variant="primary" onClick={() => openModal('topup')} data-testid="credits-topup"><Plus />{t('credits.topUp')}</Button>
+          {canPay ? <Button variant="primary" onClick={() => openModal('topup')} data-testid="credits-topup"><Plus />{t('credits.topUp')}</Button> : null}
         </div>
       </SettingsCard>
 

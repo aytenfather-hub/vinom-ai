@@ -17,8 +17,6 @@
     "pricing.perMonth",
     "pricing.popular",
     "pricing.save",
-    "pricing.soon",
-    "pricing.topup.soon",
     "pricing.yearly",
     "settings.nav"
   ],
@@ -64,8 +62,6 @@
     "pricing.perMonth",
     "pricing.popular",
     "pricing.save",
-    "pricing.soon",
-    "pricing.topup.soon",
     "pricing.yearly",
     "settings.nav"
   ],
@@ -103,8 +99,6 @@
     "pricing.perMonth",
     "pricing.popular",
     "pricing.save",
-    "pricing.soon",
-    "pricing.topup.soon",
     "pricing.yearly",
     "projects",
     "settings",
@@ -130,8 +124,6 @@
     "pricing.perMonth",
     "pricing.popular",
     "pricing.save",
-    "pricing.soon",
-    "pricing.topup.soon",
     "pricing.yearly",
     "settings.nav"
   ],
@@ -153,8 +145,6 @@
     "pricing.perMonth",
     "pricing.popular",
     "pricing.save",
-    "pricing.soon",
-    "pricing.topup.soon",
     "pricing.yearly",
     "settings.nav",
     "tools"

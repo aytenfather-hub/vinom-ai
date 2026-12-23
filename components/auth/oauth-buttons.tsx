@@ -16,8 +16,8 @@ type Provider = 'google' | 'apple';
  * "Continue with Google / Apple".
  * - Demo: signs in as the Pro demo user, then follows ?next=.
  * - Real mode: asks the server which providers are switched on. An enabled one sends the browser to
- *   the provider; it comes back through /api/auth/callback. A disabled one shows "Coming soon"
- *   (Apple stays locked until an admin turns on `auth.apple`).
+ *   the provider; it comes back through /api/auth/callback. A provider that is not switched on is not shown at all
+ *   (Apple stays hidden until an admin turns on `auth.apple`); while the answer loads, Google shows, waiting.
  */
 export function OAuthButtons({ next, disabled }: { next?: string | null; disabled?: boolean }) {
   const t = useTranslations('auth.oauth');
@@ -53,14 +53,12 @@ export function OAuthButtons({ next, disabled }: { next?: string | null; disable
 
   return (
     <div className="flex flex-col gap-2" aria-busy={enabled === null || undefined}>
-      {(['google', 'apple'] as const).map((p) => {
+      {(enabled === null ? (['google'] as const) : (['google', 'apple'] as const).filter((p) => enabled[p])).map((p) => {
         const on = enabled?.[p] === true;
-        const soon = enabled !== null && !on;
         return (
           <Button key={p} variant="outline" size="lg" className="w-full" onClick={() => go(p)} disabled={disabled || !!busy || !on} data-testid={`oauth-${p}`}>
             {busy === p ? <Loader2 className="animate-spin" /> : p === 'google' ? <GoogleIcon /> : <AppleIcon />}
             {busy === p ? t('connecting') : t(p)}
-            {soon ? <span className="ms-auto rounded-full bg-surface-3 px-2 py-0.5 t-caption text-text-muted">{t('soon')}</span> : null}
           </Button>
         );
       })}

@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { PaymentsClosedNote } from './closed-note';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,7 +17,6 @@ import { useUi } from '@/lib/stores/ui';
 
 export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onOpenChange: (v: boolean) => void; needed?: number }) {
   const t = useTranslations('credits');
-  const tp = useTranslations('pricing');
   const live = usePaymentsLive();
   const locale = useLocale();
   const { data: me } = useMe();
@@ -43,6 +43,7 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
+          {!live ? <PaymentsClosedNote className="t-body" /> : <>
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t('topup.title')}>
             {topUpPacks.map((p) => (
               <button
@@ -64,12 +65,13 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
           {demo && <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>}
           <ProviderLine className="mt-4" />
           <button type="button" className="mt-2 t-label text-ember-ink hover:underline" onClick={() => openModal('upgrade')}>{t('topup.orUpgrade')}</button>
+          </>}
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
-          <Button variant="primary" onClick={buy} disabled={!live} data-testid="topup-buy">
-            {!live ? tp('topup.soon') : t('topup.buy', { price: locale === 'ar' ? `\u2066${fmtMoney(pack.priceUsd, locale)}\u2069` : fmtMoney(pack.priceUsd, locale) })}
-          </Button>
+          {live ? <Button variant="primary" onClick={buy} data-testid="topup-buy">
+            {t('topup.buy', { price: locale === 'ar' ? `\u2066${fmtMoney(pack.priceUsd, locale)}\u2069` : fmtMoney(pack.priceUsd, locale) })}
+          </Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -344,7 +344,7 @@
       },
       "balance": {
         "n": "1",
-        "label": "credit balance for every studio and the API"
+        "label": "credit balance for every studio"
       },
       "hidden": {
         "n": "0",
@@ -395,7 +395,7 @@
         "t2026": {
           "date": "2026",
           "title": "Public preview",
-          "body": "VINOM opens to everyone with image, video, audio, edit, marketing and film studios."
+          "body": "VINOM opens to everyone with image, video, audio and edit studios."
         },
         "next": {
           "date": "Next",

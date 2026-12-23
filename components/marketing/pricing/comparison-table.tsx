@@ -5,7 +5,9 @@ import { Credits } from '@/components/ui/spark';
 import { cn, fmtNumber, l10n } from '@/lib/utils';
 
 /** Full plan comparison. Scrolls horizontally inside its own container on small screens (never the page). */
-export function ComparisonTable() {
+/** `hide`: rows about things customers cannot use yet (the pricing page decides: staff-only studios, the API before ready.developers). */
+export function ComparisonTable({ hide = [] }: { hide?: readonly string[] }) {
+  const rows = comparisonRows.filter((r) => !hide.includes(r));
   const t = useTranslations('pricing.compare');
   const locale = useLocale();
   return (
@@ -23,7 +25,7 @@ export function ComparisonTable() {
           </tr>
         </thead>
         <tbody>
-          {comparisonRows.map((row) => (
+          {rows.map((row) => (
             <tr key={row} className="border-b border-line last:border-b-0">
               <th scope="row" className="sticky start-0 z-10 bg-surface-1 px-4 py-3.5 text-start t-body font-medium text-text">{t(`rows.${row}`)}</th>
               {plans.map((p) => {

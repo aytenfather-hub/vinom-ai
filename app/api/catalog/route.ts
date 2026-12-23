@@ -7,6 +7,7 @@ import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
 import { paymentTesterFlag, paymentsState } from '@/lib/server/billing/stripe';
 import { getSessionUser } from '@/lib/server/session';
+import { READY_FLAGS, READY_PAGES } from '@/config/availability';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
@@ -14,6 +15,8 @@ export const PUBLIC_FLAGS = [
   'brain.brand_kit', 'brain.preferences', 'brain.next_step', 'brain.library', 'fonts.library',
   'studio.songs', 'studio.video_editor', 'studio.brand', 'studio.lipsync', 'ui.motion', 'ui.real_media', 'ui.hero_wall', 'agent.writer',
   'payments.live',
+  ...Object.values(READY_FLAGS),
+  ...Object.values(READY_PAGES),
 ] as const;
 
 /**

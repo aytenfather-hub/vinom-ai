@@ -6,6 +6,7 @@ import { pickImage } from '@/lib/samples';
 import type { Project } from '@/lib/types';
 import { isRealData } from '@/lib/env';
 import { createProjectReal, listProjectsReal } from '@/lib/server/gen/projects-real';
+import { hiddenSection } from '@/config/availability';
 
 /** GET /api/projects?kind=general|marketing|film&q= — projects the caller owns or is an active member of. */
 export const GET = withUser(async (user, req) => {
@@ -30,6 +31,8 @@ export const POST = withUser(async (user, req) => {
   const parsed = createBody.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_body', parsed.error.issues[0]?.message ?? 'Invalid project');
   if (isRealData()) {
+    // Marketing and Film projects open in studios that are staff-only for now (config/availability)
+    if (parsed.data.kind !== 'general' && hiddenSection(`/app/${parsed.data.kind}`, user.role === 'admin')) return fail(403, 'kind_not_available', 'This project type is not available yet');
     const r = await createProjectReal(user, parsed.data);
     return r.ok ? ok({ project: r.project }, { status: 201 }) : fail(r.status, r.code, r.message);
   }

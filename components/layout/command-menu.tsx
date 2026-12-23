@@ -9,10 +9,10 @@ import { tools } from '@/lib/catalog/tools';
 import { models } from '@/lib/catalog/models';
 import { presets } from '@/lib/catalog/presets';
 import { appMore, appNav, demoOnlySettings, settingsNav } from '@/config/nav';
-import { hiddenSection } from '@/config/availability';
+import { hiddenSection, notReady } from '@/config/availability';
 import { useIsDemo } from '@/components/providers/demo-only';
 import { sectionSoon } from '@/config/availability';
-import { useFeature } from '@/lib/api/catalog';
+import { useFeature, useFlags } from '@/lib/api/catalog';
 import { useAssets, useMe } from '@/lib/api/hooks';
 import { Icon } from '@/components/ui/icon';
 import { l10n } from '@/lib/utils';
@@ -26,6 +26,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const router = useRouter();
   const [q, setQ] = React.useState('');
   const { data: me } = useMe();
+  const flags = useFlags();
   const isDemo = useIsDemo();
   const kitOn = useFeature('brain.brand_kit');
   const prefsOn = useFeature('brain.preferences');
@@ -48,7 +49,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
             <Command.List className="overflow-y-auto p-2">
               <Command.Empty className="px-3 py-10 text-center t-body text-text-muted">{t('noResults')}</Command.Empty>
               <Command.Group heading={t('groupTools')} className={group}>
-                {tools.filter((tool) => !hiddenSection(tool.href, me?.user.role === 'admin')).map((tool) => (
+                {tools.filter((tool) => !hiddenSection(tool.href, me?.user.role === 'admin') && !notReady(tool.slug, flags)).map((tool) => (
                   <Command.Item key={tool.slug} value={`tool ${tool.name.en} ${tool.name.ar}`} onSelect={() => go(tool.href)} className={item}>
                     <Icon name={tool.icon} /> {l10n(tool.name, locale)} <span className="ms-auto t-caption text-text-muted">{t(`cat.${tool.category}`)}</span>
                   </Command.Item>

@@ -22,6 +22,7 @@ import { defaultSubStyle, drawOverlays, exportVideo, FRAMES, frameRatio, recorde
 const LIBRARY_MAX_BYTES = 6 * 1024 * 1024;
 import { clipStarts, locate, move, toOutput } from '@/lib/editor/timeline';
 import { cn } from '@/lib/utils';
+import { usePaymentsLive } from '@/lib/use-payments';
 
 type Lang = 'ar' | 'en' | 'auto';
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`;
@@ -49,6 +50,7 @@ function save(blob: Blob, name: string) {
 
 /** /app/editor — video editor v1 (flag `studio.video_editor`): trim, text layers, subtitles (auto Arabic via speech-to-text), export in the browser. */
 export function VideoEditor({ assetId }: { assetId?: string } = {}) {
+  const canPay = usePaymentsLive();
   const on = useFeature('studio.video_editor');
   const t = useTranslations('editor');
   const { data: me } = useMe();
@@ -356,7 +358,7 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
               </Button>
               {clips.length > 1 ? <p className="t-caption text-text-muted">{t('subs.firstClip')}</p> : null}
               {quoteErr?.code === 'unknown_model' ? <p className="t-caption text-text-muted">{t('subs.soon')}</p> : null}
-              {me && quote && me.wallet.balance < quote.total ? <button type="button" className="t-caption text-ember-ink underline" onClick={() => openModal('topup', { needed: quote.total, balance: me.wallet.balance })}>{t('subs.topup')}</button> : null}
+              {me && quote && me.wallet.balance < quote.total && canPay ? <button type="button" className="t-caption text-ember-ink underline" onClick={() => openModal('topup', { needed: quote.total, balance: me.wallet.balance })}>{t('subs.topup')}</button> : null}
               {job ? <Progress value={job.progress} /> : null}
 
               <div className="grid grid-cols-2 gap-2">

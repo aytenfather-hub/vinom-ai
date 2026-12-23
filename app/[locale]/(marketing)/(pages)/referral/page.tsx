@@ -8,6 +8,8 @@ import { PageHero } from '@/components/content/page-hero';
 import { Reveal } from '@/components/content/reveal';
 import { Credits } from '@/components/ui/spark';
 import { GenArt } from '@/components/media/gen-art';
+import { hiddenPages } from '@/lib/server/ready';
+import { notFound } from 'next/navigation';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -26,6 +28,8 @@ const STEPS = [
 export default async function ReferralPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // not live yet (config/availability READY_PAGES): no page until its flag is on
+  if ((await hiddenPages()).includes('/referral')) notFound();
   const t = await getTranslations('content');
   const vals = { give: REFERRAL.friendBonus, get: REFERRAL.reward, cap: REFERRAL.monthlyCap };
 

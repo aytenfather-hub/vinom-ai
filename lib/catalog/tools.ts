@@ -31,10 +31,13 @@ const t = (
   tags?: ToolDef['tags'],
 ): ToolDef => ({ slug, category, name: { en, ar }, description: { en: den, ar: dar }, href, icon, fromCost, seed: slug, tags });
 
+/** The model "Edit with Words" opens: an image-to-image model (the card's "from" price is its run). */
+export const EDIT_IMAGE_MODEL = 'muse-image-2';
+
 const allTools: ToolDef[] = [
   // ---------------- Image
   t('create-image', 'image', 'Create Image', 'إنشاء صورة', 'Turn a prompt into images in any style or ratio.', 'حوّل الوصف إلى صور بأي نمط أو نسبة.', '/app/image', 'image', 0, ['popular']),
-  t('edit-image', 'image', 'Edit with Words', 'تعديل بالكلام', 'Describe the change and keep everything else.', 'صف التعديل وحافظ على الباقي.', '/app/image?model=ember-edit', 'wand', 0, ['new']),
+  t('edit-image', 'image', 'Edit with Words', 'تعديل بالكلام', 'Describe the change and keep everything else.', 'صف التعديل وحافظ على الباقي.', `/app/image?model=${EDIT_IMAGE_MODEL}`, 'wand', 0, ['new']),
   t('product-shot', 'image', 'Product Shot', 'صورة منتج', 'Studio-quality product photos from one picture.', 'صور منتجات باحترافية الاستوديو من صورة واحدة.', '/app/apps/product-shot', 'package', 0),
   t('portrait', 'image', 'Pro Portrait', 'بورتريه احترافي', 'Professional headshots from a selfie.', 'صور شخصية احترافية من سيلفي.', '/app/apps/headshot', 'user', 0),
   t('character-image', 'image', 'Character Image', 'صورة بالشخصية', 'Generate images with your saved @character.', 'ولّد صوراً بشخصيتك المحفوظة @.', '/app/characters', 'smile', 0),

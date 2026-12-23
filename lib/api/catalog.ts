@@ -21,6 +21,9 @@ export function useCatalog() {
 /** A model the user can pick right now (unknown while loading → the code catalog decides). */
 export const modelAvailable = (c: CatalogData | undefined, slug: string, codeDefault: boolean) => (c ? c.models[slug]?.enabled === true : codeDefault);
 
+/** All public flags (undefined while loading). */
+export const useFlags = () => useCatalog().data?.flags;
+
 /** A public feature flag (studio features). Off while loading and in demo. */
 export function useFeature(key: string) {
   const c = useCatalog();

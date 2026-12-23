@@ -37,13 +37,15 @@ export function editProblem(s: EditState, realLipsync = false): string | null {
   return null;
 }
 
-export function EditPanel({ s, set, lockedRes, onLocked, realLipsync = false }: {
-  s: EditState; set: (patch: Partial<EditState>) => void; lockedRes: string[]; onLocked: () => void; realLipsync?: boolean;
+/** `ops`: the operations a customer can use right now (the rest are hidden until their flag is on). */
+export function EditPanel({ s, set, lockedRes, onLocked, realLipsync = false, ops = EDIT_OPS }: {
+  s: EditState; set: (patch: Partial<EditState>) => void; lockedRes: string[]; onLocked: () => void; realLipsync?: boolean; ops?: EditOp[];
 }) {
   const t = useTranslations('video');
   const dur = s.src?.durationSec;
   const real = realLipsync && s.op === 'lipsync';
   const ok = clipOk(dur, real ? 2 : 1);
+  if (!ops.length) return <div className="h-40 animate-pulse rounded-md bg-surface-2" aria-busy="true" />; // the switches are loading
 
   return (
     <>
@@ -69,8 +71,8 @@ export function EditPanel({ s, set, lockedRes, onLocked, realLipsync = false }: 
       </SettingGroup>
 
       <SettingGroup label={t('edit.operation')}>
-        <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t('edit.operation')} data-testid="edit-ops">
-          {EDIT_OPS.map((op) => (
+        {ops.length > 1 ? <div className="mb-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t('edit.operation')} data-testid="edit-ops">
+          {ops.map((op) => (
             <button
               key={op}
               type="button"
@@ -83,8 +85,8 @@ export function EditPanel({ s, set, lockedRes, onLocked, realLipsync = false }: 
               {OP_ICON[op]}<span className="truncate">{t(`ops.${op}.label`)}</span>
             </button>
           ))}
-        </div>
-        <p className="mt-2 t-caption text-text-muted">{t(`ops.${s.op}.body`)}</p>
+        </div> : <p className="mb-1 flex items-center gap-2 t-label text-text [&_svg]:size-4" data-testid="edit-op-only">{OP_ICON[s.op]}{t(`ops.${s.op}.label`)}</p>}
+        <p className="t-caption text-text-muted">{t(`ops.${s.op}.body`)}</p>
       </SettingGroup>
 
       <SettingGroup label={t('edit.details')}>

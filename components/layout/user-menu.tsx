@@ -17,11 +17,13 @@ import { applyTheme, currentThemePref } from './prefs';
 import { useSwitchLocale } from './locale-switcher';
 
 import { clearPrivateCaches } from '@/lib/sign-out';
+import { usePaymentsLive } from '@/lib/use-payments';
 export function UserMenu() {
   const t = useTranslations('nav');
   const locale = useLocale();
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
+  const canPay = usePaymentsLive();
   const router = useRouter();
   const qc = useQueryClient();
   const switchLocale = useSwitchLocale();
@@ -56,9 +58,12 @@ export function UserMenu() {
           </div>
           <Progress value={pct} />
         </div>
-        <MenuItem onSelect={() => openModal('topup')}><CreditCard />{t('topUp')}</MenuItem>
-        <MenuItem onSelect={() => openModal('boost')}><Zap />{t('boost')}</MenuItem>
-        <MenuItem onSelect={() => openModal('concurrency')}><Gauge />{t('concurrency')}</MenuItem>
+        {/* buying (credits, boost, more at once) only while payments are on (`payments.live`) */}
+        {canPay ? <>
+          <MenuItem onSelect={() => openModal('topup')}><CreditCard />{t('topUp')}</MenuItem>
+          <MenuItem onSelect={() => openModal('boost')}><Zap />{t('boost')}</MenuItem>
+          <MenuItem onSelect={() => openModal('concurrency')}><Gauge />{t('concurrency')}</MenuItem>
+        </> : null}
         <MenuSeparator />
         <MenuItem asChild><Link href={`/u/${me.profile.username}`}><User />{t('viewProfile')}</Link></MenuItem>
         <MenuItem asChild><Link href="/app/settings/account"><Settings />{t('manageAccount')}</Link></MenuItem>

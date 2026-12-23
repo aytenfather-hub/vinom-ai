@@ -182,7 +182,8 @@ export function AccountSection() {
       </SettingsCard>
 
       <SettingsCard title={t('account.linked')} description={t('account.linkedHint')} testId="account-linked">
-        {(['google', 'apple'] as const).map((p) => {
+        {/* Apple sign-in is not switched on yet (auth.apple): its row shows only if this account already has it */}
+        {(['google', 'apple'] as const).filter((p) => demoMode || p === 'google' || me.user.identities.includes(p)).map((p) => {
           const on = me.user.identities.includes(p);
           const Icon = p === 'google' ? GoogleIcon : AppleIcon;
           return (

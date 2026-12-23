@@ -14,7 +14,8 @@ import { Credits } from '@/components/ui/spark';
 import { PageHeader } from '@/components/library/page-header';
 import { Dots, Lightbox, audioActions, genCaption, imageActions, videoActions } from '@/components/studio/result-card';
 import { api } from '@/lib/api/client';
-import { useGenerationActions } from '@/lib/api/hooks';
+import { useGenerationActions, useMe } from '@/lib/api/hooks';
+import { hiddenSection, staffOnlySection } from '@/config/availability';
 import { useHistory, type HistoryFilters } from '@/lib/api/library';
 import { models, getModel } from '@/lib/catalog/models';
 import { cn, fmtDate, fmtRelative } from '@/lib/utils';
@@ -36,8 +37,9 @@ export function studioHrefFor(g: Generation) {
   if (p === 'video') return `/app/video${q}`;
   if (p === 'audio') return `/app/audio${q}`;
   if (p === 'edit') return '/app/edit';
-  if (p === 'mstudio') return '/app/marketing';
-  if (p === 'film') return '/app/film';
+  // Marketing and Film Studio are staff-only for now: a customer's ad opens Product Ad, a film the history
+  if (p === 'mstudio') return staffOnlySection('/app/marketing') ? '/app/apps/product-ad' : '/app/marketing';
+  if (p === 'film') return staffOnlySection('/app/film') ? '/app/history' : '/app/film';
   if (p === 'apps') return '/app/apps';
   if (p === 'characters') return '/app/characters';
   return `/app/image${q}`;
@@ -52,6 +54,7 @@ export function HistoryView() {
   const sp = useSearchParams();
   const [query, setQuery] = React.useState('');
   const [tool, setTool] = React.useState('any');
+  const me = useMe().data;
   const [model, setModel] = React.useState('any');
   const [status, setStatus] = React.useState(STATUSES.includes(sp.get('status') as never) ? sp.get('status')! : 'any');
   const [from, setFrom] = React.useState('');
@@ -86,12 +89,13 @@ export function HistoryView() {
   // keep the open item fresh (favourite / publish toggles)
   const openFresh = open ? items.find((g) => g.id === open.id) ?? open : null;
 
+  const isAdmin = me?.user.role === 'admin';
   const active = tool !== 'any' || model !== 'any' || status !== 'any' || !!from || !!to || !!q.trim();
   const clear = () => { setTool('any'); setModel('any'); setStatus('any'); setFrom(''); setTo(''); setQuery(''); };
   const selects = (
     <>
       <Select ariaLabel={t('filters.tool')} value={tool} onValueChange={setTool} className="sm:w-40"
-        options={[{ value: 'any', label: t('filters.allTools') }, ...TOOL_PREFIXES.map((p) => ({ value: p, label: t(`tools.${p}`) }))]} />
+        options={[{ value: 'any', label: t('filters.allTools') }, ...TOOL_PREFIXES.filter((p) => !hiddenSection(`/app/${p === 'mstudio' ? 'marketing' : p}`, isAdmin)).map((p) => ({ value: p, label: t(`tools.${p}`) }))]} />
       <Select ariaLabel={t('filters.model')} value={model} onValueChange={setModel} className="sm:w-44"
         options={[{ value: 'any', label: t('filters.allModels') }, ...models.filter((m) => !m.comingSoon).map((m) => ({ value: m.slug, label: m.name }))]} />
       <Select ariaLabel={t('filters.status')} value={status} onValueChange={setStatus} className="sm:w-40"

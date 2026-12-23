@@ -22,3 +22,45 @@ const pathOf = (href: string) => href.split('?')[0];
 export const staffOnlySection = (href: string) => isRealData() && STAFF_ONLY_SECTIONS.some((s) => pathOf(href) === s || pathOf(href).startsWith(`${s}/`));
 /** Hidden from this viewer? (admins see staff-only studios) */
 export const hiddenSection = (href: string, isAdmin: boolean) => !isAdmin && staffOnlySection(href);
+
+/**
+ * Things a customer would see that do not run for real yet. On the real site each one is hidden everywhere (tool card,
+ * link, menu entry, studio option, its page, llms.txt) until its flag is turned on in admin → Flags. Nothing is deleted:
+ * turn the flag on once the feature runs for real, and it comes back. Demo mode (preview, tests) shows everything.
+ */
+export const READY_FLAGS = {
+  /** Edit Video: extend, replace, background, voice, fps, resolution (lip sync is live on its own, studio.lipsync) */
+  'edit-video': 'ready.video_edit',
+  stabilize: 'ready.edit_stabilize',
+  color: 'ready.edit_color',
+  reframe: 'ready.edit_reframe',
+  compress: 'ready.edit_compress',
+} as const;
+export type ReadyKey = keyof typeof READY_FLAGS;
+/** The on/off of flags by key (undefined while the catalog loads: hidden). */
+export type FlagValues = Partial<Record<string, boolean>>;
+/** Hidden from customers right now? */
+export const notReady = (slug: string, flags: FlagValues | undefined) => {
+  const key = (READY_FLAGS as Record<string, string>)[slug];
+  return !!key && isRealData() && flags?.[key] !== true;
+};
+
+/**
+ * Public pages that describe something customers cannot use yet: on the real site each is hidden (404, no link, not
+ * in the sitemap or llms.txt) until its flag is on. Turn a flag on once the thing it describes works.
+ */
+export const READY_PAGES = {
+  /** the public API: no /v1 endpoints and no customer API keys yet */
+  '/developers': 'ready.developers',
+  '/help/api-keys': 'ready.developers',
+  /** referral rewards: nothing reads ?ref= or gives the credits yet */
+  '/referral': 'ready.referral',
+} as const;
+/** The creator programme's online form (the API answers «coming soon»); until then people apply by email. */
+export const CREATORS_APPLY_FLAG = 'ready.creators_apply';
+export const pageNotReady = (path: string, flags: FlagValues | undefined) => {
+  const key = (READY_PAGES as Record<string, string>)[path];
+  return !!key && isRealData() && flags?.[key] !== true;
+};
+/** Every flag above, once each. */
+export const ALL_READY_FLAGS = [...new Set<string>([...Object.values(READY_FLAGS), ...Object.values(READY_PAGES), CREATORS_APPLY_FLAG])];

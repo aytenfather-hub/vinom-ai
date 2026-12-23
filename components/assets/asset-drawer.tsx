@@ -14,6 +14,8 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { MediaTile } from '@/components/media/media-tile';
 import { useAssetBulk, useAssetDetail, useAssetPatch } from '@/lib/api/library';
 import { getModel } from '@/lib/catalog/models';
+import { useFlags } from '@/lib/api/catalog';
+import { notReady } from '@/config/availability';
 import { cn, fmtBytes, fmtDate, fmtDuration } from '@/lib/utils';
 import { downloadSequential } from './download';
 import { trashDaysLeft } from './asset-card';
@@ -34,6 +36,7 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
   const tc = useTranslations('common');
   const locale = useLocale();
   const q = useAssetDetail(id);
+  const flags = useFlags();
   const patch = useAssetPatch();
   const bulk = useAssetBulk();
   const [name, setName] = React.useState('');
@@ -53,10 +56,12 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
     patch.mutate({ id: a.id, name: v }, { onSuccess: () => toast.success(t('toast.renamed')), onError: () => toast.error(t('toast.error')) });
   };
   const remoteUrl = a.url.startsWith('data:') ? '' : a.url;
+  // a video goes to Edit Video only once it runs for real (`ready.video_edit`); until then to the video studio
+  const editReady = !notReady('edit-video', flags);
   const studioHref = g
     ? `${g.tool.startsWith('video') ? '/app/video' : g.tool.startsWith('audio') ? '/app/audio' : '/app/image'}?prompt=${encodeURIComponent(g.prompt)}`
     : a.kind === 'image' ? (remoteUrl ? `/app/image?ref=${encodeURIComponent(remoteUrl)}` : '/app/image')
-    : a.kind === 'video' ? (remoteUrl ? `/app/video?tab=edit&src=${encodeURIComponent(remoteUrl)}` : '/app/video?tab=edit') : '/app/audio';
+    : a.kind === 'video' ? (editReady && remoteUrl ? `/app/video?tab=edit&src=${encodeURIComponent(remoteUrl)}` : '/app/video') : '/app/audio';
   const rows: [string, React.ReactNode][] = [
     [t('detail.kind'), t(`kind.${a.kind}`)],
     [t('detail.source'), a.source === 'upload' ? t('card.uploaded') : t('card.generated')],

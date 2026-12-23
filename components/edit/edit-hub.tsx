@@ -7,6 +7,7 @@ import { Credits } from '@/components/ui/spark';
 import { editTools, getTool, type EditToolSlug } from '@/lib/catalog/tools';
 import { editToolUnit } from '@/lib/catalog/tool-prices';
 import { displayTable } from '@/lib/server/display-prices';
+import { hiddenTools } from '@/lib/server/ready';
 import { sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
 import { checkerboard, editToolKind } from './tool-config';
@@ -30,10 +31,12 @@ const coverBefore: Partial<Record<EditToolSlug, string>> = { 'upscale-image': 'b
 
 export async function EditHub({ locale }: { locale: string }) {
   const t = await getTranslations('edit');
-  const { table } = await displayTable();
+  const [{ table }, hidden] = await Promise.all([displayTable(), hiddenTools()]);
+  // tools that do not run for real yet are hidden until their flag is on (config/availability READY_FLAGS)
+  const shown = editTools.filter((x) => !hidden.includes(x));
   const groups: { key: 'image' | 'video'; items: EditToolSlug[] }[] = [
-    { key: 'image', items: editTools.filter((x) => editToolKind[x] === 'image') },
-    { key: 'video', items: editTools.filter((x) => editToolKind[x] === 'video') },
+    { key: 'image', items: shown.filter((x) => editToolKind[x] === 'image') },
+    { key: 'video', items: shown.filter((x) => editToolKind[x] === 'video') },
   ];
   return (
     <div className="container-page py-6 md:py-10" data-testid="edit-hub">

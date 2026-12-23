@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import { models, type ModelDef } from '@/lib/catalog/models';
 import { pricesSound, typicalVideoRun } from '@/lib/catalog/price-examples';
 import { tools } from '@/lib/catalog/tools';
+import { hiddenPages, hiddenTools } from '@/lib/server/ready';
 import { cheapestRun, type IsOpen, type PricedRun } from '@/lib/catalog/tool-prices';
 import { publicPages, type PageGroup, type PublicPage } from '@/lib/seo/public-pages';
 import { plans, topUpPacks } from '@/config/plans';
@@ -151,7 +152,9 @@ export async function pricingMarkdown(origin: string): Promise<string> {
 
   // every other tool: the same "from" price its /tools card shows (lib/catalog/tool-prices), and the run it prices
   const isOpen: IsOpen = (m) => open.some((x) => x.slug === m.slug);
-  const toolRows = tools.filter((x) => x.category !== 'edit');
+  // tools that are not ready yet are left out until their flag is on (config/availability READY_FLAGS)
+  const hidden = await hiddenTools();
+  const toolRows = tools.filter((x) => x.category !== 'edit' && !hidden.includes(x.slug));
   if (toolRows.length) {
     L.push('## Tools', '', '| Tool | From | The run the price is for |', '|---|---|---|');
     for (const x of toolRows) {
@@ -163,7 +166,7 @@ export async function pricingMarkdown(origin: string): Promise<string> {
   }
 
   // the same "from" price the /tools cards show (editToolFrom), and the unit price it comes from
-  const editRows = tools.filter((x) => x.category === 'edit');
+  const editRows = tools.filter((x) => x.category === 'edit' && !hidden.includes(x.slug));
   if (editRows.length) {
     L.push('## Editing tools', '', `| Tool | Price | From (one image, or a ${EDIT_FROM_SECONDS}-second clip at 1080p) |`, '|---|---|---|');
     for (const x of editRows) {
@@ -231,7 +234,8 @@ function planFacts() {
 export async function llmsText(origin: string): Promise<string> {
   const { live } = await prices();
   const open = new Set(openModels(live).map((m) => m.slug));
-  const pages = publicPages();
+  const [hidTools, hidPages] = await Promise.all([hiddenTools(), hiddenPages()]);
+  const pages = publicPages(hidTools, hidPages);
   const facts = planFacts();
   const makers = [...new Set(openModels(live).map((m) => m.maker))];
   const en = (p: string) => `${origin}/en${p}`;

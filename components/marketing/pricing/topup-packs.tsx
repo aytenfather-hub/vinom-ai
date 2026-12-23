@@ -9,6 +9,7 @@ import { useMe } from '@/lib/api/hooks';
 import { usePaymentsLive } from '@/lib/use-payments';
 import { useUi } from '@/lib/stores/ui';
 import { cn, fmtMoney, fmtNumber } from '@/lib/utils';
+import { PaymentsClosedNote } from '@/components/credits/closed-note';
 
 /** Credit packs. Signed-in → opens the global Top-up modal; signed-out → /login. */
 export function TopUpPacks() {
@@ -32,9 +33,7 @@ export function TopUpPacks() {
               <span className="font-mono text-[20px] font-semibold">{fmtMoney(p.priceUsd, locale)}</span>
               <span className="t-caption text-text-muted">{t('perCredit', { price: `\u2066${fmtMoney((p.priceUsd / (p.credits + p.bonus)) * 100, locale)}\u2069` })}</span>
             </div>
-            {!live ? (
-              <Button variant="secondary" className="mt-auto w-full" disabled data-testid={`pack-buy-${p.id}`}>{t('soon')}</Button>
-            ) : me ? (
+            {!live ? null : me ? (
               <Button variant="secondary" className="mt-auto w-full" onClick={() => openModal('topup')} data-testid={`pack-buy-${p.id}`}>{t('buy')}</Button>
             ) : (
               <Button asChild variant="secondary" className="mt-auto w-full" data-testid={`pack-buy-${p.id}`}><Link href="/login">{t('login')}</Link></Button>
@@ -42,6 +41,7 @@ export function TopUpPacks() {
           </div>
         );
       })}
+      {!live ? <PaymentsClosedNote className="xs:col-span-2 lg:col-span-4" /> : null}
     </div>
   );
 }

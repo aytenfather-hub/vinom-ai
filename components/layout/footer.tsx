@@ -6,11 +6,14 @@ import { InstagramIcon, TiktokIcon, XIcon, YoutubeIcon } from '@/components/ui/i
 import { FooterLocale } from './footer-locale';
 import { CompanyLine } from '@/components/company/company-line';
 import { CookieSettingsLink } from '@/components/consent/cookie-settings-link';
+import { hiddenPages } from '@/lib/server/ready';
 
 export async function Footer() {
   const t = await getTranslations('nav');
   const tc = await getTranslations('common');
   const locale = await getLocale();
+  // pages that are not live yet (config/availability READY_PAGES) get no link
+  const hidden = await hiddenPages();
   const cols = Object.entries(footerNav) as [keyof typeof footerNav, (typeof footerNav)[keyof typeof footerNav]][];
   return (
     <footer className="mt-20 border-t border-line bg-ink">
@@ -29,7 +32,7 @@ export async function Footer() {
           <div key={col}>
             <div className="mb-3 t-label text-text">{t(`footer.${col}`)}</div>
             <ul className="flex flex-col gap-2">
-              {items.map((it) => <li key={it.key}><Link href={it.href} className="t-body text-text-muted hover:text-text">{t(`footer.${it.key}`)}</Link></li>)}
+              {items.filter((it) => !hidden.includes(it.href)).map((it) => <li key={it.key}><Link href={it.href} className="t-body text-text-muted hover:text-text">{t(`footer.${it.key}`)}</Link></li>)}
               {col === 'legal' ? <li><CookieSettingsLink label={t('footer.cookieSettings')} className="t-body text-text-muted" /></li> : null}
             </ul>
           </div>

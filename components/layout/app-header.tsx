@@ -21,6 +21,7 @@ import { UserMenu } from './user-menu';
 import { NotificationsBell } from './notifications-bell';
 import { LocaleSwitcher } from './locale-switcher';
 import { useIntentPrefetch } from '@/lib/use-intent-prefetch';
+import { usePaymentsLive } from '@/lib/use-payments';
 
 const moreIcons = { agent: Bot, projects: Layers, history: Clock, assets: FolderOpen, notifications: Bell, settings: Settings } as const;
 
@@ -42,6 +43,7 @@ export function AppHeader() {
   const locale = useLocale();
   const pathname = usePathname();
   const openModal = useUi((s) => s.openModal);
+  const canPay = usePaymentsLive();
   const { data: me } = useMe();
   const appNav = useAppNav();
   const [open, setOpen] = React.useState(false);
@@ -69,7 +71,7 @@ export function AppHeader() {
           <button type="button" onClick={() => openModal('search')} className="grid size-9 place-items-center rounded-md text-text-muted hover:bg-surface-2 md:hidden" aria-label={t('search')}>
             <Search className="size-[18px]" />
           </button>
-          {me && me.plan.id !== 'business' && (
+          {me && me.plan.id !== 'business' && canPay && (
             <Button variant="bone" size="sm" className="relative max-sm:hidden" onClick={() => openModal('upgrade')} data-testid="upgrade-btn">
               {t('upgrade')}
               {me.promo ? <Badge variant="promo" className="absolute -end-2 -top-2 rounded-full px-1.5 text-[9px]" data-testid="upgrade-promo">{t('promoOff', { n: me.promo.percentOff })}</Badge> : null}
@@ -102,7 +104,7 @@ export function AppHeader() {
             <CreditBalance />
             <LocaleSwitcher />
           </div>
-          {me && <Button variant="bone" className="mx-3 mt-2" onClick={() => { setOpen(false); openModal('upgrade'); }}>{t('upgrade')}</Button>}
+          {me && canPay && <Button variant="bone" className="mx-3 mt-2" onClick={() => { setOpen(false); openModal('upgrade'); }}>{t('upgrade')}</Button>}
         </nav>
       </SideSheet>
     </header>

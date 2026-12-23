@@ -58,6 +58,8 @@
     "followers": "{n} followers",
     "applyTitle": "Apply in two minutes",
     "applyLede": "Tell us who you are and what you make. We reply to every application within five working days.",
+    "applyByEmail": "Send us a short email to apply: who you are, what you make and links to your work. We reply within five working days.",
+    "applyEmailCta": "Email us",
     "steps": ["Send the form with your handle and a short pitch.", "Our team reviews your published work and audience.", "Approved creators get credits and their badge the same day."],
     "form": {
       "name": "Full name",

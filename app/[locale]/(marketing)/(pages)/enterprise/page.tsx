@@ -8,6 +8,7 @@ import { Credits } from '@/components/ui/spark';
 import { PageHero, SectionHeading } from '@/components/company/page-hero';
 import { FictionalWordmarks } from '@/components/company/wordmarks';
 import { ContactForm } from '@/components/company/contact-form';
+import { hiddenPages } from '@/lib/server/ready';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -43,11 +44,13 @@ export default async function EnterprisePage({ params }: { params: Promise<{ loc
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('marketing.enterprise');
+  // the public API is not live yet (config/availability READY_PAGES): no API docs link or API card until it is
+  const apiLive = !(await hiddenPages()).includes('/developers');
   return (
     <>
       <PageHero eyebrow={t('eyebrow')} title={t('title')} body={t('body')}>
         <Button asChild variant="primary" size="lg"><a href="#contact-sales" data-testid="enterprise-talk">{t('talkToSales')}<ArrowRight className="rtl:-scale-x-100" /></a></Button>
-        <Button asChild variant="secondary" size="lg"><Link href="/developers">{t('apiDocs')}</Link></Button>
+        {apiLive ? <Button asChild variant="secondary" size="lg"><Link href="/developers">{t('apiDocs')}</Link></Button> : null}
       </PageHero>
 
       <section className="container-page border-y border-line py-10">
@@ -57,7 +60,7 @@ export default async function EnterprisePage({ params }: { params: Promise<{ loc
       <section className="container-page py-16 md:py-20" aria-labelledby="ent-values">
         <SectionHeading id="ent-values" eyebrow={t('values.eyebrow')} title={t('values.title')} body={t('values.body')} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {VALUES.map(({ key, Icon }) => (
+          {VALUES.filter((v) => apiLive || v.key !== 'api').map(({ key, Icon }) => (
             <Card key={key} className="flex flex-col gap-3">
               <span className="grid size-10 place-items-center rounded-md bg-surface-2"><Icon className="size-5 text-text" aria-hidden /></span>
               <h3 className="text-[17px] font-semibold text-text">{t(`values.items.${key}.title`)}</h3>

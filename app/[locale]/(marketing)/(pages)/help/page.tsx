@@ -8,6 +8,7 @@ import { SupportAsk } from '@/components/company/support-ask';
 import { isRealData } from '@/lib/env';
 import { helpArticles, helpCategories, type HelpCategory } from '@/lib/content/help';
 import { l10n } from '@/lib/utils';
+import { hiddenPages } from '@/lib/server/ready';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -24,8 +25,11 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = await getTranslations('help');
   const other = locale === 'ar' ? 'en' : 'ar';
-  const items = helpArticles.map((a) => ({ slug: a.slug, title: l10n(a.title, locale), excerpt: l10n(a.excerpt, locale), category: t(`categories.${a.category}.name`), alt: `${l10n(a.title, other)} ${l10n(a.excerpt, other)}` }));
-  const popular = helpArticles.filter((a) => a.popular);
+  // articles about things that are not live yet stay hidden (config/availability READY_PAGES)
+  const hid = await hiddenPages();
+  const articles = helpArticles.filter((a) => !hid.includes(`/help/${a.slug}`));
+  const items = articles.map((a) => ({ slug: a.slug, title: l10n(a.title, locale), excerpt: l10n(a.excerpt, locale), category: t(`categories.${a.category}.name`), alt: `${l10n(a.title, other)} ${l10n(a.excerpt, other)}` }));
+  const popular = articles.filter((a) => a.popular);
   return (
     <>
       <section className="container-page flex flex-col items-center gap-5 pb-12 pt-14 text-center md:pt-20">
@@ -42,7 +46,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {helpCategories.map((c) => {
             const Icon = CATEGORY_ICON[c];
-            const n = helpArticles.filter((a) => a.category === c).length;
+            const n = articles.filter((a) => a.category === c).length;
             return (
               <li key={c}>
                 <a href={`#cat-${c}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface-1 p-5 transition-colors hover:bg-surface-2" data-testid={`help-cat-${c}`}>
@@ -84,7 +88,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
             <div key={c} id={`cat-${c}`} className="scroll-mt-24">
               <h3 className="mb-2 t-label text-text-muted">{t(`categories.${c}.name`)}</h3>
               <ul className="flex flex-col">
-                {helpArticles.filter((a) => a.category === c).map((a) => (
+                {articles.filter((a) => a.category === c).map((a) => (
                   <li key={a.slug}>
                     <Link href={`/help/${a.slug}`} className="flex min-h-11 items-center gap-2 border-b border-line py-2 t-body text-text hover:text-ember-ink">
                       <span className="flex-1">{l10n(a.title, locale)}</span>

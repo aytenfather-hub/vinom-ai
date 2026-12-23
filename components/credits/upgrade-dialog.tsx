@@ -11,6 +11,7 @@ import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/bi
 import { Segmented } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
+import { PaymentsClosedNote } from './closed-note';
 import { plans } from '@/config/plans';
 import { useMe } from '@/lib/api/hooks';
 import { cn, fmtMoney, l10n } from '@/lib/utils';
@@ -62,15 +63,17 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
                     <li className="flex items-center gap-2">{p.boostSpeed ? <Check className="size-3.5 text-success" /> : <Minus className="size-3.5" />}{tp('feat.boost')}</li>
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.noWatermark')}</li>
                   </ul>
-                  <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current || !live} onClick={() => choose(p.id)}>
-                    {current ? tp('current') : !live ? tp('soon') : tp('choose', { plan: l10n(p.name, locale) })}
-                  </Button>
+                  {live || current ? (
+                    <Button variant={p.popular ? 'primary' : 'secondary'} className="mt-auto" disabled={current} onClick={() => choose(p.id)}>
+                      {current ? tp('current') : tp('choose', { plan: l10n(p.name, locale) })}
+                    </Button>
+                  ) : null}
                 </div>
               );
             })}
           </div>
           {demo && <p className="mt-4 t-caption text-text-muted">{t('topup.mockNotice')}</p>}
-          <ProviderLine className="mt-4" />
+          {live ? <ProviderLine className="mt-4" /> : <PaymentsClosedNote className="mt-4 t-body" />}
         </DialogBody>
       </DialogContent>
     </Dialog>

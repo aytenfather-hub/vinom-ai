@@ -13,6 +13,8 @@ import { Reveal } from '@/components/motion/reveal';
 import { ModelPrices } from '@/components/marketing/pricing/model-prices';
 import { modelPagesLive } from '@/lib/server/model-pages';
 import { llmsOn } from '@/lib/seo/llms';
+import { hiddenPages } from '@/lib/server/ready';
+import { staffOnlySection } from '@/config/availability';
 
 /** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
 export const revalidate = 300;
@@ -30,6 +32,12 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   const live = await modelPagesLive();
   const agentLink = await llmsOn();
+  // promise only what customers can use now: staff-only studios and the API (until ready.developers) stay out of the table
+  const hideRows = [
+    ...(staffOnlySection('/app/marketing') ? ['marketingStudio'] : []),
+    ...(staffOnlySection('/app/film') ? ['filmStudio'] : []),
+    ...((await hiddenPages()).includes('/developers') ? ['apiAccess'] : []),
+  ];
   return (
     <>
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
@@ -46,7 +54,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">
         <SectionHeader id="compare-title" title={t('compare.title')} subtitle={t('compare.subtitle')} />
-        <ComparisonTable />
+        <ComparisonTable hide={hideRows} />
       </Section>
 
       <Section labelledBy="topup-title" className="py-12 md:py-16">

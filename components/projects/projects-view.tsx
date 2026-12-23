@@ -18,6 +18,22 @@ import { PageHeader } from '@/components/library/page-header';
 import { useProjectMutations, useProjects, type ProjectSummary } from '@/lib/api/library';
 import { fmtRelative } from '@/lib/utils';
 import { MemberStack } from './member-stack';
+import { useMe } from '@/lib/api/hooks';
+import { hiddenSection } from '@/config/availability';
+
+/**
+ * Project kinds a customer can use: Marketing and Film projects open in studios that are staff-only for now
+ * (config/availability STAFF_ONLY_SECTIONS), so customers only get general projects until those studios are ready.
+ */
+function useKinds() {
+  const isAdmin = useMe().data?.user.role === 'admin';
+  return (['general', 'marketing', 'film'] as const).filter((k) => k === 'general' || !hiddenSection(`/app/${k}`, isAdmin));
+}
+/** Where a project opens: its studio, or its own page while that studio is staff-only. */
+function useProjectHref() {
+  const isAdmin = useMe().data?.user.role === 'admin';
+  return (p: ProjectSummary) => (hiddenSection(p.href, isAdmin) ? `/app/projects/${p.id}` : p.href);
+}
 
 import { useSessionState } from '@/lib/use-session-state';
 type Kind = 'all' | 'general' | 'marketing' | 'film';
@@ -27,6 +43,7 @@ export function ProjectsView() {
   const t = useTranslations('projects');
   const tc = useTranslations('common');
   const [kind, setKind] = useSessionState<Kind>('kind', 'all');
+  const kinds = useKinds();
   const [query, setQuery] = React.useState('');
   const [creating, setCreating] = React.useState(false);
   const [del, setDel] = React.useState<ProjectSummary | null>(null);
@@ -40,7 +57,7 @@ export function ProjectsView() {
 
       <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
         <PillTabs value={kind} onChange={setKind} className="sm:w-auto" layoutId="prj-kind"
-          items={(['all', 'general', 'marketing', 'film'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
+          items={(['all', ...kinds] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')}
@@ -84,6 +101,8 @@ function ProjectCard({ p, onDelete }: { p: ProjectSummary; onDelete: () => void 
   const t = useTranslations('projects');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const hrefOf = useProjectHref();
+  const studio = hrefOf(p) === p.href;
   return (
     <li className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors focus-within:border-text-muted hover:border-text-muted" data-testid="project-card" data-id={p.id}>
       <div className="relative overflow-hidden bg-surface-2">
@@ -94,7 +113,7 @@ function ProjectCard({ p, onDelete }: { p: ProjectSummary; onDelete: () => void 
       <div className="flex-1 space-y-1 p-4">
         <h2 className="[unicode-bidi:plaintext] rtl:text-right truncate text-[16px] font-semibold text-text">
           {/* stretched link: the whole card is clickable, the menu stays separately focusable */}
-          <Link href={p.href} className="focus-visible:outline-none after:absolute after:inset-0 after:content-['']" data-testid="project-link">{p.name}</Link>
+          <Link href={hrefOf(p)} className="focus-visible:outline-none after:absolute after:inset-0 after:content-['']" data-testid="project-link">{p.name}</Link>
         </h2>
         <p className="[unicode-bidi:plaintext] rtl:text-right line-clamp-1 min-h-[1.4em] t-caption text-text-muted">{p.description}</p>
       </div>
@@ -108,7 +127,7 @@ function ProjectCard({ p, onDelete }: { p: ProjectSummary; onDelete: () => void 
               <MoreHorizontal className="size-4" />
             </MenuTrigger>
             <MenuContent>
-              <MenuItem asChild><Link href={p.href}><ExternalLink />{p.kind === 'general' ? t('card.open') : t(`card.openIn.${p.kind}`)}</Link></MenuItem>
+              <MenuItem asChild><Link href={hrefOf(p)}><ExternalLink />{p.kind === 'general' || !studio ? t('card.open') : t(`card.openIn.${p.kind}`)}</Link></MenuItem>
               <MenuItem asChild><Link href={`/app/projects/${p.id}`} data-testid="project-manage"><Settings2 />{t('card.manage')}</Link></MenuItem>
               {p.role === 'owner' ? (<><MenuSeparator /><MenuItem onSelect={onDelete} className="text-danger" data-testid="project-delete"><Trash2 className="!text-danger" />{t('detail.delete')}</MenuItem></>) : null}
             </MenuContent>
@@ -127,6 +146,7 @@ export function CreateProjectDialog({ open, onOpenChange }: { open: boolean; onO
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [kind, setKind] = React.useState<'general' | 'marketing' | 'film'>('general');
+  const kinds = useKinds();
   React.useEffect(() => { if (open) { setName(''); setDescription(''); setKind('general'); } }, [open]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,10 +168,12 @@ export function CreateProjectDialog({ open, onOpenChange }: { open: boolean; onO
             <Field label={t('create.description')} htmlFor="prj-desc">
               <Textarea id="prj-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('create.descriptionPlaceholder')} maxLength={500} />
             </Field>
-            <Field label={t('create.kind')}>
-              <Select ariaLabel={t('create.kind')} value={kind} onValueChange={(v) => setKind(v as typeof kind)}
-                options={(['general', 'marketing', 'film'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
-            </Field>
+            {kinds.length > 1 ? (
+              <Field label={t('create.kind')}>
+                <Select ariaLabel={t('create.kind')} value={kind} onValueChange={(v) => setKind(v as typeof kind)}
+                  options={kinds.map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
+              </Field>
+            ) : null}
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>{tc('cancel')}</Button>

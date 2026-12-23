@@ -14,6 +14,9 @@ import { useDemoCheckout, usePaymentsLive } from '@/lib/use-payments';
 import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/billing/checkout-dialog';
 import type { BillingInterval, Plan } from '@/lib/types';
 import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
+import { PaymentsClosedNote } from '@/components/credits/closed-note';
+import { useFlags } from '@/lib/api/catalog';
+import { pageNotReady, staffOnlySection } from '@/config/availability';
 
 function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -31,6 +34,9 @@ export function PlanCards() {
   const { data: me } = useMe();
   const live = usePaymentsLive();
   const demo = useDemoCheckout();
+  const flags = useFlags();
+  const filmOpen = !staffOnlySection('/app/film');
+  const apiOpen = !pageNotReady('/developers', flags);
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const [checkout, setCheckout] = React.useState<(CheckoutItem & { name: string }) | null>(null);
 
@@ -94,14 +100,15 @@ export function PlanCards() {
                 <Feature ok={p.boostSpeed}>{t('feat.boost')}</Feature>
                 <Feature ok={!p.watermark}>{p.watermark ? t('featWatermark') : t('feat.noWatermark')}</Feature>
                 <Feature ok={p.commercialUse}>{t('featCommercial')}</Feature>
-                <Feature ok={['pro', 'ultimate', 'business'].includes(p.id)}>{t('featFilm')}</Feature>
-                <Feature ok={['ultimate', 'business'].includes(p.id)}>{t('featApi')}</Feature>
+                {/* promised only once customers can use them: Film Studio (staff-only now) and the public API (ready.developers) */}
+                {filmOpen ? <Feature ok={['pro', 'ultimate', 'business'].includes(p.id)}>{t('featFilm')}</Feature> : null}
+                {apiOpen ? <Feature ok={['ultimate', 'business'].includes(p.id)}>{t('featApi')}</Feature> : null}
                 {p.teamSeats > 1 ? <Feature ok>{t('featSeats', { n: p.teamSeats })}</Feature> : null}
               </ul>
               <div className="mt-auto pt-1">
                 {!live && p.id !== 'free' ? (
-                  // paid plans are not on sale yet: same button, same place, says so
-                  <Button variant="secondary" size="lg" className="w-full" disabled data-testid={`plan-cta-${p.id}`}>{t('soon')}</Button>
+                  // paid plans are not on sale yet (`payments.live` off): no button that cannot be used
+                  null
                 ) : !me ? (
                   <Button asChild variant={p.popular ? 'primary' : 'secondary'} size="lg" className="w-full" data-testid={`plan-cta-${p.id}`}>
                     <Link href={p.id === 'free' ? '/signup' : `/signup?plan=${p.id}&interval=${interval}`}>{p.id === 'free' ? t('startFree') : t('getPlan', { plan: name })}</Link>
@@ -124,7 +131,7 @@ export function PlanCards() {
         })}
       </div>
       {demo && <p className="t-caption text-text-muted">{t('mockNotice')}</p>}
-      <ProviderLine className="text-center" />
+      {live ? <ProviderLine className="text-center" /> : <PaymentsClosedNote className="text-center" />}
     </div>
   );
 }
