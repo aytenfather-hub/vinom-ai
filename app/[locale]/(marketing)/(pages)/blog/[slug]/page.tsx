@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title[loc],
     description: post.excerpt[loc],
-    openGraph: { type: 'article', publishedTime: post.date, title: post.title[loc], description: post.excerpt[loc] },
+    openGraph: { type: 'article', publishedTime: post.date, title: post.title[loc], description: post.excerpt[loc], siteName: 'VINOM AI', locale: loc === 'ar' ? 'ar_AE' : 'en_US', images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: post.title[loc] }] },
     alternates: alternatesFor(locale, `/blog/${slug}`),
   };
 }

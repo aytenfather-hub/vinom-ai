@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ChevronRight, Coins, CreditCard, Rocket, ShieldCheck, Sparkles, UserCog, MessageCircle } from 'lucide-react';
@@ -13,7 +14,7 @@ import { hiddenPages } from '@/lib/server/ready';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'help' });
-  return { title: t('meta.title'), description: t('meta.description') };
+  return { title: t('meta.title'), description: t('meta.description'), alternates: alternatesFor(locale, '/help') };
 }
 
 const CATEGORY_ICON: Record<HelpCategory, React.ComponentType<{ className?: string }>> = {

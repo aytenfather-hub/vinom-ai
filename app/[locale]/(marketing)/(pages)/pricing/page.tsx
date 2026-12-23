@@ -1,3 +1,4 @@
+import { faqJsonLd, jsonLdHtml, softwareApplicationJsonLd } from '@/lib/seo/structured-data';
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -42,6 +43,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   return (
     <>
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([softwareApplicationJsonLd(locale), faqJsonLd(faq)]) }} />
         <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
         <PlanCards />
         <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>

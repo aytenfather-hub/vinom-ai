@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ArrowUpRight, Briefcase, Clock, LifeBuoy, Mail, Newspaper, ShieldAlert } from 'lucide-react';
@@ -10,7 +11,7 @@ import { COMPANY } from '@/config/company';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'marketing.contact' });
-  return { title: t('meta.title'), description: t('meta.description') };
+  return { title: t('meta.title'), description: t('meta.description'), alternates: alternatesFor(locale, '/contact') };
 }
 
 const CHANNELS = [

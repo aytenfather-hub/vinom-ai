@@ -1,3 +1,4 @@
+import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ArrowRight, Check, Coins, Gauge, KeyRound, Languages, LockKeyhole, Palette, ScrollText, ServerCog, ShieldCheck, UserCheck, Users, Code2, Fingerprint, FileLock2 } from 'lucide-react';
@@ -13,7 +14,7 @@ import { hiddenPages } from '@/lib/server/ready';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'marketing.enterprise' });
-  return { title: t('meta.title'), description: t('meta.description') };
+  return { title: t('meta.title'), description: t('meta.description'), alternates: alternatesFor(locale, '/enterprise') };
 }
 
 const VALUES = [

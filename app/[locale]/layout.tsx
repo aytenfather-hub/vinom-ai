@@ -11,6 +11,7 @@ import { fontVars } from '../fonts';
 import { Providers } from '@/components/providers/providers';
 import { ConsentMount } from '@/components/consent/consent-mount';
 import { organizationJsonLd } from '@/config/company';
+import { GOOGLE_SITE_VERIFICATION } from '@/config/site-verification';
 
 const ORG_LD = JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c');
 import '../globals.css';
@@ -41,7 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
     },
     manifest: '/manifest.webmanifest',
-    openGraph: { siteName: 'VINOM AI', images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: 'VINOM AI — Make it move.' }] },
+    ...(GOOGLE_SITE_VERIFICATION ? { verification: { google: GOOGLE_SITE_VERIFICATION } } : {}),
+    openGraph: { siteName: 'VINOM AI', type: 'website', locale: locale === 'ar' ? 'ar_AE' : 'en_US', alternateLocale: locale === 'ar' ? ['en_US'] : ['ar_AE'], images: [{ url: '/brand/vinom-og-1200x630.jpg', width: 1200, height: 630, alt: 'VINOM AI — Make it move.' }] },
     twitter: { card: 'summary_large_image', images: ['/brand/vinom-og-1200x630.jpg'] },
   };
 }

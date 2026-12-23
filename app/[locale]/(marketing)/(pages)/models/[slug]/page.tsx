@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!m) return {};
   const t = await getTranslations({ locale, namespace: 'models.meta' });
   return {
-    title: m.name,
+    title: t('detailTitle', { name: m.name, kind: m.kind }),
     description: t('detailDescription', { name: m.name, description: l10n(m.description, locale) }),
     alternates: alternatesFor(locale, `/models/${slug}`),
   };

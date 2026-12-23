@@ -7,6 +7,7 @@
   "searchPlaceholder": "Search: refunds, credits, voice clone…",
   "clearSearch": "Clear search",
   "resultsCount": "{n, plural, =0 {No articles found} one {# article} other {# articles}}",
+  "siteResultsCount": "{n, plural, =0 {No results} one {# result} other {# results}}",
   "noResults": "Nothing matches “{q}” yet.",
   "askUs": "Ask our team instead",
   "trySearching": "Try:",
