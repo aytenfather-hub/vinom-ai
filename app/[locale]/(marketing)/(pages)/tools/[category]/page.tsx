@@ -5,10 +5,13 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Section, SectionHeader } from '@/components/marketing/section';
 import { TOOL_CATEGORIES, ToolCategoryNav, ToolGrid } from '@/components/marketing/tools-directory';
 import type { ToolCategory } from '@/lib/types';
+import { toolPrices } from '@/lib/server/display-prices';
 
 const isCategory = (c: string): c is ToolCategory => (TOOL_CATEGORIES as string[]).includes(c);
 
 export const dynamicParams = false;
+/** prices come from the live price table: re-read every 5 minutes */
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return TOOL_CATEGORIES.map((category) => ({ category }));
@@ -32,11 +35,12 @@ export default async function ToolCategoryPage({ params }: { params: Promise<{ l
   setRequestLocale(locale);
   const t = await getTranslations('tools');
   const cat = t(`cat.${category}`);
+  const prices = await toolPrices();
   return (
     <Section className="pt-12 md:pt-16">
       <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('meta.categoryTitle', { category: cat })} subtitle={t(`catIntro.${category}`)} className="md:mb-8" />
       <ToolCategoryNav active={category} />
-      <ToolGrid category={category} />
+      <ToolGrid category={category} prices={prices} />
       <p className="mt-12 t-caption text-text-muted">{t('costNote')}</p>
     </Section>
   );

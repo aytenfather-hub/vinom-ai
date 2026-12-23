@@ -7,24 +7,19 @@ import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
-import { quote, toolBase } from '@/config/pricing';
-import { appJob } from '@/lib/catalog/app-recipes';
+import { appFromCost } from '@/lib/catalog/tool-prices';
+import { useDisplayTable } from '@/lib/api/catalog-prices';
 import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
 import { appCategories, miniApps, type AppCategory, type MiniApp } from './catalog';
 import { SampleImage } from '@/components/media/sample-media';
 
 import { useSessionState } from '@/lib/use-session-state';
-/** real data: the app's own model price (one run); demo: the flat app price */
-function appPrice(slug: string) {
-  const j = isRealData() ? appJob(slug, undefined, '') : null;
-  if (!j) return toolBase['apps.run'].perUnit;
-  try { return quote(j.tool, j.params, { planId: 'free', planMaxResolution: '720p', planBoostIncluded: false }).total; } catch { return toolBase['apps.run'].perUnit; }
-}
 
 export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
   const t = useTranslations('apps');
   const locale = useLocale();
+  const table = useDisplayTable();
   return (
     <Link href={`/app/apps/${app.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ultra" data-testid={`app-card-${app.slug}`}>
       <div className={cn('relative overflow-hidden bg-surface-2', compact ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
@@ -44,7 +39,7 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
             {app.input !== 'image' ? <Type className="size-3.5" aria-label={t('input.text')} /> : null}
             <span>{t(`category.${app.category}`)}</span>
           </span>
-          <Credits value={appPrice(app.slug)} className="text-[12px] text-ember-ink" />
+          <Credits value={appFromCost(app.slug, isRealData(), table)} className="text-[12px] text-ember-ink" />
         </div>
       </div>
     </Link>

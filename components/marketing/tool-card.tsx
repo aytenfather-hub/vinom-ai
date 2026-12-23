@@ -8,7 +8,8 @@ import { TiltCard } from '@/components/motion/tilt-card';
 import type { ToolDef } from '@/lib/catalog/tools';
 import { cn, l10n } from '@/lib/utils';
 
-export function ToolCard({ tool, className, compact }: { tool: ToolDef; className?: string; compact?: boolean }) {
+/** `cost`: the live "from" price (lib/server/display-prices); without it, the code table's (the same quote()). */
+export function ToolCard({ tool, className, compact, cost }: { tool: ToolDef; className?: string; compact?: boolean; cost?: number }) {
   const t = useTranslations('tools');
   const locale = useLocale();
   const name = l10n(tool.name, locale);
@@ -33,8 +34,8 @@ export function ToolCard({ tool, className, compact }: { tool: ToolDef; classNam
         <div className="flex flex-1 flex-col gap-1.5 p-4">
           <h3 className="text-[16px] font-semibold text-text">{name}</h3>
           <p className="line-clamp-2 t-caption text-text-muted">{l10n(tool.description, locale)}</p>
-          <div className="mt-auto flex items-center gap-1.5 pt-2 t-caption text-text-muted">
-            {t('from')} <Credits value={tool.fromCost} className="text-ember-ink" />
+          <div className="mt-auto flex items-center gap-1.5 pt-2 t-caption text-text-muted" data-testid="tool-card-price">
+            {t('from')} <Credits value={cost ?? tool.fromCost} className="text-ember-ink" />
           </div>
         </div>
       </Link>

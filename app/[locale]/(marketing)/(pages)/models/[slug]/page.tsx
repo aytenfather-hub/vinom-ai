@@ -206,7 +206,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
         <Section className="py-8 md:py-12" labelledBy="related-title">
           <h2 id="related-title" className="mb-6 t-display-m">{t('detail.related', { kind: t(`kind.${m.kind}`) })}</h2>
           <Reveal className="grid gap-4 xs:grid-cols-2 lg:grid-cols-4">
-            {related.map((r) => <ModelCard key={r.slug} model={r} />)}
+            {related.map((r) => <ModelCard key={r.slug} model={r} perUnit={live?.table.modelBase[r.slug]?.perUnit} />)}
           </Reveal>
         </Section>
       ) : null}

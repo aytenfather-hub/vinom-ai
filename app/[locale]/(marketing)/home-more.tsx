@@ -13,6 +13,7 @@ import { Spark } from '@/components/ui/spark';
 import { Marquee } from '@/components/motion/marquee';
 import { activeModels } from '@/lib/catalog/models';
 import { getTool } from '@/lib/catalog/tools';
+import { modelUnitPrices, toolPrices } from '@/lib/server/display-prices';
 import { FIRST_MODELS, TOP_TOOLS } from './home-config';
 
 /**
@@ -25,6 +26,7 @@ export async function homeBelowFold(locale: string) {
   const t = await getTranslations({ locale: loc, namespace: 'home' });
   const models = activeModels().sort((a, b) => a.order - b.order).slice(FIRST_MODELS);
   const tools = TOP_TOOLS.map((s) => getTool(s)!).filter(Boolean);
+  const [prices, unit] = await Promise.all([toolPrices(), modelUnitPrices()]);
   const testimonials = t.raw('testimonials.items') as { quote: string; name: string; role: string }[];
   const marquee = t.raw('marquee') as string[];
   return {
@@ -41,11 +43,11 @@ export async function homeBelowFold(locale: string) {
     models: (
       <>
         {models.map((m) => (
-          <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]"><ModelCard model={m} /></div>
+          <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]"><ModelCard model={m} perUnit={unit[m.slug]} /></div>
         ))}
       </>
     ),
-    tools: <>{tools.map((tool) => <ToolCard key={tool.slug} tool={tool} compact />)}</>,
+    tools: <>{tools.map((tool) => <ToolCard key={tool.slug} tool={tool} compact cost={prices[tool.slug]} />)}</>,
     community: <CommunityMasonry />,
     pricing: <PricingTeaser />,
     testimonials: (

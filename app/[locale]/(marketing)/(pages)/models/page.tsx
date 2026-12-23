@@ -27,7 +27,7 @@ export default async function ModelsPage({ params }: { params: Promise<{ locale:
     <Section className="pt-12 md:pt-16">
       <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} />
       <h2 className="sr-only">{t('gridTitle')}</h2>
-      <ModelsBrowser cards={list.map((m, i) => ({ slug: m.slug, kind: m.kind, node: <ModelCard model={m} priority={i < 4} /> }))} />
+      <ModelsBrowser cards={list.map((m, i) => ({ slug: m.slug, kind: m.kind, node: <ModelCard model={m} priority={i < 4} perUnit={live?.table.modelBase[m.slug]?.perUnit} /> }))} />
       <p className="mt-8 t-caption text-text-muted">{t('comingSoonNote')}</p>
     </Section>
   );

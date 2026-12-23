@@ -5,16 +5,15 @@ import { liveCatalog, type LiveCatalog } from '@/lib/server/gen/catalog';
 import { liveHidden, liveSoon } from '@/lib/server/model-pages';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { models, type ModelDef } from '@/lib/catalog/models';
-import { typicalVideoRun } from '@/lib/catalog/price-examples';
+import { pricesSound, typicalVideoRun } from '@/lib/catalog/price-examples';
 import { tools } from '@/lib/catalog/tools';
-import { helpArticles } from '@/lib/content/help';
+import { cheapestRun, type IsOpen, type PricedRun } from '@/lib/catalog/tool-prices';
+import { publicPages, type PageGroup, type PublicPage } from '@/lib/seo/public-pages';
 import { plans, topUpPacks } from '@/config/plans';
 import { defaultPriceTable, quote, type PriceTable } from '@/config/pricing';
 import { EDIT_FROM_SECONDS, editToolFrom } from '@/config/price-table';
 import { COMPANY, LEGAL_PATHS } from '@/config/company';
 import { LEGAL_TEXTS } from '@/lib/content/legal-texts.generated';
-/** same order as the tools directory (components/marketing/tools-directory TOOL_CATEGORIES) */
-const TOOL_CATEGORIES = ['video', 'image', 'audio', 'edit'] as const;
 
 /**
  * /llms.txt and /pricing.md: VINOM described for AI assistants and agents (flag `seo.llms_txt`).
@@ -150,6 +149,19 @@ export async function pricingMarkdown(origin: string): Promise<string> {
     L.push('');
   }
 
+  // every other tool: the same "from" price its /tools card shows (lib/catalog/tool-prices), and the run it prices
+  const isOpen: IsOpen = (m) => open.some((x) => x.slug === m.slug);
+  const toolRows = tools.filter((x) => x.category !== 'edit');
+  if (toolRows.length) {
+    L.push('## Tools', '', '| Tool | From | The run the price is for |', '|---|---|---|');
+    for (const x of toolRows) {
+      const best = cheapestRun(x.slug, table, isOpen);
+      if (!best) continue;
+      L.push(`| [${x.name.en}](${origin}/en/tools/${x.category}) | ${best.total} ✦ | ${describeRun(best.run, table)} |`);
+    }
+    L.push('');
+  }
+
   // the same "from" price the /tools cards show (editToolFrom), and the unit price it comes from
   const editRows = tools.filter((x) => x.category === 'edit');
   if (editRows.length) {
@@ -177,68 +189,94 @@ export async function pricingMarkdown(origin: string): Promise<string> {
   return L.join('\n');
 }
 
+/** A tool's priced run in words: "Seedance 1 Lite, 5 s at 720p", "100 characters"… */
+function describeRun(r: PricedRun, table: PriceTable): string {
+  const p = r.params as Record<string, unknown>;
+  const name = typeof p.model === 'string' ? models.find((m) => m.slug === p.model)?.name ?? null : null;
+  const bits: string[] = [];
+  if (r.tool === 'image.create') bits.push(`one image${p.resolution ? ` at ${p.resolution}` : ''}`);
+  if (r.tool === 'apps.run') bits.push('one run');
+  if (typeof p.duration === 'number') bits.push(`${p.duration} s${p.resolution ? ` at ${p.resolution}` : ''}${p.sound === false && typeof p.model === 'string' && pricesSound(p.model, table) ? ', without sound' : ''}`);
+  if (typeof p.chars === 'number') bits.push(`${p.chars} characters`);
+  if (r.tool === 'audio.clone') bits.push('plus the one-time voice setup');
+  if (r.tool === 'mstudio.ad') bits.push('one ad');
+  if (r.tool === 'film.shot') bits.push('one shot');
+  return [name, bits.join(', ')].filter(Boolean).join(', ');
+}
+
 // ------------------------------------------------------------------------------------------------ /llms.txt
-const CATEGORY: Record<string, [string, string]> = {
-  video: ['Video tools', 'أدوات الفيديو'],
-  image: ['Image tools', 'أدوات الصور'],
-  audio: ['Audio and voice tools', 'أدوات الصوت'],
-  edit: ['Editing tools', 'أدوات التعديل'],
+const GROUP: Record<PageGroup, [string, string]> = {
+  start: ['Start here', 'ابدأ من هنا'],
+  models: ['Models', 'الموديلات'],
+  tools: ['Tools', 'الأدوات'],
+  community: ['Community', 'المجتمع'],
+  learn: ['Learn', 'تعلّم'],
+  help: ['Help', 'المساعدة'],
+  company: ['Company', 'الشركة'],
+  legal: ['Legal', 'القانونية'],
 };
 
+/** The plan facts the intro states, from config/plans (never typed into the text). */
+function planFacts() {
+  const free = plans.find((p) => p.id === 'free');
+  const paid = plans.filter((p) => p.priceMonthly > 0).sort((a, b) => a.priceMonthly - b.priceMonthly);
+  return { daily: free?.dailyFreeCredits ?? 0, from: paid[0]?.priceMonthly ?? 0 };
+}
+
+/**
+ * /llms.txt: every public page of the site (lib/seo/public-pages, the list the sitemap is built from), each with one
+ * line on it. Models show whether they can be used right now (live switches); a new model, tool, article or page
+ * appears here by itself.
+ */
 export async function llmsText(origin: string): Promise<string> {
   const { live } = await prices();
-  const open = openModels(live).filter((m) => m.kind === 'image' || m.kind === 'video' || m.kind === 'audio');
+  const open = new Set(openModels(live).map((m) => m.slug));
+  const pages = publicPages();
+  const facts = planFacts();
+  const makers = [...new Set(openModels(live).map((m) => m.maker))];
   const en = (p: string) => `${origin}/en${p}`;
   const ar = (p: string) => `${origin}/ar${p}`;
   const L: string[] = [];
 
   L.push('# VINOM AI', '');
-  L.push('> VINOM AI is an AI creative studio in Arabic and English. People make images, videos, voice-overs, songs, product ads and short films with leading AI models (FLUX, Seedream, Nano Banana, Kling, Seedance, Veo, ElevenLabs and more) in one place, with one credit balance. Prices are shown before every generation.', '');
-  L.push(`VINOM AI is operated by ${COMPANY.legalName} (Company No. ${COMPANY.number}, England and Wales). Every page exists in English (/en) and Arabic (/ar). Free accounts get 10 credits a day; paid plans start at $9 a month.`, '');
+  L.push(`> VINOM AI is an AI creative studio in Arabic and English. People make images, videos, voice-overs, songs, product ads and short films with ${openModels(live).length} leading AI models (from ${makers.join(', ')}) in one place, with one credit balance. Prices are shown before every generation.`, '');
+  L.push(`VINOM AI is operated by ${COMPANY.legalName} (Company No. ${COMPANY.number}, England and Wales). Every page exists in English (/en) and Arabic (/ar). Free accounts get ${facts.daily} credits a day; paid plans start at ${usd(facts.from)} a month.`, '');
 
-  L.push('## Start here', '');
-  L.push(`- [Pricing](${en('/pricing')}): plans, credit packs and the price of a typical run on every model`);
-  L.push(`- [Pricing in Markdown](${origin}/pricing.md): the same prices as plain text for agents, generated from the live price table`);
-  L.push(`- [All models](${en('/models')}): every image, video and audio model on VINOM with what it is best at`);
-  L.push(`- [All tools](${en('/tools')}): ready-made tools for video, image, audio and editing`);
-  L.push(`- [Explore](${en('/explore')}): work published by the community`);
-  L.push(`- [Sign up](${en('/signup')}): create a free account`, '');
+  const line = (pg: PublicPage, url: string, locale: 'en' | 'ar') => {
+    const soon = pg.model && !open.has(pg.model.slug) ? (locale === 'en' ? ' (coming soon)' : ' (قريباً)') : '';
+    const by = pg.model && locale === 'en' ? `by ${pg.model.maker}. ` : '';
+    return `- [${pg.title[locale]}](${url})${soon}: ${by}${pg.about[locale]}`;
+  };
 
-  for (const kind of ['image', 'video', 'audio'] as const) {
-    L.push(`## ${KIND[kind]} models`, '');
-    for (const m of open.filter((x) => x.kind === kind)) L.push(`- [${m.name}](${en(`/models/${m.slug}`)}): by ${m.maker}. ${m.description.en}`);
+  for (const g of Object.keys(GROUP) as PageGroup[]) {
+    const list = pages.filter((p) => p.group === g);
+    if (!list.length) continue;
+    if (g === 'models') {
+      for (const kind of ['image', 'video', 'audio'] as const) {
+        const ms = list.filter((p) => p.model?.kind === kind);
+        if (!ms.length) continue;
+        L.push(`## ${KIND[kind]} models`, '');
+        for (const pg of ms) L.push(line(pg, en(pg.path), 'en'));
+        L.push('');
+      }
+      continue;
+    }
+    L.push(`## ${GROUP[g][0]}`, '');
+    for (const pg of list) L.push(line(pg, en(pg.path), 'en'));
+    if (g === 'start') {
+      L.push(`- [Pricing in Markdown](${origin}/pricing.md): the same prices as plain text for agents, generated from the live price table`);
+      L.push(`- [Sign up](${en('/signup')}): create a free account`);
+    }
+    if (g === 'company') L.push(`- Email: ${COMPANY.email.support}`);
     L.push('');
   }
 
-  L.push('## Tools', '');
-  for (const c of TOOL_CATEGORIES) {
-    L.push(`- [${CATEGORY[c][0]}](${en(`/tools/${c}`)}): ${tools.filter((x) => x.category === c).map((x) => x.name.en).join(', ')}`);
-  }
-  L.push('');
-
-  L.push('## Help', '');
-  L.push(`- [Help centre](${en('/help')}): guides and answers`);
-  for (const a of helpArticles.filter((x) => x.popular)) L.push(`- [${a.title.en}](${en(`/help/${a.slug}`)}): ${a.excerpt.en}`);
-  L.push(`- [Contact](${en('/contact')}): ${COMPANY.email.support}`, '');
-
-  L.push('## Legal', '');
-  L.push(`- [Terms of Service](${en(LEGAL_PATHS.terms)}): the agreement for using VINOM AI`);
-  L.push(`- [Refund Policy](${en(LEGAL_PATHS.refunds)}): full refund within 14 days if no credits were used`);
-  L.push(`- [Privacy Policy](${en(LEGAL_PATHS.privacy)}): what data we collect and why`);
-  L.push(`- [Acceptable Use Policy](${en(LEGAL_PATHS.acceptableUse)}): what may not be created`);
-  L.push(`- [Cookie Policy](${en(LEGAL_PATHS.cookies)}): cookies and how to control them`, '');
-
   L.push('## بالعربية', '');
-  L.push('> ڤينوم (VINOM AI) استوديو إبداعي بالذكاء الاصطناعي بالعربية والإنجليزية: صور وفيديو وتعليق صوتي وأغانٍ وإعلانات منتجات وأفلام قصيرة بأقوى الموديلات في مكان واحد وبرصيد واحد. السعر يظهر قبل كل توليد، والحساب المجاني فيه 10 رصيد كل يوم.', '');
-  L.push(`- [الأسعار](${ar('/pricing')}): الباقات وباقات الرصيد وسعر كل موديل`);
-  L.push(`- [كل الموديلات](${ar('/models')}): موديلات الصور والفيديو والصوت`);
-  L.push(`- [كل الأدوات](${ar('/tools')}): أدوات جاهزة للفيديو والصور والصوت والتعديل`);
-  for (const c of TOOL_CATEGORIES) L.push(`- [${CATEGORY[c][1]}](${ar(`/tools/${c}`)})`);
-  L.push(`- [استكشف](${ar('/explore')}): أعمال المجتمع`);
-  L.push(`- [مركز المساعدة](${ar('/help')}): شروحات وإجابات`);
-  L.push(`- [شروط الخدمة](${ar(LEGAL_PATHS.terms)})`);
-  L.push(`- [سياسة الاسترداد](${ar(LEGAL_PATHS.refunds)}): ${refundSummary('ar')}`);
-  L.push(`- [سياسة الخصوصية](${ar(LEGAL_PATHS.privacy)})`);
-  L.push(`- [سياسة الاستخدام المقبول](${ar(LEGAL_PATHS.acceptableUse)})`, '');
+  L.push(`> ڤينوم (VINOM AI) استوديو إبداعي بالذكاء الاصطناعي بالعربية والإنجليزية: صور وفيديو وتعليق صوتي وأغانٍ وإعلانات منتجات وأفلام قصيرة بأقوى الموديلات في مكان واحد وبرصيد واحد. السعر يظهر قبل كل توليد، والحساب المجاني فيه ${facts.daily} رصيد كل يوم.`, '');
+  // every page that is not one item of a catalog (models, articles, posts: the English list above names them)
+  for (const pg of pages.filter((p) => !p.model && !p.path.startsWith('/help/') && !p.path.startsWith('/blog/'))) {
+    L.push(pg.path === LEGAL_PATHS.refunds ? `- [${pg.title.ar}](${ar(pg.path)}): ${refundSummary('ar')}` : line(pg, ar(pg.path), 'ar'));
+  }
+  L.push(`- [إنشاء حساب](${ar('/signup')}): حساب مجاني`, '');
   return L.join('\n');
 }

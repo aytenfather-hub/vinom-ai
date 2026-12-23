@@ -9,6 +9,7 @@ import { LEGAL_PENDING, LEGAL_TEXTS, LEGAL_UPDATED } from '@/lib/content/legal-t
 import { LEGAL_ARCHIVE } from '@/lib/content/legal-archive.generated';
 import { LEGAL_VERSION, LEGAL_VERSIONS } from '@/lib/content/legal-version.generated';
 import { parseInline, parseLegal, plain } from '@/lib/legal/markdown';
+import { publicPages } from '@/lib/seo/public-pages';
 import { COMPANY, COMPANY_LINE, REGISTERED_OFFICE, LEGAL_PATHS, TERMS_VERSION, isLegalVersion, legalUrlFor, legalVersionPath, organizationJsonLd, termsUrlFor } from '@/config/company';
 import { footerNav } from '@/config/nav';
 import { parseConsent, serializeConsent, CONSENT_MAX_AGE } from '@/components/consent/consent-store';
@@ -113,7 +114,8 @@ describe('refund policy', () => {
     for (const l of ['en', 'ar'] as const) expect(LEGAL_TEXTS[l].terms).toContain('](/legal/refunds)');
     expect(LEGAL_PATHS.refunds).toBe('/legal/refunds');
     expect(footerNav.legal.map((x) => x.href)).toContain('/legal/refunds');
-    expect(fs.readFileSync(path.resolve('app/sitemap.ts'), 'utf8')).toContain("'/legal/refunds'");
+    // the sitemap (and llms.txt) are built from lib/seo/public-pages
+    expect(publicPages().map((p) => p.path)).toContain('/legal/refunds');
     expect(LEGAL_DOCS).toContain('refunds');
   });
   it('renders in English and Arabic (TOC, anchors, last updated, version list)', async () => {

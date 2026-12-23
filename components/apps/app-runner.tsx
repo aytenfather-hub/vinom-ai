@@ -15,7 +15,8 @@ import { Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { refFromUrl, toInput } from '@/components/edit/media-utils';
 import { Link } from '@/i18n/navigation';
-import { toolBase } from '@/config/pricing';
+import { appFromCost } from '@/lib/catalog/tool-prices';
+import { useDisplayTable } from '@/lib/api/catalog-prices';
 import { appJob } from '@/lib/catalog/app-recipes';
 import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
@@ -38,6 +39,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
 
   // real data: the server runs the app's own model (one result a run) and prices it as that model
   const real = isRealData();
+  const table = useDisplayTable();
   const job = real ? appJob(app.slug, styleName, text.trim()) : null;
   const params = React.useMemo(() => ({
     app: app.slug, outputs: real ? 1 : outputs, style: styleName, kind: app.kind, aspectRatio: app.ratio,
@@ -63,7 +65,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
         <div className="min-w-0 flex-1">
           <div className="truncate t-label text-text">{name}</div>
           <div className="mt-0.5 flex items-center gap-2 t-caption text-text-muted">
-            <span>{t(`category.${app.category}`)}</span>·<span className="inline-flex items-center gap-1"><Credits value={g.quote?.total ?? toolBase['apps.run'].perUnit} className="text-ember-ink" /> / {t(real ? 'perRun' : 'perOutput')}</span>
+            <span>{t(`category.${app.category}`)}</span>·<span className="inline-flex items-center gap-1"><Credits value={g.quote?.total ?? appFromCost(app.slug, real, table)} className="text-ember-ink" /> / {t(real ? 'perRun' : 'perOutput')}</span>
           </div>
         </div>
       </div>

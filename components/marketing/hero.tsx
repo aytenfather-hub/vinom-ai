@@ -5,6 +5,10 @@ import { CursorGlow } from '@/components/motion/cursor-glow';
 import { SplitReveal } from '@/components/motion/reveal';
 import { QuickPrompt } from './quick-prompt';
 import { HeroWall } from './hero-wall';
+import { plans } from '@/config/plans';
+
+/** the free plan's daily credits (config/plans), never typed into the text */
+const FREE_DAILY = plans.find((p) => p.id === 'free')?.dailyFreeCredits ?? 0;
 
 export function HomeHero({ heroWall = false }: { heroWall?: boolean }) {
   const t = useTranslations('home.hero');
@@ -21,7 +25,7 @@ export function HomeHero({ heroWall = false }: { heroWall?: boolean }) {
         </SplitReveal>
         <p className="max-w-xl t-body-l text-text-muted">{t('subtitle')}</p>
         <QuickPrompt className="mt-2" />
-        <p className="t-caption text-text-muted">{t('trust')}</p>
+        <p className="t-caption text-text-muted">{t('trust', { n: FREE_DAILY })}</p>
       </div>
     </section>
   );

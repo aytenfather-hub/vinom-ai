@@ -39,19 +39,20 @@ export function ModelCover({ model, className, priority, sizes = MODEL_CARD_SIZE
   );
 }
 
-export function ModelPrice({ slug, className, withUnit = true }: { slug: string; className?: string; withUnit?: boolean }) {
+/** `perUnit`: the live price (lib/server/display-prices modelUnitPrices()); without it, the code table's. */
+export function ModelPrice({ slug, className, withUnit = true, perUnit }: { slug: string; className?: string; withUnit?: boolean; perUnit?: number }) {
   const t = useTranslations('models');
   const base = modelBase[slug];
   if (!base) return <span className={cn('t-caption text-text-muted', className)}>{t('comingSoon')}</span>;
   return (
     <span className={cn('inline-flex items-baseline gap-1.5', className)}>
-      <Credits value={base.perUnit} className="text-ember-ink" />
+      <Credits value={perUnit ?? base.perUnit} className="text-ember-ink" />
       {withUnit ? <span className="t-caption text-text-muted">{t(`unit.${base.unit}`)}</span> : null}
     </span>
   );
 }
 
-export function ModelCard({ model, className, priority }: { model: ModelDef; className?: string; priority?: boolean }) {
+export function ModelCard({ model, className, priority, perUnit }: { model: ModelDef; className?: string; priority?: boolean; perUnit?: number }) {
   const t = useTranslations('models');
   const locale = useLocale();
   const soon = !!model.comingSoon;
@@ -76,7 +77,7 @@ export function ModelCard({ model, className, priority }: { model: ModelDef; cla
             <span className="shrink-0 t-caption text-text-muted max-sm:hidden">{t(`kind.${model.kind}`)}</span>
           </div>
           <p className="line-clamp-2 t-caption text-text-muted">{l10n(model.description, locale)}</p>
-          <div className="mt-auto pt-2"><ModelPrice slug={model.slug} /></div>
+          <div className="mt-auto pt-2"><ModelPrice slug={model.slug} perUnit={perUnit} /></div>
         </div>
       </Link>
     </TiltCard>

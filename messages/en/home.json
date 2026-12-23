@@ -7,7 +7,7 @@
     "eyebrow": "Images · Video · Sound",
     "title": "Make it move",
     "subtitle": "Turn one idea into images, video and sound. Pick a model, see the cost in credits, then press Generate.",
-    "trust": "10 free credits every day · No card needed"
+    "trust": "{n} free credits every day · No card needed"
   },
   "prompt": {
     "label": "Describe what you want to create",

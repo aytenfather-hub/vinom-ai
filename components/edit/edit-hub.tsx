@@ -5,7 +5,8 @@ import { Icon } from '@/components/ui/icon';
 import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { editTools, getTool, type EditToolSlug } from '@/lib/catalog/tools';
-import { toolBase } from '@/config/pricing';
+import { editToolUnit } from '@/lib/catalog/tool-prices';
+import { displayTable } from '@/lib/server/display-prices';
 import { sampleImages, sampleVideos } from '@/lib/samples';
 import { l10n } from '@/lib/utils';
 import { checkerboard, editToolKind } from './tool-config';
@@ -29,6 +30,7 @@ const coverBefore: Partial<Record<EditToolSlug, string>> = { 'upscale-image': 'b
 
 export async function EditHub({ locale }: { locale: string }) {
   const t = await getTranslations('edit');
+  const { table } = await displayTable();
   const groups: { key: 'image' | 'video'; items: EditToolSlug[] }[] = [
     { key: 'image', items: editTools.filter((x) => editToolKind[x] === 'image') },
     { key: 'video', items: editTools.filter((x) => editToolKind[x] === 'video') },
@@ -46,7 +48,7 @@ export async function EditHub({ locale }: { locale: string }) {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {g.items.map((slug, i) => {
               const def = getTool(slug);
-              const tb = toolBase[`edit.${slug}`];
+              const tb = editToolUnit(slug, table);
               const isVideo = g.key === 'video';
               const cover = isVideo ? sampleVideos[i % sampleVideos.length].poster : sampleImages[[10, 3, 20, 8, 17][i % 5]].file;
               const after = coverAfter[slug];

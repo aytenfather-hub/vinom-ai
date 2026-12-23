@@ -13,14 +13,16 @@ import { ToolCard } from '@/components/marketing/tool-card';
 import { communityItems } from '@/components/marketing/community-masonry';
 import { getTool } from '@/lib/catalog/tools';
 import { sampleImages } from '@/lib/samples';
-import type { Quote } from '@/config/pricing';
+import { quote } from '@/config/pricing';
+import { DISPLAY_CTX } from '@/lib/catalog/tool-prices';
 import { duration, ease } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { CursorGlow } from './cursor-glow';
 import { EmberField, canRunEmbers } from './ember-field';
 import { SplitReveal } from './reveal';
 
-const DEMO_QUOTE: Quote = { tool: 'video.create', total: 30, providerUsd: 0.23, lines: [{ key: 'base', value: '✦ 6/second' }, { key: 'duration', value: '5s' }] };
+/** the button's price is a real quote() (Seedance 1 Lite, 5 s at 720p), not a typed number */
+const DEMO_QUOTE = quote('video.create', { model: 'seedance-1-lite', duration: 5, resolution: '720p' }, DISPLAY_CTX);
 
 function Demo({ id, children, onReplay, className }: { id: string; children: React.ReactNode; onReplay?: () => void; className?: string }) {
   const t = useTranslations('dev.motion');

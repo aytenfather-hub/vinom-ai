@@ -9,10 +9,12 @@ import { Skeleton } from '@/components/ui/card';
 import { DemoTag } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { Progress } from '@/components/ui/controls';
-import { toolBase } from '@/config/price-table';
+import { characterTrainCost } from '@/lib/catalog/tool-prices';
+import { useDisplayTable } from '@/lib/api/catalog-prices';
 import { CharacterStatus } from './parts';
 
 export function CharactersGrid() {
+  const table = useDisplayTable();
   const t = useTranslations('characters');
   const { data, isLoading, isError, refetch } = useCharacters();
 
@@ -46,7 +48,7 @@ export function CharactersGrid() {
             <span className="grid size-12 place-items-center rounded-full bg-surface-3 text-text transition-transform group-hover:scale-105"><Plus className="size-6" /></span>
             <span className="t-label text-text">{t('create')}</span>
             <span className="t-caption text-text-muted">{t('createHint')}</span>
-            <Credits value={toolBase['characters.train'].perUnit} className="text-ember-ink" />
+            <Credits value={characterTrainCost(table)} className="text-ember-ink" />
           </Link>
         </li>
         {isLoading

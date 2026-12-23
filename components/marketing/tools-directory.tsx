@@ -3,11 +3,11 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { ToolCard } from '@/components/marketing/tool-card';
 import { Reveal } from '@/components/motion/reveal';
-import { toolsByCategory, tools } from '@/lib/catalog/tools';
+import { TOOL_CATEGORY_ORDER, toolsByCategory, tools } from '@/lib/catalog/tools';
 import type { ToolCategory } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-export const TOOL_CATEGORIES: ToolCategory[] = ['video', 'image', 'audio', 'edit'];
+export const TOOL_CATEGORIES: ToolCategory[] = TOOL_CATEGORY_ORDER;
 
 /** Category chips (links). Active = surface-3 chip + ember underline. */
 export function ToolCategoryNav({ active }: { active: ToolCategory | 'all' }) {
@@ -38,15 +38,16 @@ export function ToolCategoryNav({ active }: { active: ToolCategory | 'all' }) {
   );
 }
 
-export function ToolGrid({ category }: { category: ToolCategory }) {
+/** `prices`: live "from" prices by tool slug (lib/server/display-prices toolPrices()). */
+export function ToolGrid({ category, prices }: { category: ToolCategory; prices?: Record<string, number> }) {
   return (
     <Reveal className="grid gap-4 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" stagger={0.05}>
-      {toolsByCategory(category).map((tool) => <ToolCard key={tool.slug} tool={tool} />)}
+      {toolsByCategory(category).map((tool) => <ToolCard key={tool.slug} tool={tool} cost={prices?.[tool.slug]} />)}
     </Reveal>
   );
 }
 
-export function ToolCategorySection({ category, withLink = true }: { category: ToolCategory; withLink?: boolean }) {
+export function ToolCategorySection({ category, withLink = true, prices }: { category: ToolCategory; withLink?: boolean; prices?: Record<string, number> }) {
   const t = useTranslations('tools');
   const cat = t(`cat.${category}`);
   return (
@@ -64,7 +65,7 @@ export function ToolCategorySection({ category, withLink = true }: { category: T
           </Link>
         ) : null}
       </div>
-      <ToolGrid category={category} />
+      <ToolGrid category={category} prices={prices} />
     </section>
   );
 }

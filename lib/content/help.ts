@@ -1,4 +1,16 @@
 import type { L10n } from '@/lib/types';
+import { plans } from '@/config/plans';
+import { quote } from '@/config/pricing';
+import { DISPLAY_CTX } from '@/lib/catalog/tool-prices';
+
+// Every credit and plan number below comes from config/plans and quote(): none is typed into the text.
+const plan = (id: string) => plans.find((x) => x.id === id)!;
+const n = (x: number) => x.toLocaleString('en-US');
+const FREE_DAILY = n(plan('free').dailyFreeCredits ?? 0);
+const MONTHLY = (id: string) => n(plan(id).monthlyCredits);
+/** the image studio's own first run: FLUX Schnell, one image at 1K */
+const IMAGE_EXAMPLE = quote('image.create', { model: 'flux-schnell', resolution: '1K', numImages: 1 }, DISPLAY_CTX).total;
+const YEARLY_SAVING = Math.round(Math.min(...plans.filter((x) => x.priceMonthly > 0).map((x) => (1 - x.priceYearly / x.priceMonthly) * 100)));
 
 /** Help center content (bilingual). UI chrome strings live in messages/{locale}/help.json. */
 
@@ -44,7 +56,7 @@ export const helpArticles: HelpArticle[] = [
         ['Go to Image from the top bar (or press ⌘K and type “image”).', 'ادخل «صورة» من الشريط العلوي (أو اضغط ⌘K واكتب «صورة»).'],
         ['Describe the picture: subject, place, light and mood. Example: “a coffee cup on a sunny balcony in Jeddah, warm morning light”.', 'صف الصورة: العنصر، المكان، الإضاءة والجو. مثال: «فنجان قهوة على بلكونة مشمسة في جدة، ضوء صباحي دافئ».'],
         ['Pick an aspect ratio — 1:1 for posts, 9:16 for stories and Reels, 16:9 for YouTube.', 'اختر الأبعاد — 1:1 للمنشورات، 9:16 للستوري والريلز، 16:9 ليوتيوب.'],
-        ['Check the price on the button (for example “Generate ✦ 4”) and press it.', 'راجع السعر على الزر (مثلاً «توليد ✦ 4») واضغطه.'],
+        [`Check the price on the button (for example “Generate ✦ ${IMAGE_EXAMPLE}”) and press it.`, `راجع السعر على الزر (مثلاً «توليد ✦ ${IMAGE_EXAMPLE}») واضغطه.`],
         ['Your result appears on the right. Hover it to download, favourite, upscale or animate it into a video.', 'تظهر النتيجة على اليمين. مرّر عليها لتنزيلها أو تفضيلها أو رفع دقتها أو تحويلها إلى فيديو.'],
       ),
       note('Not happy with it? Press Rerun to try again with the same settings, or tap Enhance to let VINOM rewrite your prompt with more detail.',
@@ -85,8 +97,8 @@ export const helpArticles: HelpArticle[] = [
         'الرصيد، ويظهر برمز الشرارة ✦، هو ما تدفع به مقابل كل ما تولّده: الصور، وثواني الفيديو، والصوت، والتعديلات. رصيد واحد يعمل في كل الاستوديوهات.'),
       h('Ways to get credits', 'طرق الحصول على الرصيد'),
       ul(
-        ['Free plan: 10 credits every day, added the first time you open VINOM that day.', 'الباقة المجانية: 10 نقاط كل يوم، تُضاف أول مرة تفتح فيها ڤينوم في ذلك اليوم.'],
-        ['Paid plans: a monthly allowance — 300 on Basic, 1,200 on Pro, 4,000 on Ultimate and 12,000 on Business.', 'الباقات المدفوعة: رصيد شهري — 300 في الأساسية، و1,200 في الاحترافية، و4,000 في المتكاملة، و12,000 في باقة الأعمال.'],
+        [`Free plan: ${FREE_DAILY} credits every day, added the first time you open VINOM that day.`, `الباقة المجانية: ${FREE_DAILY} نقاط كل يوم، تُضاف أول مرة تفتح فيها ڤينوم في ذلك اليوم.`],
+        [`Paid plans: a monthly allowance — ${MONTHLY('basic')} on Basic, ${MONTHLY('pro')} on Pro, ${MONTHLY('ultimate')} on Ultimate and ${MONTHLY('business')} on Business.`, `الباقات المدفوعة: رصيد شهري — ${MONTHLY('basic')} في الأساسية، و${MONTHLY('pro')} في الاحترافية، و${MONTHLY('ultimate')} في المتكاملة، و${MONTHLY('business')} في باقة الأعمال.`],
         ['Top-up packs: buy extra credits any time, without changing your plan.', 'باقات الشحن: اشترِ رصيداً إضافياً في أي وقت دون تغيير باقتك.'],
         ['Bonuses: the welcome gift and referral rewards.', 'المكافآت: هدية الترحيب ومكافآت دعوة الأصدقاء.'],
       ),
@@ -144,14 +156,14 @@ export const helpArticles: HelpArticle[] = [
     updated: '2026-11-28', minutes: 3,
     body: [
       ul(
-        ['Free — 10 daily credits, up to 720p, watermark, personal use only.', 'المجانية — 10 نقاط يومياً، حتى 720p، مع علامة مائية، للاستخدام الشخصي فقط.'],
-        ['Basic — 300 credits a month, 1080p, no watermark, commercial use.', 'الأساسية — 300 نقطة شهرياً، دقة 1080p، بلا علامة مائية، مع الاستخدام التجاري.'],
-        ['Pro — 1,200 credits, 4 jobs at once and faster queues. Our most popular plan.', 'الاحترافية — 1,200 نقطة، و4 عمليات في نفس الوقت، وطابور أسرع. الباقة الأكثر طلباً.'],
-        ['Ultimate — 4,000 credits, 4K output and 8 jobs at once.', 'المتكاملة — 4,000 نقطة، ودقة 4K، و8 عمليات في نفس الوقت.'],
-        ['Business — 12,000 shared credits, 10 seats, invoices and team controls.', 'الأعمال — 12,000 نقطة مشتركة، و10 مقاعد، وفواتير، وصلاحيات للفريق.'],
+        [`Free — ${FREE_DAILY} daily credits, up to ${plan('free').maxResolution}, watermark, personal use only.`, `المجانية — ${FREE_DAILY} نقاط يومياً، حتى ${plan('free').maxResolution}، مع علامة مائية، للاستخدام الشخصي فقط.`],
+        [`Basic — ${MONTHLY('basic')} credits a month, ${plan('basic').maxResolution}, no watermark, commercial use.`, `الأساسية — ${MONTHLY('basic')} نقطة شهرياً، دقة ${plan('basic').maxResolution}، بلا علامة مائية، مع الاستخدام التجاري.`],
+        [`Pro — ${MONTHLY('pro')} credits, ${plan('pro').concurrency} jobs at once and faster queues. Our most popular plan.`, `الاحترافية — ${MONTHLY('pro')} نقطة، و${plan('pro').concurrency} عمليات في نفس الوقت، وطابور أسرع. الباقة الأكثر طلباً.`],
+        [`Ultimate — ${MONTHLY('ultimate')} credits, ${plan('ultimate').maxResolution} output and ${plan('ultimate').concurrency} jobs at once.`, `المتكاملة — ${MONTHLY('ultimate')} نقطة، ودقة ${plan('ultimate').maxResolution}، و${plan('ultimate').concurrency} عمليات في نفس الوقت.`],
+        [`Business — ${MONTHLY('business')} shared credits, ${plan('business').teamSeats} seats, invoices and team controls.`, `الأعمال — ${MONTHLY('business')} نقطة مشتركة، و${plan('business').teamSeats} مقاعد، وفواتير، وصلاحيات للفريق.`],
       ),
-      p('Paying yearly saves about 20%. You can switch plans at any time from Settings → Billing.',
-        'الدفع السنوي يوفّر قرابة 20%. وتقدر تغيّر باقتك في أي وقت من الإعدادات ← الفوترة.'),
+      p(`Paying yearly saves about ${YEARLY_SAVING}%. You can switch plans at any time from Settings → Billing.`,
+        `الدفع السنوي يوفّر قرابة ${YEARLY_SAVING}%. وتقدر تغيّر باقتك في أي وقت من الإعدادات ← الفوترة.`),
     ],
     related: ['change-or-cancel-plan', 'what-are-credits', 'top-up-packs'],
   },

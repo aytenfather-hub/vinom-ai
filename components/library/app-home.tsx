@@ -17,6 +17,9 @@ import { FailedTile, PendingTile, genCaption } from '@/components/studio/result-
 import { useExplore, useGenerations, useMe } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
 import { tools } from '@/lib/catalog/tools';
+import { toolFromCost } from '@/lib/catalog/tool-prices';
+import { useCatalog } from '@/lib/api/catalog';
+import { catalogOpen } from '@/lib/api/catalog-prices';
 import { cn, fmtRelative, l10n } from '@/lib/utils';
 import { fadeUp, stagger } from '@/lib/motion';
 import type { Generation } from '@/lib/types';
@@ -117,6 +120,7 @@ function LowCreditBanner() {
 function FeaturedTools() {
   const t = useTranslations('app');
   const locale = useLocale();
+  const cat = useCatalog();
   const featured = React.useMemo(() => {
     const tagged = tools.filter((x) => x.tags?.includes('popular') || x.tags?.includes('new'));
     return [...tagged, ...tools.filter((x) => !tagged.includes(x))].slice(0, 10);
@@ -137,7 +141,7 @@ function FeaturedTools() {
             <div className="p-3">
               <p className="truncate t-label text-text">{l10n(tool.name, locale)}</p>
               <p className="mt-0.5 line-clamp-2 min-h-[2.6em] t-caption text-text-muted">{l10n(tool.description, locale)}</p>
-              <p className="mt-2 flex items-center gap-1.5 t-caption text-text-muted">{t('featured.from')} <Credits value={tool.fromCost} className="text-ember-ink" /></p>
+              <p className="mt-2 flex items-center gap-1.5 t-caption text-text-muted">{t('featured.from')} <Credits value={cat.data ? toolFromCost(tool.slug, cat.data.table, catalogOpen(cat.data)) : tool.fromCost} className="text-ember-ink" /></p>
             </div>
           </Link>
         ))}

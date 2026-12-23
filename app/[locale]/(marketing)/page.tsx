@@ -18,6 +18,7 @@ import { FIRST_MODELS } from './home-config';
 import { activeModels } from '@/lib/catalog/models';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
+import { modelUnitPrices } from '@/lib/server/display-prices';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -32,6 +33,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = await getTranslations('home');
   const models = activeModels().sort((a, b) => a.order - b.order);
+  const unit = await modelUnitPrices();
   const steps = t.raw('how.steps') as { title: string; body: string }[];
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   // read on the server so the wall is in the first HTML (its tiles are found at once, not after the catalog call)
@@ -54,7 +56,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <Reveal className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:scroll-px-6 md:px-6" stagger={0.05}>
           {models.slice(0, FIRST_MODELS).map((m) => (
             <div key={m.slug} className="w-[260px] shrink-0 snap-start md:w-[300px]">
-              <ModelCard model={m} />
+              <ModelCard model={m} perUnit={unit[m.slug]} />
             </div>
           ))}
           {/* the rest of the row is off-screen sideways: fetched from the server after the page settles (not in the first HTML) */}

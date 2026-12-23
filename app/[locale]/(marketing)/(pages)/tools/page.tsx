@@ -6,6 +6,10 @@ import { ProductAdFeature } from '@/components/apps/product-ad-feature';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
 import { TOOL_CATEGORIES, ToolCategoryNav, ToolCategorySection } from '@/components/marketing/tools-directory';
+import { toolPrices } from '@/lib/server/display-prices';
+
+/** prices come from the live price table: re-read every 5 minutes */
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -17,6 +21,7 @@ export default async function ToolsPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('tools');
+  const prices = await toolPrices();
   const showAd = isRealData() ? await featureOn('apps.product_ad').catch(() => false) : false;
   return (
     <Section className="pt-12 md:pt-16">
@@ -24,7 +29,7 @@ export default async function ToolsPage({ params }: { params: Promise<{ locale: 
       <ToolCategoryNav active="all" />
       {showAd ? <ProductAdFeature className="mb-16" /> : null}
       <div className="flex flex-col gap-16 md:gap-20">
-        {TOOL_CATEGORIES.map((c) => <ToolCategorySection key={c} category={c} />)}
+        {TOOL_CATEGORIES.map((c) => <ToolCategorySection key={c} category={c} prices={prices} />)}
       </div>
       <p className="mt-12 t-caption text-text-muted">{t('costNote')}</p>
     </Section>
