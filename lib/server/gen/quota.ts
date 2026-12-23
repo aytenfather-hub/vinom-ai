@@ -2,7 +2,7 @@ import 'server-only';
 import { serverSecret } from '@/lib/env';
 import { createServiceClient } from '@/lib/supabase/admin';
 import type { Json } from '@/lib/supabase/types';
-import { estimateElevenCredits, parseElevenSubscription, PAUSE_BELOW, type ElevenQuota } from './quota-math';
+import { estimateElevenCredits, lowCreditsFloor, parseElevenSubscription, PAUSE_BELOW, type ElevenQuota } from './quota-math';
 
 export { estimateElevenCredits, PAUSE_BELOW, type ElevenQuota } from './quota-math';
 
@@ -13,6 +13,7 @@ export { estimateElevenCredits, PAUSE_BELOW, type ElevenQuota } from './quota-ma
  * before an audio job when the snapshot is more than a minute old.
  *
  *   ≥ app_settings elevenlabs.alert_pct (80) → one warning alert per billing cycle (emailed to the admin)
+ *   < app_settings elevenlabs.alert_remaining (8,000) credits left → one warning alert per billing cycle (emailed)
  *   < PAUSE_BELOW credits left              → one critical alert; audio models pause by themselves, the user sees
  *                                              a friendly message and no ✦ are held or charged
  *
@@ -51,6 +52,15 @@ async function alertFor(q: ElevenQuota) {
       p_kind: 'provider_quota_exhausted', p_severity: 'critical',
       p_title: `ElevenLabs credits used up (${fmt(q.used)} / ${fmt(q.limit)}): audio models are paused until ${q.resetAt?.slice(0, 10) ?? 'the plan renews'}`,
       p_details: details, p_dedupe: `elevenlabs_quota_out:${cycle}`,
+    });
+  }
+  const { data: floor } = await sb.rpc('setting_numeric', { p_key: 'elevenlabs.alert_remaining' });
+  const minLeft = lowCreditsFloor(floor);
+  if (q.remaining !== null && q.remaining < minLeft) {
+    await sb.rpc('raise_admin_alert', {
+      p_kind: 'provider_quota_low', p_severity: 'warning',
+      p_title: `ElevenLabs: only ${fmt(q.remaining)} credits left (under ${fmt(minLeft)}). Renews ${q.resetAt?.slice(0, 10) ?? 'with the plan'}`,
+      p_details: details, p_dedupe: `elevenlabs_quota_low:${cycle}`,
     });
   }
   const { data: pct } = await sb.rpc('setting_numeric', { p_key: 'elevenlabs.alert_pct' });
