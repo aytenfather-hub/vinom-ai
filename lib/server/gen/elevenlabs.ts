@@ -31,6 +31,27 @@ export const VOICE_MAP: Record<string, string> = {
   leo: 'nPczCjzI2devNBz1zQrb', // Brian
   maya: '9BWtsMINqrJLrRacOk9x', // Aria
   theo: 'IKne3meq5aSn9XLyUdCD', // Charlie
+  // The 20 VINOM voices (owner-approved 2026-12-23): Voice Library voices used by id, no account slot needed
+  'vn-hamdan': 'WcswLmU3iGeMrhxfWXKN', // Yousuf, Emirati narrator
+  'vn-reem': 'aMmeBf0lzDYlouyfqNjh', // Maryam E, Saudi
+  'vn-ziad': 'IES4nrmZdUBHByLBde0P', // Haytham, Egyptian
+  'vn-hana': 'xPcC3nehhziQaOrIeAwv', // Ghozlan, Egyptian
+  'vn-leen': 'rFDdsCQRZCUL8cPOWtnP', // Ghaida, Syrian
+  'vn-rami': 'pIPrJAPlpTZzoh1Pzjgr', // Yazan, Syrian
+  'vn-tariq': 'xvhpbk8otnNHtT3fjCpr', // Omar, MSA
+  'vn-rana': 'EUojVLG1QfxaqqH4ce6s', // Razan, MSA
+  'vn-bader': 'G1QUjBCuRBbLbAmYlTgl', // Abu Salem, Kuwaiti
+  'vn-othman': 'M3ZGcbdKKXYQ6BDynqyp', // Mohamed Abakar, Sudanese
+  'vn-marcus': 'EkK5I93UQWFDigLMpZcX', // James, American
+  'vn-eleanor': 'NtS6nEHDYMQC9QczMQuq', // Katherine, British
+  'vn-chloe': 'r1KmysJdVYZjJCm4mL3b', // Jessica, American
+  'vn-kai': 'DYkrAHD8iwork3YSUBbs', // Tom, Australian
+  'vn-nathan': 'MFZUKuGQUsGJPQjTS4wC', // Jon, American
+  'vn-edward': 'j9jfwdrw7BRfcR43Qohk', // Frederick Surrey, British
+  'vn-claire': 'WZlYpi1yf6zJhNWXih74', // Hope, American
+  'vn-tyler': 's3TPKV1kjDlVtZbl4Ksh', // Adam, American
+  'vn-isla': 'O4fnkotIypvedJqBp4yb', // Alexis Lancaster, British
+  'vn-graham': 'ZthjuvLPty3kTMaNKVKb', // Peter, American
 };
 
 function key() {

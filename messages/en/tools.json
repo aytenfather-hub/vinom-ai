@@ -21,6 +21,12 @@
     "audio": "Voices (including Arabic dialects), music, sound effects and dubbing.",
     "edit": "Upscale, clean up, relight and expand what you already have."
   },
+  "voices": {
+    "title": "VINOM voices",
+    "subtitle": "20 hand-picked voices: 10 in Arabic dialects and 10 in English. Hear each one here, then use it in the audio studio.",
+    "cta": "Try the voices in the studio",
+    "note": "The samples are real results from the platform. The portraits are illustrations of invented characters, not real people."
+  },
   "tags": { "new": "New", "popular": "Popular", "pro": "Pro" },
   "costNote": "“From” prices are the minimum for the cheapest settings. The exact cost is shown on the Generate button."
 }

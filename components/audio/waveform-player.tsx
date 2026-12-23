@@ -17,7 +17,7 @@ export function waveBars(seed: string, n: number) {
 
 /** Only one player plays at a time across the page. */
 const ACTIVE = new Set<HTMLAudioElement>();
-function claim(a: HTMLAudioElement) { ACTIVE.forEach((x) => { if (x !== a) x.pause(); }); ACTIVE.add(a); }
+export function claim(a: HTMLAudioElement) { ACTIVE.forEach((x) => { if (x !== a) x.pause(); }); ACTIVE.add(a); }
 
 /**
  * Waveform-style audio player: play/pause, click/drag or arrow keys to seek, elapsed / total in mono.
