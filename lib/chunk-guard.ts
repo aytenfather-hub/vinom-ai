@@ -21,10 +21,10 @@ background:radial-gradient(70% 50% at 50% 0%,rgba(255,74,28,.20),transparent 70%
 outline:none;color:#F3EFE6;font-family:'VINOM Guard Body',system-ui,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
 .c{max-width:520px;width:100%;display:flex;flex-direction:column;align-items:center}
 .m{filter:drop-shadow(0 16px 48px rgba(255,74,28,.35));line-height:0}
-h1{margin:32px 0 12px;text-wrap:balance;font:700 clamp(24px,6.2vw,34px)/${ar ? '1.45' : '1.2'} 'VINOM Guard Display',system-ui,sans-serif;letter-spacing:${ar ? '0' : '-.01em'};color:#F3EFE6}
+h1{margin:32px 0 12px;text-wrap:balance;font:800 clamp(24px,6.2vw,34px)/${ar ? '1.45' : '1.15'} 'VINOM Guard Display',system-ui,sans-serif;letter-spacing:${ar ? '0' : '-.01em'};${ar ? '' : 'text-transform:uppercase;'}color:#F3EFE6}
 p{margin:0;text-wrap:balance;font-size:17px;line-height:1.7;color:#A39DAE;max-width:400px}
 button{margin-top:32px;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 32px;border:0;border-radius:999px;
-background:#FF4A1C;color:#0B0A0F;font:700 16px/1 'VINOM Guard Display',system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 32px rgba(255,74,28,.30);transition:transform .15s,box-shadow .15s}
+background:#FF4A1C;color:#0B0A0F;font:700 16px/1 'VINOM Guard Label',system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 32px rgba(255,74,28,.30);transition:transform .15s,box-shadow .15s}
 button:hover{transform:translateY(-1px);box-shadow:0 14px 40px rgba(255,74,28,.40)}
 button:focus-visible,a:focus-visible{outline:2px solid #F3EFE6;outline-offset:3px}
 button svg{flex:none}
@@ -39,7 +39,7 @@ export function chunkGuardScript(locale: string): string {
   const c = GUARD_COPY[l];
   const f = GUARD_FONTS[l];
   const subject = l === 'ar' ? 'الصفحة ما اكتمل تحميلها' : 'A page did not finish loading';
-  const fontFaces = `@font-face{font-family:'VINOM Guard Display';font-weight:700;font-display:block;src:url(data:font/woff2;base64,${f.display}) format('woff2')}@font-face{font-family:'VINOM Guard Body';font-weight:400;font-display:block;src:url(data:font/woff2;base64,${f.body}) format('woff2')}`;
+  const fontFaces = `@font-face{font-family:'VINOM Guard Display';font-weight:800;font-display:block;src:url(data:font/woff2;base64,${f.display}) format('woff2')}@font-face{font-family:'VINOM Guard Label';font-weight:700;font-display:block;src:url(data:font/woff2;base64,${f.label}) format('woff2')}@font-face{font-family:'VINOM Guard Body';font-weight:400;font-display:block;src:url(data:font/woff2;base64,${f.body}) format('woff2')}`;
   const html = `<div class="w" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d" dir="${l === 'ar' ? 'rtl' : 'ltr'}" lang="${l}"><div class="c"><div class="m">${MARK}</div><h1 id="t">${c.title}</h1><p id="d">${c.body}</p><button type="button">${RELOAD}<span>${c.button}</span></button><a href="mailto:info@vinomai.com?subject=${encodeURIComponent(subject)}">${c.contact}</a></div></div>`;
   const J = JSON.stringify;
   return `(function(){try{

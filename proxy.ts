@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { isRealData, supabasePublic } from './lib/env';
 import { forwardedClientHeaders } from './lib/supabase/forward';
 import { canonicalLinkHeader, isIndexableHost, SITE_ORIGIN } from './lib/seo/index-policy';
+import { isVerificationFetcher, verificationHtml } from '@/config/site-verification';
 import { legacyTarget } from './config/legacy-paths';
 import { preferredLocale } from './lib/preferred-locale';
 
@@ -99,6 +100,18 @@ export default async function proxy(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = oldPath;
     return noStaleHtml(seo(req, NextResponse.redirect(url, 301)));
+  }
+  if (req.nextUrl.pathname === '/') {
+    // Search Console reads the home page's <head>; "/" only redirects, so Google's checker gets a page with the tag here
+    if (isVerificationFetcher(req.headers.get('user-agent'))) {
+      // never stored: the CDN must not hand this page to visitors in place of the redirect
+      const page = new NextResponse(verificationHtml(`/${localeOf(req)}`), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      const res = noStaleHtml(seo(req, page));
+      res.headers.set('Cache-Control', 'no-store, max-age=0');
+      res.headers.set('CDN-Cache-Control', 'no-store');
+      res.headers.set('Vary', 'User-Agent, Accept-Language, Cookie');
+      return res;
+    }
   }
   return noStaleHtml(seo(req, await route(req)));
 }

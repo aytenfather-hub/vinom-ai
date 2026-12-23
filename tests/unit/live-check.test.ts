@@ -72,6 +72,7 @@ describe('chunk guard (never a blank page)', () => {
     expect(js).toContain(GUARD_FONTS[l as 'ar' | 'en'].display); // VINOM's own font travels inside the page
     expect(js).toContain('info@vinomai.com');
     expect(js.replace(/data:font\/woff2;base64,[A-Za-z0-9+/=]+/g, '')).not.toMatch(/=>|\bconst\b|\blet\b/); // ES5
-    expect(js.length).toBeLessThan(l === 'ar' ? 22000 : 14000); // ~10 KB of fonts for Arabic, ~5 KB English (base64)
+    expect(js.length).toBeLessThan(l === 'ar' ? 36000 : 17000); // the site's own fonts, cut to this screen's letters: ~20 KB Arabic (Plex Arabic text), ~8 KB English
+    for (const face of ['Guard Display', 'Guard Label', 'Guard Body']) expect(js).toContain(face);
   });
 });

@@ -66,3 +66,15 @@ describe('structured data', () => {
     expect(jsonLdHtml({ x: '</script>' })).not.toContain('</script>');
   });
 });
+
+describe('Search Console', () => {
+  it('the verification tag has Google’s value by default and is on "/" itself', async () => {
+    const { GOOGLE_SITE_VERIFICATION, verificationHtml, isVerificationFetcher } = await import('@/config/site-verification');
+    expect(GOOGLE_SITE_VERIFICATION).toBe('HskOgGN8FLdhfjQH-_Ht7ADpbaftMN7KYGsR0JlC-7M');
+    expect(verificationHtml('/ar')).toContain('<meta name="google-site-verification" content="HskOgGN8FLdhfjQH-_Ht7ADpbaftMN7KYGsR0JlC-7M">');
+    expect(isVerificationFetcher('Mozilla/5.0 (compatible; Google-Site-Verification/1.0)')).toBe(true);
+    expect(isVerificationFetcher('Mozilla/5.0 Chrome/124')).toBe(false);
+    const layout = fs.readFileSync(path.join(process.cwd(), 'app/[locale]/layout.tsx'), 'utf8');
+    expect(layout).toMatch(/verification: \{ google: GOOGLE_SITE_VERIFICATION \}/);
+  });
+});
