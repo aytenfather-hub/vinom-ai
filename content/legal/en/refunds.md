@@ -4,7 +4,7 @@
 
 This Refund Policy explains when you can get your money back for purchases on VINOM, operated by **Rival Shop Ltd** (trading as VINOM). It forms part of our [Terms of Service](/legal/terms) and gives more detail on sections 7 and 8 of those Terms. Words such as "Consumer", "Business User", "Credits" and "Account" have the meaning given in the Terms.
 
-> **In short:** If you are a Consumer, you can cancel a credit pack or your first subscription within 14 days for a full refund, as long as you have not used any Credits from it. Your right to cancel ends once you start using those Credits. Renewals and Business User purchases are not refundable unless something is wrong on our side. Failed generations are refunded in Credits automatically. Your legal rights are never affected.
+> **In short:** You can cancel a credit pack, a subscription or a subscription renewal within 14 days for a full refund, as long as you have not used any Credits from it. Once you use any of those Credits, that purchase is no longer refundable unless something is wrong on our side. Cancelling a subscription stops the next renewal; it does not refund the current period. Failed generations are refunded in Credits automatically. Your legal rights are never affected.
 
 ---
 
@@ -30,15 +30,17 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 ## 3. Subscriptions
 
-3.1 **First subscription.** The 14-day rule in section 2 applies to your first subscription: if you are a Consumer and have not used any Credits from it within 14 days, you receive a full refund.
+3.1 **First subscription.** If you have not used any Credits from your first subscription period, you can cancel within 14 days of buying it and receive a full refund. For Consumers, this is the right in section 2.
 
-3.2 **Renewals.** Monthly and yearly renewals are **not refundable**, except where the Service is faulty or we made an error, or where the law requires otherwise. For yearly plans we remind you before each renewal, so you have time to cancel.
+3.2 **Renewals.** The same rule applies to every monthly and yearly renewal: if you ask us within **14 days of the renewal date** and you have not used any Credits from the renewed period, you receive a **full refund**, the renewed period is cancelled and its Credits are removed. Once you use any Credits from the renewed period, that renewal is **not refundable**, except where the Service is faulty or we made an error, or where the law requires otherwise. For yearly plans we remind you before each renewal, so you have time to cancel.
 
 3.3 **Cancel at any time.** You can cancel a subscription at any time from Account → Billing. Cancelling **stops the next renewal**. Your plan, and the Credits of the current period, stay available until the end of the period you have paid for. Cancelling does not by itself refund the current period, except as set out in this policy.
 
 ## 4. Business Users
 
-4.1 Purchases by Business Users are **not refundable**, except where the Service is faulty or there is an error on our side, or as required by law or by our payment provider.
+4.1 Business Users get the same refund as Consumers: if you ask within **14 days** of a purchase, your first subscription or a renewal and you have not used any Credits from it, you receive a **full refund**. Once you use any of those Credits, that purchase is **not refundable**, except where the Service is faulty or there is an error on our side, or as required by law or by our payment provider.
+
+4.2 For Business Users this is a promise under this policy. The statutory rights in sections 2 and 9 apply to Consumers only.
 
 ## 5. Failed generations and problems with the Service
 

@@ -118,9 +118,8 @@ We confirm your consent and acknowledgement in your order confirmation email.
 ## 8. Refunds (all users)
 
 8.1 **Refund Policy.** Our [Refund Policy](/legal/refunds) forms part of these Terms and explains how refunds work in practice. In summary:
-- **Consumers, first purchase or first subscription:** the 14-day right to cancel in section 7 applies. If you have not used any Credits from that purchase or subscription period within the 14 days, you receive a full refund.
-- **Subscription renewals (monthly or yearly):** not refundable, except where the Service is faulty or we made an error, or where the law requires otherwise.
-- **Business Users:** purchases are not refundable, except where the Service is faulty or we made an error, or as required by law or by our payment provider.
+- **Unused purchases (all users):** if you ask within 14 days of a Credit purchase, your first subscription or a renewal (monthly or yearly) and you have not used any Credits from it, you receive a full refund. For Consumers, this includes the 14-day right to cancel in section 7.
+- **Used Credits:** once you use any Credits from a purchase or subscription period, it is not refundable, except where the Service is faulty or we made an error, or where the law requires otherwise.
 - **Failed generations:** if a generation fails because of us or our provider, the Credits are returned to your Account automatically (see 5.3).
 - **Service problems:** if a serious and prolonged problem with the Service prevents you from using what you paid for, contact us and we will offer a fair remedy, such as restored Credits, an extension, or a partial refund.
 

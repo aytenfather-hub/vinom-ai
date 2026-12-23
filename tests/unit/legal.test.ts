@@ -58,7 +58,7 @@ describe('legal texts', () => {
       expect(ar.sections.map((s) => s.id)).toEqual(en.sections.map((s) => s.id));
       const ids = (p: typeof en) => p.sections.flatMap((s) => s.blocks).flatMap((b) => (b.t === 'p' && b.id ? [b.id] : []));
       expect(ids(ar)).toEqual(ids(en));
-      expect(en.updated).toBe('20 December 2026');
+      expect(en.updated).toBe('23 December 2026');
     }
     expect(parseLegal(LEGAL_TEXTS.en.terms).sections).toHaveLength(21);
   });
@@ -122,7 +122,7 @@ describe('refund policy', () => {
     expect(en).toContain('<h1 class="t-display-l">Refund Policy</h1>');
     expect(en).toContain('id="s2"');
     expect(en).toContain('id="c2-3"');
-    expect(en).toContain('20 December 2026');
+    expect(en).toContain('23 December 2026');
     expect(en).toContain('data-testid="legal-versions"');
     expect(en).toContain(`href="/en/legal/refunds/v/${LEGAL_VERSION}"`);
     expect(en).toContain('href="/ar/legal/refunds"');
@@ -232,5 +232,23 @@ describe('cookie consent', () => {
   it('asks again after 6 months', () => {
     const old = Date.now() - (CONSENT_MAX_AGE + 60) * 1000;
     expect(parseConsent(serializeConsent({ analytics: true }, old))).toBeNull();
+  });
+});
+
+describe('refund policy 2026-12-23: 14 days, unused credits, same rule for renewals and business users', () => {
+  it('says it in English and Arabic, in the policy and in the Terms summary', () => {
+    const en = LEGAL_TEXTS.en.refunds; const ar = LEGAL_TEXTS.ar.refunds;
+    expect(en).toContain('14 days of the renewal date');
+    expect(en).toContain('Business Users get the same refund as Consumers');
+    expect(en).not.toContain('Monthly and yearly renewals are **not refundable**');
+    expect(ar).toContain('14 يوماً من تاريخ التجديد');
+    expect(ar).toContain('يحصل المستخدمون التجاريون على الاسترداد نفسه');
+    expect(LEGAL_TEXTS.en.terms).toContain('Unused purchases (all users)');
+    expect(LEGAL_TEXTS.ar.terms).toContain('المشتريات غير المستخدمة (جميع المستخدمين)');
+    expect(LEGAL_TEXTS.en.terms).not.toContain('Subscription renewals (monthly or yearly):** not refundable');
+  });
+  it('the older version stays frozen as published', () => {
+    expect(LEGAL_ARCHIVE['2026-12-20'].en.refunds).toContain('Monthly and yearly renewals are **not refundable**');
+    expect(LEGAL_ARCHIVE['2026-12-20'].en.refunds).toContain('20 December 2026');
   });
 });
