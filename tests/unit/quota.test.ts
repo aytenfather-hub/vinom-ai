@@ -11,6 +11,12 @@ describe('ElevenLabs quota', () => {
     expect(q.checkedAt).toBe(now.toISOString());
   });
 
+  it('reads the voice slots and cloning rights (for the voice library)', () => {
+    const q = parseElevenSubscription({ voice_limit: 10, voice_slots_used: 3, can_use_instant_voice_cloning: true, can_use_professional_voice_cloning: false }, now);
+    expect(q).toMatchObject({ voiceSlots: 10, voiceSlotsUsed: 3, canCloneInstant: true, canCloneProfessional: false });
+    expect(parseElevenSubscription({}, now)).toMatchObject({ voiceSlots: null, voiceSlotsUsed: null, canCloneInstant: null });
+  });
+
   it('is exhausted when fewer than PAUSE_BELOW credits are left', () => {
     expect(parseElevenSubscription({ character_count: 30_000 - PAUSE_BELOW + 1, character_limit: 30_000 }, now).exhausted).toBe(true);
     expect(parseElevenSubscription({ character_count: 30_000 - PAUSE_BELOW, character_limit: 30_000 }, now).exhausted).toBe(false);

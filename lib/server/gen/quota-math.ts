@@ -13,6 +13,10 @@ export interface ElevenQuota {
   exhaustedUntil?: string; // set when a job hit the limit mid-way (numbers unknown)
   checkedAt: string | null;
   error?: string; // 'missing_permission' | 'http_500' | 'network'
+  voiceSlots?: number | null; // custom voices the plan allows (voice_limit)
+  voiceSlotsUsed?: number | null; // voice_slots_used
+  canCloneInstant?: boolean | null; // can_use_instant_voice_cloning
+  canCloneProfessional?: boolean | null; // can_use_professional_voice_cloning
   errorDetail?: string;
 }
 
@@ -37,6 +41,10 @@ export function parseElevenSubscription(body: unknown, now: Date): ElevenQuota {
     status: typeof b.status === 'string' ? b.status : null,
     exhausted: remaining !== null && remaining < PAUSE_BELOW,
     checkedAt: now.toISOString(),
+    voiceSlots: num(b.voice_limit),
+    voiceSlotsUsed: num(b.voice_slots_used),
+    canCloneInstant: typeof b.can_use_instant_voice_cloning === 'boolean' ? b.can_use_instant_voice_cloning : null,
+    canCloneProfessional: typeof b.can_use_professional_voice_cloning === 'boolean' ? b.can_use_professional_voice_cloning : null,
   };
 }
 
