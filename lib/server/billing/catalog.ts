@@ -25,9 +25,11 @@ export const RENEWAL_CONSENT_TEXT: L10nText = {
 };
 export const RENEWAL_CONSENT_VERSION = 'ar-2026-12-24';
 export const RENEWAL_PERIOD_WORD: Record<'en' | 'ar', Record<'month' | 'year', string>> = { en: { month: 'month', year: 'year' }, ar: { month: 'شهر', year: 'سنة' } };
+/** In Arabic the price is wrapped in Unicode isolates (invisible) so it reads "$84", never "84$". */
+export const isolatePrice = (locale: 'en' | 'ar', price: string) => (locale === 'ar' ? `\u2066${price}\u2069` : price);
 /** The renewal sentence exactly as the buyer saw it. */
 export const renewalConsentText = (locale: 'en' | 'ar', price: string, interval: 'month' | 'year') =>
-  RENEWAL_CONSENT_TEXT[locale].replace('{price}', price).replace('{period}', RENEWAL_PERIOD_WORD[locale][interval]);
+  RENEWAL_CONSENT_TEXT[locale].replace('{price}', isolatePrice(locale, price)).replace('{period}', RENEWAL_PERIOD_WORD[locale][interval]);
 
 export type PaidPlanId = Exclude<PlanId, 'free'>;
 export type Interval = 'month' | 'year';

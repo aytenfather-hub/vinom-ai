@@ -160,7 +160,7 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
                 data-testid="checkout-renewal-consent"
                 className="mt-0.5"
               />
-              <span className="t-label">{t('renewalConsent', { price, period: t(yearly ? 'renewalPeriod.year' : 'renewalPeriod.month') })}</span>
+              <span className="t-label">{t('renewalConsent', { price: locale === 'ar' ? `\u2066${price}\u2069` : price, period: t(yearly ? 'renewalPeriod.year' : 'renewalPeriod.month') })}</span>
             </label>
           )}
           {showError && (!agreed || (plan && !renewAgreed)) && <p role="alert" className="-mt-2 t-caption text-danger">{t('consentRequired')}</p>}

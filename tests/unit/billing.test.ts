@@ -64,6 +64,7 @@ describe('immediate-access consent', () => {
     expect(ar.checkout.renewalConsent).toBe(RENEWAL_CONSENT_TEXT.ar);
     expect(renewalConsentText('en', '$9', 'month')).toBe('I agree that my plan renews automatically and my card is charged $9 every month until I cancel. Cancelling stops the next renewal only; the current period is not refunded, except under the 14-day rule in the Refund Policy.');
     expect(renewalConsentText('ar', '$96', 'year')).toContain('كل سنة');
+    expect(renewalConsentText('ar', '$96', 'year')).toContain('\u2066$96\u2069');
   });
   it('mentions the 14-day right in both languages, and never VAT', () => {
     expect(IMMEDIATE_ACCESS_TEXT.en).toContain('14-day');
