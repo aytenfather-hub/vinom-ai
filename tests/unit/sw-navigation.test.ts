@@ -45,11 +45,11 @@ function load(net: (req: Request) => Promise<Response>) {
     await Promise.all(waits);
     return r;
   };
-  return { go, pages: () => stores.get('vinom-pages-v1') };
+  return { go, pages: () => stores.get('vinom-pages-v2') };
 }
 
-const page = (body: string, cc = 'public, s-maxage=300, stale-while-revalidate=86400', status = 200) => {
-  const r = new Response(body, { status, headers: { 'content-type': 'text/html', 'cache-control': cc } });
+const page = (body: string, cc = 'public, s-maxage=300, stale-while-revalidate=86400', status = 200, build: string | null = 'abc123') => {
+  const r = new Response(body, { status, headers: { 'content-type': 'text/html', 'cache-control': cc, ...(build ? { 'x-vinom-build': build } : {}) } });
   Object.defineProperty(r, 'type', { value: 'basic' });
   return r;
 };
@@ -113,6 +113,21 @@ describe('sw.js page loads', () => {
     const sw = load(net);
     cc = 'private, no-cache, no-store';
     await sw.go(`${ORIGIN}/ar/pricing`);
+    expect(sw.pages()?.map.size ?? 0).toBe(0);
+  });
+
+  it('a stale or foreign HTML copy from the CDN (no x-vinom-build) is fetched again past the CDN, and never stored', async () => {
+    const asked: string[] = [];
+    const sw = load(async (req) => {
+      const url = typeof req === 'string' ? req : req.url;
+      asked.push(url);
+      // the CDN still holds an old site's "/" (its scripts are gone); a fresh request reaches our server
+      return new URL(url).searchParams.has('_fresh') ? page('ours') : page('<script src="/assets/index-old.js">', 'public, s-maxage=2592000, max-age=0', 200, null);
+    });
+    const r = await sw.go(`${ORIGIN}/`);
+    expect(await r.text()).toBe('ours');
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain('_fresh=');
     expect(sw.pages()?.map.size ?? 0).toBe(0);
   });
 

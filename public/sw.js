@@ -8,7 +8,7 @@
  *                       browser plays them with Range requests: the first play streams from the network as usual
  *                       and, on a fast connection without data saver, the whole clip is then stored once; later
  *                       plays (this page or another) are answered from the device, range by range.
- *  - vinom-pages-v1  : the last copy of each PUBLIC page (home, pricing, models, …), at most 40. Pages always come
+ *  - vinom-pages-v2  : the last copy of each PUBLIC page (home, pricing, models, …), at most 40. Pages always come
  *                       from the network first; the copy is used only when there is no network, or when the CDN
  *                       answers "busy" (429/502/503/504) — then the visitor sees the page instead of a blank screen.
  *                       Signed-in pages (studio, admin, settings, login…) are never stored. With no copy at all,
@@ -18,7 +18,7 @@
 const MEDIA = 'vinom-media-v1';
 const PRIV = 'vinom-private-v1';
 const VIDEO = 'vinom-video-v1';
-const PAGES = 'vinom-pages-v1';
+const PAGES = 'vinom-pages-v2'; // v2: v1 could hold a stale copy of "/" from the CDN (Dec 2026); dropped on activate
 const KEEP = [MEDIA, PRIV, VIDEO, PAGES];
 const PAGES_MAX = 40;
 // pages that depend on who is signed in: never stored, never served from the device
@@ -56,13 +56,23 @@ async function serveNavigation(e) {
     const copy = isPublic && (await (await caches.open(PAGES)).match(key));
     return copy || busyPage(url, true);
   }
+  // A page of ours always names its build (proxy.ts x-vinom-build). A 200 HTML page without it is a stale or foreign copy
+  // the CDN kept (in Dec 2026 "/" served an old site's HTML whose scripts were gone = blank page): ask again, past the CDN.
+  if (res.status === 200 && !res.headers.get('x-vinom-build') && /text\/html/.test(res.headers.get('content-type') || '')) {
+    try {
+      const fresh = new URL(req.url);
+      fresh.searchParams.set('_fresh', String(Date.now()));
+      const again = await fetch(fresh.toString(), { cache: 'no-store', credentials: 'same-origin', redirect: 'follow' });
+      if (again.ok && again.headers.get('x-vinom-build')) return again;
+    } catch (err) { /* keep the first answer */ }
+  }
   if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) {
     const copy = isPublic && (await (await caches.open(PAGES)).match(key));
     return copy || busyPage(url, false);
   }
   const cc = res.headers.get('cache-control') || '';
   // only the shared, cacheable version of a public page (never one made for a signed-in person)
-  if (isPublic && res.status === 200 && res.type === 'basic' && /s-maxage|public/.test(cc) && !/private|no-store/.test(cc)) {
+  if (isPublic && res.status === 200 && res.type === 'basic' && res.headers.get('x-vinom-build') && /s-maxage|public/.test(cc) && !/private|no-store/.test(cc)) {
     const copy = res.clone();
     e.waitUntil((async () => {
       const c = await caches.open(PAGES);

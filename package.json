@@ -13,6 +13,7 @@
     "gen:samples": "python3 -I scripts/gen_samples.py",
     "routes": "node scripts/routes.mjs > config/routes.json",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "check:live": "node scripts/check-live.mjs https://vinomai.com",
     "i18n:scopes": "node scripts/client-namespaces.mjs",
     "prebuild": "node scripts/client-namespaces.mjs && node scripts/build-legal.mjs",
     "db:test": "bash scripts/db-test-local.sh",

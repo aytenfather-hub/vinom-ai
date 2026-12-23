@@ -87,7 +87,27 @@ export default async function proxy(req: NextRequest) {
   // one public name: www.vinomai.com → vinomai.com, same path and query
   if (hostOf(req) === 'www.vinomai.com') return NextResponse.redirect(`${SITE_ORIGIN}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   if (FILE_LIKE.test(req.nextUrl.pathname)) return fileRequest(req);
-  return seo(req, await route(req));
+  return noStaleHtml(seo(req, await route(req)));
+}
+
+/** Which build answered (the service worker keeps only pages that carry it: never a foreign or stale copy). */
+const BUILD = process.env.VINOM_COMMIT ?? 'dev';
+
+/**
+ * Never a stale page from the CDN.
+ * - A redirect (the bare "/" → /ar or /en by the browser's language or the saved one, a page → login…) depends on the
+ *   visitor: it is never stored (no-store) and says what it depends on (Vary). A CDN that kept "/" for 30 days is what
+ *   left visitors on a blank page in December 2026 (an old site's HTML whose files were gone).
+ * - Every page names its build (x-vinom-build), so a copy from another site or build can be told apart.
+ */
+function noStaleHtml(res: NextResponse) {
+  if (res.status >= 300 && res.status < 400) {
+    res.headers.set('Cache-Control', 'no-store, max-age=0');
+    res.headers.set('CDN-Cache-Control', 'no-store');
+    res.headers.set('Vary', 'Accept-Language, Cookie');
+  }
+  res.headers.set('x-vinom-build', BUILD);
+  return res;
 }
 
 /**

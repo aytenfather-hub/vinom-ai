@@ -1,4 +1,5 @@
 import { dataMode } from '@/lib/env';
+import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
 import { SITE_ORIGIN } from '@/lib/seo/index-policy';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
@@ -68,6 +69,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} dir={dirOf(locale)} data-theme="dark" data-theme-pref="dark" className={fontVars} suppressHydrationWarning>
       <head>
+        {/* first: a file that fails to load reloads the page once, then shows a message (never a blank page) */}
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
         {/* every page shows media from the storage host: open that connection while the HTML is still arriving */}
