@@ -666,5 +666,15 @@
       "based": "Based on {n} results.",
       "clear": "Forget my preferences"
     }
+  },
+  "experience": {
+    "title": "Your experience with AI tools",
+    "body": "VINOM shows you more guidance or more shortcuts depending on this.",
+    "saved": "Saved",
+    "options": {
+      "new": "New to this",
+      "some": "A little",
+      "pro": "A lot"
+    }
   }
 }

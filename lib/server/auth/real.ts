@@ -15,7 +15,7 @@ import { effectivePlanId, isGrantedPlan } from '@/lib/plan-grant';
 import { ensureInternalMonthlyCredits } from '@/lib/server/billing/internal';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
-type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]; useCase?: string };
+type StoredPrefs = Partial<Omit<Preferences, 'userId'>> & { interests?: string[]; useCase?: string; onboarding?: { interests?: string[]; useCase?: string } };
 
 /**
  * The signed-in Supabase user and their profile, once per request.
@@ -88,10 +88,11 @@ export function toProfile(p: ProfileRow, counts: { followers: number; following:
     avatarSeed: p.username,
     bio: p.bio,
     links: Array.isArray(p.links) ? (p.links as Profile['links']) : [],
-    interests: s.interests ?? [],
+    // the welcome questions save under preferences.onboarding; older rows may hold them at the top level
+    interests: s.interests ?? s.onboarding?.interests ?? [],
     ...counts,
     onboarded: Boolean(p.onboarded_at),
-    useCase: s.useCase,
+    useCase: s.useCase ?? s.onboarding?.useCase,
     publicProfile: p.is_public,
   };
 }

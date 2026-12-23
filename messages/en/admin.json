@@ -22,7 +22,8 @@
     "content": "Content",
     "flags": "Feature flags",
     "support": "Support",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "welcome": "Welcome answers"
   },
   "common": {
     "search": "Search…",
@@ -906,6 +907,34 @@
       "google": "Google",
       "bing": "Bing",
       "duckduckgo": "DuckDuckGo"
+    }
+  },
+  "welcome": {
+    "title": "Welcome answers",
+    "subtitle": "How new people answered the welcome questions. Counts only; the owner’s own accounts are left out.",
+    "period": "Period",
+    "days": "Last {n} days",
+    "empty": "No answers in this period yet.",
+    "kpi": {
+      "total": "People",
+      "skippedAll": "Skipped all",
+      "experienceNew": "New to AI",
+      "usernameChanged": "Picked an @name"
+    },
+    "q": {
+      "usage": "How they will use VINOM",
+      "goal": "Main goal",
+      "experience": "Experience",
+      "interests": "Want to try",
+      "heardFrom": "Heard about us from",
+      "heardAi": "Which AI assistant",
+      "pain": "Biggest pain"
+    },
+    "answered": "Answered: {n} of {total}",
+    "col": {
+      "answer": "Answer",
+      "people": "People",
+      "share": "Share"
     }
   }
 }

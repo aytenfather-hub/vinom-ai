@@ -89,5 +89,35 @@
       "firstImage": "Make your first image",
       "brandKit": "Set up your brand kit"
     }
+  },
+  "forYou": {
+    "title": "Picked for you",
+    "new": "Start with these",
+    "pro": "Your shortcuts",
+    "items": {
+      "apps": "One-click apps",
+      "presets": "Presets",
+      "guide": "Your first image in a minute",
+      "image": "Image studio",
+      "video": "Video studio",
+      "characters": "Characters",
+      "canvas": "Canvas",
+      "compare": "Compare models",
+      "edit": "Edit tools",
+      "audio": "Voice & music",
+      "interest": {
+        "images": "Images",
+        "video": "Video",
+        "ads": "Product ads",
+        "film": "Short films",
+        "music": "Music",
+        "voice": "Voice",
+        "arabic": "Arabic voices",
+        "social": "Social posts",
+        "characters": "Characters",
+        "design": "Design"
+      }
+    },
+    "change": "Change in Settings"
   }
 }

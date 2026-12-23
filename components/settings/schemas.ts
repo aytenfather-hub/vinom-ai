@@ -158,6 +158,7 @@ export const preferencesPatchSchema = z
     numberFormat: z.enum(NUMBER_FORMATS),
     lowCreditThreshold: z.number().int('int').min(0, 'min0').max(100000, 'tooLarge'),
     lowCreditAlert: z.boolean(),
+    experience: z.enum(['new', 'some', 'pro']),
     defaults: z.object({
       imageModel: z.string().min(1).max(40),
       videoModel: z.string().min(1).max(40),

@@ -68,6 +68,8 @@ export interface Preferences {
   };
   notifications: Record<NotificationKind, { email: boolean; inApp: boolean }>;
   lowCreditThreshold: number;
+  /** from the welcome questions (or Settings): the app home adapts to it. Unset = 'some'. */
+  experience?: 'new' | 'some' | 'pro';
 }
 
 export interface Plan {

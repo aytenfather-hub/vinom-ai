@@ -1936,6 +1936,60 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_answers: {
+        Row: {
+          user_id: string
+          usage: string | null
+          goal: string | null
+          experience: string | null
+          interests: string[]
+          heard_from: string | null
+          heard_ai: string | null
+          pain: string | null
+          username_changed: boolean
+          skipped_steps: string[]
+          skipped_all: boolean
+          locale: string | null
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          usage?: string | null
+          goal?: string | null
+          experience?: string | null
+          interests?: string[]
+          heard_from?: string | null
+          heard_ai?: string | null
+          pain?: string | null
+          username_changed?: boolean
+          skipped_steps?: string[]
+          skipped_all?: boolean
+          locale?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          usage?: string | null
+          goal?: string | null
+          experience?: string | null
+          interests?: string[]
+          heard_from?: string | null
+          heard_ai?: string | null
+          pain?: string | null
+          username_changed?: boolean
+          skipped_steps?: string[]
+          skipped_all?: boolean
+          locale?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       signup_sources: {
         Row: {
           user_id: string

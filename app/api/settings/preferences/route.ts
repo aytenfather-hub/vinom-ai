@@ -33,6 +33,7 @@ export const PATCH = withUser(async (user, req) => {
   if (d.dateFormat) x.dateFormat = d.dateFormat;
   if (d.numberFormat) x.numberFormat = d.numberFormat;
   if (d.lowCreditThreshold !== undefined) prefs.lowCreditThreshold = d.lowCreditThreshold;
+  if (d.experience) prefs.experience = d.experience;
   if (d.lowCreditAlert !== undefined) x.lowCreditAlert = d.lowCreditAlert;
   if (d.notifications) prefs.notifications = { ...prefs.notifications, ...d.notifications };
   if (d.defaults) {

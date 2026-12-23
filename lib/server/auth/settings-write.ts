@@ -82,7 +82,7 @@ export async function updateRealPreferences(userId: string, d: PreferencesPatch)
   if (!cur) return no(404, 'not_found');
   const prefs = { ...obj(cur.preferences) };
   const settings = { ...obj(prefs.settings) };
-  for (const k of ['theme', 'reduceMotion', 'timeZone', 'currency', 'lowCreditThreshold'] as const) if (d[k] !== undefined) prefs[k] = d[k];
+  for (const k of ['theme', 'reduceMotion', 'timeZone', 'currency', 'lowCreditThreshold', 'experience'] as const) if (d[k] !== undefined) prefs[k] = d[k];
   for (const k of SETTINGS_KEYS) if (d[k] !== undefined) settings[k] = d[k];
   if (d.notifications) prefs.notifications = { ...obj(prefs.notifications), ...d.notifications };
   if (d.defaults) {

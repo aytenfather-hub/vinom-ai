@@ -27,6 +27,7 @@ import type { Generation } from '@/lib/types';
 import { ExploreMasonry, MasonrySkeleton } from './explore-masonry';
 import { SectionHead } from './page-header';
 import { NextStepStrip } from './next-step';
+import { ForYou } from './for-you';
 
 import { useSessionState } from '@/lib/use-session-state';
 import { usePaymentsLive } from '@/lib/use-payments';
@@ -50,6 +51,7 @@ export function AppHome({ name, period }: { name: string; period: 'morning' | 'a
         </motion.nav>
         <NextStepStrip />
       </motion.section>
+      <ForYou />
       <FeaturedTools />
       <ContinueRow />
       <Trending />
