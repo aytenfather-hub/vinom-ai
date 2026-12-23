@@ -4,9 +4,13 @@
  *   Also `[stripe-env] …` which payment settings are present, by name only, and with a TEST key, once per build,
  *   `[checkout-probe] …`: does each payment kind open a Stripe page (lib/server/billing/checkout-probe.ts).
  * - R2: write → read → delete a tiny test file: `[r2-selftest] OK …` or `FAILED …`.
+ * - Daily jobs (reminder emails, account erasure), each behind its own switch: lib/server/ops/daily-jobs.ts.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  if (process.env.SUPABASE_SECRET_KEY && process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    void import('./lib/server/ops/daily-jobs').then((m) => m.startDailyJobs()).catch((e) => console.error('[daily-jobs] not started:', e instanceof Error ? e.message.slice(0, 120) : e));
+  }
   if (process.env.STRIPE_SECRET_KEY) {
     const has = (n: string) => (process.env[n]?.trim() ? 'yes' : 'NO');
     console.log(`[stripe-env] STRIPE_SECRET_KEY=${has('STRIPE_SECRET_KEY')} STRIPE_WEBHOOK_SECRET=${has('STRIPE_WEBHOOK_SECRET')} NEXT_PUBLIC_SITE_URL=${has('NEXT_PUBLIC_SITE_URL')} APP_ENV=${process.env.APP_ENV?.trim() || 'NOT SET'} SUPABASE=${has('SUPABASE_SECRET_KEY')}`);

@@ -920,6 +920,12 @@ export type Database = {
         }
         Relationships: []
       }
+      job_runs: {
+        Row: { job: string; last_started_at: string | null; last_finished_at: string | null; last_ok: boolean | null; last_result: Json | null; runs: number }
+        Insert: { job: string; last_started_at?: string | null; last_finished_at?: string | null; last_ok?: boolean | null; last_result?: Json | null; runs?: number }
+        Update: { job?: string; last_started_at?: string | null; last_finished_at?: string | null; last_ok?: boolean | null; last_result?: Json | null; runs?: number }
+        Relationships: []
+      }
       credit_trials: {
         Row: {
           amount: number
@@ -2489,6 +2495,14 @@ export type Database = {
           p_provider: string
           p_provider_model: string
         }
+        Returns: undefined
+      }
+      claim_job_run: {
+        Args: { p_job: string; p_gap_minutes: number }
+        Returns: boolean
+      }
+      finish_job_run: {
+        Args: { p_job: string; p_ok: boolean; p_result: Json }
         Returns: undefined
       }
       provider_cooldown: {
