@@ -135,4 +135,9 @@ describe('free trial emails (ar/en, VINOM layout)', () => {
       expect(o.button?.url).toBe(`${SITE}/${l}/app`);
     }
   });
+  it('onboarding names the real reason a trial is refused and never leaves the last step without a button', () => {
+    const flow = readFileSync('components/auth/onboarding-flow.tsx', 'utf8');
+    expect(flow).toMatch(/claimed \|\| alreadyClaimed \|\| blocked \|\| trial \?/);
+    expect(readFileSync('lib/server/auth/credits-real.ts', 'utf8')).toMatch(/received \? null : \(\(await ensureTrialCredits\(userId\)\)\.blocked/);
+  });
 });

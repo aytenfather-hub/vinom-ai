@@ -189,7 +189,7 @@ export function OnboardingFlow({ name, initialBalance, initialInterests, already
             <Button variant="bone" size="lg" onClick={next} data-testid="onboarding-next">
               {t('next')}<ArrowRight className="rtl:-scale-x-100" />
             </Button>
-          ) : claimed || alreadyClaimed || blocked ? (
+          ) : claimed || alreadyClaimed || blocked || trial ? ( // trial mode: the last step always has a way forward
             <>
               {plan ? (
                 <Button asChild variant="secondary" size="lg"><Link href={{ pathname: '/pricing', query: { plan: plan.id } }}>{t('upgradePlan', { plan: l10n(plan.name, locale) })}</Link></Button>
@@ -267,7 +267,8 @@ function TrialStep({ headingRef, balance, blocked, trial, reduce, locale }: {
     ? t('trialBody', { n: trial.amount, date: fmtDate(trial.expiresAt as string, locale, { day: 'numeric', month: 'long', year: 'numeric' }) })
     : blocked === 'email_unconfirmed' ? t('trialUnconfirmed')
     : blocked ? t('trialUnavailable')
-    : t('alreadyClaimed');
+    // no end date and no reason: the trial was used up or ended earlier
+    : t('trialDone');
   return (
     <>
       <header className="flex flex-col gap-2">

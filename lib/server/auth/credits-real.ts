@@ -119,7 +119,9 @@ export async function welcomeState(userId: string) {
     ]);
     if (wallet.error) throw wallet.error;
     const received = (trial.count ?? 0) > 0 || (gift.count ?? 0) > 0;
-    return { balance: wallet.data.balance, alreadyClaimed: received, blocked: received ? null : await welcomeBlock(userId), trialExpiresAt: wallet.data.trial_expires_at as string | null };
+    // not received: say why exactly (same email used before, network limit, …), not a generic "already received"
+    const blocked: TrialBlock | GiftBlock | null = received ? null : ((await ensureTrialCredits(userId)).blocked ?? (await welcomeBlock(userId)));
+    return { balance: wallet.data.balance, alreadyClaimed: received, blocked, trialExpiresAt: wallet.data.trial_expires_at as string | null };
   }
   const [wallet, claimed, blocked] = await Promise.all([
     db.from('wallets').select('balance').eq('user_id', userId).single(),
