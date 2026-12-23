@@ -69,6 +69,8 @@ const UNIT: Record<string, [string, string]> = {
 };
 const KIND: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', '3d': '3D' };
 const day = (iso: string) => iso.slice(0, 10);
+/** a price as stored (the database keeps 6.000) shown as 6 */
+const cr = (n: number | string) => String(Number(n));
 const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 /** One typical run, priced by quote() exactly as the server would charge it (same as the pricing page). */
@@ -97,9 +99,9 @@ function unitPrice(m: ModelDef, table: PriceTable): string | null {
   const label = (r: string) => (r.endsWith(':silent') ? `${r.slice(0, -7)} without sound` : r);
   const silent = p.res ? Object.keys(p.res).some((r) => r.endsWith(':silent')) : false;
   const res = p.res && Object.keys(p.res).length > 1
-    ? ` (${Object.entries(p.res).map(([r, v]) => `${label(r)}${silent && !r.endsWith(':silent') ? ' with sound' : ''}: ${v.perUnit} ✦`).join(', ')})`
+    ? ` (${Object.entries(p.res).map(([r, v]) => `${label(r)}${silent && !r.endsWith(':silent') ? ' with sound' : ''}: ${cr(v.perUnit)} ✦`).join(', ')})`
     : '';
-  return `${p.perUnit} ✦ per ${unit}${res}`;
+  return `${cr(p.perUnit)} ✦ per ${unit}${res}`;
 }
 
 /** The plain "In short" paragraph of the Refund Policy, from the published legal text itself. */
@@ -152,7 +154,7 @@ export async function pricingMarkdown(origin: string): Promise<string> {
     for (const [k, v] of editRows) {
       const slug = k.slice(5);
       const name = tools.find((x) => x.slug === slug)?.name.en ?? slug;
-      L.push(`| ${name} | ${v.perUnit} ✦ per ${UNIT[v.unit]?.[0] ?? v.unit} |`);
+      L.push(`| ${name} | ${cr(v.perUnit)} ✦ per ${UNIT[v.unit]?.[0] ?? v.unit} |`);
     }
     L.push('');
   }
