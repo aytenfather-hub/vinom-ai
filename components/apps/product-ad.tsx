@@ -44,7 +44,7 @@ export function ProductAd() {
   const onError = React.useCallback((e: unknown) => {
     if (e instanceof ApiClientError) {
       if (e.code === 'insufficient_credits') openModal('topup', { needed: e.data?.needed, balance: e.data?.balance });
-      if (e.code === 'resolution_locked') openModal('upgrade', { reason: e.code });
+      if (e.code === 'resolution_locked' || e.code === 'model_locked') openModal('upgrade', { reason: e.code });
       if (e.code === 'coming_soon') return toast.message(e.message);
       // the director's own sentence (in the user's language) when it explains a refusal
       if (e.code === 'brand_not_allowed' || e.code === 'not_a_product') return toast.error(e.message || t(`errors.${e.code}`));

@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import type { PlanId } from '@/lib/types';
 import { modelBase, multipliers, defaultPriceTable, type PriceTable } from './price-table';
+import { modelOpenFor } from './plan-models';
 
 export { modelBase, toolBase, multipliers, CREDIT_USD, defaultPriceTable } from './price-table';
 export type { PriceTable, ModelPrice, ToolPrice, ResPrices } from './price-table';
@@ -114,7 +115,7 @@ export interface Quote {
 }
 
 export class PricingError extends Error {
-  constructor(public code: 'unknown_tool' | 'unknown_model' | 'invalid_params' | 'resolution_locked', message: string) {
+  constructor(public code: 'unknown_tool' | 'unknown_model' | 'invalid_params' | 'resolution_locked' | 'model_locked', message: string) {
     super(message);
   }
 }
@@ -153,6 +154,8 @@ export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: Pr
   const useModel = (slug: string, resolution?: string, sound?: boolean) => {
     const m = table.modelBase[slug];
     if (!m) throw new PricingError('unknown_model', `Unknown model ${slug}`);
+    // the Free plan cannot run the costliest models (config/plan-models.ts): enforced here, where every charge is priced
+    if (!modelOpenFor(ctx.planId, slug)) throw new PricingError('model_locked', `${slug} is available from the Basic plan`);
     real = Boolean(m.real);
     modelUnit = m.unit;
     const r = m.res && resolution ? (sound === false ? m.res[`${resolution}:silent`] : undefined) ?? m.res[resolution] : undefined;

@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, Minus } from 'lucide-react';
 import { comparisonRows, planFeature, plans } from '@/config/plans';
+import { FREE_IMAGE_MAX, FREE_VIDEO_MAX } from '@/config/plan-models';
 import { Credits } from '@/components/ui/spark';
 import { cn, fmtNumber, l10n } from '@/lib/utils';
 
@@ -32,7 +33,9 @@ export function ComparisonTable({ hide = [] }: { hide?: readonly string[] }) {
                 const v = planFeature(p, row);
                 return (
                   <td key={p.id} className={cn('px-4 py-3.5 text-center t-body', p.popular && 'bg-surface-2')}>
-                    {typeof v === 'boolean' ? (
+                    {row === 'allModels' && v === false ? (
+                      <span className="t-caption text-text-muted">{t('modelsFree')}</span>
+                    ) : typeof v === 'boolean' ? (
                       v ? <><Check className="mx-auto size-4 text-success" aria-hidden /><span className="sr-only">{t('yes')}</span></> : <><Minus className="mx-auto size-4 text-text-muted" aria-hidden /><span className="sr-only">{t('no')}</span></>
                     ) : row === 'monthlyCredits' || row === 'dailyFreeCredits' ? (
                       <Credits value={fmtNumber(Number(v), locale)} className="text-ember-ink" />
@@ -46,6 +49,9 @@ export function ComparisonTable({ hide = [] }: { hide?: readonly string[] }) {
           ))}
         </tbody>
       </table>
+      {rows.includes('allModels') ? (
+        <p className="border-t border-line px-4 py-3 t-caption text-text-muted" data-testid="models-rule">{t('modelsRule', { image: FREE_IMAGE_MAX, video: FREE_VIDEO_MAX })}</p>
+      ) : null}
     </div>
   );
 }

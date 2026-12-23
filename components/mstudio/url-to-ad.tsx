@@ -74,7 +74,7 @@ export function UrlToAd() {
   const sum = useServerQuoteSum('mstudio.ad', product ? paramList : []);
   const quote: Quote | null = product && variants.length && !sum.loading && !sum.error ? { tool: 'mstudio.ad', total: sum.total, providerUsd: 0, lines: [{ key: 'outputs', value: `×${variants.length}` }] } : null;
   let state: GenerateState = 'ready';
-  if (sum.error instanceof ApiClientError && sum.error.code === 'resolution_locked') state = 'locked';
+  if (sum.error instanceof ApiClientError && (sum.error.code === 'resolution_locked' || sum.error.code === 'model_locked')) state = 'locked';
   else if (!quote || !product?.name.trim()) state = 'invalid';
   else if (me && me.wallet.balance < quote.total) state = 'insufficient';
   else if (submitting) state = 'submitting';
@@ -90,7 +90,7 @@ export function UrlToAd() {
         ids.push(g.id);
       } catch (e) {
         if (e instanceof ApiClientError && e.code === 'concurrency_limit') toast.warning(t('url.concurrency', { n: ids.length }));
-        else if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked'))) toast.error(t('errors.generic'));
+        else if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'model_locked'))) toast.error(t('errors.generic'));
         break;
       }
     }
@@ -201,7 +201,7 @@ export function UrlToAd() {
             <p className="t-caption text-text-muted">{t('url.costNote', { n: variants.length })}</p>
             <GenerateButton quote={quote} state={state} onGenerate={generate} label={t('url.generate', { n: variants.length })}
               strikeCost={state === 'ready' ? promoWas(quote?.total, promo.data) : null}
-              onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} testId="url-generate" />
+              onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: sum.error instanceof ApiClientError && sum.error.code === 'model_locked' ? 'model_locked' : 'resolution_locked' })} testId="url-generate" />
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={toProject} disabled={REAL_ADS || createProject.isPending} title={REAL_ADS ? t('soonProjects') : undefined}><FolderPlus />{t('editor.openAsProject')}</Button>
               <Button variant="ghost" size="icon" onClick={() => { setProduct(null); setCreated([]); }} aria-label={t('url.startOver')}><RotateCcw /></Button>

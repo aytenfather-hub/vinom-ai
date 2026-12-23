@@ -11,6 +11,7 @@ import { hiddenPages, hiddenTools } from '@/lib/server/ready';
 import { cheapestRun, type IsOpen, type PricedRun } from '@/lib/catalog/tool-prices';
 import { publicPages, type PageGroup, type PublicPage } from '@/lib/seo/public-pages';
 import { plans, topUpPacks } from '@/config/plans';
+import { FREE_IMAGE_MAX, FREE_VIDEO_MAX } from '@/config/plan-models';
 import { defaultPriceTable, quote, type PriceTable } from '@/config/pricing';
 import { EDIT_FROM_SECONDS, editToolFrom } from '@/config/price-table';
 import { COMPANY, LEGAL_PATHS } from '@/config/company';
@@ -128,6 +129,7 @@ export async function pricingMarkdown(origin: string): Promise<string> {
     L.push(`| ${p.name.en} | ${usd(p.priceMonthly)} | ${usd(p.priceYearly)} | ${p.monthlyCredits} | ${p.dailyFreeCredits ?? 0} | ${p.concurrency} | ${p.maxResolution} | ${p.watermark ? 'yes' : 'no'} | ${p.commercialUse ? 'yes' : 'no'} |`);
   }
   L.push('', 'Plans renew automatically until cancelled; cancelling stops the next renewal only. Yearly plans are billed once a year.', '');
+  L.push(`Models: every paid plan opens every model. The Free plan opens the everyday models; the costliest ones (an image model above ${FREE_IMAGE_MAX} credits, or a video model above ${FREE_VIDEO_MAX} credits, for one typical run) open from Basic.`, '');
 
   L.push('## Credit packs (one-off, no subscription)', '');
   L.push('| Pack | Price | Credits | Bonus credits | Price per 100 credits |', '|---|---|---|---|---|');

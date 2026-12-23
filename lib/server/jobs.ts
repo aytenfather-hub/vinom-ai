@@ -87,7 +87,7 @@ export async function createGeneration(user: User, rawBody: unknown): Promise<Cr
   try {
     q = serverQuote(user.id, body.tool, body.params);
   } catch (e) {
-    if (e instanceof PricingError) return { ok: false, status: e.code === 'resolution_locked' ? 402 : 400, code: e.code, message: e.message };
+    if (e instanceof PricingError) return { ok: false, status: e.code === 'resolution_locked' || e.code === 'model_locked' ? 402 : 400, code: e.code, message: e.message };
     throw e;
   }
 

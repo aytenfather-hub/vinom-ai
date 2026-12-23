@@ -45,6 +45,8 @@
     "feature": "Feature",
     "yes": "Included",
     "no": "Not included",
+    "modelsFree": "Everyday models",
+    "modelsRule": "Free opens the everyday models. The costliest ones (an image model above {image} credits, or a video model above {video} credits, for one typical run) open from Basic. Every paid plan opens every model.",
     "rows": {
       "monthlyCredits": "Monthly credits",
       "dailyFreeCredits": "Free daily credits",

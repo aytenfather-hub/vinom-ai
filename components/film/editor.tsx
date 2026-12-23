@@ -123,7 +123,7 @@ function Editor({ project }: { project: FilmProject }) {
       return 'ok';
     } catch (e) {
       if (e instanceof ApiClientError && e.code === 'concurrency_limit') { if (!quiet) toast.warning(t('toast.concurrency')); return 'retry'; }
-      if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked'))) toast.error(e instanceof ApiClientError ? e.message : t('errors.generic'));
+      if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'model_locked'))) toast.error(e instanceof ApiClientError ? e.message : t('errors.generic'));
       return 'stop';
     }
   };
@@ -368,7 +368,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
   const create = useCreateGeneration();
   const params = React.useMemo(() => shotParams(shot, settings), [shot, settings]);
   const preview = useCostPreview('film.shot', params);
-  const sq = useServerQuote('film.shot', params, preview.error?.code !== 'resolution_locked');
+  const sq = useServerQuote('film.shot', params, preview.error?.code !== 'resolution_locked' && preview.error?.code !== 'model_locked');
   const quote = sq.data ?? preview.quote;
   const kfParams = React.useMemo(() => keyframeParams(settings.aspectRatio), [settings.aspectRatio]);
   const kfQuote = useServerQuote('image.create', kfParams);
@@ -376,7 +376,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
 
   let state: GenerateState = 'ready';
   if (!me) state = 'signin';
-  else if (preview.error?.code === 'resolution_locked') state = 'locked';
+  else if (preview.error?.code === 'resolution_locked' || preview.error?.code === 'model_locked') state = 'locked';
   else if (!quote) state = 'invalid';
   else if (me.wallet.balance < quote.total) state = 'insufficient';
   else if (create.isPending) state = 'submitting';
@@ -389,7 +389,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
       onChange({ keyframeGenId: g.id });
       toast.success(t('toast.keyframeStarted'));
     } catch (e) {
-      if (!(e instanceof ApiClientError && ['insufficient_credits', 'resolution_locked', 'concurrency_limit'].includes(e.code))) toast.error(t('errors.generic'));
+      if (!(e instanceof ApiClientError && ['insufficient_credits', 'resolution_locked', 'model_locked', 'concurrency_limit'].includes(e.code))) toast.error(t('errors.generic'));
       else if (e.code === 'concurrency_limit') toast.warning(t('toast.concurrency'));
     }
   };
@@ -473,7 +473,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
       <GenerateButton quote={quote} state={state} onGenerate={allowed ? onGenerate : () => openModal('upgrade', { reason: 'filmStudio' })}
         label={gen?.status === 'succeeded' ? t('inspector.regenerate') : t('inspector.generate')}
         progress={isActive(gen) ? gen!.progress : null} etaSec={gen?.etaSec ?? null}
-        onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })}
+        onGetCredits={() => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: preview.error?.code === 'model_locked' ? 'model_locked' : 'resolution_locked' })}
         disabledReason={!shot.prompt.trim() ? t('inspector.needPrompt') : undefined} testId="generate-shot" />
     </div>
   );

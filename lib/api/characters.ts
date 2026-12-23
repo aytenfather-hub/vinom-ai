@@ -26,12 +26,23 @@ export const ck = {
   one: (id: string) => ['characters', id] as const,
 };
 
+/** The plan's saved-character limit (server: config/plans.ts CHARACTER_LIMITS). null while the feature is off. */
+export interface CharacterLimit { used: number; limit: number; plan: string; nextPlan: string | null; nextLimit: number | null }
+type CharacterList = { items: Character[]; limit: CharacterLimit | null };
+
+const listQuery = {
+  queryKey: ck.list,
+  queryFn: () => api<CharacterList>('/api/characters').then((r) => ({ items: r.items, limit: r.limit ?? null })),
+  refetchInterval: (q: { state: { data?: CharacterList } }) => ((q.state.data?.items ?? []).some((c) => c.status === 'training') ? 1500 : false as const),
+};
+
 export function useCharacters() {
-  return useQuery({
-    queryKey: ck.list,
-    queryFn: () => api<{ items: Character[] }>('/api/characters').then((r) => r.items),
-    refetchInterval: (q) => ((q.state.data ?? []).some((c) => c.status === 'training') ? 1500 : false),
-  });
+  return useQuery({ ...listQuery, select: (r: CharacterList) => r.items });
+}
+
+/** Same request as useCharacters (one cache entry): how many characters are saved and how many the plan allows. */
+export function useCharacterLimit() {
+  return useQuery({ ...listQuery, select: (r: CharacterList) => r.limit });
 }
 
 export function useCharacter(id: string) {

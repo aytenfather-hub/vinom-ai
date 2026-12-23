@@ -1,6 +1,8 @@
 import 'server-only';
 import { z } from 'zod';
 import { createServiceClient } from '@/lib/supabase/admin';
+import { characterLimit, nextCharacterPlan } from '@/config/plans';
+import { PLAN_COLUMNS, effectivePlanId } from '@/lib/plan-grant';
 import type { Character, CharacterImage } from '@/lib/types';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from './storage';
 import { HANDLE_RE, MENTION_RE } from '@/lib/characters/prompt';
@@ -23,9 +25,9 @@ export const createRealBody = z.object({
   consent: z.literal(true),
 });
 
-type Fail = { ok: false; status: number; code: string; message: string };
+type Fail = { ok: false; status: number; code: string; message: string; extra?: Record<string, unknown> };
 type R<T> = { ok: true; data: T } | Fail;
-const fail = (status: number, code: string, message: string): Fail => ({ ok: false, status, code, message });
+const fail = (status: number, code: string, message: string, extra?: Record<string, unknown>): Fail => ({ ok: false, status, code, message, extra });
 
 type CharRow = { id: string; user_id: string; name: string; handle: string; description: string | null; status: string; consent_at: string; created_at: string };
 type ImgRow = { id: string; character_id: string; asset_id: string | null; created_at: string };
@@ -84,6 +86,26 @@ export async function checkRealHandle(userId: string, raw: string, exceptId?: st
   return data?.length ? { available: false, reason: 'taken' } : { available: true };
 }
 
+/** The caller's saved characters against their plan's limit (config/plans.ts CHARACTER_LIMITS). */
+export async function realCharacterLimit(userId: string): Promise<{ used: number; limit: number; planId: string }> {
+  const sb = createServiceClient();
+  const [sub, cnt] = await Promise.all([
+    sb.from('subscriptions').select(PLAN_COLUMNS).eq('user_id', userId).maybeSingle(),
+    sb.from('characters').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+  ]);
+  const planId = effectivePlanId(sub.data);
+  return { used: cnt.count ?? 0, limit: characterLimit(planId), planId };
+}
+
+/** 403 character_limit: the plan's limit is reached. Says which plan saves more, so the page can offer it. */
+export function limitFail(lim: { used: number; limit: number; planId: string }): Fail {
+  const next = nextCharacterPlan(lim.planId);
+  const msg = lim.limit === 0
+    ? 'Saved characters are on paid plans, from Basic.'
+    : `You reached your plan's limit of ${lim.limit} saved character${lim.limit === 1 ? '' : 's'}.`;
+  return fail(403, 'character_limit', msg, { limit: lim.limit, used: lim.used, plan: lim.planId, nextPlan: next?.plan ?? null, nextLimit: next?.limit ?? null });
+}
+
 export async function createRealCharacter(userId: string, raw: unknown): Promise<R<{ character: Character }>> {
   if ((raw as { consent?: unknown } | null)?.consent !== true) return fail(400, 'consent_required', 'You must confirm you have the rights to this likeness.');
   const parsed = createRealBody.safeParse(raw);
@@ -100,8 +122,8 @@ export async function createRealCharacter(userId: string, raw: unknown): Promise
   const { data: assets } = await sb.from('assets').select('id, kind, storage_path, trashed_at').in('id', ids).eq('user_id', userId);
   const ok = (assets ?? []).filter((a) => a.kind === 'image' && !a.trashed_at);
   if (ok.length !== ids.length) return fail(400, 'invalid_images', 'Use your own photos from your library.');
-  const { count } = await sb.from('characters').select('id', { count: 'exact', head: true }).eq('user_id', userId);
-  if ((count ?? 0) >= 50) return fail(400, 'too_many', 'You can keep up to 50 characters.');
+  const lim = await realCharacterLimit(userId);
+  if (lim.used >= lim.limit) return limitFail(lim);
   const { data: ch, error } = await sb.from('characters')
     .insert({ user_id: userId, name: b.name, handle, description: b.description, status: 'ready', consent_at: new Date().toISOString() })
     .select('id, user_id, name, handle, description, status, consent_at, created_at').single();

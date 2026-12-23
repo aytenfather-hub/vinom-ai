@@ -57,6 +57,9 @@
     "error": "Could not change plan",
     "reason": {
       "resolution_locked": "This resolution is available on a higher plan.",
+      "model_locked": "{model} is one of the costliest models, so it opens from the Basic plan. Every paid plan unlocks all models.",
+      "model_locked_any": "This is one of the costliest models, so it opens from the Basic plan. Every paid plan unlocks all models.",
+      "character_limit": "You reached your plan’s limit of {limit, plural, one {# saved character} other {# saved characters}}. Upgrade to {plan} to save {next}.",
       "concurrency_limit": "You reached the number of generations your plan can run at once.",
       "feature_locked": "This feature is available on paid plans.",
       "low_credits": "You're running low on credits."

@@ -79,6 +79,8 @@ const seeded = (g.__vinomAgentSeeded ??= new Set<string>());
 
 // ------------------------------------------------------------------ script data
 const RATIO: Record<string, string> = { vertical: '9:16', wide: '16:9', square: '1:1' };
+/** Open on every plan (Free included): what a shot falls back to when its style's model is locked for the user. */
+export const FALLBACK_SHOT_MODEL = 'seedance-1-lite';
 const STYLE: Record<string, { model: string; lead: string }> = {
   cinematic: { model: 'kling-2-5-turbo', lead: 'Cinematic film look, anamorphic lens, shallow depth of field, rich moody contrast' },
   documentary: { model: 'seedance-1-lite', lead: 'Handheld documentary footage, natural light, authentic textures, observational framing' },
@@ -129,11 +131,19 @@ export function fitShot(s: AgentShot, wantSound: boolean) {
   s.sound = wantSound && m.capabilities.includes('sound');
 }
 
-export function reprice(c: Conversation, quoteShot: ShotQuoter = demoQuoter(c.userId)) {
+export function reprice(c: Conversation, quoter: ShotQuoter = demoQuoter(c.userId)) {
+  // a model this plan cannot run throws (model_locked): count it as "no price" so the shot moves to the open default
+  const quoteShot: ShotQuoter = (s) => { try { return quoter(s); } catch { return 0; } };
   c.shots.forEach((s, i) => {
     s.n = i + 1;
     fitShot(s, c.brief.language !== 'none');
     s.cost = quoteShot(s);
+    // a model this plan cannot run (Free: config/plan-models.ts) or settings it cannot take: use the open default instead
+    if (s.cost === 0 && s.model !== FALLBACK_SHOT_MODEL) {
+      s.model = FALLBACK_SHOT_MODEL;
+      fitShot(s, c.brief.language !== 'none');
+      s.cost = quoteShot(s);
+    }
   });
   c.totalCost = c.shots.reduce((a, s) => a + s.cost, 0);
 }

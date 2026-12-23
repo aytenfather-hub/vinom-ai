@@ -25,7 +25,7 @@ export const POST = withUser(async (user, req) => {
     }
     return ok(serverQuote(user.id, String(body.tool ?? ''), body.params ?? {}));
   } catch (e) {
-    if (e instanceof PricingError) return fail(400, e.code, e.message);
+    if (e instanceof PricingError) return fail(e.code === 'resolution_locked' || e.code === 'model_locked' ? 402 : 400, e.code, e.message);
     throw e;
   }
 }, { real: true });

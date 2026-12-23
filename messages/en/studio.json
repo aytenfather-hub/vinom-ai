@@ -16,6 +16,10 @@
   },
   "model": "Model",
   "chooseModel": "Choose a model",
+  "fromBasic": "From Basic",
+  "lockedNote": "{model} is on paid plans, from Basic. Pick another model or upgrade.",
+  "lockedUpgrade": "Upgrade",
+  "lockedOther": "Pick another model",
   "searchModels": "Search models",
   "tags": {
     "new": "New",

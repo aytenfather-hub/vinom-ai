@@ -16,6 +16,10 @@
   },
   "model": "النموذج",
   "chooseModel": "اختر نموذجًا",
+  "fromBasic": "من Basic",
+  "lockedNote": "‏{model} متاح في الباقات المدفوعة، من Basic. اختر نموذجًا آخر أو رقِّ باقتك.",
+  "lockedUpgrade": "رقِّ باقتك",
+  "lockedOther": "اختر نموذجًا آخر",
   "searchModels": "ابحث في النماذج",
   "tags": {
     "new": "جديد",

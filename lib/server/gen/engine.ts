@@ -432,7 +432,7 @@ export async function startGeneration(
   try {
     q = quote(priceTool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
   } catch (e) {
-    if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' ? 402 : 400, e.code, e.message);
+    if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' || e.code === 'model_locked' ? 402 : 400, e.code, e.message);
     throw e;
   }
 

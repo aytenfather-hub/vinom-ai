@@ -10,6 +10,9 @@ import { GenArt } from '@/components/media/gen-art';
 import { models as allModels, type ModelDef } from '@/lib/catalog/models';
 import { modelBase } from '@/config/pricing';
 import { useCatalog, modelHidden } from '@/lib/api/catalog';
+import { useMe } from '@/lib/api/hooks';
+import { useUi } from '@/lib/stores/ui';
+import { modelOpenFor } from '@/config/plan-models';
 import { AutoPickPanel, type AutoContext } from '@/components/studio/auto-pick';
 import { cn, l10n } from '@/lib/utils';
 import type { MediaKind } from '@/lib/types';
@@ -37,6 +40,12 @@ export function ModelPicker({ kind, value, onChange, filter, className, autoCont
   const isSoon = (m: ModelDef) => !!m.comingSoon || (catalog.data ? catalog.data.models[m.slug]?.enabled !== true : !m.enabled);
   const list = allModels.filter((m) => m.kind === kind && !m.utility && !modelHidden(catalog.data, m) && (!filter || filter(m))).sort((a, b) => Number(isSoon(a)) - Number(isSoon(b)) || a.order - b.order);
   const current = allModels.find((m) => m.slug === value);
+  const { data: me } = useMe();
+  const openModal = useUi((st) => st.openModal);
+  /** the costliest models are paid-only (config/plan-models.ts); the server refuses them for Free as well */
+  const isLocked = (m: ModelDef) => !!me && !modelOpenFor(me.plan?.id, m.slug);
+  const showUpgrade = (m: ModelDef) => { setOpen(false); openModal('upgrade', { reason: 'model_locked', values: { model: m.name } }); };
+  const currentLocked = current ? isLocked(current) : false;
   const shown = list.filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase()) || l10n(m.description, locale).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
@@ -48,6 +57,14 @@ export function ModelPicker({ kind, value, onChange, filter, className, autoCont
         </span>
         <ChevronDown className="size-4 text-text-muted" />
       </button>
+      {currentLocked && current ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface-1 p-2.5 t-caption text-text-muted" role="status" data-testid="model-locked-note">
+          <Lock className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1">{t('lockedNote', { model: current.name })}</span>
+          <button type="button" onClick={() => showUpgrade(current)} className="min-h-11 rounded-md px-2 t-label text-ember-ink hover:bg-surface-2">{t('lockedUpgrade')}</button>
+          <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-md px-2 t-label text-text hover:bg-surface-2">{t('lockedOther')}</button>
+        </div>
+      ) : null}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="lg">
           <DialogHeader>
@@ -66,18 +83,27 @@ export function ModelPicker({ kind, value, onChange, filter, className, autoCont
                 const base = catalog.data?.table.modelBase[m.slug] ?? modelBase[m.slug];
                 const selected = m.slug === value;
                 const soon = isSoon(m);
+                const locked = !soon && isLocked(m);
                 return (
                   <button
                     key={m.slug}
                     type="button"
                     disabled={soon}
-                    onClick={() => { onChange(m.slug); setOpen(false); }}
+                    aria-describedby={locked ? `lock-${m.slug}` : undefined}
+                    onClick={() => (locked ? showUpgrade(m) : (onChange(m.slug), setOpen(false)))}
                     className={cn('group relative flex gap-3 rounded-md border p-2.5 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-55', selected ? 'border-text bg-surface-2' : 'border-line hover:bg-surface-2')}
                     data-testid={`model-option-${m.slug}`}
                   >
                     <GenArt seed={m.seed} className="aspect-square w-20 shrink-0" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-center gap-2 t-label text-text">{m.name}{selected && <Check className="size-4" />}</span>
+                      <span className="flex flex-wrap items-center gap-2 t-label text-text">
+                        {m.name}{selected && <Check className="size-4" />}
+                        {locked ? (
+                          <span id={`lock-${m.slug}`} className="inline-flex items-center gap-1 rounded-pill border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-text-muted" data-testid={`model-lock-${m.slug}`}>
+                            <Lock className="size-3" aria-hidden />{t('fromBasic')}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="line-clamp-2 t-caption text-text-muted">{l10n(m.description, locale)}</span>
                       <span className="mt-auto flex items-center justify-between gap-2">
                         <ModelTags m={m} soon={soon} paused={catalog.data?.models[m.slug]?.paused} />

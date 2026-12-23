@@ -4,6 +4,7 @@ import { APP_RECIPES, appJob } from '@/lib/catalog/app-recipes';
 import { quote } from '@/config/pricing';
 import { defaultPriceTable } from '@/config/price-table';
 import { getModel } from '@/lib/catalog/models';
+import { modelOpenFor } from '@/config/plan-models';
 
 const CTX = { planId: 'free', planMaxResolution: '720p', planBoostIncluded: false } as const;
 
@@ -14,9 +15,12 @@ describe('mini-apps run real models at ≥ 2.5×', () => {
       expect(getModel(APP_RECIPES[a.slug].model), a.slug).toBeTruthy();
     }
   });
-  it.each(miniApps.map((a) => a.slug))('%s is priced from its model, even on the free plan', (slug) => {
+  it.each(miniApps.map((a) => a.slug))('%s is priced from its model (Free when its model is open to Free)', (slug) => {
     const j = appJob(slug, undefined, 'نور')!;
-    const q = quote(j.tool, j.params, CTX, defaultPriceTable);
+    const model = String(j.params.model ?? APP_RECIPES[slug].model);
+    // an app on a model Free cannot run (config/plan-models.ts) is refused on Free with model_locked, and priced from Basic
+    if (!modelOpenFor('free', model)) expect(() => quote(j.tool, j.params, CTX, defaultPriceTable)).toThrow(/Basic plan/);
+    const q = quote(j.tool, j.params, modelOpenFor('free', model) ? CTX : { ...CTX, planId: 'basic' }, defaultPriceTable);
     expect(q.total).toBeGreaterThan(0);
     expect((q.total * 199) / 12000 / q.providerUsd).toBeGreaterThanOrEqual(2.5);
   });
