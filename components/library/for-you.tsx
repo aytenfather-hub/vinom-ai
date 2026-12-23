@@ -9,7 +9,8 @@ import {
 import { Link } from '@/i18n/navigation';
 import { useMe } from '@/lib/api/hooks';
 import { fadeUp } from '@/lib/motion';
-import { DEFAULT_EXPERIENCE, forYouLinks } from '@/components/auth/welcome-options';
+import { DEFAULT_EXPERIENCE, forYouLinks, welcomeShown } from '@/components/auth/welcome-options';
+import { useFlags } from '@/lib/api/catalog';
 import type { Interest } from '@/components/auth/onboarding-options';
 
 type Item = { key: string; label: string; href: string; icon: LucideIcon };
@@ -28,7 +29,8 @@ const INTEREST_ICON: Record<Interest, LucideIcon> = {
 export function ForYou() {
   const t = useTranslations('app.forYou');
   const { data: me } = useMe();
-  if (!me) return null;
+  const flags = useFlags();
+  if (!me || !welcomeShown(flags)) return null;
   const level = me.preferences.experience ?? DEFAULT_EXPERIENCE;
   const links = forYouLinks(level, me.profile.interests ?? []);
   if (!links.length) return null;

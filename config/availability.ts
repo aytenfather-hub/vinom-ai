@@ -62,5 +62,11 @@ export const pageNotReady = (path: string, flags: FlagValues | undefined) => {
   const key = (READY_PAGES as Record<string, string>)[path];
   return !!key && isRealData() && flags?.[key] !== true;
 };
+/**
+ * «Priority queue (Boost)» on paid plans: real providers (Replicate, fal) have no priority lane and VINOM sends every job
+ * straight to them, so a boosted job is not faster today. The plan line stays hidden until a real lane exists.
+ */
+export const BOOST_FLAG = 'ready.boost';
+export const boostNotReady = (flags: FlagValues | undefined) => isRealData() && flags?.[BOOST_FLAG] !== true;
 /** Every flag above, once each. */
-export const ALL_READY_FLAGS = [...new Set<string>([...Object.values(READY_FLAGS), ...Object.values(READY_PAGES), CREATORS_APPLY_FLAG])];
+export const ALL_READY_FLAGS = [...new Set<string>([...Object.values(READY_FLAGS), ...Object.values(READY_PAGES), CREATORS_APPLY_FLAG, BOOST_FLAG])];

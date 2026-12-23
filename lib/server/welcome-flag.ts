@@ -1,11 +1,20 @@
 import 'server-only';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
+import { WELCOME_FLAG, welcomeTesterFlag } from '@/components/auth/welcome-options';
 
-export const WELCOME_FLAG = 'onboarding.welcome_v2';
+export { WELCOME_FLAG };
 
-/** The 8 welcome questions are on (real site: the flag; no database answer = off; demo: always on). */
-export async function welcomeOn(): Promise<boolean> {
+/**
+ * Are the 8 welcome questions on for this person? Real site: the flag for everyone, or the test row for this one
+ * account (`onboarding.welcome_v2.tester:<id>`); no database answer = off. Demo: always on.
+ */
+export async function welcomeOn(userId?: string): Promise<boolean> {
   if (!isRealData()) return true;
-  return featureOn(WELCOME_FLAG).catch(() => false);
+  try {
+    if (await featureOn(WELCOME_FLAG)) return true;
+    return userId ? await featureOn(welcomeTesterFlag(userId)) : false;
+  } catch {
+    return false;
+  }
 }

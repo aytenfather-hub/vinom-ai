@@ -28,7 +28,7 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   const prefix = pathPrefix(locale);
   const user = await getSessionUser();
   if (!user) redirect(`${prefix}/login?next=${encodeURIComponent(`${prefix}/onboarding${plan ? `?plan=${plan}` : ''}`)}`);
-  const v2 = await welcomeOn();
+  const v2 = await welcomeOn(user.id);
   if (isRealData()) {
     const a = await getRealAuth();
     await grantDailyCredits(user.id); // a new account has its free credits before anything else

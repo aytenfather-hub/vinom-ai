@@ -114,7 +114,7 @@ describe('features that are not ready', () => {
   });
 
   it('every flag is in the migration, off', () => {
-    const sql = fs.readFileSync('supabase/migrations/20261223170000_ready_flags.sql', 'utf8');
+    const sql = ['20261223170000_ready_flags.sql', '20261223200000_ready_boost.sql'].map((f) => fs.readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
     for (const k of ALL_READY_FLAGS) expect(sql, k).toMatch(new RegExp(`\\('${k.replace('.', '\\.')}', '[^']+', false, 0\\)`));
   });
 
@@ -153,5 +153,21 @@ describe('features that are not ready', () => {
     // no disabled «soon» buy buttons left
     for (const f of ['components/credits/topup-dialog.tsx', 'components/credits/upgrade-dialog.tsx', 'components/marketing/pricing/plan-cards.tsx', 'components/marketing/pricing/topup-packs.tsx'])
       expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/t\('soon'\)|tp\('soon'\)|tp\('topup\.soon'\)/);
+  });
+});
+
+describe('priority queue (Boost)', () => {
+  it('real providers have no priority lane: the plan line is hidden behind ready.boost everywhere it shows', async () => {
+    const { BOOST_FLAG, boostNotReady } = await import('@/config/availability');
+    expect(BOOST_FLAG).toBe('ready.boost');
+    expect(boostNotReady({})).toBe(true);
+    expect(boostNotReady({ 'ready.boost': true })).toBe(false);
+    expect(fs.readFileSync('components/marketing/pricing/plan-cards.tsx', 'utf8')).toMatch(/boostOpen \? <Feature ok=\{p\.boostSpeed\}>/);
+    expect(fs.readFileSync('components/credits/upgrade-dialog.tsx', 'utf8')).toMatch(/boostOpen \? <li/);
+    expect(fs.readFileSync('components/layout/user-menu.tsx', 'utf8')).toMatch(/boostOpen \? <MenuItem onSelect=\{\(\) => openModal\('boost'\)\}/);
+    expect(fs.readFileSync('app/[locale]/(marketing)/(pages)/pricing/page.tsx', 'utf8')).toMatch(/boostNotReady\(await readyFlags\(\)\) \? \['boostSpeed'\]/);
+    expect(fs.readFileSync('app/api/catalog/route.ts', 'utf8')).toMatch(/BOOST_FLAG,/);
+    // pricing.md has no boost column
+    expect(fs.readFileSync('lib/seo/llms.ts', 'utf8')).not.toMatch(/Priority queue|Boost speed|boostSpeed/);
   });
 });

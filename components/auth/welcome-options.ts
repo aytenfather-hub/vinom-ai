@@ -3,7 +3,8 @@
  * Pure data: safe on client and server. Every answer is optional: each step can be skipped, or all of them.
  */
 import { INTERESTS, type Interest } from './onboarding-options';
-import { staffOnlySection } from '@/config/availability';
+import { staffOnlySection, type FlagValues } from '@/config/availability';
+import { isRealData } from '@/lib/env';
 
 export const USAGES = ['personal', 'work', 'business', 'school'] as const;
 export const GOALS = ['social', 'sell', 'clients', 'create', 'learn'] as const;
@@ -94,3 +95,10 @@ export function forYouLinks(level: Experience, interests: string[]): { key: stri
   }
   return out.slice(0, 8);
 }
+
+/** The welcome questions and what they change (app home row, Settings → experience): flag, or the per-person test row. */
+export const WELCOME_FLAG = 'onboarding.welcome_v2';
+/** One named account can see it before everyone (like payments.tester): `onboarding.welcome_v2.tester:<user id>`. */
+export const welcomeTesterFlag = (userId: string) => `${WELCOME_FLAG}.tester:${userId}`;
+/** Client side: /api/catalog answers this flag for the viewer (on for everyone, or on for this tester). Demo: on. */
+export const welcomeShown = (flags: FlagValues | undefined) => !isRealData() || flags?.[WELCOME_FLAG] === true;

@@ -16,7 +16,7 @@ import type { BillingInterval, Plan } from '@/lib/types';
 import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
 import { PaymentsClosedNote } from '@/components/credits/closed-note';
 import { useFlags } from '@/lib/api/catalog';
-import { pageNotReady, staffOnlySection } from '@/config/availability';
+import { boostNotReady, pageNotReady, staffOnlySection } from '@/config/availability';
 
 function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -37,6 +37,7 @@ export function PlanCards() {
   const flags = useFlags();
   const filmOpen = !staffOnlySection('/app/film');
   const apiOpen = !pageNotReady('/developers', flags);
+  const boostOpen = !boostNotReady(flags);
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const [checkout, setCheckout] = React.useState<(CheckoutItem & { name: string }) | null>(null);
 
@@ -97,7 +98,7 @@ export function PlanCards() {
               <ul className="flex flex-col gap-2 t-caption text-text">
                 <Feature ok>{t('feat.concurrency', { n: p.concurrency })}</Feature>
                 <Feature ok>{t('feat.resolution', { r: p.maxResolution })}</Feature>
-                <Feature ok={p.boostSpeed}>{t('feat.boost')}</Feature>
+                {boostOpen ? <Feature ok={p.boostSpeed}>{t('feat.boost')}</Feature> : null}
                 <Feature ok={!p.watermark}>{p.watermark ? t('featWatermark') : t('feat.noWatermark')}</Feature>
                 <Feature ok={p.commercialUse}>{t('featCommercial')}</Feature>
                 {/* promised only once customers can use them: Film Studio (staff-only now) and the public API (ready.developers) */}

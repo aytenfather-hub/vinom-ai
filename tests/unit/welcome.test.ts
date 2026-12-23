@@ -142,10 +142,13 @@ describe('wiring', () => {
     expect(read('app/[locale]/(auth)/onboarding/page.tsx')).toMatch(/if \(v2\) return <WelcomeFlow/);
     const route = read('app/api/onboarding/welcome/route.ts');
     expect(route).toMatch(/withUser\(/);
-    expect(route).toMatch(/welcomeOn\(\)/);
+    expect(route).toMatch(/welcomeOn\(user\.id\)/);
     expect(route).toMatch(/rateLimit\('welcome:user', user\.id\)/);
     expect(route).toMatch(/\.strict\(\)/);
-    expect(read('lib/server/welcome-flag.ts')).toMatch(/featureOn\(WELCOME_FLAG\)\.catch\(\(\) => false\)/);
+    const flag = read('lib/server/welcome-flag.ts');
+    expect(flag).toMatch(/if \(await featureOn\(WELCOME_FLAG\)\) return true;/);
+    expect(flag).toMatch(/featureOn\(welcomeTesterFlag\(userId\)\)/);
+    expect(read('app/[locale]/(auth)/onboarding/page.tsx')).toMatch(/welcomeOn\(user\.id\)/);
   });
 
   it('the admin page is listed, admin-only and translated', () => {
@@ -154,3 +157,15 @@ describe('wiring', () => {
     for (const l of ['en', 'ar'] as const) expect(msgs(l, 'admin').nav.welcome).toBeTruthy();
   });
 });
+
+describe('one test account before everyone', () => {
+  it('the test row is per person, like payments.tester, and the app home row / Settings card follow the same flag', async () => {
+    const { welcomeTesterFlag, WELCOME_FLAG } = await import('@/components/auth/welcome-options');
+    expect(WELCOME_FLAG).toBe('onboarding.welcome_v2');
+    expect(welcomeTesterFlag('abc')).toBe('onboarding.welcome_v2.tester:abc');
+    expect(read('app/api/catalog/route.ts')).toMatch(/\[WELCOME_FLAG\]: await welcomeFor\(\)/);
+    expect(read('components/library/for-you.tsx')).toMatch(/!welcomeShown\(flags\)\) return null/);
+    expect(read('components/settings/appearance-section.tsx')).toMatch(/welcomeShown\(flags\) \? <ExperienceCard \/> : null/);
+  });
+});
+

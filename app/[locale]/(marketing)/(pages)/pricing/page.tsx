@@ -13,8 +13,8 @@ import { Reveal } from '@/components/motion/reveal';
 import { ModelPrices } from '@/components/marketing/pricing/model-prices';
 import { modelPagesLive } from '@/lib/server/model-pages';
 import { llmsOn } from '@/lib/seo/llms';
-import { hiddenPages } from '@/lib/server/ready';
-import { staffOnlySection } from '@/config/availability';
+import { hiddenPages, readyFlags } from '@/lib/server/ready';
+import { boostNotReady, staffOnlySection } from '@/config/availability';
 
 /** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
 export const revalidate = 300;
@@ -37,6 +37,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
     ...(staffOnlySection('/app/marketing') ? ['marketingStudio'] : []),
     ...(staffOnlySection('/app/film') ? ['filmStudio'] : []),
     ...((await hiddenPages()).includes('/developers') ? ['apiAccess'] : []),
+    ...(boostNotReady(await readyFlags()) ? ['boostSpeed'] : []),
   ];
   return (
     <>

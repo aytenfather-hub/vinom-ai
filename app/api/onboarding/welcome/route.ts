@@ -26,7 +26,7 @@ const body = z.object({
  * existing one-time welcome gift. Every answer is optional (skip / skip all). Behind `onboarding.welcome_v2`.
  */
 export const POST = withUser(async (user, req) => {
-  if (!(await welcomeOn())) return fail(404, 'not_found');
+  if (!(await welcomeOn(user.id))) return fail(404, 'not_found');
   if (!(await rateLimit('welcome:user', user.id))) return fail(429, 'rate_limited', 'Too many tries. Wait a moment.');
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_welcome', parsed.error.issues[0]?.message ?? 'Invalid');

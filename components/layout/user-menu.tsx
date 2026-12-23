@@ -18,12 +18,15 @@ import { useSwitchLocale } from './locale-switcher';
 
 import { clearPrivateCaches } from '@/lib/sign-out';
 import { usePaymentsLive } from '@/lib/use-payments';
+import { useFlags } from '@/lib/api/catalog';
+import { boostNotReady } from '@/config/availability';
 export function UserMenu() {
   const t = useTranslations('nav');
   const locale = useLocale();
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
   const canPay = usePaymentsLive();
+  const boostOpen = !boostNotReady(useFlags());
   const router = useRouter();
   const qc = useQueryClient();
   const switchLocale = useSwitchLocale();
@@ -61,7 +64,7 @@ export function UserMenu() {
         {/* buying (credits, boost, more at once) only while payments are on (`payments.live`) */}
         {canPay ? <>
           <MenuItem onSelect={() => openModal('topup')}><CreditCard />{t('topUp')}</MenuItem>
-          <MenuItem onSelect={() => openModal('boost')}><Zap />{t('boost')}</MenuItem>
+          {boostOpen ? <MenuItem onSelect={() => openModal('boost')}><Zap />{t('boost')}</MenuItem> : null}
           <MenuItem onSelect={() => openModal('concurrency')}><Gauge />{t('concurrency')}</MenuItem>
         </> : null}
         <MenuSeparator />

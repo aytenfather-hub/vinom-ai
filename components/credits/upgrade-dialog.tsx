@@ -7,6 +7,8 @@ import { Check, Minus } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useDemoCheckout, usePaymentsLive } from '@/lib/use-payments';
+import { useFlags } from '@/lib/api/catalog';
+import { boostNotReady } from '@/config/availability';
 import { CheckoutDialog, ProviderLine, type CheckoutItem } from '@/components/billing/checkout-dialog';
 import { Segmented } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +27,7 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
   const { data: me } = useMe();
   const [interval, setInterval] = React.useState<BillingInterval>('yearly');
   const live = usePaymentsLive();
+  const boostOpen = !boostNotReady(useFlags());
   const demo = useDemoCheckout();
   const [checkout, setCheckout] = React.useState<CheckoutItem | null>(null);
   const choose = (planId: string) => {
@@ -60,7 +63,7 @@ export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; o
                   <ul className="flex flex-col gap-1.5 t-caption text-text-muted">
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.concurrency', { n: p.concurrency })}</li>
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.resolution', { r: p.maxResolution })}</li>
-                    <li className="flex items-center gap-2">{p.boostSpeed ? <Check className="size-3.5 text-success" /> : <Minus className="size-3.5" />}{tp('feat.boost')}</li>
+                    {boostOpen ? <li className="flex items-center gap-2">{p.boostSpeed ? <Check className="size-3.5 text-success" /> : <Minus className="size-3.5" />}{tp('feat.boost')}</li> : null}
                     <li className="flex items-center gap-2"><Check className="size-3.5 text-success" />{tp('feat.noWatermark')}</li>
                   </ul>
                   {live || current ? (

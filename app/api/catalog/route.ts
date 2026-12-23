@@ -6,8 +6,9 @@ import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
 import { paymentTesterFlag, paymentsState } from '@/lib/server/billing/stripe';
+import { WELCOME_FLAG, welcomeOn } from '@/lib/server/welcome-flag';
 import { getSessionUser } from '@/lib/server/session';
-import { READY_FLAGS, READY_PAGES } from '@/config/availability';
+import { BOOST_FLAG, READY_FLAGS, READY_PAGES } from '@/config/availability';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
@@ -17,6 +18,7 @@ export const PUBLIC_FLAGS = [
   'payments.live',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
+  BOOST_FLAG,
 ] as const;
 
 /**
@@ -44,13 +46,20 @@ export async function GET() {
         }),
       ),
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },
-      flags: Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])),
+      flags: { ...Object.fromEntries(PUBLIC_FLAGS.map((k, i) => [k, flagValues[i]])), [WELCOME_FLAG]: await welcomeFor() },
       // checkout state for THIS viewer: open for everyone with the live switch; with the switch off and a Stripe TEST
       // key, open for admins only (the response is private, never a shared/CDN copy)
       payments: publicPayments(await paymentsFor(flagValues[PUBLIC_FLAGS.indexOf('payments.live')] === true)),
     },
     { headers: { 'Cache-Control': 'private, no-cache' } }, // switches must show within seconds; no shared/CDN copy
   );
+}
+
+/** The welcome questions for THIS viewer: on for everyone, or on for one named test account. */
+async function welcomeFor() {
+  if (await featureOn(WELCOME_FLAG).catch(() => false)) return true;
+  const user = await getSessionUser().catch(() => null);
+  return user ? welcomeOn(user.id) : false;
 }
 
 const publicPayments = ({ open, livemode }: { open: boolean; livemode: boolean }) => ({ open, test: open && !livemode });

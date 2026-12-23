@@ -10,7 +10,8 @@ import { useMe } from '@/lib/api/hooks';
 import { useUpdatePreferences } from '@/lib/api/settings';
 import { SectionHeader, SectionSkeleton, SettingRow, SettingsCard, useToastError } from './kit';
 import { cn } from '@/lib/utils';
-import { DEFAULT_EXPERIENCE, EXPERIENCES, type Experience } from '@/components/auth/welcome-options';
+import { DEFAULT_EXPERIENCE, EXPERIENCES, welcomeShown, type Experience } from '@/components/auth/welcome-options';
+import { useFlags } from '@/lib/api/catalog';
 
 type Theme = 'dark' | 'light' | 'system';
 
@@ -38,6 +39,7 @@ export function AppearanceSection() {
   const toastError = useToastError();
   const { data: me } = useMe();
   const update = useUpdatePreferences();
+  const flags = useFlags();
   const [theme, setTheme] = React.useState<Theme | null>(null);
   const [rm, setRm] = React.useState<boolean | null>(null);
   React.useEffect(() => {
@@ -84,7 +86,7 @@ export function AppearanceSection() {
           })}
         </div>
       </SettingsCard>
-      <ExperienceCard />
+      {welcomeShown(flags) ? <ExperienceCard /> : null}
       <SettingsCard title={t('appearance.motion')}>
         <SettingRow label={t('appearance.reduceMotion')} description={t('appearance.reduceMotionHint')} htmlFor="ap-rm">
           <Switch id="ap-rm" checked={rm} onCheckedChange={chooseRm} data-testid="reduce-motion" />
