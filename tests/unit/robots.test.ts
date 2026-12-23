@@ -16,7 +16,7 @@ describe('robots.txt', () => {
     const robots = (await import('@/app/robots')).default;
     const r = await robots();
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
-    expect(rule.allow).toBe('/');
+    expect(rule.allow).toEqual(['/', '/llms.txt', '/pricing.md']);
     expect(rule.disallow).toContain('/api/');
     expect(r.sitemap).toBe('https://vinomai.com/sitemap.xml');
   });

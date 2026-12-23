@@ -5,6 +5,7 @@ import { blogPosts } from '@/lib/content/blog';
 import { helpArticles } from '@/lib/content/help';
 import { models } from '@/lib/catalog/models';
 import { TOOL_CATEGORIES } from '@/components/marketing/tools-directory';
+import { llmsOn } from '@/lib/seo/llms';
 
 const STATIC = ['', '/pricing', '/models', '/tools', '/explore', '/presets', '/creators', '/blog', '/changelog', '/help', '/about', '/contact', '/developers', '/enterprise', '/referral', '/legal/terms', '/legal/acceptable-use', '/legal/privacy', '/legal/cookies', '/legal/refunds'];
 
@@ -20,7 +21,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...blogPosts.map((p) => ({ path: `/blog/${p.slug}`, lastModified: p.date, priority: 0.6 })),
     ...helpArticles.map((a) => ({ path: `/help/${a.slug}`, priority: 0.4 })),
   ];
-  return paths.flatMap(({ path, lastModified, priority }) => {
+  // the files for AI assistants (flag `seo.llms_txt`): one URL each, no language versions
+  const agentFiles: MetadataRoute.Sitemap = (await llmsOn())
+    ? ['/llms.txt', '/pricing.md'].map((p) => ({ url: `${origin}${p}`, changeFrequency: 'daily' as const, priority: 0.5 }))
+    : [];
+  return [...agentFiles, ...paths.flatMap(({ path, lastModified, priority }) => {
     const languages = { ar: `${origin}/ar${path}`, en: `${origin}/en${path}`, 'x-default': `${origin}/en${path}` };
     return (['ar', 'en'] as const).map((l) => ({
       url: `${origin}/${l}${path}`,
@@ -29,5 +34,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority,
       alternates: { languages },
     }));
-  });
+  })];
 }

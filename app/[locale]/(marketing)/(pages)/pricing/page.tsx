@@ -12,6 +12,7 @@ import { Faq } from '@/components/marketing/faq';
 import { Reveal } from '@/components/motion/reveal';
 import { ModelPrices } from '@/components/marketing/pricing/model-prices';
 import { modelPagesLive } from '@/lib/server/model-pages';
+import { llmsOn } from '@/lib/seo/llms';
 
 /** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
 export const revalidate = 300;
@@ -28,6 +29,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const t = await getTranslations('pricing');
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   const live = await modelPagesLive();
+  const agentLink = await llmsOn();
   return (
     <>
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
@@ -35,6 +37,11 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         <PlanCards />
         <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>
         <p className="mx-auto mt-2 max-w-2xl text-center t-caption text-text-muted" data-testid="price-renewal-note">{t('renewalNote')}</p>
+        {agentLink ? (
+          <p className="mt-2 text-center t-caption text-text-muted" data-testid="price-agent-link">
+            {t.rich('agentLink', { link: (c) => <a href="/pricing.md" type="text/markdown" className="underline underline-offset-4 hover:text-text">{c}</a> })}
+          </p>
+        ) : null}
       </Section>
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">

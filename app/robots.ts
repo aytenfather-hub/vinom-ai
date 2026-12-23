@@ -9,7 +9,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   if (!isIndexableHost(host)) return { rules: [{ userAgent: '*', disallow: '/' }] };
   const origin = originFor(host);
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: ['/api/', '/ar/app', '/en/app', '/ar/admin', '/en/admin', '/ar/dev', '/en/dev', '/ar/s/', '/en/s/'] }],
+    rules: [{ userAgent: '*', allow: ['/', '/llms.txt', '/pricing.md'], disallow: ['/api/', '/ar/app', '/en/app', '/ar/admin', '/en/admin', '/ar/dev', '/en/dev', '/ar/s/', '/en/s/'] }],
     sitemap: `${origin}/sitemap.xml`,
     host: origin,
   };

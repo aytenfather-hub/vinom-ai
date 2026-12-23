@@ -95,7 +95,7 @@ export default async function proxy(req: NextRequest) {
  * before; a missing one gets a tiny text 404 instead of the full not-found page (bots and old links ask for many).
  */
 const FILE_LIKE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|txt|xml|json|webmanifest|woff2?|ttf|otf|eot|mp4|webm|mov|m4v|mp3|wav|ogg|pdf|zip|gz|rar|7z|php|asp|aspx|env|ini|bak|old|sql|yml|yaml|log)$/i;
-const APP_FILES = new Set(['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/icon.svg']);
+const APP_FILES = new Set(['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/icon.svg', '/llms.txt']);
 const known = new Map<string, boolean>();
 function fileExists(pathname: string) {
   let hit = known.get(pathname);
