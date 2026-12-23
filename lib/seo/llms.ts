@@ -1,5 +1,5 @@
 import 'server-only';
-import { isRealData } from '@/lib/env';
+import { integrations, isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
 import { liveCatalog, type LiveCatalog } from '@/lib/server/gen/catalog';
 import { liveHidden, liveSoon } from '@/lib/server/model-pages';
@@ -21,9 +21,12 @@ const TOOL_CATEGORIES = ['video', 'image', 'audio', 'edit'] as const;
  */
 export const LLMS_FLAG = 'seo.llms_txt';
 
-/** On: the flag in the database. Without a database (staging demo) the files are on, so they can be checked there. */
+/**
+ * On: the flag in the database (vinomai.com). With no database configured at all (local demo, the staging preview)
+ * there is no switch to read, so the files are on there and can be checked. A database that fails to answer = off.
+ */
 export async function llmsOn(): Promise<boolean> {
-  if (!isRealData()) return true;
+  if (!isRealData() || !integrations().supabase) return true;
   try {
     return await featureOn(LLMS_FLAG);
   } catch {
