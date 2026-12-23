@@ -63,9 +63,12 @@
     "pitch": "Pitch",
     "stability": "Stability",
     "stabilityHint": "Lower is more expressive, higher is more consistent.",
-    "needPrompt": "Write a script first"
+    "needPrompt": "Write a script first",
+    "vinomPick": "VINOM pick",
+    "sampleOf": "Voice sample: {name}",
+    "previewFailed": "We couldn't play the sample. Try again."
   },
-  "dialect": { "gulf": "Gulf", "levantine": "Levantine", "egyptian": "Egyptian", "msa": "MSA", "maghrebi": "Maghrebi", "us": "American", "uk": "British", "au": "Australian" },
+  "dialect": { "gulf": "Gulf", "levantine": "Levantine", "egyptian": "Egyptian", "msa": "MSA", "maghrebi": "Maghrebi", "us": "American", "uk": "British", "au": "Australian", "emirati": "Emirati", "saudi": "Saudi", "kuwaiti": "Kuwaiti", "sudanese": "Sudanese" },
   "gender": { "female": "Female", "male": "Male" },
   "lang": {
     "auto": "Detect automatically",
@@ -74,6 +77,7 @@
     "ar-egyptian": "Arabic (Egyptian)",
     "ar-msa": "Arabic (MSA)",
     "ar-maghrebi": "Arabic (Maghrebi)",
+    "ar-sudanese": "Arabic (Sudanese)",
     "en-us": "English (US)",
     "en-gb": "English (UK)",
     "fr": "French",

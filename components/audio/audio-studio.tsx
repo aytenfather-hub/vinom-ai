@@ -24,7 +24,7 @@ import { cn, fmtDuration, fmtRelative, l10n } from '@/lib/utils';
 import { pickAudio } from '@/lib/samples';
 import type { Generation } from '@/lib/types';
 import { audioTabs, dialectLang, genres, type AudioTab, moods, sfxIdeas, speechLangs, voices, type Voice } from './audio-data';
-import { VoiceLibrary } from './voice-library';
+import { VINOM_VOICES_FLAG, VoiceLibrary } from './voice-library';
 import { WaveformPlayer } from './waveform-player';
 
 const toolOf: Record<AudioTab, string> = { tts: 'audio.tts', clone: 'audio.clone', music: 'audio.music', sfx: 'audio.sfx', dub: 'audio.dub' };
@@ -56,7 +56,12 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const [speed, setSpeed] = React.useState(1);
   const [pitch, setPitch] = React.useState(0);
   const [stability, setStability] = React.useState(50);
-  const [ttsModel, setTtsModel] = React.useState<'eleven-flash-v2-5' | 'eleven-v3'>('eleven-flash-v2-5');
+  const [ttsModel, setTtsModelRaw] = React.useState<'eleven-flash-v2-5' | 'eleven-v3'>('eleven-flash-v2-5');
+  // The VINOM voices' samples are made on Eleven v3, so v3 is their default until the user picks a model
+  const modelPicked = React.useRef(false);
+  const setTtsModel = (m: 'eleven-flash-v2-5' | 'eleven-v3') => { modelPicked.current = true; setTtsModelRaw(m); };
+  const vinomVoicesOn = useFeature(VINOM_VOICES_FLAG);
+  React.useEffect(() => { if (vinomVoicesOn && !modelPicked.current) setTtsModelRaw('eleven-v3'); }, [vinomVoicesOn]);
   // ---- Clone
   const [sample, setSample] = React.useState<RefItem | null>(null);
   const [voiceName, setVoiceName] = React.useState('');

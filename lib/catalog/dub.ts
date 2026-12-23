@@ -7,7 +7,7 @@ export const DUB_MODEL = 'eleven-dub';
 export const DUB_MAX_SEC = 120;
 
 const CODES: Record<string, string> = {
-  'ar-gulf': 'ar', 'ar-levantine': 'ar', 'ar-egyptian': 'ar', 'ar-msa': 'ar', 'ar-maghrebi': 'ar',
+  'ar-gulf': 'ar', 'ar-levantine': 'ar', 'ar-egyptian': 'ar', 'ar-msa': 'ar', 'ar-maghrebi': 'ar', 'ar-sudanese': 'ar',
   'en-us': 'en', 'en-gb': 'en', fr: 'fr', es: 'es', de: 'de', tr: 'tr', ur: 'ur', hi: 'hi', id: 'id',
 };
 
