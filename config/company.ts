@@ -45,10 +45,10 @@ export const COMPANY = {
 
 export type CompanyLocale = 'ar' | 'en';
 
-/** The registration line, word for word as the owner wrote it; the registered office sentence only when there is one. */
+/** The registration line in the owner's format ("Rival Shop Ltd, trading as VINOM AI", matching Stripe and Link); the registered office sentence only when there is one. */
 export const COMPANY_LINE: Record<CompanyLocale, string> = {
-  ar: `فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484.${REGISTERED_OFFICE_LINES ? ` العنوان المسجّل: ${REGISTERED_OFFICE_LINES}، ${RO.country.ar}.` : ''}`,
-  en: `VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484).${REGISTERED_OFFICE ? ` Registered office: ${REGISTERED_OFFICE}.` : ''}`,
+  ar: `Rival Shop Ltd، تعمل تحت الاسم التجاري VINOM AI، شركة مسجّلة في إنجلترا وويلز برقم 16752484.${REGISTERED_OFFICE_LINES ? ` العنوان المسجّل: ${REGISTERED_OFFICE_LINES}، ${RO.country.ar}.` : ''}`,
+  en: `Rival Shop Ltd, trading as VINOM AI, a company registered in England and Wales (Company No. 16752484).${REGISTERED_OFFICE ? ` Registered office: ${REGISTERED_OFFICE}.` : ''}`,
 };
 
 export const companyLine = (locale: string): string => COMPANY_LINE[locale === 'ar' ? 'ar' : 'en'];
@@ -77,6 +77,9 @@ export const LEGAL_VERSION_LIST = LEGAL_VERSIONS;
 
 /** Is this a version we published (and can show)? */
 export const isLegalVersion = (version: string): boolean => LEGAL_VERSIONS.some((v) => v.version === version);
+
+/** The day a version went live (YYYY-MM-DD), as shown on the pages: never the id's own date when that was wrong. */
+export const legalDateOf = (version: string): string => LEGAL_VERSIONS.find((v) => v.version === version)?.date ?? version.slice(0, 10);
 
 /** Path (no language prefix) of a legal document as it was in a given version: '/legal/terms/v/2026-12-20'. */
 export const legalVersionPath = (doc: string, version: string): string => `/legal/${doc}/v/${version}`;

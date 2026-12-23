@@ -2,7 +2,7 @@
 
 **Last updated: [[LAST_UPDATED]]**
 
-Welcome to VINOM. These Terms of Service ("**Terms**") are a legal agreement between you and **Rival Shop Ltd**, trading as **VINOM** ("**VINOM**", "**we**", "**us**", "**our**"). They govern your use of vinomai.com, our apps, and every service, feature, tool, model, credit and subscription we offer (together, the "**Service**").
+Welcome to VINOM. These Terms of Service ("**Terms**") are a legal agreement between you and **Rival Shop Ltd**, trading as **VINOM AI** ("**VINOM**", "**we**", "**us**", "**our**"). They govern your use of vinomai.com, our apps, and every service, feature, tool, model, credit and subscription we offer (together, the "**Service**").
 
 Please read them carefully. By creating an account, buying credits or a subscription, or using the Service, you agree to these Terms, our [Acceptable Use Policy](/legal/acceptable-use), our [Privacy Policy](/legal/privacy) and our [Cookie Policy](/legal/cookies), which form part of these Terms. If you do not agree, do not use the Service.
 
@@ -146,7 +146,7 @@ We confirm your consent and acknowledgement in your order confirmation email.
 
 9.4 **The licence you give us.** You grant us a worldwide, non-exclusive, royalty-free licence to host, store, copy, process, transmit, adapt (for example, resize or transcode) and display Your Content **only as necessary to operate, provide, secure and improve the Service for you**, to comply with the law, and to enforce these Terms. This includes sending your Inputs to Third-Party Model providers to generate your Outputs. This licence ends when Your Content is deleted from the Service, except for copies we must keep by law, in backups for a limited period, or as evidence of a breach.
 
-9.5 **AI training.** **We do not use your Inputs or Outputs to train AI models.** We require our model providers to process your content only to provide the Service to you, under their terms. [[CONFIRM per provider]]
+9.5 **AI training.** **We do not use your Inputs or Outputs to train AI models.** We send your content to the model providers listed in the Privacy Policy only to produce the result you ask for. They process it under their own terms, which for some providers may allow use of data as those terms describe.
 
 9.6 **Showcasing.** We will only feature your Outputs in our gallery, marketing or social media **if you choose to publish them publicly in the Service or give us your consent**. You can withdraw consent at any time for future use.
 
@@ -276,4 +276,4 @@ If you are a Business User, you will compensate us for any reasonable losses, co
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[SUPPORT_EMAIL]]
+**Rival Shop Ltd** trading as **VINOM AI** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[SUPPORT_EMAIL]]

@@ -70,10 +70,10 @@ export function welcomeEmail(l: EmailLocale, v: { name?: string | null; appUrl: 
 
 export type ReceiptKind = 'subscription' | 'renewal' | 'credits';
 
-/** The sentence every order confirmation repeats when the buyer ticked the immediate-access box (owner's wording). */
+/** The sentence every order confirmation repeats from the agreement box (same rule as the box and the Refund Policy). */
 export const IMMEDIATE_ACCESS_ACK: Text = {
-  en: 'You requested immediate access and acknowledged that you lose your 14-day right to cancel once you start using the credits.',
-  ar: 'طلبت البدء الفوري وأقررت بأنك تفقد حق الإلغاء خلال 14 يوماً بمجرد بدء الاستعمال.',
+  en: 'You asked for the service to start immediately. You can get a full refund within 14 days if you have not used any credits. Once any credits have been used, the amount is not refunded, except under the Refund Policy.',
+  ar: 'طلبت بدء الخدمة فوراً. يمكنك استرداد المبلغ كاملاً خلال 14 يوماً إذا لم تستخدم أي رصيد. وبعد استخدام أي رصيد لا يُسترد المبلغ، إلا وفق سياسة الاسترداد.',
 };
 
 /** A link whose visible text is the URL itself, so the plain-text version keeps it. */

@@ -2,7 +2,7 @@
 
 **Last updated: [[LAST_UPDATED]]**
 
-This Cookie Policy explains how **Rival Shop Ltd**, trading as **VINOM**, uses cookies and similar technologies (such as local storage and pixels) on vinomai.com, and how you can control them. It should be read with our [Privacy Policy](/legal/privacy).
+This Cookie Policy explains how **Rival Shop Ltd**, trading as **VINOM AI**, uses cookies and similar technologies (such as local storage and pixels) on vinomai.com, and how you can control them. It should be read with our [Privacy Policy](/legal/privacy).
 
 > **In short:** We use only the cookies needed to run VINOM, remember your preferences and measure usage in an anonymous, aggregated way. **We do not use advertising or tracking cookies.** If we ever add optional cookies that need your consent, we will ask first, and "Reject" will be as easy as "Accept".
 
@@ -59,4 +59,4 @@ Questions about cookies: **[[PRIVACY_EMAIL]]**.
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]]
+**Rival Shop Ltd** trading as **VINOM AI** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]]

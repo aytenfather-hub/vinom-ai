@@ -127,7 +127,7 @@
       "cancelBody": "Account → Billing → Cancel plan, at any time. You keep your plan until the end of the period you paid for."
     },
     "consentRequired": "Please tick the box to continue.",
-    "provider": "The service is provided by Rival Shop Ltd (trading as VINOM). By paying you agree to the <terms>Terms</terms>, the <refunds>Refund Policy</refunds> and the <privacy>Privacy Policy</privacy>.",
+    "provider": "The service is provided by Rival Shop Ltd, trading as VINOM AI. By paying you agree to the <terms>Terms</terms>, the <refunds>Refund Policy</refunds> and the <privacy>Privacy Policy</privacy>.",
     "pay": "Continue to payment · {price}",
     "redirecting": "Opening the secure payment page…",
     "testMode": "Test mode: use a Stripe test card. No real money is taken.",

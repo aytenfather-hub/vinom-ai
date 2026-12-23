@@ -58,7 +58,7 @@ describe('legal texts', () => {
       expect(ar.sections.map((s) => s.id)).toEqual(en.sections.map((s) => s.id));
       const ids = (p: typeof en) => p.sections.flatMap((s) => s.blocks).flatMap((b) => (b.t === 'p' && b.id ? [b.id] : []));
       expect(ids(ar)).toEqual(ids(en));
-      expect(en.updated).toBe('24 December 2026');
+      expect(en.updated).toBe('23 December 2026');
     }
     expect(parseLegal(LEGAL_TEXTS.en.terms).sections).toHaveLength(21);
   });
@@ -122,7 +122,7 @@ describe('refund policy', () => {
     expect(en).toContain('<h1 class="t-display-l">Refund Policy</h1>');
     expect(en).toContain('id="s2"');
     expect(en).toContain('id="c2-3"');
-    expect(en).toContain('24 December 2026');
+    expect(en).toContain('23 December 2026');
     expect(en).toContain('data-testid="legal-versions"');
     expect(en).toContain(`href="/en/legal/refunds/v/${LEGAL_VERSION}"`);
     expect(en).toContain('href="/ar/legal/refunds"');
@@ -188,8 +188,8 @@ describe('company identity', () => {
   it('footer line is word for word', () => {
     // owner's decision: the registered office, word for word
     expect(REGISTERED_OFFICE).toBe('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom');
-    expect(COMPANY_LINE.en).toBe('VINOM is a trading name of Rival Shop Ltd, a company registered in England and Wales (Company No. 16752484). Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.');
-    expect(COMPANY_LINE.ar).toBe('فينوم (VINOM) اسم تجاري لشركة Rival Shop Ltd، شركة مسجّلة في إنجلترا وويلز برقم 16752484. العنوان المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ، المملكة المتحدة.');
+    expect(COMPANY_LINE.en).toBe('Rival Shop Ltd, trading as VINOM AI, a company registered in England and Wales (Company No. 16752484). Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.');
+    expect(COMPANY_LINE.ar).toBe('Rival Shop Ltd، تعمل تحت الاسم التجاري VINOM AI، شركة مسجّلة في إنجلترا وويلز برقم 16752484. العنوان المسجّل: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ، المملكة المتحدة.');
     expect(COMPANY.ico.show).toBe(false);
   });
   it('JSON-LD Organization', () => {
@@ -250,5 +250,20 @@ describe('refund policy 2026-12-23: 14 days, unused credits, same rule for renew
   it('the older version stays frozen as published', () => {
     expect(LEGAL_ARCHIVE['2026-12-20'].en.refunds).toContain('Monthly and yearly renewals are **not refundable**');
     expect(LEGAL_ARCHIVE['2026-12-20'].en.refunds).toContain('20 December 2026');
+  });
+});
+
+describe('legal versions: real publication day', () => {
+  it('the current version shows the day it went live, never a future day; 2026-12-24 stays frozen but shows 23 December', async () => {
+    const { LEGAL_VERSIONS: V } = await import('@/lib/content/legal-version.generated');
+    const { legalDateOf } = await import('@/config/company');
+    expect(V[0].version).toBe('2026-12-23.3');
+    expect(legalDateOf('2026-12-23.3')).toBe('2026-12-23');
+    expect(legalDateOf('2026-12-24')).toBe('2026-12-23');
+    expect(V.map((v) => v.version)).toEqual(['2026-12-23.3', '2026-12-24', '2026-12-23', '2026-12-20']);
+    const fs = await import('node:fs');
+    expect(fs.readFileSync('content/legal/versions/2026-12-24/en/terms.md', 'utf8')).toContain('24 December 2026');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.3/en/terms.md', 'utf8')).toContain('trading as **VINOM AI**');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.3/ar/terms.md', 'utf8')).not.toContain('[[');
   });
 });

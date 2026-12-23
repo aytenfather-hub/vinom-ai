@@ -86,7 +86,7 @@
     "title": "Order record verification",
     "metaTitle": "Verify an order record",
     "validTitle": "This document is genuine",
-    "validBody": "It was issued by Rival Shop Ltd (trading as VINOM) and matches our records.",
+    "validBody": "It was issued by Rival Shop Ltd, trading as VINOM AI, and matches our records.",
     "invalidTitle": "No matching document",
     "invalidBody": "We could not find a document for this link. Check that you scanned the full QR code, or contact us.",
     "testBadge": "Test document — no real payment",

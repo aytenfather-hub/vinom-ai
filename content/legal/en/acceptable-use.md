@@ -2,7 +2,7 @@
 
 **Last updated: [[LAST_UPDATED]]**
 
-This Acceptable Use Policy ("**AUP**") is part of the VINOM [Terms of Service](/legal/terms). It applies to everything you submit to, create with, or do on VINOM, operated by **Rival Shop Ltd** (trading as VINOM). We built VINOM for creativity. These rules keep it safe, lawful and trusted.
+This Acceptable Use Policy ("**AUP**") is part of the VINOM [Terms of Service](/legal/terms). It applies to everything you submit to, create with, or do on VINOM, operated by **Rival Shop Ltd** (trading as VINOM AI). We built VINOM for creativity. These rules keep it safe, lawful and trusted.
 
 > **Zero tolerance.** Any attempt to create sexual content involving minors, or intimate or sexual images of a real person without their consent, leads to **immediate permanent closure** of the Account without refund, preservation of evidence, and a **report to the relevant authorities** (in the UK, including the police and the Internet Watch Foundation / National Crime Agency where applicable).
 
@@ -69,4 +69,4 @@ If someone is in immediate danger, contact the police first (in the UK, call 999
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]]
+**Rival Shop Ltd** trading as **VINOM AI** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]]

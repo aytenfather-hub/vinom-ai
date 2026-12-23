@@ -3,7 +3,7 @@ import { Archive, ChevronDown, FileText, History, Scale } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { LEGAL_TEXTS, LEGAL_UPDATED } from '@/lib/content/legal-texts.generated';
 import { parseLegal, type Block, type Inline } from '@/lib/legal/markdown';
-import { COMPANY, LEGAL_VERSION_LIST, TERMS_VERSION, legalVersionPath } from '@/config/company';
+import { COMPANY, LEGAL_VERSION_LIST, TERMS_VERSION, legalDateOf, legalVersionPath } from '@/config/company';
 import { cn } from '@/lib/utils';
 import { LegalToc } from '@/components/company/legal-toc';
 import { ClauseLink, PrintButton } from './legal-actions';
@@ -20,8 +20,8 @@ export function legalDoc(doc: LegalDocKey, locale: string) {
 export const versionsOf = (doc: LegalDocKey) => LEGAL_VERSION_LIST.filter((v) => v.docs.includes(doc)).map((v) => v.version);
 
 /** '2026-12-20' → '20 December 2026' / '20 ديسمبر 2026' (same format as the texts' "Last updated"). */
-export function formatLegalDate(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+export function formatLegalDate(version: string, locale: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${legalDateOf(version)}T00:00:00Z`));
 }
 
 /** In an archived text, links to other legal documents point to the same version (when that version has them). */
@@ -133,7 +133,7 @@ export async function LegalPage({ doc, source }: { doc: LegalDocKey; source?: Le
         <span className="inline-flex items-center gap-2 t-label text-text-muted"><Scale className="size-4" aria-hidden />{t('eyebrow')} · VINOM</span>
         <h1 className="t-display-l">{d.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 t-body text-text-muted">
-          <span data-testid="legal-updated">{t('updated')}: <time dateTime={source ? version : LEGAL_UPDATED} className="font-semibold text-text">{d.updated}</time></span>
+          <span data-testid="legal-updated">{t('updated')}: <time dateTime={legalDateOf(version)} className="font-semibold text-text">{formatLegalDate(version, locale)}</time></span>
           <span aria-hidden className="hidden sm:inline">·</span>
           <Link href={selfHref} locale={ar ? 'en' : 'ar'} lang={ar ? 'en' : 'ar'} className="font-semibold text-text underline underline-offset-4 print:hidden">{t('otherLang')}</Link>
           <PrintButton label={t('print')} />
@@ -203,7 +203,7 @@ export async function LegalPage({ doc, source }: { doc: LegalDocKey; source?: Le
               {versions.map((v) => (
                 <li key={v} className="flex flex-wrap items-center gap-x-3 gap-y-1 t-body">
                   <Link href={legalVersionPath(doc, v)} aria-current={v === version && source ? 'page' : undefined} className={cn('font-semibold underline underline-offset-4', v === version && source ? 'text-ember-ink' : 'text-text')}>
-                    <time dateTime={v}>{formatLegalDate(v, locale)}</time>
+                    <time dateTime={legalDateOf(v)}>{formatLegalDate(v, locale)}</time>
                   </Link>
                   {v === TERMS_VERSION ? <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 t-caption text-text-muted">{t('versions.current')}</span> : null}
                 </li>

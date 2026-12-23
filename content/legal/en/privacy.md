@@ -2,7 +2,7 @@
 
 **Last updated: [[LAST_UPDATED]]**
 
-This Privacy Policy explains how **Rival Shop Ltd**, trading as **VINOM** ("**we**", "**us**"), collects, uses, shares and protects personal data when you use vinomai.com and our services (the "**Service**"), and the rights you have.
+This Privacy Policy explains how **Rival Shop Ltd**, trading as **VINOM AI** ("**we**", "**us**"), collects, uses, shares and protects personal data when you use vinomai.com and our services (the "**Service**"), and the rights you have.
 
 > **In short:** We collect only what we need to run VINOM, take payments and keep the platform safe. We do not sell your personal data. We do not use your prompts, uploads or creations to train AI models. You can access, download or delete your data at any time.
 
@@ -130,4 +130,4 @@ We may update this policy. We will post the new version here with a new "Last up
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[PRIVACY_EMAIL]]
+**Rival Shop Ltd** trading as **VINOM AI** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[PRIVACY_EMAIL]]

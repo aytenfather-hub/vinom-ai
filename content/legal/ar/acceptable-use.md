@@ -69,4 +69,4 @@
 
 ---
 
-**Rival Shop Ltd** التي تتداول تجارياً باسم **VINOM** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز[[REGISTERED_OFFICE_FOOTER]]
+**Rival Shop Ltd** التي تعمل تحت الاسم التجاري **VINOM AI** · رقم الشركة 16752484 · مسجّلة في إنجلترا وويلز[[REGISTERED_OFFICE_FOOTER]]

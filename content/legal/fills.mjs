@@ -12,7 +12,22 @@ import fs from 'node:fs';
  * every signup and order). Any change to a published text needs a new date here: the build stores a snapshot per
  * version in content/legal/versions/ and keeps the older ones untouched (see scripts/build-legal.mjs).
  */
-export const LEGAL_UPDATED = '2026-12-24';
+export const LEGAL_UPDATED = '2026-12-23.3';
+
+/**
+ * Every published version in the order it went live, with the day it went live (UK). The version id is
+ * YYYY-MM-DD, or YYYY-MM-DD.N for the Nth version published on the same day. The date shown on the pages
+ * ("Last updated", version list) is the day in this list, never a future day.
+ * '2026-12-24' went live on 23 December 2026: its stored text says "24 December 2026" and stays frozen as published
+ * (orders that agreed to it keep it), but the site shows its real publication day.
+ */
+export const LEGAL_PUBLISHED = [
+  ['2026-12-20', '2026-12-20'],
+  ['2026-12-23', '2026-12-23'],
+  ['2026-12-24', '2026-12-23'],
+  ['2026-12-23.3', '2026-12-23'],
+];
+export const publishedOn = (v) => (LEGAL_PUBLISHED.find(([id]) => id === v) ?? [v, v.slice(0, 10)])[1];
 
 /**
  * Registered office: one value for the whole site (config/registered-office.json). Empty until the owner gives the
@@ -82,7 +97,7 @@ const ICO_SENTENCE = {
 export function fills(locale) {
   const L = locale === 'ar' ? 'ar' : 'en';
   return [
-    [/\[\[LAST_UPDATED\]\]/g, fmt(LEGAL_UPDATED, L)],
+    [/\[\[LAST_UPDATED\]\]/g, fmt(publishedOn(LEGAL_UPDATED), L)],
     [/\[\[(SUPPORT|PRIVACY|ABUSE|LEGAL)_EMAIL\]\]/g, MAIL],
     // Product: free plan = watermark + no commercial use (config/plans.ts); the clause already limits commercial use to paid plans.
     [/ \[\[CONFIRM: free plan commercial use \/ watermark\]\]/g, ''],
@@ -106,6 +121,4 @@ export function fills(locale) {
 }
 
 /** Still waiting for the owner. Shown on the page as "awaiting confirmation"; launch is blocked until empty. */
-export const PENDING = [
-  '[[CONFIRM per provider]]', // Terms 9.5: no training on Inputs/Outputs — needs each provider's terms checked
-];
+export const PENDING = [];

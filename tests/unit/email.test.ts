@@ -288,7 +288,7 @@ describe('billing emails', () => {
     const en = renderLayout('en', SITE2, allEmails('en').receipt);
     const date = formatEmailDate('en', consentAt);
     expect(date).toBe('18 December 2026');
-    expect(en.text).toContain('You requested immediate access and acknowledged that you lose your 14-day right to cancel once you start using the credits.');
+    expect(en.text).toContain('You asked for the service to start immediately. You can get a full refund within 14 days if you have not used any credits.');
     expect(en.text).toContain(`(Confirmed on ${date}.)`);
     expect(en.text).toContain('£12.00');
     expect(en.text).toContain('1,000 credits');
@@ -299,7 +299,7 @@ describe('billing emails', () => {
     expect(en.subject).toContain('order');
     expect(en.text).toMatch(/PDF/);
     const ar = renderLayout('ar', SITE2, allEmails('ar').receipt);
-    expect(ar.text).toContain('طلبت البدء الفوري وأقررت بأنك تفقد حق الإلغاء خلال 14 يوماً بمجرد بدء الاستعمال.');
+    expect(ar.text).toContain('طلبت بدء الخدمة فوراً. يمكنك استرداد المبلغ كاملاً خلال 14 يوماً إذا لم تستخدم أي رصيد.');
     expect(ar.text).toContain('(تم التأكيد في 18 ديسمبر 2026.)');
     expect(ar.text).toContain('£12.00');
     expect(ar.text).toContain('1,000 رصيد');

@@ -2,7 +2,7 @@
 
 **Last updated: [[LAST_UPDATED]]**
 
-This Refund Policy explains when you can get your money back for purchases on VINOM, operated by **Rival Shop Ltd** (trading as VINOM). It forms part of our [Terms of Service](/legal/terms) and gives more detail on sections 7 and 8 of those Terms. Words such as "Consumer", "Business User", "Credits" and "Account" have the meaning given in the Terms.
+This Refund Policy explains when you can get your money back for purchases on VINOM, operated by **Rival Shop Ltd** (trading as VINOM AI). It forms part of our [Terms of Service](/legal/terms) and gives more detail on sections 7 and 8 of those Terms. Words such as "Consumer", "Business User", "Credits" and "Account" have the meaning given in the Terms.
 
 > **In short:** You can cancel a credit pack, a subscription or a subscription renewal within 14 days for a full refund, as long as you have not used any Credits from it. Once you use any of those Credits, that purchase is no longer refundable unless something is wrong on our side. Subscriptions **renew automatically** and your card is charged at the end of each period until you cancel. Cancelling stops the next renewal; it does not refund the current period. Failed generations are refunded in Credits automatically. Your legal rights are never affected.
 
@@ -84,4 +84,4 @@ This Refund Policy explains when you can get your money back for purchases on VI
 
 ---
 
-**Rival Shop Ltd** trading as **VINOM** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[SUPPORT_EMAIL]]
+**Rival Shop Ltd** trading as **VINOM AI** · Company No. 16752484 · Registered in England and Wales[[REGISTERED_OFFICE_FOOTER]] · [[SUPPORT_EMAIL]]
