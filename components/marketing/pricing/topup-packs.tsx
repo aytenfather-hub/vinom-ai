@@ -30,7 +30,7 @@ export function TopUpPacks() {
             <Credits value={fmtNumber(p.credits, locale)} className="text-[30px] text-ember-ink" />
             <div className="flex flex-col gap-0.5">
               <span className="font-mono text-[20px] font-semibold">{fmtMoney(p.priceUsd, locale)}</span>
-              <span className="t-caption text-text-muted">{t('perCredit', { price: fmtMoney((p.priceUsd / (p.credits + p.bonus)) * 100, locale) })}</span>
+              <span className="t-caption text-text-muted">{t('perCredit', { price: `\u2066${fmtMoney((p.priceUsd / (p.credits + p.bonus)) * 100, locale)}\u2069` })}</span>
             </div>
             {!live ? (
               <Button variant="secondary" className="mt-auto w-full" disabled data-testid={`pack-buy-${p.id}`}>{t('soon')}</Button>

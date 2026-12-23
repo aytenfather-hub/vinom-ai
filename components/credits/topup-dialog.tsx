@@ -68,7 +68,7 @@ export function TopUpDialog({ open, onOpenChange, needed }: { open: boolean; onO
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
           <Button variant="primary" onClick={buy} disabled={!live} data-testid="topup-buy">
-            {!live ? tp('topup.soon') : t('topup.buy', { price: fmtMoney(pack.priceUsd, locale) })}
+            {!live ? tp('topup.soon') : t('topup.buy', { price: locale === 'ar' ? `\u2066${fmtMoney(pack.priceUsd, locale)}\u2069` : fmtMoney(pack.priceUsd, locale) })}
           </Button>
         </DialogFooter>
       </DialogContent>

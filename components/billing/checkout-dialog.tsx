@@ -179,7 +179,7 @@ export function CheckoutDialog({ item, open, onOpenChange, onDone }: { item: Che
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>{tc('cancel')}</Button>
           <Button variant="primary" onClick={pay} disabled={busy} data-testid="checkout-pay">
-            {busy ? t('redirecting') : t('pay', { price })}
+            {busy ? t('redirecting') : t('pay', { price: locale === 'ar' ? `\u2066${price}\u2069` : price })}
           </Button>
         </DialogFooter>
       </DialogContent>
