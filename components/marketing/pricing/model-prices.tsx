@@ -45,7 +45,7 @@ export async function ModelPrices({ live }: { live: LiveCatalog }) {
             <tr key={m.slug} className="border-t border-line">
               <td className="p-3"><Link href={`/models/${m.slug}`} className="t-label text-text hover:underline">{m.name}</Link><span className="block t-caption text-text-muted">{l10n(m.description, locale)}</span></td>
               <td className="p-3 t-caption text-text-muted">{t(`kinds.${m.kind}`)}</td>
-              <td className="p-3 t-caption text-text-muted"><span dir="ltr">{p.label}</span>{p.silent ? <span> · {t('silent')}</span> : null}</td>
+              <td className="p-3 t-caption text-text-muted"><span dir="ltr" className="whitespace-nowrap">{p.label}</span>{p.silent ? <span className="block">{t('silent')}</span> : null}</td>
               <td className="p-3 text-end"><Credits value={p.total} className="text-ember-ink" /></td>
             </tr>
           ))}
