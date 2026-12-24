@@ -28,6 +28,8 @@ type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unkno
  * video (`source`, site-media or a fresh Replicate result). Files go to uploads/ops/dublab/ (no user's folder).
  */
 type Run = { voice?: string; source?: string; target?: string; sourceLang?: string; sec?: number; music?: boolean; keepBackground?: boolean; forceLibrary?: boolean };
+/** the site's own sample videos, by path (flat names only) */
+const SAMPLE = /^\/samples\/videos\/[a-z0-9-]{1,48}\.mp4$/;
 const SOURCES = [/^https:\/\/replicate\.delivery\//, /^https:\/\/jbtlawklmzmdbatrnxlw\.supabase\.co\/storage\/v1\/object\/public\/site-media\//];
 
 async function publicFile(rel: string): Promise<Uint8Array> {
@@ -69,7 +71,11 @@ async function oneRun(run: Run, i: number) {
   const id = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${i}`;
   const sec = Math.min(30, Math.max(3, Number(run.sec ?? 10)));
   let src: string | null;
-  if (run.source) {
+  if (run.source && SAMPLE.test(String(run.source))) {
+    // one of the site's own public sample clips (e.g. a new dubbing sample): stored and signed like a talking clip
+    const stored = await putObject(UPLOAD_BUCKET, `ops/dublab/${id}-src.mp4`, await publicFile(String(run.source).slice(1)), 'video/mp4', { upsert: true });
+    src = await signObject(UPLOAD_BUCKET, stored, 7200);
+  } else if (run.source) {
     if (!SOURCES.some((r) => r.test(String(run.source)))) return { run, error: 'source not allowed' };
     src = String(run.source);
   } else {
