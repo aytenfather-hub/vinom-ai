@@ -218,6 +218,32 @@ export async function enhancePrompt(userId: string, prompt: string, kind: string
   }
 }
 
+// ---------------------------------------------------------------- sound-effect describer (audio.sfx_guard)
+const SFX_SYSTEM = `You write the text for a sound-effects model that only understands English and reads any words it is given aloud.
+The user describes a sound in Arabic (any dialect) or another language. Write ONE short professional English description of the sound itself:
+the source, the action, the material, the space and the texture (e.g. "Soft gentle app notification chime, short bright two-tone ding").
+Never include dialogue, lyrics, names to be spoken, quotes or text to read; if the user wants a person, describe only non-verbal sounds
+(footsteps, breathing, laughter, applause). At most 40 words. Plain text only.`;
+const SfxText = z.object({ sound: z.string() });
+
+/** Any-language sound idea → English sound description. Throws when Claude is off, over the cap or fails (the caller falls back). */
+export async function describeSoundEffect(userId: string | null, idea: string, ref: string | null): Promise<string> {
+  if (!integrations().anthropic) throw new Error('anthropic not configured');
+  return metered('sfx_describe', userId, ref, async () => {
+    const res = await claude().messages.parse({
+      model: CLAUDE_MODEL,
+      max_tokens: 200,
+      thinking: { type: 'disabled' },
+      output_config: { effort: 'low', format: zodOutputFormat(SfxText) },
+      system: SFX_SYSTEM,
+      messages: [{ role: 'user', content: `<idea>\n${idea.slice(0, 600)}\n</idea>` }],
+    });
+    const out = res.stop_reason === 'refusal' ? '' : (res.parsed_output?.sound.trim() ?? '');
+    if (!out) throw new Error('no description');
+    return { value: out.slice(0, 600), usage: res.usage };
+  });
+}
+
 /** Remaining Claude budget for one user today (setting claude.user_daily_cap_usd). */
 export async function claudeUserBudgetLeft(userId: string): Promise<number> {
   const sb = createServiceClient();

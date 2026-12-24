@@ -4,6 +4,7 @@ import { classifyHttp, ProviderError, type Completed, type GenRequest, type Rout
 import { groupCues, type SttWord } from '@/lib/subtitles/cues';
 import { CLONE_SAMPLE_MAX_BYTES } from '@/lib/catalog/clone';
 import { dubLangCode } from '@/lib/catalog/dub';
+import { hasSpeech, spokenWords, type ScribeWord } from '@/lib/catalog/sfx';
 
 /**
  * ElevenLabs adapter: speech (Flash v2.5 / v3), sound effects, music. These calls are synchronous —
@@ -262,6 +263,8 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
   let chars = 0;
   let credits = 0;
   let reported = true; // every call must report its cost, or we keep the estimate
+  let retries = 0; // sound effects remade because Scribe heard words
+  let unchecked = 0; // sound effects Scribe could not check (delivered: the English description already forbids speech)
   const count = (r: { chars?: number }) => {
     if (r.chars === undefined) reported = false;
     else credits += r.chars;
@@ -279,14 +282,32 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
     chars += r.chars ?? req.prompt.length;
   } else if (req.tool === 'audio.sfx') {
     const n = clamp(Number(p.variations ?? 1), 1, 4);
-    for (let i = 0; i < n; i++) {
-      const r = await audioCall('/sound-generation?output_format=mp3_44100_128', {
+    const guard = p.speechGuard === true; // flag audio.sfx_guard: the engine already turned the words into an English sound description
+    const once = () =>
+      audioCall('/sound-generation?output_format=mp3_44100_128', {
         text: req.prompt,
         duration_seconds: clamp(Number(p.duration ?? 5), 0.5, 22),
         prompt_influence: 0.4,
       });
-      files.push(r);
+    for (let i = 0; i < n; i++) {
+      let r = await once();
       count(r);
+      if (guard) {
+        // Scribe listens: spoken words → make it again once (our cost, not the user's); twice → refund with a clear message
+        let heard = await speechIn(r.bytes);
+        if (heard) count(heard);
+        if (heard?.speech) {
+          retries += 1;
+          console.warn('[sfx] speech heard, retrying', req.generationId, heard.words.slice(0, 6).join(' '));
+          r = await once();
+          count(r);
+          heard = await speechIn(r.bytes);
+          if (heard) count(heard);
+          if (heard?.speech) throw new ProviderError('invalid_input', 'elevenlabs', `sfx_speech: ${heard.words.slice(0, 8).join(' ')}`.slice(0, 200));
+        }
+        if (!heard) unchecked += 1;
+      }
+      files.push(r);
     }
   } else if (req.tool === 'audio.music') {
     const extra = [p.genre, p.mood].filter((x) => typeof x === 'string' && x).join(', ');
@@ -301,5 +322,31 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
     throw new ProviderError('invalid_input', 'elevenlabs', `unsupported tool ${req.tool}`);
   }
   const used = reported && files.length ? credits : undefined;
-  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined, credits: used }, files, credits: used };
+  const sfx = req.tool === 'audio.sfx' && p.speechGuard === true ? { sfxText: req.prompt.slice(0, 400), sfxSource: p.sfxSource, speechRetries: retries, speechUnchecked: unchecked || undefined } : {};
+  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined, credits: used, ...sfx }, files, credits: used };
+}
+
+/**
+ * Speech to text on our own bytes (Scribe, about 1 credit for a few seconds). Audio events ("[door creaking]")
+ * are not speech; see hasSpeech. null when the check itself fails: the caller delivers rather than refunds.
+ */
+export async function speechIn(bytes: Uint8Array): Promise<{ speech: boolean; words: string[]; chars?: number } | null> {
+  try {
+    const form = new FormData();
+    form.set('model_id', 'scribe_v2');
+    form.set('tag_audio_events', 'true');
+    form.set('file', new Blob([bytes as BlobPart], { type: 'audio/mpeg' }), 'sfx.mp3');
+    const res = await fetch(`${API}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': key() }, body: form, signal: AbortSignal.timeout(30_000), cache: 'no-store' });
+    if (!res.ok) {
+      console.warn('[sfx] speech check failed', res.status, (await res.text()).slice(0, 160));
+      return null;
+    }
+    const body = (await res.json()) as { words?: ScribeWord[] };
+    const words = Array.isArray(body.words) ? body.words : [];
+    const cost = Number(res.headers.get('character-cost') ?? NaN);
+    return { speech: hasSpeech(words), words: spokenWords(words), chars: Number.isFinite(cost) ? cost : undefined };
+  } catch (e) {
+    console.warn('[sfx] speech check failed', (e as Error).message?.slice(0, 160));
+    return null;
+  }
 }

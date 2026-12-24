@@ -15,6 +15,7 @@ import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE, relightEditPrompt } from './inputs';
 import { parseInputRef } from './input-ref';
 import { blockedMessage, featureOn, moderatePrompt, reviewImage, type ReviewResult } from './agents';
+import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
@@ -484,7 +485,9 @@ export async function startGeneration(
   }
   const genId = s.generation_id as string;
 
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
+  // sound effects (flag audio.sfx_guard): English sound description + Scribe check, both after the reply (runSubmission)
+  const speechGuard = tool === 'audio.sfx' && (await featureOn('audio.sfx_guard').catch(() => true));
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params: speechGuard ? { ...params, speechGuard: true } : params, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent
@@ -501,6 +504,10 @@ export async function startGeneration(
 async function runSubmission(userId: string, req: GenRequest, routes: Awaited<ReturnType<typeof routesFor>>) {
   const sb = createServiceClient();
   try {
+    if (req.params.speechGuard === true) {
+      const sfx = await sfxProviderPrompt(userId, req.prompt, req.generationId);
+      req = { ...req, prompt: sfx.text, params: { ...req.params, sfxSource: sfx.source } };
+    }
     const { route, result, attempts } = await submitWithFallback(routes, req, webhookBase());
     const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
     await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
@@ -543,6 +550,7 @@ async function actualUsd(provider: ProviderId, credits: number | undefined): Pro
 function userMessage(e: ProviderError | Error): string {
   if (e instanceof ProviderError) {
     if (e.kind === 'content_refused') return 'The model’s safety filter refused this request. Your credits were refunded.';
+    if (e.kind === 'invalid_input' && e.message.startsWith('sfx_speech')) return 'We could not make this sound without spoken words. Describe the sound itself (for example: a short soft chime). Your credits were refunded.';
     if (e.kind === 'invalid_input') return 'The model could not use these settings. Your credits were refunded.';
   }
   return 'The model is unavailable right now. Your credits were refunded.';

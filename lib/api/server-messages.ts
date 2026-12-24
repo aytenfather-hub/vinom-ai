@@ -34,6 +34,7 @@ const AR: Record<string, string> = {
   'Model is disabled': 'هذا الموديل مقفول حالياً',
   'Move to trash first': 'انقله لسلة المحذوفات أولاً',
   'No model can do this request right now.': 'ما في موديل يقدر ينفّذ هذا الطلب حالياً.',
+  'We could not make this sound without spoken words. Describe the sound itself (for example: a short soft chime). Your credits were refunded.': 'ما قدرنا نطلّع هذا المؤثر بدون كلام منطوق. اوصف الصوت نفسه (مثلاً: رنّة قصيرة ناعمة). رجّعنا رصيدك.',
   'No speech was found in this video. Your credits were refunded.': 'ما لقينا كلام في هذا الفيديو. رجّعنا رصيدك.',
   'Not enough credits.': 'رصيدك ما يكفي.',
   'Not found': 'غير موجود',
