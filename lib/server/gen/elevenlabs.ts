@@ -236,7 +236,7 @@ export async function dubVideo(req: GenRequest, opts: { noClone?: boolean } = {}
   }
   let created = await elevenFetch('/dubbing', { method: 'POST', body: form });
   const accentSent = form.get('target_accent');
-  if (!created.ok && accentSent && created.status === 422 && /unsupported_language_accent_pair/.test(await created.clone().text())) {
+  if (!created.ok && accentSent && created.status >= 400 && created.status < 500 && /unsupported_language_accent_pair/.test(await created.clone().text())) {
     // the dialect hint is experimental and its accepted values are not published: a refused pair is a validation
     // error (nothing started, nothing charged), so dub without it and remember not to send it again
     ACCENT_REFUSED.add(String(accentSent));

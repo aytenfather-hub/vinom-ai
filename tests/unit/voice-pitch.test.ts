@@ -87,7 +87,9 @@ describe('library fallback voice: same gender, target dialect, approximate age â
     expect(ageOfPitch('male', 100)).toBe('mature');
     expect(ageOfPitch('male', 160)).toBe('young');
     expect(ageOfPitch('female', 250)).toBe('young');
-    expect(dubAccent('ar-gulf')).toMatch(/Gulf/);
+    expect(dubAccent('ar-gulf')).toBe('gulf');
+    expect(dubAccent('en-us')).toBe('american');
+    expect(dubAccent('ar-msa')).toBeNull(); // the API refuses an MSA hint: plain Arabic
     expect(dubAccent('fr')).toBeNull();
     expect(dubIsShort(5.1)).toBe(true);
     expect(dubIsShort(12)).toBe(false);

@@ -17,7 +17,7 @@ function fakeEleven() {
     if (path.endsWith('/dubbing') && init.method === 'POST') {
       const f = init.body as FormData;
       creates.push(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])));
-      if (f.get('target_accent')) return new Response(JSON.stringify({ detail: { status: 'unsupported_language_accent_pair', message: 'not supported' } }), { status: 422 });
+      if (f.get('target_accent')) return new Response(JSON.stringify({ detail: { status: 'unsupported_language_accent_pair', message: 'not supported' } }), { status: 400 });
       return Response.json({ dubbing_id: 'd1', expected_duration_sec: 1 });
     }
     if (init.method === 'DELETE') return new Response('{}');
@@ -39,7 +39,7 @@ describe('dub dialect hint: a refused pair never fails the dub', () => {
     const out = await p;
     expect(out.bytes.length).toBe(8);
     expect(creates).toHaveLength(2);
-    expect(creates[0].target_accent).toMatch(/Gulf/);
+    expect(creates[0].target_accent).toBe('gulf');
     expect(creates[1].target_accent).toBeUndefined();
     expect(creates[1]).toMatchObject({ target_lang: 'ar', disable_voice_cloning: 'false', source_url: 'https://example.test/v.mp4' });
 

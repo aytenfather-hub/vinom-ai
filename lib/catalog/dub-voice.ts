@@ -73,15 +73,18 @@ export function pickDubVoice(target: string, gender: VoiceGender, f0: number | n
 }
 
 /** Accent hint for the provider's dub, so "Arabic (Gulf)" is not dubbed as generic Arabic. */
+/**
+ * ElevenLabs' dialect hint (target_accent, experimental, values unpublished). These lowercase values were checked
+ * against the live API on 2026-12-24: each passed its dialect check; "Gulf Arabic (Khaleeji)", "msa", "sudanese",
+ * "maghrebi", "us" and "uk" were refused. No hint for MSA and Sudanese (the default Arabic); Maghrebi uses "moroccan".
+ */
 const ACCENTS: Record<string, string> = {
-  'ar-gulf': 'Gulf Arabic (Khaleeji)',
-  'ar-egyptian': 'Egyptian Arabic',
-  'ar-levantine': 'Levantine Arabic',
-  'ar-msa': 'Modern Standard Arabic',
-  'ar-sudanese': 'Sudanese Arabic',
-  'ar-maghrebi': 'Maghrebi Arabic',
-  'en-us': 'American English',
-  'en-gb': 'British English',
+  'ar-gulf': 'gulf',
+  'ar-egyptian': 'egyptian',
+  'ar-levantine': 'levantine',
+  'ar-maghrebi': 'moroccan',
+  'en-us': 'american',
+  'en-gb': 'british',
 };
 export const dubAccent = (target: string): string | null => ACCENTS[target] ?? null;
 
