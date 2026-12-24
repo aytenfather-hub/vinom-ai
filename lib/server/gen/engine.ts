@@ -487,7 +487,10 @@ export async function startGeneration(
 
   // sound effects (flag audio.sfx_guard): English sound description + Scribe check, both after the reply (runSubmission)
   const speechGuard = tool === 'audio.sfx' && (await featureOn('audio.sfx_guard').catch(() => true));
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params: speechGuard ? { ...params, speechGuard: true } : params, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
+  // dubbing (flag audio.dub_voice_guard): keep the speaker's gender — checked by pitch, library voice of the same gender if not
+  const voiceGuard = tool === 'audio.dub' && (await featureOn('audio.dub_voice_guard').catch(() => false));
+  const guardParams = speechGuard ? { ...params, speechGuard: true } : voiceGuard ? { ...params, voiceGuard: true } : params;
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params: guardParams, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent

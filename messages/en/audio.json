@@ -151,6 +151,7 @@
     "keepBg": "Keep background sound",
     "keepBgHint": "Music and effects stay, only speech changes",
     "needMedia": "Add a video",
-    "sameLang": "Choose a different target language"
+    "sameLang": "Choose a different target language",
+    "shortNote": "This clip is under {s} seconds, so it may not have enough speech to copy the speaker’s voice exactly. We check the voice after dubbing: if it does not match the speaker’s gender, we use a voice from our library with the same gender and the target language’s dialect. For the best result, use a clip of {s} seconds or more."
   }
 }

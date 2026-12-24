@@ -1,7 +1,8 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeftRight, Circle, ShieldCheck, Square } from 'lucide-react';
+import { ArrowLeftRight, Circle, Info, ShieldCheck, Square } from 'lucide-react';
+import { DUB_SHORT_SEC, dubIsShort } from '@/lib/catalog/dub-voice';
 import { toast } from 'sonner';
 import { StudioLayout, SettingGroup, SettingRow } from '@/components/studio/studio-layout';
 import { GenerateButton } from '@/components/studio/generate-button';
@@ -61,6 +62,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const modelPicked = React.useRef(false);
   const setTtsModel = (m: 'eleven-flash-v2-5' | 'eleven-v3') => { modelPicked.current = true; setTtsModelRaw(m); };
   const vinomVoicesOn = useFeature(VINOM_VOICES_FLAG);
+  const voiceGuardOn = useFeature('audio.dub_voice_guard');
   React.useEffect(() => { if (vinomVoicesOn && !modelPicked.current) setTtsModelRaw('eleven-v3'); }, [vinomVoicesOn]);
   // ---- Clone
   const [sample, setSample] = React.useState<RefItem | null>(null);
@@ -239,6 +241,12 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
               options={[{ value: 'video', label: t('dub.video') }, { value: 'audio', label: t('dub.audio') }]} />
           ) : null}
           <SourcePicker value={dubMedia} onChange={setDubMedia} kind={dubKind} testId="dub-source" samples={dubKind === 'video' ? talkingSamples() : undefined} />
+          {voiceGuardOn && dubMedia && dubIsShort(dubMedia.durationSec ?? 0) ? (
+            <p role="note" data-testid="dub-short-note" className="mt-2.5 flex gap-2 rounded-md border border-line bg-surface-2 p-3 t-caption text-text">
+              <Info className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              <span>{t('dub.shortNote', { s: DUB_SHORT_SEC })}</span>
+            </p>
+          ) : null}
         </SettingGroup>
         <SettingGroup label={t('dub.languages')}>
           <div className="flex items-end gap-2">

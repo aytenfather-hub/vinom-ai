@@ -3,16 +3,90 @@ import type { Json } from '@/lib/supabase/types';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { signObject } from '@/lib/server/storage';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
-import { elevenFetch } from '@/lib/server/gen/elevenlabs';
+import { dubVideo, elevenFetch, VOICE_MAP } from '@/lib/server/gen/elevenlabs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { putObject } from '@/lib/server/storage';
+import { runFfmpeg } from '@/lib/server/compose/ffmpeg';
+import { guardDub } from '@/lib/server/gen/dub-guard';
+import { DUB_MODEL } from '@/lib/catalog/dub';
+import { DUB_LIBRARY_VOICES } from '@/lib/catalog/dub-voice';
+import type { GenRequest } from '@/lib/server/gen/types';
 
 /**
  * Dubbing diagnostics on the live server (service role only), like the SFX self-test: a `job_requests` row 'dub-lab'
- * plus app_settings `selftest.dub` = { userId (an active admin), inspect?: generation ids, account?: true }.
+ * plus app_settings `selftest.dub` = { userId (an active admin), inspect?: generation ids, account?: true, runs?: Run[] }.
  * `inspect` signs 30-minute links to the source video and the dubbed result of the admin's OWN dubs (nobody else's),
  * so a dub can be checked by ear and by pitch; `account` reads the ElevenLabs plan's voice slots (dubbing clones
  * each speaker into a voice). The result goes to app_settings `selftest.dub.result`, which only the service role reads.
  */
-type Lab = { userId?: string; inspect?: unknown; account?: boolean };
+type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unknown };
+/**
+ * `runs`: real dubs through the guarded pipeline (lib/server/gen/dub-guard.ts), charged to nobody: each source is
+ * one of our library voices over its portrait (`voice`, optional `music` under it, `sec` long), or a public sample
+ * video (`source`, site-media or a fresh Replicate result). Files go to uploads/ops/dublab/ (no user's folder).
+ */
+type Run = { voice?: string; source?: string; target?: string; sourceLang?: string; sec?: number; music?: boolean; keepBackground?: boolean; forceLibrary?: boolean };
+const SOURCES = [/^https:\/\/replicate\.delivery\//, /^https:\/\/jbtlawklmzmdbatrnxlw\.supabase\.co\/storage\/v1\/object\/public\/site-media\//];
+
+async function publicFile(rel: string): Promise<Uint8Array> {
+  try {
+    return new Uint8Array(await readFile(join(process.cwd(), 'public', rel)));
+  } catch {
+    const r = await fetch(`https://vinomai.com/${rel}`, { signal: AbortSignal.timeout(60_000) });
+    if (!r.ok) throw new Error(`${rel}: ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+}
+
+/** A still talking clip: the voice's portrait with its own sample (and quiet music under it, if asked). */
+async function talkClip(voice: string, sec: number, music: boolean): Promise<Uint8Array> {
+  const name = voice.replace(/^vn-/, '');
+  const dir = await mkdtemp(join(tmpdir(), 'vinom-dublab-'));
+  try {
+    const img = join(dir, 'p.webp');
+    const aud = join(dir, 'v.mp3');
+    const out = join(dir, 'o.mp4');
+    await writeFile(img, await publicFile(`samples/voices/${name}.v1.webp`));
+    await writeFile(aud, await publicFile(`samples/voices/${name}.v1.mp3`));
+    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-loop', '1', '-i', img, '-i', aud];
+    if (music) {
+      const m = join(dir, 'm.mp3');
+      await writeFile(m, await publicFile('samples/audio/music-ambient.mp3'));
+      args.push('-i', m, '-filter_complex', '[2:a]volume=0.3[m];[1:a][m]amix=inputs=2:duration=first[a]', '-map', '0:v', '-map', '[a]');
+    }
+    args.push('-t', String(sec), '-vf', 'scale=512:512,format=yuv420p', '-r', '25', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '128k', '-shortest', out);
+    await runFfmpeg(args, 120_000);
+    return new Uint8Array(await readFile(out));
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+async function oneRun(run: Run, i: number) {
+  const t0 = Date.now();
+  const id = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${i}`;
+  const sec = Math.min(30, Math.max(3, Number(run.sec ?? 10)));
+  let src: string | null;
+  if (run.source) {
+    if (!SOURCES.some((r) => r.test(String(run.source)))) return { run, error: 'source not allowed' };
+    src = String(run.source);
+  } else {
+    if (!run.voice || !DUB_LIBRARY_VOICES.includes(run.voice)) return { run, error: 'unknown voice' };
+    const stored = await putObject(UPLOAD_BUCKET, `ops/dublab/${id}-src.mp4`, await talkClip(run.voice, sec, run.music === true), 'video/mp4', { upsert: true });
+    src = await signObject(UPLOAD_BUCKET, stored, 7200);
+  }
+  if (!src) return { run, error: 'no source link' };
+  const req = {
+    generationId: `dublab-${id}`, tool: 'audio.dub', model: DUB_MODEL, kind: 'video', prompt: '',
+    params: { sourceLang: run.sourceLang ?? 'auto', targetLang: run.target ?? 'en-us', keepBackground: run.keepBackground !== false, voiceGuard: true, duration: sec },
+    inputs: [{ kind: 'video', url: src }],
+  } as unknown as GenRequest;
+  const { file, meta } = await guardDub(req, (o) => dubVideo(req, o), elevenFetch, VOICE_MAP, { forceLibrary: run.forceLibrary === true });
+  const out = await putObject(UPLOAD_BUCKET, `ops/dublab/${id}-out.mp4`, file.bytes, file.mime, { upsert: true });
+  return { run, source: src, result: await signObject(UPLOAD_BUCKET, out, 7200), meta, ms: Date.now() - t0 };
+}
 
 async function inspect(userId: string, ids: string[]) {
   const db = createServiceClient();
@@ -64,6 +138,16 @@ export async function takeAndRunDubLab(): Promise<boolean> {
       const ids = Array.isArray(q.inspect) ? q.inspect.filter((x): x is string => typeof x === 'string') : [];
       if (ids.length) out.inspect = await inspect(q.userId, ids).catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       if (q.account) out.account = await account().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+      const runs = Array.isArray(q.runs) ? (q.runs as Run[]).slice(0, 6) : [];
+      if (runs.length) {
+        const done: unknown[] = [];
+        for (let i = 0; i < runs.length; i++) {
+          done.push(await oneRun(runs[i], i).catch((e) => ({ run: runs[i], error: e instanceof Error ? e.message.slice(0, 300) : String(e) })));
+          // progress after each run (a run takes a minute or two)
+          await db.from('app_settings').upsert({ key: 'selftest.dub.result', value: { at: new Date().toISOString(), partial: true, runs: done } as unknown as Json });
+        }
+        out.runs = done;
+      }
     }
     await db.from('app_settings').upsert({ key: 'selftest.dub.result', value: { at: new Date().toISOString(), ...out } as unknown as Json });
     console.log('[ops] dub-lab done');
