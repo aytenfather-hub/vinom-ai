@@ -46,6 +46,9 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 }
 
 /** The decision, pure: deliver the dub as it is, or re-voice it with a library voice of this gender. */
+/** the least pitch change that can be a change of gender (measured: our male and female voices sit ≥ 22 Hz apart at the line, 60+ Hz typically) */
+export const MIN_SWAP_HZ = 35;
+
 export function voiceDecision(source: VoiceReading, result: VoiceReading, cloneRefused: boolean): { action: 'kept' | 'library' | 'unchecked'; gender?: VoiceGender } {
   const want = source.gender;
   if (cloneRefused) {
@@ -60,7 +63,12 @@ export function voiceDecision(source: VoiceReading, result: VoiceReading, cloneR
     }
     return { action: 'unchecked' }; // too little clear speech to judge: the cloned voice stands
   }
-  if (result.gender && result.gender !== want) return { action: 'library', gender: want };
+  if (result.gender && result.gender !== want) {
+    // a real swap moves the voice far (man ~120 Hz → woman ~210 Hz); a clone that only drifts across the line (an
+    // energetic man read 151 Hz, his dub 181 Hz) is the same voice: keep it rather than replace a right result
+    if (source.f0 && result.f0 && Math.abs(result.f0 - source.f0) < MIN_SWAP_HZ) return { action: 'kept' };
+    return { action: 'library', gender: want };
+  }
   return { action: result.gender ? 'kept' : 'unchecked' };
 }
 

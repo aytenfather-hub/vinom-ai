@@ -54,6 +54,10 @@ describe('dub voice decision (pure)', () => {
     expect(voiceDecision(f, m, true)).toEqual({ action: 'library', gender: 'female' });
     expect(voiceDecision(u, m, true)).toEqual({ action: 'library', gender: 'male' });
   });
+  it('a clone that only drifts across the line (151 → 181 Hz, an energetic man) is the same voice → kept', () => {
+    expect(voiceDecision({ f0: 151, voicedSec: 2.3, gender: 'male' }, { f0: 181, voicedSec: 2.8, gender: 'female' }, false)).toEqual({ action: 'kept' });
+    expect(voiceDecision({ f0: 151, voicedSec: 2.3, gender: 'male' }, { f0: 215, voicedSec: 2.8, gender: 'female' }, false)).toEqual({ action: 'library', gender: 'male' });
+  });
   it('speaker too unclear to judge → nothing is forced', () => expect(voiceDecision(u, f, false)).toEqual({ action: 'unchecked' }));
   it('a high male voice (172 Hz) dubbed far higher as a woman → male library voice; a small drift → left alone', () => {
     const edge = { f0: 172, voicedSec: 3, gender: null };

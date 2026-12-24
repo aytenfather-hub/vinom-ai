@@ -17,6 +17,7 @@ import { Checkbox, Progress, Segmented, Select, Slider, Switch } from '@/compone
 import { Input, Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { talkingSamples } from '@/components/edit/media-utils';
+import { DubExample } from './dub-example';
 import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import { useGenerations } from '@/lib/api/hooks';
 import { useCatalog, useFeature } from '@/lib/api/catalog';
@@ -63,6 +64,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const setTtsModel = (m: 'eleven-flash-v2-5' | 'eleven-v3') => { modelPicked.current = true; setTtsModelRaw(m); };
   const vinomVoicesOn = useFeature(VINOM_VOICES_FLAG);
   const voiceGuardOn = useFeature('audio.dub_voice_guard');
+  const dubExampleOn = useFeature('audio.dub_example');
   React.useEffect(() => { if (vinomVoicesOn && !modelPicked.current) setTtsModelRaw('eleven-v3'); }, [vinomVoicesOn]);
   // ---- Clone
   const [sample, setSample] = React.useState<RefItem | null>(null);
@@ -300,6 +302,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
             <SongsLink />
           </header>
           <LatestAudio active={g.active} />
+          {tab === 'dub' && dubExampleOn ? <DubExample /> : null}
           <ResultsPanel
             filters={{ toolPrefix: 'audio.' }}
             actions={audioActions}
