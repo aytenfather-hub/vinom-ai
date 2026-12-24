@@ -70,6 +70,8 @@ export async function tickOps(now = Date.now()) {
     done.push('db-backup');
     void backup.runDbBackup('manual');
   }
+  // a queued sound-effects self-test (service role only; see sfx-selftest.ts), in the background
+  void import('./sfx-selftest').then((m) => m.takeAndRunSfxSelftest()).then((ran) => ran && console.log('[ops] sfx-selftest ran'), (e) => console.error('[ops] sfx-selftest failed:', e instanceof Error ? e.message.slice(0, 160) : e));
   if (now - lastUsage >= USAGE_EVERY_MS) {
     lastUsage = now;
     await (await import('./usage')).checkUsage(new Date(now)).then(() => done.push('usage'), (e) => console.error('[ops] usage check failed:', e instanceof Error ? e.message.slice(0, 160) : e));
