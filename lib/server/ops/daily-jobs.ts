@@ -10,6 +10,7 @@ import { flagOn } from '@/lib/server/admin-users';
  * every job is safe to run twice (each email and grant is recorded once).
  */
 export const DAILY_JOBS = [
+  { job: 'db-backup', flag: 'ops.daily_db_backup' }, // first: a fresh copy before anything is erased
   { job: 'billing-reminders', flag: 'ops.daily_billing_reminders' },
   { job: 'purge-accounts', flag: 'ops.daily_purge_accounts' },
 ] as const;
@@ -21,6 +22,11 @@ export const START_HOUR_UTC = 4;
 type Job = (typeof DAILY_JOBS)[number]['job'];
 
 async function run(job: Job): Promise<unknown> {
+  if (job === 'db-backup') {
+    const r = await (await import('./db-backup')).runDbBackup('nightly');
+    if (!r.ok) throw new Error(r.error ?? 'backup failed'); // alert + email already sent by runDbBackup
+    return { key: r.key, bytes: r.bytes, rows: r.rows, restoreMs: r.restore?.ms, pruned: r.pruned };
+  }
   if (job === 'billing-reminders') return (await import('@/lib/server/billing/reminders')).runBillingReminders();
   const r = await (await import('@/lib/server/auth/purge')).purgeDueAccounts();
   if (r.failed) await (await import('@/lib/server/email/admin-alerts')).emailAdminAlerts().catch(() => undefined);
@@ -50,12 +56,36 @@ export async function tickDailyJobs(now = new Date()): Promise<Job[]> {
   return ran;
 }
 
+export const OPS_TICK_MS = 60 * 1000;
+export const USAGE_EVERY_MS = 30 * 60 * 1000;
+let lastUsage = 0;
+/**
+ * Every minute: a "back up now" asked from the admin page (job_requests), and every 30 minutes a Supabase usage
+ * sample with alerts at 70% of the Free plan limits. Both are light single queries when there is nothing to do.
+ */
+export async function tickOps(now = Date.now()) {
+  const done: string[] = [];
+  const backup = await import('./db-backup');
+  if (!backup.backupRunning() && (await backup.takeBackupRequest())) {
+    done.push('db-backup');
+    void backup.runDbBackup('manual');
+  }
+  if (now - lastUsage >= USAGE_EVERY_MS) {
+    lastUsage = now;
+    await (await import('./usage')).checkUsage(new Date(now)).then(() => done.push('usage'), (e) => console.error('[ops] usage check failed:', e instanceof Error ? e.message.slice(0, 160) : e));
+  }
+  return done;
+}
+
 let started = false;
-/** Called once from instrumentation.ts on server start. The timer never keeps the process alive. */
+/** Called once from instrumentation.ts on server start. The timers never keep the process alive. */
 export function startDailyJobs() {
   if (started) return;
   started = true;
   const tick = () => void tickDailyJobs().catch((e) => console.error('[daily-jobs] tick failed:', e instanceof Error ? e.message.slice(0, 160) : e));
   setTimeout(tick, 2 * 60 * 1000).unref?.();
   setInterval(tick, TICK_MS).unref?.();
+  const ops = () => void tickOps().catch((e) => console.error('[ops] tick failed:', e instanceof Error ? e.message.slice(0, 160) : e));
+  setTimeout(ops, 60 * 1000).unref?.();
+  setInterval(ops, OPS_TICK_MS).unref?.();
 }

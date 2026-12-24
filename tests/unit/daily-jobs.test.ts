@@ -21,8 +21,10 @@ const purge = vi.fn(async () => ({ purged: 0, failed: 0 }));
 vi.mock('@/lib/server/billing/reminders', () => ({ runBillingReminders: () => reminders() }));
 vi.mock('@/lib/server/auth/purge', () => ({ purgeDueAccounts: () => purge() }));
 vi.mock('@/lib/server/email/admin-alerts', () => ({ emailAdminAlerts: async () => undefined }));
+const backup = vi.fn(async (_t: string) => ({ id: 'b1', ok: true, key: 'backups/db/x', bytes: 10, rows: 5, restore: { ms: 9 }, pruned: 0 } as { id: string; ok: boolean; error?: string; key?: string; bytes?: number; rows?: number; restore?: { ms: number }; pruned?: number }));
+vi.mock('@/lib/server/ops/db-backup', () => ({ runDbBackup: (t: string) => backup(t), backupRunning: () => false, takeBackupRequest: async () => false }));
 
-import { tickDailyJobs, GAP_MINUTES } from '@/lib/server/ops/daily-jobs';
+import { tickDailyJobs, GAP_MINUTES, DAILY_JOBS } from '@/lib/server/ops/daily-jobs';
 
 const at = (h: number) => new Date(Date.UTC(2026, 11, 24, h, 10));
 
@@ -36,6 +38,20 @@ describe('in-app daily jobs', () => {
     expect(reminders).toHaveBeenCalledOnce();
     expect(purge).not.toHaveBeenCalled(); // account erasure stays off until the owner turns it on
     expect(finished).toEqual([{ job: 'billing-reminders', ok: true }]);
+  });
+
+  it('backs up the database first (before any erasure), and records a failed backup as failed', async () => {
+    expect(DAILY_JOBS[0]).toEqual({ job: 'db-backup', flag: 'ops.daily_db_backup' });
+    flags.set('ops.daily_db_backup', true);
+    flags.set('ops.daily_purge_accounts', true);
+    expect(await tickDailyJobs(at(4))).toEqual(['db-backup', 'purge-accounts']);
+    expect(backup).toHaveBeenCalledWith('nightly');
+    expect(finished[0]).toEqual({ job: 'db-backup', ok: true });
+    finished.length = 0;
+    backup.mockResolvedValueOnce({ id: 'b2', ok: false, error: 'restore test failed' });
+    flags.delete('ops.daily_purge_accounts');
+    await tickDailyJobs(at(5));
+    expect(finished).toEqual([{ job: 'db-backup', ok: false }]);
   });
 
   it('does nothing when another instance already claimed the job', async () => {

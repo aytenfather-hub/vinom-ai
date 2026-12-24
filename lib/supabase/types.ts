@@ -920,6 +920,24 @@ export type Database = {
         }
         Relationships: []
       }
+      db_backups: {
+        Row: { id: string; created_at: string; finished_at: string | null; trigger: string; ok: boolean | null; object_key: string | null; bytes: number | null; tables: number | null; rows: number | null; sha256: string | null; key_source: string | null; restore_ok: boolean | null; restore_ms: number | null; restore_detail: Json | null; error: string | null }
+        Insert: { id?: string; created_at?: string; finished_at?: string | null; trigger?: string; ok?: boolean | null; object_key?: string | null; bytes?: number | null; tables?: number | null; rows?: number | null; sha256?: string | null; key_source?: string | null; restore_ok?: boolean | null; restore_ms?: number | null; restore_detail?: Json | null; error?: string | null }
+        Update: { id?: string; created_at?: string; finished_at?: string | null; trigger?: string; ok?: boolean | null; object_key?: string | null; bytes?: number | null; tables?: number | null; rows?: number | null; sha256?: string | null; key_source?: string | null; restore_ok?: boolean | null; restore_ms?: number | null; restore_detail?: Json | null; error?: string | null }
+        Relationships: []
+      }
+      job_requests: {
+        Row: { job: string; requested_at: string; requested_by: string | null }
+        Insert: { job: string; requested_at?: string; requested_by?: string | null }
+        Update: { job?: string; requested_at?: string; requested_by?: string | null }
+        Relationships: []
+      }
+      ops_usage_samples: {
+        Row: { taken_at: string; data: Json }
+        Insert: { taken_at?: string; data: Json }
+        Update: { taken_at?: string; data?: Json }
+        Relationships: []
+      }
       job_runs: {
         Row: { job: string; last_started_at: string | null; last_finished_at: string | null; last_ok: boolean | null; last_result: Json | null; runs: number }
         Insert: { job: string; last_started_at?: string | null; last_finished_at?: string | null; last_ok?: boolean | null; last_result?: Json | null; runs?: number }
@@ -2497,6 +2515,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      backup_catalog: { Args: never; Returns: Json }
+      backup_ddl: { Args: never; Returns: Json }
+      backup_rows: { Args: { p_schema: string; p_table: string; p_offset: number; p_limit: number }; Returns: Json }
+      ops_usage_snapshot: { Args: never; Returns: Json }
+      ops_record_usage: { Args: never; Returns: Json }
       claim_job_run: {
         Args: { p_job: string; p_gap_minutes: number }
         Returns: boolean

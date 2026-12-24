@@ -19,6 +19,7 @@
     "payments": "Payments",
     "orders": "Orders & evidence",
     "readiness": "Payments readiness",
+    "system": "System",
     "content": "Content",
     "flags": "Feature flags",
     "support": "Support",
@@ -935,6 +936,62 @@
       "answer": "Answer",
       "people": "People",
       "share": "Share"
+    }
+  },
+  "system": {
+    "title": "System",
+    "subtitle": "Database backups and Supabase usage against the Free plan.",
+    "backup": {
+      "title": "Database backups",
+      "now": "Back up now",
+      "running": "Backing up…",
+      "requested": "Backup started. It takes about a minute.",
+      "nightlyOn": "Nightly backup on",
+      "nightlyOff": "Nightly backup off",
+      "r2Ok": "Stored in R2 (private)",
+      "r2Missing": "R2 is not set up",
+      "keep": "Newest {n} kept",
+      "lastGood": "Last good backup:",
+      "noneYet": "No good backup yet.",
+      "how": "Every backup copies the whole database (tables, users, policies, functions), encrypts it (AES-256), stores it in R2 under backups/db/, then reads it back and restores it into a throwaway database to prove it opens. If anything fails, the admins get an alert and an email.",
+      "keyPassphrase": "Encrypted with BACKUP_PASSPHRASE: keep a copy of it outside Hostinger.",
+      "keySecret": "Encrypted with the server's SUPABASE_SECRET_KEY (no extra key needed). If you rotate that key, keep the old one to open older backups, or add a BACKUP_PASSPHRASE in Hostinger.",
+      "sameBucket": "Backups share the site's R2 bucket; a separate private bucket (R2_BACKUP_BUCKET) is safer.",
+      "empty": "No backups yet. Press “Back up now” for the first one.",
+      "when": "When",
+      "state": "Result",
+      "size": "Size",
+      "restore": "Restore test",
+      "trigger": {
+        "nightly": "nightly",
+        "manual": "manual"
+      },
+      "ok": "Saved",
+      "failed": "Failed",
+      "rows": "{rows} rows · {tables} tables",
+      "restoreOk": "Restores",
+      "restoreFailed": "Did not restore",
+      "restoreDetail": "{rows} rows, {policies} policies in {s} s",
+      "restoreHow": "To restore: download the file from R2, then run"
+    },
+    "usage": {
+      "title": "Supabase usage (Free plan)",
+      "empty": "No usage reading yet.",
+      "note": "Measured from the database every 30 minutes. Alerts by email at 70% of a limit. Last reading:",
+      "ok": "OK",
+      "alert": "{pct}% of the limit",
+      "notMeasured": "Not measured here",
+      "peak": "highest this month",
+      "egressHow": "Free plan: {limit} a month. Supabase reports egress only in its dashboard, and reading it automatically would need a token that also opens your other Supabase projects.",
+      "openDashboard": "Open Supabase usage",
+      "meter": {
+        "dbSize": "Database size",
+        "storageSize": "File storage (Supabase)",
+        "dbConnections": "Database connections",
+        "realtime": "Realtime connections",
+        "mau": "Monthly active users",
+        "egress": "Data transfer (egress)"
+      }
     }
   }
 }
