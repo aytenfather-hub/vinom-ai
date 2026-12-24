@@ -103,9 +103,10 @@ async function main() {
   if (args.includes('--check')) {
     const r = await check(sql, header);
     const line = JSON.stringify({ ...r, created: header.created, expectedRows: header.rows });
-    if (process.send) process.send(line);
     console.log(line);
-    process.exit(r.ok ? 0 : 1);
+    // exit only after the result has reached the parent: process.exit() right after send() can drop the message
+    if (process.send) process.send(line, () => process.exit(r.ok ? 0 : 1));
+    else process.exit(r.ok ? 0 : 1);
   }
   const i = args.indexOf('--sql');
   if (i >= 0 && args[i + 1]) {

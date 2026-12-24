@@ -136,12 +136,15 @@ export async function restoreCheck(file: Uint8Array): Promise<RestoreCheck> {
       const child = fork(script, [path, '--check'], { cwd: process.cwd(), env: process.env, execArgv: ['--max-old-space-size=1024'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
       const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(fail('restore test timed out')); }, CHECK_TIMEOUT_MS);
       child.on('message', (m) => { message = String(m); });
-      child.stdout?.resume();
+      let outText = '';
+      child.stdout?.on('data', (d) => { outText = (outText + String(d)).slice(-4000); });
       child.stderr?.on('data', (d) => { errText = (errText + String(d)).slice(-300); });
       child.on('error', (e) => { clearTimeout(timer); resolve(fail(e.message)); });
-      child.on('exit', (code) => {
+      child.on('close', (code) => {
         clearTimeout(timer);
-        try { resolve(JSON.parse(message) as RestoreCheck); } catch { resolve(fail(`restore process exited ${code}: ${errText.trim().slice(0, 200)}`)); }
+        // the result line also goes to stdout: use it when the IPC message did not arrive
+        if (!message) message = outText.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '';
+        try { resolve(JSON.parse(message) as RestoreCheck); } catch { resolve(fail(`restore process exited ${code}: ${(errText.trim() || outText.trim()).slice(-200)}`)); }
       });
     });
   } finally {
