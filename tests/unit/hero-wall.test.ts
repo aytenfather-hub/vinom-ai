@@ -18,3 +18,16 @@ describe('hero wall media', () => {
     expect(Object.keys(W.videos).length).toBeLessThanOrEqual(cols);
   });
 });
+
+describe('hero wall posters on phones (speed, 2026-12-24)', () => {
+  it('a 412 px phone at DPR 2.625 picks the 480 px poster, which is still sharper than its screen', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('components/marketing/hero-wall.tsx', 'utf8');
+    const vw = Number(/TILE_SIZES = '\(min-width: 768px\) 26vw, (\d+)vw'/.exec(src)?.[1]);
+    expect(vw).toBe(40);
+    const need = Math.ceil(412 * (vw / 100) * 2.625); // what the browser asks for
+    expect(need).toBeLessThanOrEqual(480);
+    const tileCss = 170; // measured tile width on that phone
+    expect(480 / tileCss).toBeGreaterThan(2.625);
+  });
+});

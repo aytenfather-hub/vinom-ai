@@ -12,8 +12,12 @@ const BASE = SITE_MEDIA_BASE;
 /** `hq`: v1 poster key → the same picture at top quality (v2 renditions); a poster without one keeps its v1 file */
 type Wall = { posters: string[]; videos: Record<string, string>; hq?: Record<string, ShowcaseItem> };
 const W = wall as Wall;
-/** a wall column is ~26vw wide on md+ (5 columns over a 130% wide tilted wall), ~45vw on phones (3 columns) */
-const TILE_SIZES = '(min-width: 768px) 26vw, 45vw';
+/**
+ * a wall column is ~26vw wide on md+ (5 columns over a 130% wide tilted wall); on phones 3 columns share that width
+ * with their gaps, ~40vw (measured 170 css px on a 412 px phone). Saying 45vw made phones fetch the 960 px posters:
+ * twice the bytes for a dimmed backdrop, with the 480 px one already sharper than the screen (2.8 px per css px).
+ */
+export const TILE_SIZES = '(min-width: 768px) 26vw, 40vw';
 type NavExtras = Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
 
 /** Clips play only on a capable, wide, non-data-saving device; everything else gets the still wall (posters). */

@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gauge, Globe, LogOut, Monitor, Moon, Settings, Sun, User, Users, Zap, CreditCard, Shield } from 'lucide-react';
+import { Gauge, Globe, LifeBuoy, LogOut, Monitor, Moon, Settings, Sun, User, Users, Zap, CreditCard, Shield } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@/components/ui/menu';
 import { Avatar } from '@/components/ui/avatar';
@@ -79,6 +79,8 @@ export function UserMenu() {
         <MenuItem asChild><Link href="/app/settings/account"><Settings />{t('manageAccount')}</Link></MenuItem>
         {me.user.role === 'admin' && <MenuItem asChild><Link href="/admin"><Shield />{t('admin')}</Link></MenuItem>}
         <MenuItem asChild><Link href="/creators"><Users />{t('community')}</Link></MenuItem>
+        {/* support from inside the studio: the help centre, its AI answers and the contact form are one tap away */}
+        <MenuItem asChild><Link href="/help" data-testid="menu-help"><LifeBuoy />{t('helpSupport')}</Link></MenuItem>
         <MenuSeparator />
         <MenuSub>
           <MenuSubTrigger><Globe />{t('language')}<span className="ms-auto t-caption text-text-muted">{locale === 'ar' ? 'العربية' : 'English'}</span></MenuSubTrigger>
