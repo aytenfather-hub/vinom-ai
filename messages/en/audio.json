@@ -89,7 +89,7 @@
     "id": "Indonesian"
   },
   "clone": {
-    "policy": "Voice cloning is only for your own voice or a voice you have written permission to use. Cloned voices are private to your account and every clip is watermarked.",
+    "policy": "Voice cloning is only for your own voice or a voice you have written permission to use. The cloned voice is used only for your request and is deleted from the voice provider as soon as it is done; it is never kept for anyone else.",
     "sample": "Voice sample",
     "sampleHint": "30–60 seconds of one person speaking clearly, no music.",
     "record": "Record",
