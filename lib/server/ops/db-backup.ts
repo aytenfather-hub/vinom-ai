@@ -90,7 +90,9 @@ export async function runDbBackup(trigger: BackupTrigger): Promise<BackupResult>
     return result;
   } catch (e) {
     const err = e as Error & { restore?: RestoreCheck; objectKey?: string; size?: number; rows?: number };
-    const msg = (err?.message ?? 'error').slice(0, 300);
+    // where it failed: the first frames of the stack (file and line only, never data)
+    const where = String(err?.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim().replace(/^at /, '')).join(' < ');
+    const msg = `${err?.message ?? 'error'}${err?.restore || !where ? '' : ` @ ${where}`}`.slice(0, 600);
     console.error(`[db-backup] FAILED ${trigger}: ${msg}`);
     if (id) {
       await db.from('db_backups').update({
