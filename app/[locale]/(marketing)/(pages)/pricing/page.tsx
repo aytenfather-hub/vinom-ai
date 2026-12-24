@@ -16,7 +16,7 @@ import { ModelPrices } from '@/components/marketing/pricing/model-prices';
 import { modelPagesLive } from '@/lib/server/model-pages';
 import { llmsOn } from '@/lib/seo/llms';
 import { hiddenPages, readyFlags } from '@/lib/server/ready';
-import { boostNotReady, staffOnlySection } from '@/config/availability';
+import { PLAN_SOON_FLAGS, boostNotReady, planLineSoon, staffOnlySection } from '@/config/availability';
 
 /** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
 export const revalidate = 300;
@@ -35,11 +35,14 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const live = await modelPagesLive();
   const agentLink = await llmsOn();
   // promise only what customers can use now: staff-only studios and the API (until ready.developers) stay out of the table
+  const flags = await readyFlags();
+  // plan lines for things not built yet stay on the table with 🔒 «coming soon» (team seats, priority support)
+  const soonRows = Object.keys(PLAN_SOON_FLAGS).filter((r) => planLineSoon(r, flags));
   const hideRows = [
     ...(staffOnlySection('/app/marketing') ? ['marketingStudio'] : []),
     ...(staffOnlySection('/app/film') ? ['filmStudio'] : []),
     ...((await hiddenPages()).includes('/developers') ? ['apiAccess'] : []),
-    ...(boostNotReady(await readyFlags()) ? ['boostSpeed'] : []),
+    ...(boostNotReady(flags) ? ['boostSpeed'] : []),
   ];
   return (
     <>
@@ -58,7 +61,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">
         <SectionHeader id="compare-title" title={t('compare.title')} subtitle={t('compare.subtitle')} />
-        <ComparisonTable hide={hideRows} />
+        <ComparisonTable hide={hideRows} soon={soonRows} />
       </Section>
 
       <Section labelledBy="topup-title" className="py-12 md:py-16">

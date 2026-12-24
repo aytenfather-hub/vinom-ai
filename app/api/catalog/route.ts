@@ -8,7 +8,7 @@ import { featureOn } from '@/lib/server/gen/agents';
 import { paymentTesterFlag, paymentsState } from '@/lib/server/billing/stripe';
 import { WELCOME_FLAG, welcomeOn } from '@/lib/server/welcome-flag';
 import { getSessionUser } from '@/lib/server/session';
-import { BOOST_FLAG, READY_FLAGS, READY_PAGES } from '@/config/availability';
+import { BOOST_FLAG, PLAN_SOON_FLAGS, READY_FLAGS, READY_PAGES } from '@/config/availability';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
@@ -20,6 +20,7 @@ export const PUBLIC_FLAGS = [
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,
+  ...Object.values(PLAN_SOON_FLAGS),
 ] as const;
 
 /**

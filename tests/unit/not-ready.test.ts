@@ -114,7 +114,7 @@ describe('features that are not ready', () => {
   });
 
   it('every flag is in the migration, off', () => {
-    const sql = ['20261223170000_ready_flags.sql', '20261223200000_ready_boost.sql'].map((f) => fs.readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
+    const sql = ['20261223170000_ready_flags.sql', '20261223200000_ready_boost.sql', '20261224010000_ready_plan_lines.sql'].map((f) => fs.readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
     for (const k of ALL_READY_FLAGS) expect(sql, k).toMatch(new RegExp(`\\('${k.replace('.', '\\.')}', '[^']+', false, 0\\)`));
   });
 
@@ -165,7 +165,7 @@ describe('priority queue (Boost)', () => {
     expect(fs.readFileSync('components/marketing/pricing/plan-cards.tsx', 'utf8')).toMatch(/boostOpen \? <Feature ok=\{p\.boostSpeed\}>/);
     expect(fs.readFileSync('components/credits/upgrade-dialog.tsx', 'utf8')).toMatch(/boostOpen \? <li/);
     expect(fs.readFileSync('components/layout/user-menu.tsx', 'utf8')).toMatch(/boostOpen \? <MenuItem onSelect=\{\(\) => openModal\('boost'\)\}/);
-    expect(fs.readFileSync('app/[locale]/(marketing)/(pages)/pricing/page.tsx', 'utf8')).toMatch(/boostNotReady\(await readyFlags\(\)\) \? \['boostSpeed'\]/);
+    expect(fs.readFileSync('app/[locale]/(marketing)/(pages)/pricing/page.tsx', 'utf8')).toMatch(/boostNotReady\(flags\) \? \['boostSpeed'\]/);
     expect(fs.readFileSync('app/api/catalog/route.ts', 'utf8')).toMatch(/BOOST_FLAG,/);
     // pricing.md has no boost column
     expect(fs.readFileSync('lib/seo/llms.ts', 'utf8')).not.toMatch(/Priority queue|Boost speed|boostSpeed/);
@@ -181,5 +181,24 @@ describe('video studio how-it-works while some edits are hidden', () => {
       expect(m.how.edit['2'].bodyOps).toContain('{ops}');
       expect(typeof m.listSep).toBe('string');
     }
+  });
+});
+
+describe('plan lines not built yet: 🔒 «coming soon»', () => {
+  it('team seats and priority support show «coming soon» until their flag is on; nothing is removed', async () => {
+    const { PLAN_SOON_FLAGS, planLineSoon, ALL_READY_FLAGS } = await import('@/config/availability');
+    expect(PLAN_SOON_FLAGS).toEqual({ teamSeats: 'ready.team_seats', prioritySupport: 'ready.priority_support' });
+    for (const k of Object.values(PLAN_SOON_FLAGS)) expect(ALL_READY_FLAGS).toContain(k);
+    expect(planLineSoon('teamSeats', {})).toBe(true);
+    expect(planLineSoon('prioritySupport', undefined)).toBe(true);
+    expect(planLineSoon('teamSeats', { 'ready.team_seats': true })).toBe(false);
+    expect(planLineSoon('monthlyCredits', {})).toBe(false);
+    const cards = fs.readFileSync('components/marketing/pricing/plan-cards.tsx', 'utf8');
+    expect(cards).toMatch(/planLineSoon\('teamSeats', flags\)\s*\? <SoonFeature/);
+    expect(fs.readFileSync('app/[locale]/(marketing)/(pages)/pricing/page.tsx', 'utf8')).toMatch(/<ComparisonTable hide=\{hideRows\} soon=\{soonRows\} \/>/);
+    expect(fs.readFileSync('app/api/catalog/route.ts', 'utf8')).toMatch(/\.\.\.Object\.values\(PLAN_SOON_FLAGS\)/);
+    // the Business tagline promises only what works
+    const { plans } = await import('@/config/plans');
+    expect(JSON.stringify(plans.find((p) => p.id === 'business')!.tagline)).not.toMatch(/shared credits|رصيد مشترك/i);
   });
 });

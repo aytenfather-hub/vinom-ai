@@ -67,7 +67,8 @@ export const plans: Plan[] = [
   {
     id: 'business',
     name: { en: 'Business', ar: 'الأعمال' },
-    tagline: { en: 'Teams, shared credits and invoices', ar: 'فرق ورصيد مشترك وفواتير' },
+    // team seats and shared credits are not built yet (ready.team_seats): the tagline promises only what works
+    tagline: { en: 'For studios and agencies', ar: 'للاستوديوهات والوكالات' },
     priceMonthly: 199,
     priceYearly: 159,
     monthlyCredits: 12000,
