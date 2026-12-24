@@ -18,7 +18,7 @@ export async function readVoice(media: Uint8Array): Promise<VoiceReading> {
     const inFile = join(dir, 'in');
     const pcm = join(dir, 'out.raw');
     await writeFile(inFile, media);
-    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', inFile, '-t', '40', '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', pcm], 60_000);
+    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-i', inFile, '-t', '40', '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', pcm], 60_000);
     const raw = await readFile(pcm);
     const samples = new Int16Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 2));
     return pitchStats(samples, 16000);

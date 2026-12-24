@@ -116,7 +116,7 @@ async function elevenAudio(eleven: Eleven, path: string, form: FormData, what: s
 
 async function decodeF32(file: string): Promise<Float32Array> {
   const out = `${file}.f32`;
-  await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', out], 120_000);
+  await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-i', file, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', out], 120_000);
   const b = await readFile(out);
   return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength - (b.byteLength % 4)));
 }
@@ -204,7 +204,7 @@ async function revoice(dubbed: Uint8Array, voiceId: string, keepBg: boolean, ele
     const video = join(dir, 'dub.mp4');
     const wav = join(dir, 'dub.wav');
     await writeFile(video, dubbed);
-    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', video, '-vn', '-ac', '1', '-ar', String(SR), wav], 120_000);
+    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-i', video, '-vn', '-ac', '1', '-ar', String(SR), wav], 120_000);
     const mix = await decodeF32(wav);
 
     // the dubbed voice on its own (the background stays out of the voice change)
@@ -243,7 +243,7 @@ async function revoice(dubbed: Uint8Array, voiceId: string, keepBg: boolean, ele
     const raw = join(dir, 'out.f32');
     await writeFile(raw, Buffer.from(out.buffer));
     const final = join(dir, 'final.mp4');
-    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', video, '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', raw,
+    await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-i', video, '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', raw,
       '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', final], 180_000);
     return { bytes: new Uint8Array(await readFile(final)), background: keepBg ? (bg ? 'kept' : 'dropped') : 'none' };
   } finally {

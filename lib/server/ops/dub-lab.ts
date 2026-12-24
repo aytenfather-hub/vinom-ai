@@ -50,13 +50,13 @@ async function talkClip(voice: string, sec: number, music: boolean): Promise<Uin
     const out = join(dir, 'o.mp4');
     await writeFile(img, await publicFile(`samples/voices/${name}.v1.webp`));
     await writeFile(aud, await publicFile(`samples/voices/${name}.v1.mp3`));
-    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-loop', '1', '-i', img, '-i', aud];
+    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-filter_threads', '2', '-loop', '1', '-i', img, '-i', aud];
     if (music) {
       const m = join(dir, 'm.mp3');
       await writeFile(m, await publicFile('samples/audio/music-ambient.mp3'));
       args.push('-i', m, '-filter_complex', '[2:a]volume=0.3[m];[1:a][m]amix=inputs=2:duration=first[a]', '-map', '0:v', '-map', '[a]');
     }
-    args.push('-t', String(sec), '-vf', 'scale=512:512,format=yuv420p', '-r', '25', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '128k', '-shortest', out);
+    args.push('-t', String(sec), '-vf', 'scale=512:512,format=yuv420p', '-r', '25', '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '2', '-x264-params', 'rc-lookahead=10', '-c:a', 'aac', '-b:a', '128k', '-shortest', out);
     await runFfmpeg(args, 120_000);
     return new Uint8Array(await readFile(out));
   } finally {
