@@ -969,6 +969,7 @@
       "ok": "محفوظة",
       "failed": "فشلت",
       "rows": "{rows} صف · {tables} جدول",
+      "rowsOnly": "{rows} صف",
       "restoreOk": "تُسترجع",
       "restoreFailed": "لم تُسترجع",
       "restoreDetail": "{rows} صف، {policies} سياسة في {s} ث",

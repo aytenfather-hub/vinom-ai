@@ -969,6 +969,7 @@
       "ok": "Saved",
       "failed": "Failed",
       "rows": "{rows} rows · {tables} tables",
+      "rowsOnly": "{rows} rows",
       "restoreOk": "Restores",
       "restoreFailed": "Did not restore",
       "restoreDetail": "{rows} rows, {policies} policies in {s} s",

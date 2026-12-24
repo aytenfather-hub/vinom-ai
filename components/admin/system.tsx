@@ -33,13 +33,40 @@ export function SystemPage() {
   const busy = !!d && (d.requested || d.backups.some((b) => b.ok == null && !b.finished_at));
   const lastGood = d?.backups.find((b) => b.ok);
 
+  const stateOf = (b: Backup) => (b.ok == null ? 'running' : b.ok ? 'ok' : 'failed');
+  const StateCell = ({ b }: { b: Backup }) => (
+    <>
+      <Badge variant={b.ok == null ? 'outline' : b.ok ? 'success' : 'danger'}>{b.ok == null ? t('backup.running') : b.ok ? t('backup.ok') : t('backup.failed')}</Badge>
+      {b.error ? <p className="mt-1 max-w-xs break-words text-start text-danger [overflow-wrap:anywhere]" dir="ltr" lang="en">{b.error}</p> : null}
+    </>
+  );
+  const SizeCell = ({ b }: { b: Backup }) => (
+    <>
+      {b.bytes != null ? <span dir="ltr">{bytes(b.bytes, locale)}</span> : '—'}
+      {b.rows != null ? (
+        <span className="block text-text-muted">
+          {b.tables != null ? t('backup.rows', { rows: fmtNumber(b.rows, locale), tables: fmtNumber(b.tables, locale) }) : t('backup.rowsOnly', { rows: fmtNumber(b.rows, locale) })}
+        </span>
+      ) : null}
+    </>
+  );
+  const RestoreCell = ({ b }: { b: Backup }) => (b.restore_ok == null ? <>—</> : (
+    <>
+      <Badge variant={b.restore_ok ? 'success' : 'danger'}>{b.restore_ok ? t('backup.restoreOk') : t('backup.restoreFailed')}</Badge>
+      {/* numbers only for a restore that ran: a failed start has nothing true to count */}
+      {b.restore_ok && b.restore_detail?.rows != null ? (
+        <span className="block text-text-muted">{t('backup.restoreDetail', { rows: fmtNumber(b.restore_detail.rows, locale), policies: fmtNumber(b.restore_detail.policies ?? 0, locale), s: fmtNumber(Math.round((b.restore_ms ?? 0) / 100) / 10, locale) })}</span>
+      ) : null}
+    </>
+  ));
+
   return (
     <div>
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
         actions={
-          <Button onClick={() => run.mutate()} disabled={!d || busy || run.isPending || !d.setup.r2} data-testid="system-backup-now">
+          <Button className="min-h-11" onClick={() => run.mutate()} disabled={!d || busy || run.isPending || !d.setup.r2} data-testid="system-backup-now">
             <DatabaseBackup className="size-4" />
             {busy ? t('backup.running') : t('backup.now')}
           </Button>
@@ -62,7 +89,23 @@ export function SystemPage() {
             {d.backups.length === 0 ? (
               <p className="rounded-md border border-dashed border-line p-4 text-center t-body text-text-muted">{t('backup.empty')}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* phones: one card per backup, nothing cut off */}
+              <ul className="flex flex-col gap-2 sm:hidden" data-testid="system-backups-list">
+                {d.backups.map((b) => (
+                  <li key={b.id} className="rounded-md border border-line p-3 t-caption" data-state={stateOf(b)}>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span><When iso={b.created_at} /> <span className="text-text-muted">· {t(`backup.trigger.${b.trigger}`)}</span></span>
+                    </div>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
+                      <dt className="text-text-muted">{t('backup.state')}</dt><dd className="min-w-0"><StateCell b={b} /></dd>
+                      <dt className="text-text-muted">{t('backup.size')}</dt><dd className="tabular-nums"><SizeCell b={b} /></dd>
+                      <dt className="text-text-muted">{t('backup.restore')}</dt><dd><RestoreCell b={b} /></dd>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[560px] text-start t-caption" data-testid="system-backups">
                   <thead className="text-text-muted">
                     <tr className="border-b border-line">
@@ -74,33 +117,20 @@ export function SystemPage() {
                   </thead>
                   <tbody>
                     {d.backups.map((b) => (
-                      <tr key={b.id} className="border-b border-line/60 align-top" data-state={b.ok == null ? 'running' : b.ok ? 'ok' : 'failed'}>
+                      <tr key={b.id} className="border-b border-line/60 align-top" data-state={stateOf(b)}>
                         <td className="py-2 pe-3"><When iso={b.created_at} /> <span className="text-text-muted">· {t(`backup.trigger.${b.trigger}`)}</span></td>
-                        <td className="py-2 pe-3">
-                          <Badge variant={b.ok == null ? 'outline' : b.ok ? 'success' : 'danger'}>{b.ok == null ? t('backup.running') : b.ok ? t('backup.ok') : t('backup.failed')}</Badge>
-                          {b.error ? <p className="mt-1 max-w-xs break-words text-danger" dir="ltr" lang="en">{b.error}</p> : null}
-                        </td>
-                        <td className="py-2 pe-3 tabular-nums">
-                          {b.bytes != null ? <span dir="ltr">{bytes(b.bytes, locale)}</span> : '—'}
-                          {b.rows != null ? <span className="block text-text-muted">{t('backup.rows', { rows: fmtNumber(b.rows, locale), tables: fmtNumber(b.tables ?? 0, locale) })}</span> : null}
-                        </td>
-                        <td className="py-2">
-                          {b.restore_ok == null ? '—' : (
-                            <>
-                              <Badge variant={b.restore_ok ? 'success' : 'danger'}>{b.restore_ok ? t('backup.restoreOk') : t('backup.restoreFailed')}</Badge>
-                              {b.restore_detail?.rows != null ? (
-                                <span className="block text-text-muted">{t('backup.restoreDetail', { rows: fmtNumber(b.restore_detail.rows, locale), policies: fmtNumber(b.restore_detail.policies ?? 0, locale), s: fmtNumber(Math.round((b.restore_ms ?? 0) / 100) / 10, locale) })}</span>
-                              ) : null}
-                            </>
-                          )}
-                        </td>
+                        <td className="py-2 pe-3"><StateCell b={b} /></td>
+                        <td className="py-2 pe-3 tabular-nums"><SizeCell b={b} /></td>
+                        <td className="py-2"><RestoreCell b={b} /></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              </>
             )}
-            <p className="mt-3 t-caption text-text-muted">{t('backup.restoreHow')} <Mono className="text-text">node scripts/db-restore.mjs &lt;file&gt; --sql restore.sql</Mono></p>
+            <p className="mt-3 t-caption text-text-muted">{t('backup.restoreHow')}</p>
+            <p className="mt-1 text-start" dir="ltr"><Mono className="text-text">node scripts/db-restore.mjs &lt;file&gt; --sql restore.sql</Mono></p>
           </Section>
 
           <Section title={t('usage.title')}>
