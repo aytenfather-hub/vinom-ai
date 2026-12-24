@@ -146,7 +146,7 @@ export async function transcribe(route: Route, req: GenRequest): Promise<Complet
   };
 }
 
-async function elevenFetch(path: string, init: RequestInit): Promise<Response> {
+export async function elevenFetch(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(`${API}${path}`, { ...init, headers: { 'xi-api-key': key(), ...(init.headers ?? {}) }, signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
   } catch (e) {

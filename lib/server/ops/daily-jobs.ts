@@ -78,6 +78,8 @@ export async function tickOps(now = Date.now()) {
     void backup.runDbBackup('manual');
   }
   // a queued sound-effects self-test (service role only; see sfx-selftest.ts), in the background
+  // a queued dubbing diagnostic (service role only; see dub-lab.ts), in the background
+  void import('./dub-lab').then((m) => m.takeAndRunDubLab()).then((ran) => ran && console.log('[ops] dub-lab ran'), (e) => console.error('[ops] dub-lab failed:', e instanceof Error ? e.message.slice(0, 160) : e));
   void import('./sfx-selftest').then((m) => m.takeAndRunSfxSelftest()).then((ran) => ran && console.log('[ops] sfx-selftest ran'), (e) => console.error('[ops] sfx-selftest failed:', e instanceof Error ? e.message.slice(0, 160) : e));
   if (now - lastUsage >= USAGE_EVERY_MS) {
     lastUsage = now;
