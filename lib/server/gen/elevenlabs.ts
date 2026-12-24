@@ -212,6 +212,9 @@ async function elevenError(res: Response, what: string): Promise<never> {
 }
 
 /** Video → dubbed video in the target language. Waits for the provider (bounded), always cleans up there. */
+/** dialect hints ElevenLabs refused in this process (see dubVideo) */
+const ACCENT_REFUSED = new Set<string>();
+
 export async function dubVideo(req: GenRequest, opts: { noClone?: boolean } = {}): Promise<{ bytes: Uint8Array; mime: string }> {
   const src = req.inputs.find((i) => i.kind === 'video')?.url;
   const target = dubLangCode(req.params.targetLang);
@@ -229,9 +232,18 @@ export async function dubVideo(req: GenRequest, opts: { noClone?: boolean } = {}
     // flag audio.dub_voice_guard: clone the speaker's own voice (said, not assumed), and dub in the chosen dialect
     form.set('disable_voice_cloning', opts.noClone ? 'true' : 'false');
     const accent = dubAccent(String(req.params.targetLang ?? ''));
-    if (accent) form.set('target_accent', accent);
+    if (accent && !ACCENT_REFUSED.has(accent)) form.set('target_accent', accent);
   }
-  const created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  let created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  const accentSent = form.get('target_accent');
+  if (!created.ok && accentSent && created.status === 422 && /unsupported_language_accent_pair/.test(await created.clone().text())) {
+    // the dialect hint is experimental and its accepted values are not published: a refused pair is a validation
+    // error (nothing started, nothing charged), so dub without it and remember not to send it again
+    ACCENT_REFUSED.add(String(accentSent));
+    console.warn('[gen] dub accent not accepted, dubbing without it:', accentSent);
+    form.delete('target_accent');
+    created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  }
   if (!created.ok) await elevenError(created, 'dub');
   const { dubbing_id: id, expected_duration_sec: expected } = (await created.json()) as { dubbing_id?: string; expected_duration_sec?: number };
   if (!id) throw new ProviderError('unavailable', 'elevenlabs', 'no dubbing id');
