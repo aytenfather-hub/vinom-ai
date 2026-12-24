@@ -10,6 +10,7 @@ import type { User } from '@supabase/supabase-js';
 import { decodeAttribution, splitSource } from '@/lib/attribution';
 import { recordSignupSource } from '@/lib/server/auth/signup-source';
 import { makeRecoveryPass, RECOVERY_COOKIE, RECOVERY_MAX_AGE_SEC } from '@/lib/server/auth/recovery-pass';
+import { consentAllowsTracking, isFreshSignup } from '@/lib/tracking/ids';
 
 const OTP_TYPES: EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'];
 
@@ -37,15 +38,18 @@ export async function GET(req: Request) {
     let error: unknown = null;
     let userId: string | undefined;
     let oauthUser: User | null = null;
+    let signedIn: User | null = null;
     if (code) {
       const r = await sb.auth.exchangeCodeForSession(code);
       ({ error } = r);
       userId = r.data.user?.id;
       oauthUser = r.data.user ?? null;
+      signedIn = r.data.user ?? null;
     } else if (tokenHash && type && OTP_TYPES.includes(type)) {
       const r = await sb.auth.verifyOtp({ type, token_hash: tokenHash });
       ({ error } = r);
       userId = r.data.user?.id;
+      signedIn = r.data.user ?? null;
     } else error = new Error('missing_token');
     if (error) return NextResponse.redirect(`${base}${failTo}`);
     // Google/Apple create the account on the first sign-in: count it against the daily sign-up limit
@@ -61,6 +65,10 @@ export async function GET(req: Request) {
     }
     if (userId) await grantDailyCredits(userId); // first sign-in of a new account: free credits right away
     const res = NextResponse.redirect(`${base}${next}`);
+    // a brand-new account, and the visitor accepted analytics or ads: the next page reports one "sign_up" (no ID inside)
+    if (!isReset && isFreshSignup(signedIn) && consentAllowsTracking(req.headers.get('cookie'))) {
+      res.cookies.set('vinom_conv', 'signup', { httpOnly: false, secure: true, sameSite: 'lax', path: '/', maxAge: 15 * 60 });
+    }
     // an emailed reset link: Supabase marks this session "otp", so the reset route needs its own proof (one hour)
     if (userId && tokenHash && type === 'recovery') {
       res.cookies.set(RECOVERY_COOKIE, makeRecoveryPass(userId), { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/auth/reset', maxAge: RECOVERY_MAX_AGE_SEC });

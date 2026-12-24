@@ -226,7 +226,9 @@ describe('registered office: one value (config/registered-office.json), exactly 
 describe('cookie consent', () => {
   it('round-trips and defaults to no analytics', () => {
     const now = Date.now();
-    expect(parseConsent(serializeConsent({ analytics: false }, now))).toEqual({ analytics: false, at: Math.floor(now / 1000) });
+    expect(parseConsent(serializeConsent({ analytics: false }, now))).toEqual({ analytics: false, advertising: false, at: Math.floor(now / 1000) });
+    expect(parseConsent(serializeConsent({ analytics: false, advertising: true }, now))?.advertising).toBe(true);
+    expect(parseConsent(`v1.1.${Math.floor(now / 1000)}`)).toEqual({ analytics: true, advertising: false, at: Math.floor(now / 1000) }); // older choices: no ads
     expect(parseConsent(serializeConsent({ analytics: true }, now))?.analytics).toBe(true);
     expect(parseConsent(undefined)).toBeNull();
     expect(parseConsent('yes')).toBeNull();
