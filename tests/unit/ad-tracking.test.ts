@@ -59,11 +59,13 @@ describe('ad tracking: off unless IDs, consent and the switch all say yes', () =
   it('the banner says the truth in both states, and offers an Advertising switch only when it is real', () => {
     for (const loc of ['en', 'ar']) {
       const c = JSON.parse(read(`messages/${loc}/legal.json`)).consent;
-      for (const k of ['bodyTracking', 'analyticsBodyTracking', 'advertisingBodyTracking']) expect(c[k], `${loc}.${k}`).toBeTruthy();
+      for (const k of ['bodyTracking', 'bodyAnalyticsOnly', 'analyticsBodyTracking', 'advertisingBodyTracking']) expect(c[k], `${loc}.${k}`).toBeTruthy();
     }
     const mount = read('components/consent/consent-mount.tsx');
     expect(mount).toMatch(/if \(ids\) \{\s*copy\.body = t\('bodyTracking'\)/);
     expect(mount).toMatch(/\{ids \? <AdTracking ids=\{ids\} \/> : null\}/);
+    expect(mount).toMatch(/if \(offers\.analytics && !offers\.advertising\) copy\.body = t\('bodyAnalyticsOnly'\)/);
+    for (const loc of ['en', 'ar']) expect(JSON.parse(read(`messages/${loc}/legal.json`)).consent.bodyAnalyticsOnly).not.toMatch(/Meta/);
     const banner = read('components/consent/consent-banner.tsx');
     expect(banner).toMatch(/advertising: offersAdvertising && d/);
   });

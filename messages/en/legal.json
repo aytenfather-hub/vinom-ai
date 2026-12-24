@@ -20,6 +20,7 @@
     "advertisingTitle": "Advertising and tracking",
     "advertisingBody": "We don't use advertising, retargeting or cross-site tracking cookies.",
     "bodyTracking": "VINOM needs a few cookies to work and to remember your language and theme. With your OK, we also use analytics and advertising cookies from Google and Meta to see which of our ads bring visitors. They stay off unless you turn them on.",
+    "bodyAnalyticsOnly": "VINOM needs a few cookies to work and to remember your language and theme. With your OK, we also use Google Analytics cookies to see how the site is used and improve it. We don't use advertising cookies. They stay off unless you turn them on.",
     "analyticsBodyTracking": "Google Analytics: counts visits and pages in aggregate so we can improve VINOM. Off unless you turn it on.",
     "advertisingBodyTracking": "Google Ads and Meta: measure which of our ads bring sign-ups and purchases. They see the VINOM pages you visit and whether you signed up or bought. Off unless you turn it on."
   },

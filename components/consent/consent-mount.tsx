@@ -20,8 +20,10 @@ export async function ConsentMount() {
   const ids = parseTrackingIds(process.env);
   const offers = { analytics: usesAnalytics(ids), advertising: usesAdvertising(ids) };
   const copy = Object.fromEntries(KEYS.map((k) => [k, t(k)])) as unknown as ConsentCopy;
+  // only what really runs: Google Analytics alone says so; any ad tool brings the full Google/Meta text
   if (ids) {
     copy.body = t('bodyTracking');
+    if (offers.analytics && !offers.advertising) copy.body = t('bodyAnalyticsOnly');
     if (offers.analytics) copy.analyticsBody = t('analyticsBodyTracking');
     if (offers.advertising) copy.advertisingBody = t('advertisingBodyTracking');
   }
