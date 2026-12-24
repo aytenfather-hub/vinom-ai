@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildSql, decryptBackup, encryptBackup, insertSql, keysToPrune, keySource, readHeader, backupKey, KEY_RE, type Catalog, type CatalogTable } from '@/lib/server/ops/backup-file';
+import { asRestoreCheck, buildSql, decryptBackup, encryptBackup, insertSql, keysToPrune, keySource, readHeader, backupKey, KEY_RE, type Catalog, type CatalogTable } from '@/lib/server/ops/backup-file';
 import { alertsFor, FREE_LIMITS, meters, type UsageSnapshot } from '@/lib/server/ops/usage-limits';
 // the restore tool the owner (and the server's restore test) uses: same format, written in plain JS
 // @ts-expect-error plain .mjs script without types
@@ -93,6 +93,18 @@ describe('database backup file', () => {
     const prune = keysToPrune([...keys, 'backups/db/notes.txt', 'backups/db/vinom-old.dump.gpg', 'generations/x.mp4']);
     expect(prune).toEqual(keys.slice(0, 3).reverse());
     expect(KEY_RE.test(backupKey(new Date('2026-12-24T04:12:00Z')))).toBe(true);
+  });
+});
+
+describe('restore test result', () => {
+  it('accepts only a real result line from the restore process', () => {
+    const good = { ok: true, ms: 5, tables: 2, rows: 9, mismatches: [], policies: 3, policiesExpected: 3, functions: 1 };
+    expect(asRestoreCheck(JSON.stringify(good))).toEqual(good);
+    expect(asRestoreCheck('{"type":"ready"}')).toBeNull(); // another message on the channel (the host's own)
+    expect(asRestoreCheck('{"ok":false}')).toBeNull();
+    expect(asRestoreCheck('')).toBeNull();
+    expect(asRestoreCheck('not json')).toBeNull();
+    expect(asRestoreCheck('null')).toBeNull();
   });
 });
 

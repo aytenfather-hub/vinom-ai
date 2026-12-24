@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { R2, r2Config } from '@/lib/server/storage/r2';
-import { backupKey, buildSql, encryptBackup, KEEP, keySource, keysToPrune, PREFIX, type Catalog, type CatalogTable, type Ddl } from './backup-file';
+import { asRestoreCheck, backupKey, buildSql, encryptBackup, KEEP, keySource, keysToPrune, PREFIX, type Catalog, type CatalogTable, type Ddl, type RestoreCheck } from './backup-file';
+export type { RestoreCheck };
 
 /**
  * Free nightly database backup, run by the site (Supabase Free has no backups; the GitHub backup is stopped):
@@ -20,7 +21,6 @@ const CHECK_TIMEOUT_MS = 10 * 60 * 1000;
 
 export type BackupTrigger = 'nightly' | 'manual';
 export type BackupResult = { id: string | null; ok: boolean; key?: string; bytes?: number; tables?: number; rows?: number; restore?: RestoreCheck; pruned?: number; error?: string };
-export type RestoreCheck = { ok: boolean; ms: number; tables: number; rows: number; mismatches: { table: string; expected: number; got: number }[]; policies: number; policiesExpected: number; functions: number; error?: string };
 
 /** R2 client for backups: R2_BACKUP_BUCKET (a separate private bucket) when set, else the site's bucket. */
 export function backupStore(env: NodeJS.ProcessEnv = process.env): { r2: R2; bucket: string; separate: boolean } | null {
@@ -73,7 +73,7 @@ export async function runDbBackup(trigger: BackupTrigger): Promise<BackupResult>
     const stored = await store.r2.get(objectKey);
     if (!stored || stored.length !== bytes.length) throw new Error('could not read the backup back from R2');
     const restore = await restoreCheck(stored);
-    if (!restore.ok) throw Object.assign(new Error(`restore test failed: ${restore.error ?? JSON.stringify(restore.mismatches).slice(0, 200)}`), { restore, objectKey, size: bytes.length, rows });
+    if (!restore.ok) throw Object.assign(new Error(`restore test failed: ${restore.error ?? (JSON.stringify(restore.mismatches ?? []) || '').slice(0, 200)}`), { restore, objectKey, size: bytes.length, rows });
 
     const keys = await store.r2.list(PREFIX);
     const prune = keysToPrune(keys, KEEP);
@@ -135,9 +135,16 @@ export async function restoreCheck(file: Uint8Array): Promise<RestoreCheck> {
     return await new Promise<RestoreCheck>((resolve) => {
       let message = '';
       let errText = '';
-      const child = fork(script, [path, '--check'], { cwd: process.cwd(), env: process.env, execArgv: ['--max-old-space-size=1024'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+      // NODE_OPTIONS left out: the host's own preload hooks must not run in (or talk through) the restore process
+      const env = { ...process.env, NODE_OPTIONS: '' };
+      const child = fork(script, [path, '--check'], { cwd: process.cwd(), env, execArgv: ['--max-old-space-size=1024'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+      let other = '';
       const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(fail('restore test timed out')); }, CHECK_TIMEOUT_MS);
-      child.on('message', (m) => { message = String(m); });
+      child.on('message', (m: unknown) => {
+        const msg = m as { type?: string; line?: string } | null;
+        if (msg && msg.type === 'vinom-restore' && typeof msg.line === 'string') message = msg.line;
+        else if (!other) other = JSON.stringify(m)?.slice(0, 120) ?? String(m);
+      });
       let outText = '';
       child.stdout?.on('data', (d) => { outText = (outText + String(d)).slice(-4000); });
       child.stderr?.on('data', (d) => { errText = (errText + String(d)).slice(-300); });
@@ -145,8 +152,9 @@ export async function restoreCheck(file: Uint8Array): Promise<RestoreCheck> {
       child.on('close', (code) => {
         clearTimeout(timer);
         // the result line also goes to stdout: use it when the IPC message did not arrive
-        if (!message) message = outText.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '';
-        try { resolve(JSON.parse(message) as RestoreCheck); } catch { resolve(fail(`restore process exited ${code}: ${(errText.trim() || outText.trim()).slice(-200)}`)); }
+        if (!message) message = outText.split('\n').filter((l) => l.startsWith('VINOM_RESTORE ')).pop()?.slice('VINOM_RESTORE '.length) ?? '';
+        const parsed = asRestoreCheck(message);
+        resolve(parsed ?? fail(`restore process exited ${code}: ${(errText.trim() || outText.trim() || (other && `unexpected message ${other}`) || 'no output').slice(-200)}`));
       });
     });
   } finally {

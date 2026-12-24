@@ -103,9 +103,9 @@ async function main() {
   if (args.includes('--check')) {
     const r = await check(sql, header);
     const line = JSON.stringify({ ...r, created: header.created, expectedRows: header.rows });
-    console.log(line);
-    // exit only after the result has reached the parent: process.exit() right after send() can drop the message
-    if (process.send) process.send(line, () => process.exit(r.ok ? 0 : 1));
+    console.log(`VINOM_RESTORE ${line}`);
+    // tagged, so the parent never mistakes another message on the channel for the result; exit only once it is sent
+    if (process.send) process.send({ type: 'vinom-restore', line }, () => process.exit(r.ok ? 0 : 1));
     else process.exit(r.ok ? 0 : 1);
   }
   const i = args.indexOf('--sql');

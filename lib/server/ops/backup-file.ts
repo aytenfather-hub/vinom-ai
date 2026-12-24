@@ -145,3 +145,15 @@ export function backupKey(now = new Date()): string {
 export function keysToPrune(keys: string[], keep = KEEP): string[] {
   return keys.filter((k) => KEY_RE.test(k)).sort().reverse().slice(keep);
 }
+
+/** What the restore test (scripts/db-restore.mjs --check) reports. */
+export type RestoreCheck = { ok: boolean; ms: number; tables: number; rows: number; mismatches: { table: string; expected: number; got: number }[]; policies: number; policiesExpected: number; functions: number; error?: string };
+
+/** The restore process's result line, only when it really is one (ok flag, row count, mismatch list). */
+export function asRestoreCheck(line: string): RestoreCheck | null {
+  try {
+    const r = JSON.parse(line) as Partial<RestoreCheck> | null;
+    if (!r || typeof r.ok !== 'boolean' || !Array.isArray(r.mismatches) || typeof r.rows !== 'number') return null;
+    return r as RestoreCheck;
+  } catch { return null; }
+}
