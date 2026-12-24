@@ -1,4 +1,5 @@
 import { dataMode } from '@/lib/env';
+import { TiltDelegate } from '@/components/motion/tilt-delegate';
 import { chunkGuardScript } from '@/lib/chunk-guard';
 import { SITE_ORIGIN } from '@/lib/seo/index-policy';
 import type { Metadata, Viewport } from 'next';
@@ -85,6 +86,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Providers locale={locale} demoMode={demoMode}>
             {children}
             <ConsentMount />
+            <TiltDelegate />
           </Providers>
         </NextIntlClientProvider>
       </body>
