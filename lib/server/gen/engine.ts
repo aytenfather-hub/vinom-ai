@@ -489,7 +489,13 @@ export async function startGeneration(
   const speechGuard = tool === 'audio.sfx' && (await featureOn('audio.sfx_guard').catch(() => true));
   // dubbing (flag audio.dub_voice_guard): keep the speaker's gender — checked by pitch, library voice of the same gender if not
   const voiceGuard = tool === 'audio.dub' && (await featureOn('audio.dub_voice_guard').catch(() => false));
-  const guardParams = speechGuard ? { ...params, speechGuard: true } : voiceGuard ? { ...params, voiceGuard: true } : params;
+  // flag audio.dub_keyterms: dub through an ElevenLabs project that protects our brand name (see dub-project.ts)
+  const keyterms = tool === 'audio.dub' && (await featureOn('audio.dub_keyterms').catch(() => false));
+  const guardParams0 = speechGuard ? { ...params, speechGuard: true } : voiceGuard ? { ...params, voiceGuard: true } : params;
+  // flag audio.pronunciation: every ElevenLabs text-to-speech call says VINOM right (see pronunciation.ts)
+  const pron = (tool === 'audio.tts' || tool === 'audio.clone') && (await featureOn('audio.pronunciation').catch(() => false));
+  const guardParams1 = keyterms ? { ...guardParams0, dubKeyterms: true } : guardParams0;
+  const guardParams = pron ? { ...guardParams1, pronunciation: true } : guardParams1;
   const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params: guardParams, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {

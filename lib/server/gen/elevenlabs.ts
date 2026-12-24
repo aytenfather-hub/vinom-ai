@@ -6,6 +6,8 @@ import { CLONE_SAMPLE_MAX_BYTES } from '@/lib/catalog/clone';
 import { dubLangCode } from '@/lib/catalog/dub';
 import { dubAccent } from '@/lib/catalog/dub-voice';
 import { guardDub } from './dub-guard';
+import { dubViaProject, useDubProject } from './dub-project';
+import { dictionaryRefused, withPronunciation } from './pronunciation';
 import { hasSpeech, spokenWords, type ScribeWord } from '@/lib/catalog/sfx';
 
 /**
@@ -63,6 +65,32 @@ function key() {
   } catch {
     throw new ProviderError('not_configured', 'elevenlabs', 'ELEVENLABS_API_KEY is not set');
   }
+}
+
+/**
+ * Text to speech with our pronunciation dictionary (flag audio.pronunciation → params.pronunciation). If ElevenLabs
+ * refuses the dictionary itself, the same text is spoken without it: the customer still gets their audio.
+ */
+async function speak(voiceId: string, route: Route, req: GenRequest): Promise<{ bytes: Uint8Array; mime: string; chars?: number; dictionary: 'off' | 'applied' | 'refused' }> {
+  const path = `/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
+  const body = ttsBody(route, req);
+  if (req.params.pronunciation !== true) return { ...(await audioCall(path, body)), dictionary: 'off' };
+  try {
+    return { ...(await audioCall(path, withPronunciation(body, true))), dictionary: 'applied' };
+  } catch (e) {
+    if (e instanceof ProviderError && dictionaryRefused(e.status ?? 0, e.message)) {
+      console.warn('[gen] pronunciation dictionary refused, speaking without it:', e.message.slice(0, 160));
+      return { ...(await audioCall(path, body)), dictionary: 'refused' };
+    }
+    throw e;
+  }
+}
+
+/** Admin lab only (lib/server/ops/dub-lab.ts): one sentence through the same speech path, charged to nobody. */
+export async function labSpeak(voiceKey: string, text: string, model: string, pronunciation: boolean) {
+  const voiceId = VOICE_MAP[voiceKey];
+  if (!voiceId) throw new ProviderError('invalid_input', 'elevenlabs', 'unknown voice');
+  return speak(voiceId, { providerModel: model } as Route, { generationId: 'lab', tool: 'audio.tts', prompt: text.slice(0, 300), params: { pronunciation } } as unknown as GenRequest);
 }
 
 async function audioCall(path: string, body: unknown): Promise<{ bytes: Uint8Array; mime: string; chars?: number }> {
@@ -192,7 +220,7 @@ export async function cloneAndSpeak(route: Route, req: GenRequest) {
   const { voice_id: voiceId } = (await add.json()) as { voice_id?: string };
   if (!voiceId) throw new ProviderError('unavailable', 'elevenlabs', 'no voice id');
   try {
-    return await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+    return await speak(voiceId, route, req);
   } finally {
     const del = await elevenFetch(`/voices/${voiceId}`, { method: 'DELETE' }).catch(() => null);
     if (!del?.ok) console.warn('[gen] temporary voice not deleted', req.generationId, voiceId, del?.status ?? 'network');
@@ -216,6 +244,7 @@ async function elevenError(res: Response, what: string): Promise<never> {
 const ACCENT_REFUSED = new Set<string>();
 
 export async function dubVideo(req: GenRequest, opts: { noClone?: boolean } = {}): Promise<{ bytes: Uint8Array; mime: string }> {
+  if (req.params.dubKeyterms === true && useDubProject(req)) return dubViaProject(req, elevenFetch, opts);
   const src = req.inputs.find((i) => i.kind === 'video')?.url;
   const target = dubLangCode(req.params.targetLang);
   const source = dubLangCode(req.params.sourceLang ?? 'auto', true);
@@ -296,7 +325,7 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
   };
   if (req.tool === 'audio.tts') {
     const voiceId = VOICE_MAP[String(p.voice ?? '')] ?? VOICE_MAP.noura;
-    const r = await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+    const r = await speak(voiceId, route, req);
     files.push(r);
     count(r);
     chars += r.chars ?? req.prompt.length;

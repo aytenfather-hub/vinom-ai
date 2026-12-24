@@ -3,7 +3,7 @@ import type { Json } from '@/lib/supabase/types';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { signObject } from '@/lib/server/storage';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
-import { dubVideo, elevenFetch, VOICE_MAP } from '@/lib/server/gen/elevenlabs';
+import { dubVideo, elevenFetch, labSpeak, VOICE_MAP } from '@/lib/server/gen/elevenlabs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,7 +27,18 @@ type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unkno
  * one of our library voices over its portrait (`voice`, optional `music` under it, `sec` long), or a public sample
  * video (`source`, site-media or a fresh Replicate result). Files go to uploads/ops/dublab/ (no user's folder).
  */
-type Run = { voice?: string; source?: string; target?: string; sourceLang?: string; sec?: number; music?: boolean; keepBackground?: boolean; forceLibrary?: boolean };
+type Run = { voice?: string; source?: string; target?: string; sourceLang?: string; sec?: number; music?: boolean; keepBackground?: boolean; forceLibrary?: boolean; keyterms?: boolean; say?: Say };
+/** `say`: one sentence of speech through the site's own speech path and key, with or without our pronunciation dictionary. */
+type Say = { voice?: string; text?: string; model?: string; pronunciation?: boolean };
+const SAY_MODELS = ['eleven_flash_v2_5', 'eleven_v3', 'eleven_multilingual_v2'];
+
+async function sayRun(run: Run, id: string) {
+  const s = run.say ?? {};
+  const model = SAY_MODELS.includes(String(s.model)) ? String(s.model) : 'eleven_flash_v2_5';
+  const r = await labSpeak(String(s.voice ?? ''), String(s.text ?? ''), model, s.pronunciation === true);
+  const out = await putObject(UPLOAD_BUCKET, `ops/dublab/${id}-say.mp3`, r.bytes, r.mime, { upsert: true });
+  return { run, result: await signObject(UPLOAD_BUCKET, out, 7200), meta: { dictionary: r.dictionary, chars: r.chars, model } };
+}
 /** the site's own sample videos, by path (flat names only) */
 const SAMPLE = /^\/samples\/videos\/[a-z0-9-]{1,48}\.mp4$/;
 const SOURCES = [/^https:\/\/replicate\.delivery\//, /^https:\/\/jbtlawklmzmdbatrnxlw\.supabase\.co\/storage\/v1\/object\/public\/site-media\//];
@@ -69,6 +80,7 @@ async function talkClip(voice: string, sec: number, music: boolean): Promise<Uin
 async function oneRun(run: Run, i: number) {
   const t0 = Date.now();
   const id = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${i}`;
+  if (run.say) return sayRun(run, id);
   const sec = Math.min(30, Math.max(3, Number(run.sec ?? 10)));
   let src: string | null;
   if (run.source && SAMPLE.test(String(run.source))) {
@@ -86,7 +98,7 @@ async function oneRun(run: Run, i: number) {
   if (!src) return { run, error: 'no source link' };
   const req = {
     generationId: `dublab-${id}`, tool: 'audio.dub', model: DUB_MODEL, kind: 'video', prompt: '',
-    params: { sourceLang: run.sourceLang ?? 'auto', targetLang: run.target ?? 'en-us', keepBackground: run.keepBackground !== false, voiceGuard: true, duration: sec },
+    params: { sourceLang: run.sourceLang ?? 'auto', targetLang: run.target ?? 'en-us', keepBackground: run.keepBackground !== false, voiceGuard: true, duration: sec, ...(run.keyterms ? { dubKeyterms: true } : {}) },
     inputs: [{ kind: 'video', url: src }],
   } as unknown as GenRequest;
   const { file, meta } = await guardDub(req, (o) => dubVideo(req, o), elevenFetch, VOICE_MAP, { forceLibrary: run.forceLibrary === true });
