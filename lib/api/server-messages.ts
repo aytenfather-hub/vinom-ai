@@ -35,6 +35,8 @@ const AR: Record<string, string> = {
   'Move to trash first': 'انقله لسلة المحذوفات أولاً',
   'No model can do this request right now.': 'ما في موديل يقدر ينفّذ هذا الطلب حالياً.',
   'We could not make this sound without spoken words. Describe the sound itself (for example: a short soft chime). Your credits were refunded.': 'ما قدرنا نطلّع هذا المؤثر بدون كلام منطوق. اوصف الصوت نفسه (مثلاً: رنّة قصيرة ناعمة). رجّعنا رصيدك.',
+  'The description has words the generator tries to say out loud. Describe the sound itself (for example: a short soft chime). Your credits were refunded.': 'الوصف فيه كلمات يحاول المولّد ينطقها. اوصف الصوت نفسه (مثلاً: رنّة قصيرة ناعمة). رجّعنا رصيدك.',
+  'The sound generator could not use this description. Describe the sound itself in one short sentence. Your credits were refunded.': 'مولّد المؤثرات ما قدر يستخدم هذا الوصف. اوصف الصوت نفسه في جملة قصيرة. رجّعنا رصيدك.',
   'No speech was found in this video. Your credits were refunded.': 'ما لقينا كلام في هذا الفيديو. رجّعنا رصيدك.',
   'Not enough credits.': 'رصيدك ما يكفي.',
   'Not found': 'غير موجود',

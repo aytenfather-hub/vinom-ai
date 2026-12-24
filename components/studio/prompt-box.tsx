@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, AtSign, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiClientError } from '@/lib/api/client';
-import { useEnhancePrompt } from '@/lib/api/hooks';
+import { useEnhancePrompt, type EnhanceKind } from '@/lib/api/hooks';
 import { cn } from '@/lib/utils';
 import { useAppealAction } from '@/components/feedback/appeal-action';
 
@@ -17,8 +17,13 @@ export interface MentionItem { handle: string; label: string; thumb?: string; ki
  */
 export function PromptBox({
   value, onChange, kind = 'image', placeholder, maxLength = 2000, mentions = [], minRows = 4, autoFocus, toolbar, className, id = 'prompt', ariaLabel, mentionsAbove = false,
+  seconds, onSuggestMusic,
 }: {
-  value: string; onChange: (v: string) => void; kind?: 'image' | 'video' | 'audio'; placeholder?: string; maxLength?: number; mentions?: MentionItem[];
+  value: string; onChange: (v: string) => void; kind?: EnhanceKind; placeholder?: string; maxLength?: number; mentions?: MentionItem[];
+  /** sound effects: the length chosen on the slider (the enhancer keeps to it) */
+  seconds?: number;
+  /** sound effects: the idea is really music — offer the music tab with this */
+  onSuggestMusic?: () => void;
   minRows?: number; autoFocus?: boolean; toolbar?: React.ReactNode; className?: string; id?: string; ariaLabel?: string;
   /** open the @-mention list above the box (e.g. when the box sits at the bottom of the screen) */
   mentionsAbove?: boolean;
@@ -71,9 +76,10 @@ export function PromptBox({
 
   const doEnhance = async () => {
     try {
-      const next = await enhance.mutateAsync({ prompt: value, kind });
-      onChange(next.slice(0, maxLength));
-      toast.success(t('enhanced'));
+      const next = await enhance.mutateAsync({ prompt: value, kind, ...(seconds ? { seconds } : {}) });
+      onChange(next.prompt.slice(0, maxLength));
+      if (next.suggest === 'music' && onSuggestMusic) toast.message(t('enhanceMusicHint'), { action: { label: t('enhanceOpenMusic'), onClick: onSuggestMusic }, duration: 10_000 });
+      else toast.success(t('enhanced'));
     } catch (e) {
       const code = e instanceof ApiClientError ? e.code : '';
       if (code === 'enhance_limit') toast.warning(t('enhanceLimit'));

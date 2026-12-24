@@ -198,7 +198,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
     music: (
       <>
         <SettingGroup label={t('music.prompt')}>
-          <PromptBox value={musicPrompt} onChange={setMusicPrompt} kind="audio" minRows={3} maxLength={800} placeholder={t('music.placeholder')} ariaLabel={t('music.prompt')} />
+          <PromptBox value={musicPrompt} onChange={setMusicPrompt} kind="music" minRows={3} maxLength={800} placeholder={t('music.placeholder')} ariaLabel={t('music.prompt')} />
         </SettingGroup>
         <SettingGroup label={t('music.genre')}>
           <ChipGroup value={genre} onChange={setGenre} options={genres.map((x) => ({ value: x, label: t(`genre.${x}`) }))} label={t('music.genre')} testId="genre-chips" />
@@ -216,7 +216,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
     sfx: (
       <>
         <SettingGroup label={t('sfx.prompt')}>
-          <PromptBox value={sfxPrompt} onChange={setSfxPrompt} kind="audio" minRows={2} maxLength={400} placeholder={t('sfx.placeholder')} ariaLabel={t('sfx.prompt')} />
+          <PromptBox value={sfxPrompt} onChange={setSfxPrompt} kind="sfx" seconds={sfxDur} onSuggestMusic={() => { setMusicPrompt(sfxPrompt); setTab('music'); }} minRows={2} maxLength={400} placeholder={t('sfx.placeholder')} ariaLabel={t('sfx.prompt')} />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {sfxIdeas.map((x) => (
               <button key={x} type="button" onClick={() => setSfxPrompt(t(`sfxIdea.${x}`))} className="h-8 rounded-sm bg-surface-3 px-2.5 t-caption text-text-muted hover:text-text">{t(`sfxIdea.${x}`)}</button>

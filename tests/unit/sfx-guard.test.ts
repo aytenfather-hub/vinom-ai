@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sfxIdeas } from '@/components/audio/audio-data';
-import { hasSpeech, isPlainEnglish, SFX_IDEA_EN, SFX_IDEA_LABELS, SFX_NO_SPEECH, sfxIdeaFor, sfxProviderText, spokenWords } from '@/lib/catalog/sfx';
+import { fitSentence, hasSpeech, isPlainEnglish, looksLikeMusic, namesIn, scrubSfx, SFX_ENHANCE_MAX, SFX_IDEA_EN, SFX_IDEA_LABELS, SFX_NO_SPEECH, SFX_PROVIDER_MAX, sfxIdeaFor, sfxProviderText, spokenWords } from '@/lib/catalog/sfx';
 import { run } from '@/lib/server/gen/elevenlabs';
 import { ProviderError, type GenRequest, type Route } from '@/lib/server/gen/types';
 import { localizeServerMessage } from '@/lib/api/server-messages';
@@ -36,7 +36,7 @@ describe('sound effects: what the sound model reads', () => {
   it('always ends with the no-speech line', () => {
     expect(SFX_NO_SPEECH).toMatch(/no speech, no voice, no words/);
     expect(sfxProviderText('A door creak.  ')).toBe(`A door creak. ${SFX_NO_SPEECH}`);
-    expect(sfxProviderText('x'.repeat(2000)).length).toBeLessThanOrEqual(1000);
+    expect(sfxProviderText('word '.repeat(400)).length).toBeLessThanOrEqual(SFX_PROVIDER_MAX);
   });
 });
 
@@ -116,15 +116,57 @@ describe('sound effects: wiring', () => {
     expect(engine).toMatch(/featureOn\('audio\.sfx_guard'\)/);
     expect(engine).toMatch(/req\.params\.speechGuard === true[\s\S]{0,120}sfxProviderPrompt/);
   });
-  it('shows a clear refund message in both languages', () => {
-    const en = engine.match(/'(We could not make this sound without spoken words\.[^']+)'/)?.[1];
-    expect(en).toBeTruthy();
-    expect(localizeServerMessage(en!, 'ar')).toMatch(/بدون كلام.*رجّعنا رصيدك/);
+  it('says why a sound effect failed, in both languages, on the failed card', () => {
+    const speech = engine.match(/SFX_SPEECH_MESSAGE = '([^']+)'/)?.[1];
+    const input = engine.match(/SFX_INPUT_MESSAGE = '([^']+)'/)?.[1];
+    expect(localizeServerMessage(speech!, 'ar')).toBe('الوصف فيه كلمات يحاول المولّد ينطقها. اوصف الصوت نفسه (مثلاً: رنّة قصيرة ناعمة). رجّعنا رصيدك.');
+    expect(localizeServerMessage(input!, 'ar')).toMatch(/اوصف الصوت نفسه.*رجّعنا رصيدك/);
+    expect(engine).toMatch(/tool === 'audio\.sfx'\) return SFX_INPUT_MESSAGE/);
+    const card = read('components/studio/result-card.tsx');
+    expect(card).toMatch(/EXPLAINED_ERROR = \/\^\(The description has words the generator\|The sound generator could not use/);
+  });
+  it('the SFX tab uses its own enhancer with the slider length and offers the music tab', () => {
+    const studio = read('components/audio/audio-studio.tsx');
+    expect(studio).toMatch(/kind="sfx" seconds=\{sfxDur\} onSuggestMusic=\{\(\) => \{ setMusicPrompt\(sfxPrompt\); setTab\('music'\); \}\}/);
+    const route = read('app/api/enhance/route.ts');
+    expect(route).toMatch(/k === 'sfx'[\s\S]{0,200}enhanceSoundEffect\(user\.id, text, Number\(seconds\) \|\| 3/);
+    expect(route).not.toMatch(/enhanceSoundEffect[^\n]*brandLine/); // the brand kit is only a list of names to remove
   });
   it('adds the switch in an additive migration, on', () => {
     const sql = read('supabase/migrations/20261224040000_sfx_guard.sql');
     expect(sql).toMatch(/'audio\.sfx_guard', '[^']*', true, 100\)/);
     expect(sql).toMatch(/on conflict \(key\) do nothing/);
     expect(sql).not.toMatch(/\b(drop|delete|truncate|update)\b/i);
+  });
+});
+
+describe('sound effects: the enhancer\'s text (live failure 2026-12-24)', () => {
+  // what «تحسين» wrote: a brand name, BPM, a length, cut at 400 characters; plus the no-speech line = 451 > 450
+  const live = 'Soft notification chime for a mobile app called Fruit Box, a fresh natural juice brand with a playful summery tone. A gentle, bright marimba and glockenspiel pluck rises into a light, airy xylophone sparkle, with a faint bubbling fizz like juice being poured over ice. Tempo around 110 BPM feel, warm and friendly, clean studio sound with a subtle reverb tail. Total length about 1.5 seconds, no voic';
+  it('now fits ElevenLabs, ends with the whole no-speech line, and has no name, tempo or length', () => {
+    const out = sfxProviderText(live, ['فروت بوكس', 'Fruit Box']);
+    expect(out.length).toBeLessThanOrEqual(SFX_PROVIDER_MAX);
+    expect(out.endsWith(SFX_NO_SPEECH)).toBe(true);
+    expect(out).not.toMatch(/Fruit Box|BPM|1\.5 seconds|no voic\b|called/i);
+    expect(out.split(SFX_NO_SPEECH)).toHaveLength(2); // the line once
+  });
+  it('cuts at a full sentence, never mid-word', () => {
+    const long = 'Rain hits a tin roof hard. '.repeat(20);
+    const out = fitSentence(long, SFX_ENHANCE_MAX);
+    expect(out.length).toBeLessThanOrEqual(SFX_ENHANCE_MAX);
+    expect(out.endsWith('roof hard.')).toBe(true);
+    expect(fitSentence('one two three four five six', 14)).toBe('one two three.');
+  });
+  it('finds names to remove: quotes, Latin names in Arabic text, called/named, اسمه/براند', () => {
+    expect(namesIn('فلاش لتطبيق Fruit Box')).toContain('Fruit Box');
+    expect(namesIn('صوت فتح علبة «فروت بوكس»')).toContain('فروت بوكس');
+    expect(namesIn('Logo sting for an app called Nova Labs')).toContain('Nova Labs');
+    expect(namesIn('رنة لمتجر اسمه زاد').join(' ')).toMatch(/زاد/);
+    expect(scrubSfx('A chime for "Bright Day" with a soft click', [])).toBe('A chime for with a soft click');
+    expect(scrubSfx('Chime for Nova Labs, 3 seconds long, no speech, no voice', ['Nova Labs'])).toBe('Chime');
+  });
+  it('spots a music request', () => {
+    for (const m of ['جنقل قصير لمحل عصير', 'أبغى موسيقى خلفية', 'catchy jingle for my shop', 'upbeat beat 120 bpm']) expect(looksLikeMusic(m), m).toBe(true);
+    for (const x of ['صرير باب', 'door creak', 'رنة تنبيه ناعمة', 'glass breaking']) expect(looksLikeMusic(x), x).toBe(false);
   });
 });

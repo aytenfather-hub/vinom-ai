@@ -3,6 +3,7 @@ import { brandLine, getBrandKit } from '@/lib/server/brain';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
+import { fitSentence, looksLikeMusic, namesIn, scrubSfx, SFX_ENHANCE_MAX } from '@/lib/catalog/sfx';
 import { integrations, serverSecret } from '@/lib/env';
 import { localRuleHit } from './local-rules';
 import { createServiceClient } from '@/lib/supabase/admin';
@@ -219,11 +220,16 @@ export async function enhancePrompt(userId: string, prompt: string, kind: string
 }
 
 // ---------------------------------------------------------------- sound-effect describer (audio.sfx_guard)
-const SFX_SYSTEM = `You write the text for a sound-effects model that only understands English and reads any words it is given aloud.
-The user describes a sound in Arabic (any dialect) or another language. Write ONE short professional English description of the sound itself:
-the source, the action, the material, the space and the texture (e.g. "Soft gentle app notification chime, short bright two-tone ding").
-Never include dialogue, lyrics, names to be spoken, quotes or text to read; if the user wants a person, describe only non-verbal sounds
-(footsteps, breathing, laughter, applause). At most 40 words. Plain text only.`;
+const SFX_RULES = `The sound-effects model only understands English and reads aloud any name or word it is given, so:
+- describe only the sound itself: source, action, material, space, texture (e.g. "Soft gentle app notification chime, short bright two-tone ding");
+- never write a brand, product, app, company, person or place name, never quote text, never write dialogue, lyrics, slogans or words to be heard,
+  even when the user gives a name (drop it; describe the sound only);
+- if a person is involved, describe only non-verbal sounds (footsteps, breathing, laughter, applause);
+- no music terms: no tempo, BPM, genre, melody, chords or instruments playing a tune; a sound effect is not a jingle;
+- do not write any length or duration (the app sets it) and do not write "no speech" (the app adds it).`;
+const SFX_SYSTEM = `You write the text for a sound-effects model. The user describes a sound in Arabic (any dialect), English or another language.
+${SFX_RULES}
+Write ONE short professional English description. At most 40 words. Plain text only.`;
 const SfxText = z.object({ sound: z.string() });
 
 /** Any-language sound idea → English sound description. Throws when Claude is off, over the cap or fails (the caller falls back). */
@@ -242,6 +248,42 @@ export async function describeSoundEffect(userId: string | null, idea: string, r
     if (!out) throw new Error('no description');
     return { value: out.slice(0, 600), usage: res.usage };
   });
+}
+
+const SFX_ENHANCE_SYSTEM = `You improve the description in the SOUND EFFECTS tab of an AI audio studio. The user's idea may be in Arabic (any dialect) or English.
+${SFX_RULES}
+The sound will be {SEC} seconds long: describe a sound that fits that length (short and punchy for 1-3 s, a scene or texture for longer), without writing the number.
+Write one or two complete English sentences, at most 230 characters in total.
+Set isMusic to true only when the user clearly asks for music: a jingle, a song, a beat, a melody, background music or a musical logo.
+Then still describe the closest non-musical sound effect.`;
+const SfxEnhanced = z.object({ sound: z.string(), isMusic: z.boolean() });
+
+/** «تحسين» in the sound-effects tab: the sound only, no names, ≤ 300 characters in full sentences, the slider's length. */
+export async function enhanceSoundEffect(userId: string | null, idea: string, seconds: number, names: string[] = []): Promise<{ prompt: string; music: boolean }> {
+  const sec = Math.min(22, Math.max(1, Math.round(seconds) || 3));
+  try {
+    return await metered('enhance_sfx', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 300,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(SfxEnhanced) },
+        system: SFX_ENHANCE_SYSTEM.replace('{SEC}', String(sec)),
+        messages: [{ role: 'user', content: `<idea>\n${idea.slice(0, 1000)}\n</idea>` }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const raw = res.parsed_output?.sound.trim();
+      if (!raw) throw new EnhanceError('unavailable');
+      const prompt = fitSentence(scrubSfx(raw, [...names, ...namesIn(idea)]), SFX_ENHANCE_MAX);
+      if (!prompt || prompt.length < 8) throw new EnhanceError('unavailable');
+      return { value: { prompt, music: res.parsed_output?.isMusic === true || looksLikeMusic(idea) }, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[enhancer] sfx failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
 }
 
 /** Remaining Claude budget for one user today (setting claude.user_daily_cap_usd). */

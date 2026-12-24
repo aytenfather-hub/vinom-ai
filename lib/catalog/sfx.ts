@@ -65,10 +65,78 @@ export function isPlainEnglish(s: string) {
   return /[a-z]/i.test(s) && !/[^\u0000-\u024F\u2000-\u206F]/.test(s);
 }
 
-/** The text the sound model reads: the English description, then the no-speech line. */
-export function sfxProviderText(english: string) {
-  const d = english.trim().replace(/[\s.]+$/, '');
-  return `${d}. ${SFX_NO_SPEECH}`.slice(0, 1000);
+/** ElevenLabs refuses sound text over 450 characters (seen live: 451 → 400 text_too_long). */
+export const SFX_PROVIDER_MAX = 450;
+/** The «تحسين» button writes at most this much (the no-speech line is added by the server later, never by the enhancer). */
+export const SFX_ENHANCE_MAX = 300;
+
+/**
+ * Cut to `max` characters without breaking a sentence: the last full sentence that fits, else the last comma or
+ * word that fits, closed with a full stop. Never ends mid-word ("no voic").
+ */
+export function fitSentence(text: string, max: number) {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '), cut.endsWith('.') ? cut.length - 1 : -1);
+  if (stop >= max * 0.4) return cut.slice(0, stop + 1).trim();
+  const comma = cut.lastIndexOf(', ');
+  const at = comma >= max * 0.5 ? comma : cut.lastIndexOf(' ');
+  return `${cut.slice(0, at > 0 ? at : max).replace(/[\s,;:–—-]+$/, '')}.`;
+}
+
+/**
+ * Names the user (or their brand kit) gave that must not reach the sound model: anything in quotes, a Latin name
+ * inside Arabic text («فلاش لتطبيق Fruit Box»), and words after "called / named / اسمه / براند".
+ */
+export function namesIn(prompt: string): string[] {
+  const out = new Set<string>();
+  for (const m of prompt.matchAll(/[«"“'‘]([^»"”'’]{1,60})[»"”'’]/g)) out.add(m[1].trim());
+  if (/[\u0600-\u06FF]/.test(prompt)) for (const m of prompt.matchAll(/[A-Za-z][A-Za-z0-9&'’.-]*(?:\s+[A-Za-z0-9&'’.-]+){0,3}/g)) out.add(m[0].trim());
+  for (const m of prompt.matchAll(/\b(?:called|named|brand(?:ed)?|app)\s+((?:[A-Z][\w&'’.-]*\s?){1,4})/g)) out.add(m[1].trim());
+  for (const m of prompt.matchAll(/(?:اسمه|اسمها|براند|ماركة|علامة|تطبيق|متجر|محل)\s+([^\s،,.]+(?:\s+[^\s،,.]+)?)/g)) out.add(m[1].trim());
+  return [...out].filter((n) => n.length >= 2);
+}
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Make a description safe to hear: no quoted text, no given names, no lengths or tempo (the duration slider is the
+ * only length), and no no-speech line of its own (the server adds the one line, last). English output only.
+ */
+export function scrubSfx(text: string, names: string[] = []) {
+  let t = ` ${text} `;
+  t = t.replace(/[«"“‘][^»"”’]{0,80}[»"”’]/g, ' ');
+  for (const n of [...names].sort((a, b) => b.length - a.length)) if (n.trim()) t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc(n.trim())}(?![\\p{L}\\p{N}])`, 'giu'), ' ');
+  t = t
+    .replace(/\b(?:for|of|from)\s+(?:a|an|the)?\s*(?:mobile\s+)?(?:app|brand|company|store|shop)\s+(?:called|named)\s*(?=[,.;]|\s)/gi, ' ')
+    .replace(/\b(?:called|named)\s*(?=[,.;])/gi, ' ')
+    .replace(/\b(?:sound effect only[,.]?\s*)?no (?:speech|voice|vocals|words)(?:[,\s]+(?:and\s+)?no (?:speech|voice|vocals|words))*\.?/gi, ' ')
+    .replace(/\b(?:total\s+)?(?:length|duration)\s+(?:of\s+)?(?:about|around|approximately|roughly)?\s*\d+(?:\.\d+)?\s*(?:-\s*)?(?:s|secs?|seconds?)\b\.?/gi, ' ')
+    .replace(/\b(?:about|around|approximately|roughly)?\s*\d+(?:\.\d+)?\s*(?:-\s*)?(?:s|secs?|seconds?)(?:\s+long)?\b/gi, ' ')
+    .replace(/\b(?:tempo\s+)?(?:around|about)?\s*\d+\s*bpm(?:\s+feel)?\b/gi, ' ')
+    .replace(/(?:,\s*)?\bno\s+(?:s|sp|spe|spee|v|vo|voi|w|wo|wor)\w{0,2}\.?\s*$/i, ' ') // a cut-off «no voic» at the end
+    .replace(/\s+([,.;])/g, '$1')
+    .replace(/([,;.])(?:\s*[,;.])+/g, (m, a) => (m.includes('.') ? '.' : a))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[,.;:\s]+/, '')
+    .replace(/[\s,;:]+$/, '')
+    .replace(/\s+(?:for|of|from|by|with|called|named)$/i, '') // «a chime for» once the name is gone
+    .replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  return t;
+}
+
+/** The text the sound model reads: the cleaned English description (cut at a sentence), then the no-speech line. Always ≤ 450. */
+export function sfxProviderText(english: string, names: string[] = []) {
+  const room = SFX_PROVIDER_MAX - SFX_NO_SPEECH.length - 2;
+  const d = fitSentence(scrubSfx(english, names), room).replace(/[\s.]+$/, '') || 'Short clean sound effect';
+  return `${d}. ${SFX_NO_SPEECH}`;
+}
+
+/** A request that is really music (a jingle, a beat, a song) belongs in the music tab. */
+export function looksLikeMusic(text: string) {
+  return /\b(jingle|music|musical|song|melody|beat|bpm|soundtrack|tune|anthem|chorus|lyrics)\b|موسيق|جنقل|جينقل|أغني|اغني|لحن|نغمة إعلان|إيقاع|ايقاع|شارة/i.test(text);
 }
 
 /** One word from Scribe (`type: word | spacing | audio_event`). */

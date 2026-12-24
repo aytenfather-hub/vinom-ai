@@ -5,6 +5,8 @@
   "promptPlaceholder": "Describe what you want to create…",
   "enhance": "Enhance",
   "enhanced": "Prompt enhanced",
+  "enhanceMusicHint": "This sounds like music (a jingle or a beat). The Music tab makes it better.",
+  "enhanceOpenMusic": "Open Music",
   "enhanceLimit": "You have used today's prompt improvements.",
   "enhanceUnavailable": "Prompt improvement is unavailable right now.",
   "mention": "Type @ to add a character or element",

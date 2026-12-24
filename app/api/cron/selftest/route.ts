@@ -9,7 +9,9 @@ import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { adminGetTicket, adminListTickets } from '@/lib/server/support-real';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
-import { enhancePrompt, featureOn, writeCaption, writeSong } from '@/lib/server/gen/agents';
+import { enhancePrompt, enhanceSoundEffect, featureOn, writeCaption, writeSong } from '@/lib/server/gen/agents';
+import { sfxProviderPrompt } from '@/lib/server/gen/sfx-guard';
+import { run as runEleven } from '@/lib/server/gen/elevenlabs';
 import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
@@ -52,6 +54,11 @@ type Queued = {
   autoPick?: AutoNeed;
   /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
   brain?: { kit: unknown; prompt: string };
+  /**
+   * sound effects «تحسين» end to end, charging nobody: the real SFX enhancer (this admin's brand-kit name as names to
+   * remove), then the real generation text, ElevenLabs and the Scribe check, called directly (no credits, no row).
+   */
+  sfxEnhance?: { ideas: string[]; seconds?: number; generate?: boolean };
   /** instead of a generation: one real lyrics draft (Claude Haiku) for the songs studio (works while studio.songs is off) */
   song?: { idea: string; template: SongTemplate; dialect: SongDialect };
   /** save (or reuse) one of the admin's own characters from library photos before `jobs` run (real characters, @handle) */
@@ -125,6 +132,32 @@ export async function POST(req: Request) {
       if (before.data) await svc().from('brand_kits').upsert(before.data);
       else await svc().from('brand_kits').delete().eq('user_id', user.id);
     }
+  }
+
+  if (q.sfxEnhance) {
+    const seconds = Math.min(10, Math.max(1, Number(q.sfxEnhance.seconds) || 3));
+    const kit = await getBrandKit(user.id).catch(() => null);
+    const names = kit?.name ? [kit.name] : [];
+    const results = [];
+    for (const idea of q.sfxEnhance.ideas.slice(0, 6)) {
+      const row: Record<string, unknown> = { idea };
+      try {
+        const e = await enhanceSoundEffect(null, idea, seconds, names);
+        Object.assign(row, { enhanced: e.prompt, enhancedLen: e.prompt.length, suggestMusic: e.music });
+        if (q.sfxEnhance.generate !== false) {
+          const sent = await sfxProviderPrompt(null, e.prompt, 'selftest-sfx', names);
+          Object.assign(row, { sent: sent.text, sentLen: sent.text.length, source: sent.source });
+          const route = { model: 'eleven-sfx', provider: 'elevenlabs' as const, providerModel: 'sound-generation', providerModelWithImage: null, priority: 0, versioned: false };
+          const r = await runEleven(route, { generationId: 'selftest-sfx', tool: 'audio.sfx', model: 'eleven-sfx', kind: 'audio', prompt: sent.text, params: { duration: seconds, variations: 1, speechGuard: true, sfxSource: sent.source }, inputs: [] });
+          Object.assign(row, { generated: r.mode === 'sync' ? r.files.length : 0, bytes: r.mode === 'sync' ? r.files[0]?.bytes.length : 0, speechRetries: r.meta.speechRetries, unchecked: r.meta.speechUnchecked ?? 0, credits: r.credits });
+        }
+      } catch (err) {
+        row.error = err instanceof Error ? err.message.slice(0, 300) : String(err);
+      }
+      results.push(row);
+    }
+    await auditReal(user, 'selftest.sfx_enhance', 'user', user.id, { n: results.length, failed: results.filter((r) => r.error).length });
+    return ok({ ran: true, seconds, names, results });
   }
 
   if (q.projects) {

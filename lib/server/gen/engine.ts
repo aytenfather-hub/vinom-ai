@@ -521,7 +521,7 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     const err = e as ProviderError & { attempts?: unknown };
     console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
     const outOfVoiceCredits = err instanceof ProviderError && err.provider === 'elevenlabs' && err.kind === 'no_balance';
-    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err));
+    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err, req.tool));
     await noteProviderError(req.generationId, err);
     if (outOfVoiceCredits) await markElevenExhausted(err.message).catch((x) => console.error('[quota] mark failed', (x as Error).message));
   }
@@ -547,10 +547,15 @@ async function actualUsd(provider: ProviderId, credits: number | undefined): Pro
   return Number.isFinite(perCredit) && perCredit > 0 ? +(credits * perCredit).toFixed(6) : null;
 }
 
-function userMessage(e: ProviderError | Error): string {
+/** Sound-effect failures say why, in words the user can act on (the failed card shows them). */
+export const SFX_SPEECH_MESSAGE = 'The description has words the generator tries to say out loud. Describe the sound itself (for example: a short soft chime). Your credits were refunded.';
+export const SFX_INPUT_MESSAGE = 'The sound generator could not use this description. Describe the sound itself in one short sentence. Your credits were refunded.';
+
+function userMessage(e: ProviderError | Error, tool = ''): string {
   if (e instanceof ProviderError) {
     if (e.kind === 'content_refused') return 'The model’s safety filter refused this request. Your credits were refunded.';
-    if (e.kind === 'invalid_input' && e.message.startsWith('sfx_speech')) return 'We could not make this sound without spoken words. Describe the sound itself (for example: a short soft chime). Your credits were refunded.';
+    if (e.kind === 'invalid_input' && e.message.startsWith('sfx_speech')) return SFX_SPEECH_MESSAGE;
+    if (e.kind === 'invalid_input' && tool === 'audio.sfx') return SFX_INPUT_MESSAGE;
     if (e.kind === 'invalid_input') return 'The model could not use these settings. Your credits were refunded.';
   }
   return 'The model is unavailable right now. Your credits were refunded.';
