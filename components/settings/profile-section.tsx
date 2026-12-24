@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/controls';
 import { useMe } from '@/lib/api/hooks';
 import { useSettings, useUpdateProfile, useUsernameCheck } from '@/lib/api/settings';
 import { profileSchema, usernameSchema, type ProfileForm } from './schemas';
+import { MyReviewCard } from '@/components/reviews/my-review-card';
 import { SaveBar, SectionHeader, SectionSkeleton, SettingRow, SettingsCard, useErrorText, useSaver, useSettingsForm, useToastError, useUnsavedGuard } from './kit';
 
 function useDebounced<T>(v: T, ms = 400) {
@@ -167,6 +168,8 @@ export function ProfileSection() {
           <Switch id="pf-public" checked={v.publicProfile} onCheckedChange={(c) => form.set('publicProfile', c)} data-testid="profile-public" />
         </SettingRow>
       </SettingsCard>
+
+      <MyReviewCard />
 
       <SaveBar dirty={form.dirty} saving={update.isPending} onSave={onSave} onDiscard={form.reset} />
       {guard}

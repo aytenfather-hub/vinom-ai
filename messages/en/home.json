@@ -96,41 +96,7 @@
   },
   "testimonials": {
     "eyebrow": "Creators",
-    "title": "What creators say",
-    "subtitle": "Example quotes written for this preview — not real customers.",
-    "example": "Example",
-    "items": [
-      {
-        "quote": "I storyboard a whole ad in an afternoon. Seeing the cost before each render changed how I plan.",
-        "name": "Reem A.",
-        "role": "Content creator"
-      },
-      {
-        "quote": "The Arabic voices finally sound like people, not robots. Our dubbing time dropped by half.",
-        "name": "Khaled M.",
-        "role": "Video producer"
-      },
-      {
-        "quote": "Product shots from one phone photo. My store looks like we hired a studio.",
-        "name": "Noura S.",
-        "role": "Online shop owner"
-      },
-      {
-        "quote": "Start and end frames give me real control over the shot. It feels like directing, not guessing.",
-        "name": "Faisal T.",
-        "role": "Filmmaker"
-      },
-      {
-        "quote": "Our team shares one credit pool and one invoice. Finance is happy, designers are faster.",
-        "name": "Dana H.",
-        "role": "Brand lead"
-      },
-      {
-        "quote": "I switch between English and Arabic prompts mid-project and nothing breaks.",
-        "name": "Omar K.",
-        "role": "Motion designer"
-      }
-    ]
+    "title": "What creators say"
   },
   "faq": {
     "eyebrow": "FAQ",

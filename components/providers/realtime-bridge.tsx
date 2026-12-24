@@ -6,6 +6,7 @@ import { api } from '@/lib/api/client';
 import { insertGeneration, patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
 import { authEpoch, clearPrivateCaches } from '@/lib/sign-out';
+import { announceGenerationSucceeded } from '@/components/reviews/review-prompt';
 
 /**
  * Real mode: Supabase Realtime pushes changes to the signed-in user's own generations and notifications
@@ -74,6 +75,8 @@ export function RealtimeBridge() {
           api<{ generation: Generation }>(`/api/generations/${id}`)
             .then(({ generation }) => {
               if (payload.eventType === 'INSERT') insertGeneration(qc, generation); else patchGeneration(qc, generation);
+              // just finished (not an old one edited later): the review window may follow
+              if (generation.status === 'succeeded' && generation.finishedAt && Date.now() - Date.parse(generation.finishedAt) < 120_000) announceGenerationSucceeded(generation.id);
               refresh([['me'], ['assets']]);
             })
             .catch(() => refresh([['generations'], ['me'], ['assets']]));

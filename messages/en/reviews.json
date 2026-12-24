@@ -1,0 +1,65 @@
+{
+  "section": {
+    "eyebrow": "Creators",
+    "title": "What creators say",
+    "subtitle": "Real reviews from VINOM users, in their own words, published with their consent.",
+    "inviteReward": "Be one of the first creators — share your experience and get {n} free credits ✨",
+    "invite": "Share your experience ⭐",
+    "inviteBody": "Tried VINOM? Your honest review helps us improve and helps others decide.",
+    "rewardNote": "Once per account, after your first successful creation, for the first {cap} written reviews only.",
+    "add": "Add your review",
+    "viewAll": "View all",
+    "stars": "{n} out of 5 stars"
+  },
+  "page": {
+    "title": "VINOM reviews",
+    "subtitle": "Every review here was written by a real user who agreed to publish it with their first name. We never edit their words.",
+    "count": "{n, plural, one {# review} other {# reviews}}",
+    "more": "Show more",
+    "loading": "Loading…",
+    "error": "Couldn't load more. Try again.",
+    "retry": "Try again",
+    "empty": "No published reviews yet. Be the first to share your experience."
+  },
+  "dialog": {
+    "title": "How was your experience with VINOM?",
+    "bodyReward": "Write a review and get {n} free credits, once.",
+    "body": "Your review helps us improve and helps others decide.",
+    "rating": "Your rating",
+    "star": "{n, plural, one {# star} other {# stars}}",
+    "needStars": "Choose a star rating.",
+    "text": "Your review (optional)",
+    "textPlaceholder": "What did you like? What should we improve?",
+    "textHintReward": "Write at least {min} characters for it to count as a written review and earn the credits.",
+    "textCount": "{n} / {max}",
+    "name": "First name",
+    "nameMissing": "Write your first name.",
+    "role": "Your job (optional)",
+    "rolePlaceholder": "Designer, content creator, shop owner…",
+    "consent": "I agree to publish my review with my first name and job",
+    "consentMissing": "Tick the box to send your review.",
+    "consentNote": "It's published only after our team reviews it, and we never edit your words.",
+    "submit": "Send review",
+    "sending": "Sending…",
+    "later": "Later",
+    "thanks": "Thank you! Your review is in and will appear after review.",
+    "thanksReward": "Thank you! {n} credits were added to your account. Your review will appear after review.",
+    "already": "You've already shared your review. Thank you!",
+    "rateLimited": "Too many tries. Try again in a little while.",
+    "offline": "You're offline. Check your connection and try again.",
+    "error": "Couldn't send your review. Try again.",
+    "signIn": "Sign in to add your review"
+  },
+  "mine": {
+    "title": "Your review of VINOM",
+    "description": "Tell us what you think. It appears on the site after our team reviews it, with only your first name and job.",
+    "none": "You haven't shared a review yet.",
+    "status": {
+      "pending": "Waiting for review",
+      "approved": "Published on the site",
+      "rejected": "Not published"
+    },
+    "rewardGiven": "You got {n} credits for your review.",
+    "loadError": "Couldn't load your review."
+  }
+}

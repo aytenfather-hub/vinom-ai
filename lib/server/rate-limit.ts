@@ -36,6 +36,8 @@ export const LIMITS = {
   'report:user': { limit: 10, windowSec: 60 * 60 },
   'export:user': { limit: 5, windowSec: 60 * 60 },
   'welcome:user': { limit: 10, windowSec: 60 * 60 },
+  'review:user': { limit: 6, windowSec: 60 * 60 },
+  'review:prompt': { limit: 60, windowSec: 60 * 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

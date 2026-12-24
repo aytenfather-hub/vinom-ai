@@ -24,7 +24,8 @@
     "flags": "Feature flags",
     "support": "Support",
     "audit": "Audit log",
-    "welcome": "Welcome answers"
+    "welcome": "Welcome answers",
+    "reviews": "Reviews"
   },
   "common": {
     "search": "Search…",
@@ -993,6 +994,48 @@
         "mau": "Monthly active users",
         "egress": "Data transfer (egress)"
       }
+    }
+  },
+  "reviews": {
+    "title": "Customer reviews",
+    "subtitle": "Approve or reject. The customer's words are never edited. Only approved reviews whose authors agreed to publish appear on the site.",
+    "kpi": {
+      "rewards": "Review rewards given",
+      "rewardOpen": "Reward on: {n} credits per written review",
+      "rewardFull": "Cap reached: reviews continue without credits",
+      "rewardOff": "Switch reviews.reward is off: no credits",
+      "pending": "Waiting for review",
+      "published": "Published"
+    },
+    "switchNote": "Turn the reward on or off with the reviews.reward switch.",
+    "switchLink": "Flags",
+    "tabs": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "stars": "{n} out of 5 stars",
+    "rewarded": "Got the reward",
+    "noConsent": "No publish consent",
+    "noText": "No text (stars only)",
+    "account": "Account",
+    "source": {
+      "prompt": "After a generation",
+      "section": "From the home page",
+      "account": "From settings"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "backToPending": "Back to waiting",
+    "done": {
+      "approved": "Review approved. It appears on the site within 5 minutes.",
+      "rejected": "Review rejected.",
+      "pending": "Review moved back to waiting."
+    },
+    "empty": {
+      "pending": "No reviews waiting.",
+      "approved": "No approved reviews yet.",
+      "rejected": "No rejected reviews."
     }
   }
 }

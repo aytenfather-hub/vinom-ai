@@ -327,6 +327,7 @@ export function seed(): DB {
     ['arabic_voices', 'Gulf Arabic voices', true, 100],
     ['film_timeline_export', 'Film timeline export', false, 0],
     ['new_pricing_page', 'Pricing page experiment B', true, 50],
+    ['reviews.reward', 'Reviews: 5 free credits for a written review, first 100 reviews only', false, 100],
   ].forEach(([key, description, enabled, rolloutPercent]) =>
     db.flags.set(key as string, { key: key as string, description: description as string, enabled: enabled as boolean, rolloutPercent: rolloutPercent as number, updatedAt: ago(60 * 24) }));
   db.audit.push(

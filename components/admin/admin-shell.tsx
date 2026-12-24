@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  ArrowLeft, ChartBar, ClipboardCheck, DatabaseBackup, MessageCircleQuestion, Cpu, CreditCard, FileCheck2, Flag, LayoutDashboard, LifeBuoy, Menu as MenuIcon, Newspaper, ScrollText, ShieldAlert, Sparkles, Tag, Users, Wand2, X,
+  ArrowLeft, ChartBar, ClipboardCheck, DatabaseBackup, MessageCircleQuestion, Cpu, CreditCard, FileCheck2, Flag, LayoutDashboard, LifeBuoy, Menu as MenuIcon, Newspaper, ScrollText, ShieldAlert, Sparkles, Star, Tag, Users, Wand2, X,
 } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Mark } from '@/components/brand/logo';
@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 
 type Section = (typeof adminNav)[number];
 const icons: Record<Section, React.ComponentType<{ className?: string }>> = {
-  dashboard: LayoutDashboard, users: Users, sources: ChartBar, welcome: MessageCircleQuestion, generations: Sparkles, moderation: ShieldAlert, models: Cpu, presets: Wand2,
+  dashboard: LayoutDashboard, users: Users, sources: ChartBar, welcome: MessageCircleQuestion, generations: Sparkles, moderation: ShieldAlert, reviews: Star, models: Cpu, presets: Wand2,
   plans: Tag, payments: CreditCard, orders: FileCheck2, readiness: ClipboardCheck, system: DatabaseBackup, content: Newspaper, flags: Flag, support: LifeBuoy, audit: ScrollText,
 };
 export const adminHref = (s: Section) => (s === 'dashboard' ? '/admin' : `/admin/${s}`);

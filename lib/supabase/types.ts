@@ -2054,6 +2054,78 @@ export type Database = {
         }
         Relationships: []
       }
+      testimonials: {
+        Row: {
+          id: string
+          user_id: string
+          stars: number
+          text: string | null
+          display_name: string
+          role: string | null
+          consent: boolean
+          status: string
+          reward_given: boolean
+          locale: string | null
+          source: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          stars: number
+          text?: string | null
+          display_name: string
+          role?: string | null
+          consent?: boolean
+          status?: string
+          reward_given?: boolean
+          locale?: string | null
+          source?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          stars?: number
+          text?: string | null
+          display_name?: string
+          role?: string | null
+          consent?: boolean
+          status?: string
+          reward_given?: boolean
+          locale?: string | null
+          source?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      testimonial_prompts: {
+        Row: {
+          user_id: string
+          last_gen_count: number
+          shown_count: number
+          last_shown_at: string
+        }
+        Insert: {
+          user_id: string
+          last_gen_count: number
+          shown_count?: number
+          last_shown_at?: string
+        }
+        Update: {
+          user_id?: string
+          last_gen_count?: number
+          shown_count?: number
+          last_shown_at?: string
+        }
+        Relationships: []
+      }
       signup_sources: {
         Row: {
           user_id: string
@@ -2459,6 +2531,31 @@ export type Database = {
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
       record_order_first_use: { Args: { p_user: string }; Returns: number }
+      submit_testimonial: {
+        Args: {
+          p_user: string
+          p_stars: number
+          p_text: string | null
+          p_name: string
+          p_role: string | null
+          p_consent: boolean
+          p_locale: string
+          p_source: string
+          p_reward_on: boolean
+          p_reward_amount: number
+          p_reward_cap: number
+          p_min_text?: number
+        }
+        Returns: { code: string; rewarded: number; id: string | null }[]
+      }
+      testimonial_prompt_due: {
+        Args: { p_user: string; p_every?: number }
+        Returns: boolean
+      }
+      testimonial_rewards_given: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       grant_trial_credits: {
         Args: {
           p_amount: number

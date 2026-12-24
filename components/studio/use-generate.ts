@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { announceGenerationSucceeded } from '@/components/reviews/review-prompt';
 
 const KNOWN_CODES = new Set(['coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
 import { useTranslations } from 'next-intl';
@@ -64,7 +65,7 @@ export function useStudioGenerate({
       const g = q.data;
       if (!g || ['queued', 'running'].includes(g.status)) continue;
       done.push(g.id);
-      if (g.status === 'succeeded') toast.success(t('toast.done'));
+      if (g.status === 'succeeded') { toast.success(t('toast.done')); announceGenerationSucceeded(g.id); }
       if (g.status === 'failed') { toast.error(t('toast.failed', { n: g.cost })); qc.invalidateQueries({ queryKey: ['catalog'] }); }
     }
     if (!done.length) return;
