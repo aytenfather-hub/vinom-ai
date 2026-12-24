@@ -105,7 +105,7 @@ export async function sampleFile(r: RefItem): Promise<File> {
  * library voice Hamdan, lip-synced). Never a customer's or brand kit's content.
  */
 export function talkingSamples(): RefItem[] {
-  return [{ id: 'sample-dub-vinom', url: '/samples/videos/dub-vinom-ar.mp4', kind: 'video', thumbUrl: '/samples/videos/dub-vinom-ar.jpg', width: 768, height: 1344, durationSec: 7.8, name: 'vinom-ar.mp4' }];
+  return [{ id: 'sample-dub-vinom', url: '/samples/videos/dub-vinom-gulf.mp4', kind: 'video', thumbUrl: '/samples/videos/dub-vinom-gulf.jpg', width: 768, height: 1344, durationSec: 7.6, name: 'vinom-ar.mp4' }];
 }
 
 /** The earlier talking sample (replaced 2026-12-24: it carried a private account's brand). Kept, not used. */

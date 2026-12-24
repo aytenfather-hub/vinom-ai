@@ -3,12 +3,12 @@
 import { useTranslations } from 'next-intl';
 
 /**
- * Before/after of a real VINOM dub (flag audio.dub_example): an invented presenter talking about VINOM in Gulf
+ * Before/after of a real VINOM dub (flag audio.dub_example): an invented presenter speaking Gulf
  * Arabic (our library voice Hamdan, lip-synced), and the platform's own dub of that clip into English.
  * Plain files from public/; nothing loads until the visitor presses play (preload="none").
  */
 export const DUB_EXAMPLE = {
-  before: { src: '/samples/videos/dub-vinom-ar.mp4', poster: '/samples/videos/dub-vinom-ar.jpg', lang: 'ar' },
+  before: { src: '/samples/videos/dub-vinom-gulf.mp4', poster: '/samples/videos/dub-vinom-gulf.jpg', lang: 'ar' },
   after: { src: '/samples/videos/dub-vinom-en.mp4', poster: '/samples/videos/dub-vinom-en.jpg', lang: 'en' },
 } as const;
 
