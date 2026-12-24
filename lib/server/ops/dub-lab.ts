@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { putObject } from '@/lib/server/storage';
 import { runFfmpeg } from '@/lib/server/compose/ffmpeg';
 import { guardDub } from '@/lib/server/gen/dub-guard';
+import { applyWatermark } from '@/lib/server/gen/watermark';
+import { sniff } from '@/lib/server/media/sniff';
 import { DUB_MODEL } from '@/lib/catalog/dub';
 import { DUB_LIBRARY_VOICES } from '@/lib/catalog/dub-voice';
 import type { GenRequest } from '@/lib/server/gen/types';
@@ -21,7 +23,29 @@ import type { GenRequest } from '@/lib/server/gen/types';
  * so a dub can be checked by ear and by pitch; `account` reads the ElevenLabs plan's voice slots (dubbing clones
  * each speaker into a voice). The result goes to app_settings `selftest.dub.result`, which only the service role reads.
  */
-type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unknown; archive?: boolean };
+type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unknown; archive?: boolean; watermark?: unknown };
+
+/**
+ * `watermark`: the free-plan watermark (flag gen.watermark) on this server, on real VINOM videos from public/samples,
+ * through the exact function and ffmpeg settings the engine uses (applyWatermark with the sniffed size). Reports
+ * whether it was applied, how long it took and the memory used; the result is kept in uploads/ops/dublab/.
+ */
+const WM_SAMPLE = /^\/samples\/(videos|product-ad)\/[a-z0-9-]{1,48}\.mp4$/;
+async function watermarkRuns(paths: string[]) {
+  const out: Record<string, unknown>[] = [];
+  for (const path of paths.filter((p) => WM_SAMPLE.test(p)).slice(0, 3)) {
+    const bytes = await publicFile(path.slice(1));
+    const dims = sniff(bytes);
+    const rss0 = process.memoryUsage().rss;
+    const t0 = Date.now();
+    const r = await applyWatermark('video', bytes, dims ? { width: dims.width, height: dims.height } : undefined);
+    const ms = Date.now() - t0;
+    const id = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-wm`;
+    const stored = await putObject(UPLOAD_BUCKET, `ops/dublab/${id}-${path.split('/').pop()}`, r.bytes, 'video/mp4', { upsert: true });
+    out.push({ path, width: dims?.width, height: dims?.height, applied: r.applied, ms, inBytes: bytes.length, outBytes: r.bytes.length, rssMB: Math.round(process.memoryUsage().rss / 1e6), rssDeltaMB: Math.round((process.memoryUsage().rss - rss0) / 1e6), result: await signObject(UPLOAD_BUCKET, stored, 7200) });
+  }
+  return out;
+}
 
 /**
  * `archive`: the two dubbing test files of 2026-12-19 were left in the PUBLIC site-media bucket. They move to the
@@ -180,6 +204,7 @@ export async function takeAndRunDubLab(): Promise<boolean> {
       out = {};
       const ids = Array.isArray(q.inspect) ? q.inspect.filter((x): x is string => typeof x === 'string') : [];
       if (ids.length) out.inspect = await inspect(q.userId, ids).catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+      if (Array.isArray(q.watermark)) out.watermark = await watermarkRuns(q.watermark.filter((x): x is string => typeof x === 'string')).catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       if (q.archive === true) out.archive = await archivePublicTests().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       if (q.account) out.account = await account().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       const runs = Array.isArray(q.runs) ? (q.runs as Run[]).slice(0, 6) : [];
