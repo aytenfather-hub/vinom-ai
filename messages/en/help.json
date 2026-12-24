@@ -82,5 +82,14 @@
     "error": "The assistant is unavailable right now. Contact our team.",
     "limited": "Too many questions in a short time. Try again soon or contact the team.",
     "note": "The assistant answers from the help articles only and can't see your account. Never type passwords or card numbers."
+  },
+  "launcher": {
+    "button": "Help",
+    "title": "How can we help?",
+    "body": "Ask the assistant for an instant answer, browse the help articles, or message our team.",
+    "helpTitle": "Help centre",
+    "helpBody": "Short guides to the tools, credits and plans",
+    "contactTitle": "Contact our team",
+    "contactBody": "We reply to your email as soon as we can"
   }
 }

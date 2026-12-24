@@ -3,6 +3,7 @@ import { MarketingHeader } from '@/components/layout/marketing-header';
 import { Footer } from '@/components/layout/footer';
 import { SmoothScroll } from '@/components/motion/smooth-scroll';
 import { MotionLayer } from '@/components/motion/motion-layer';
+import { SupportMount } from '@/components/support/support-mount';
 
 // Public pages are the same for every visitor (preferences are applied in the browser, the session is read only
 // by the few pages that need it): rendered once, cached for 5 minutes (also by the CDN: s-maxage), then refreshed
@@ -20,6 +21,7 @@ export default async function MarketingLayout({ children, params }: { children: 
       <MarketingHeader />
       <main id="main" className="min-h-[60vh]">{children}</main>
       <Footer />
+      <SupportMount />
     </>
   );
 }
