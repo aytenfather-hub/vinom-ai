@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Json } from '@/lib/supabase/types';
 import { createServiceClient } from '@/lib/supabase/admin';
-import { signObject } from '@/lib/server/storage';
+import { getObject, sha256Hex, signObject } from '@/lib/server/storage';
 import { GEN_BUCKET, UPLOAD_BUCKET } from '@/lib/server/gen/storage';
 import { dubVideo, elevenFetch, labSpeak, VOICE_MAP } from '@/lib/server/gen/elevenlabs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -21,7 +21,32 @@ import type { GenRequest } from '@/lib/server/gen/types';
  * so a dub can be checked by ear and by pitch; `account` reads the ElevenLabs plan's voice slots (dubbing clones
  * each speaker into a voice). The result goes to app_settings `selftest.dub.result`, which only the service role reads.
  */
-type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unknown };
+type Lab = { userId?: string; inspect?: unknown; account?: boolean; runs?: unknown; archive?: boolean };
+
+/**
+ * `archive`: the two dubbing test files of 2026-12-19 were left in the PUBLIC site-media bucket. They move to the
+ * private uploads bucket (ops/archive/…, reachable only by a signed link), nothing else: the list is fixed here.
+ * The public copy is removed only after the private copy is read back and matches byte for byte (sha-256).
+ */
+export const ARCHIVE_PUBLIC_TEST_FILES = ['v1/test-dub-src.mp4', 'v1/test-dub-out.mp4'] as const;
+const PUBLIC_BUCKET = 'site-media';
+
+async function archivePublicTests() {
+  const db = createServiceClient();
+  const out: Record<string, unknown>[] = [];
+  for (const path of ARCHIVE_PUBLIC_TEST_FILES) {
+    const { data } = await db.storage.from(PUBLIC_BUCKET).download(path);
+    if (!data) { out.push({ path, status: 'not in public bucket' }); continue; }
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    const stored = await putObject(UPLOAD_BUCKET, `ops/archive/${PUBLIC_BUCKET}/${path}`, bytes, 'video/mp4', { upsert: true });
+    const back = await getObject(UPLOAD_BUCKET, stored);
+    const same = !!back && back.length === bytes.length && sha256Hex(back) === sha256Hex(bytes);
+    if (!same) { out.push({ path, stored, status: 'copy did not match: public file kept' }); continue; }
+    const { error } = await db.storage.from(PUBLIC_BUCKET).remove([path]);
+    out.push({ path, stored, bytes: bytes.length, status: error ? `copied, public removal failed: ${error.message}` : 'moved', privateLink: await signObject(UPLOAD_BUCKET, stored, 1800) });
+  }
+  return out;
+}
 /**
  * `runs`: real dubs through the guarded pipeline (lib/server/gen/dub-guard.ts), charged to nobody: each source is
  * one of our library voices over its portrait (`voice`, optional `music` under it, `sec` long), or a public sample
@@ -155,6 +180,7 @@ export async function takeAndRunDubLab(): Promise<boolean> {
       out = {};
       const ids = Array.isArray(q.inspect) ? q.inspect.filter((x): x is string => typeof x === 'string') : [];
       if (ids.length) out.inspect = await inspect(q.userId, ids).catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+      if (q.archive === true) out.archive = await archivePublicTests().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       if (q.account) out.account = await account().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
       const runs = Array.isArray(q.runs) ? (q.runs as Run[]).slice(0, 6) : [];
       if (runs.length) {
