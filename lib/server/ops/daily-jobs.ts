@@ -50,6 +50,8 @@ export async function tickDailyJobs(now = new Date()): Promise<Job[]> {
       const msg = e instanceof Error ? e.message.slice(0, 200) : 'error';
       await sb.rpc('finish_job_run', { p_job: job, p_ok: false, p_result: { error: msg } });
       console.error(`[daily-jobs] ${job} FAILED:`, msg);
+      // the backup raises and emails its own alert; every other daily job is alerted here
+      if (job !== 'db-backup') await (await import('./site-jobs')).alertJob(job, 'failed', { error: msg });
     }
     ran.push(job);
   }
@@ -65,6 +67,11 @@ let lastUsage = 0;
  */
 export async function tickOps(now = Date.now()) {
   const done: string[] = [];
+  // generations sweep + admin alert emails (every 5 minutes), then the late-job watch (every 5 minutes)
+  const site = await import('./site-jobs');
+  done.push(...(await site.tickFrequentJobs().catch((e) => { console.error('[ops] frequent jobs failed:', e instanceof Error ? e.message.slice(0, 160) : e); return []; })));
+  const late = await site.watchJobs(now).catch(() => [] as string[]);
+  if (late.length) console.error('[ops] late jobs:', late.join(', '));
   const backup = await import('./db-backup');
   if (!backup.backupRunning() && (await backup.takeBackupRequest())) {
     done.push('db-backup');

@@ -24,6 +24,7 @@ vi.mock('@/lib/server/email/admin-alerts', () => ({ emailAdminAlerts: async () =
 const backup = vi.fn(async (_t: string) => ({ id: 'b1', ok: true, key: 'backups/db/x', bytes: 10, rows: 5, restore: { ms: 9 }, pruned: 0 } as { id: string; ok: boolean; error?: string; key?: string; bytes?: number; rows?: number; restore?: { ms: number }; pruned?: number }));
 vi.mock('@/lib/server/ops/db-backup', () => ({ runDbBackup: (t: string) => backup(t), backupRunning: () => false, takeBackupRequest: async () => false }));
 vi.mock('@/lib/server/ops/sfx-selftest', () => ({ takeAndRunSfxSelftest: async () => false }));
+vi.mock('@/lib/server/ops/site-jobs', () => ({ alertJob: async () => undefined, tickFrequentJobs: async () => [], watchJobs: async () => [] }));
 
 import { tickDailyJobs, GAP_MINUTES, DAILY_JOBS } from '@/lib/server/ops/daily-jobs';
 
