@@ -20,6 +20,13 @@ const read = (name: string) => {
   return v && v.trim() ? v.trim() : undefined;
 };
 
+/**
+ * The site's own background jobs (daily backup, billing reminders, account erasure, the generations sweep, admin
+ * alert emails, queued self-tests). Staging shares the live database, so it must never run them: it would take
+ * the live site's turn (claim_job_run) without the keys to do the work. Off only when APP_ENV=staging.
+ */
+export const backgroundJobsAllowed = (env: string | undefined = process.env.APP_ENV) => env?.trim() !== 'staging';
+
 /** Public Supabase settings (safe for the browser; inlined at build time). */
 export const supabasePublic = () => ({
   url: process.env.NEXT_PUBLIC_SUPABASE_URL || undefined,

@@ -5,10 +5,15 @@
  *   `[checkout-probe] …`: does each payment kind open a Stripe page (lib/server/billing/checkout-probe.ts).
  * - R2: write → read → delete a tiny test file: `[r2-selftest] OK …` or `FAILED …`.
  * - Daily jobs (reminder emails, account erasure), each behind its own switch: lib/server/ops/daily-jobs.ts.
+ *   Never on staging (APP_ENV=staging): it shares the live database.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  if (process.env.SUPABASE_SECRET_KEY && process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+  // staging shares the live database: its background jobs never start there (APP_ENV=staging)
+  const { backgroundJobsAllowed } = await import('./lib/env');
+  if (process.env.SUPABASE_SECRET_KEY && process.env.NODE_ENV === 'production' && !process.env.VITEST && !backgroundJobsAllowed()) {
+    console.log('[daily-jobs] not started: APP_ENV=staging (this site shares the live database)');
+  } else if (process.env.SUPABASE_SECRET_KEY && process.env.NODE_ENV === 'production' && !process.env.VITEST) {
     void import('./lib/server/ops/daily-jobs').then((m) => m.startDailyJobs()).catch((e) => console.error('[daily-jobs] not started:', e instanceof Error ? e.message.slice(0, 120) : e));
   }
   if (process.env.STRIPE_SECRET_KEY) {
