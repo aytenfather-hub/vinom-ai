@@ -23,6 +23,7 @@ export const PUBLIC_FLAGS = [
   'editor.media_proxy',
   'editor.samples_direct',
   'home.global_gallery',
+  'film.ai_script',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,

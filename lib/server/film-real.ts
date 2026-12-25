@@ -7,6 +7,7 @@ import { liveOrAdmin } from './gen/characters-gate';
 import { FILM_LIVE_FLAG } from '@/lib/film-shot';
 import type { filmCreateSchema, filmPatchSchema } from './film';
 import { ideaName, initialFilm } from './film';
+import { aiStoryboard } from './film-script';
 import type { z } from 'zod';
 import type { Json } from '@/lib/supabase/types';
 
@@ -43,7 +44,8 @@ export async function createFilmReal(user: User, b: z.infer<typeof filmCreateSch
   if ((count ?? 0) >= MAX_FILMS) return { ok: false as const, status: 400, code: 'too_many_projects' };
   const n = (count ?? 0) + 1;
   const name = b.name || (b.storyboard ? ideaName(b.storyboard.idea) : '') || (locale === 'ar' ? `فيلم ${n}` : `Untitled film ${n}`);
-  const data = initialFilm(b, locale);
+  // film.ai_script: the screenwriter's shots (each a different place, action, moment); else the free template
+  const data = (b.storyboard ? await aiStoryboard(user.id, b.storyboard, locale) : null) ?? initialFilm(b, locale);
   // the sample film's keyframes are demo pictures: a real film starts without them
   for (const sc of data.scenes) for (const s of sc.shots) if (!b.storyboard) s.keyframe = null;
   const { data: row, error } = await sb.from('projects').insert({ user_id: user.id, name, description: '', kind: 'film', data: data as unknown as Json }).select('id, user_id, name, data, created_at, updated_at').single();
