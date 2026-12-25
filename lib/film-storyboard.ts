@@ -65,3 +65,62 @@ export function buildStoryboard(input: StoryInput, newId: (prefix: string) => st
   });
   return { scenes, settings: { model: st.model, resolution, aspectRatio: input.aspect }, export: null };
 }
+
+// ---------------------------------------------------------------- AI screenwriter (flag film.ai_script)
+/** One shot as the screenwriter writes it (lib/server/gen/agents.ts writeFilmScript). */
+export interface ScriptShotIn { title_ar: string; title_en: string; place: string; action: string; moment: string; camera: CameraMove; prompt: string }
+
+/** how many shots a length makes, and the seconds each (the same plan as the template) */
+export const storyPlan = (length: StoryLength) => ({ shots: PLAN[length].beats.length, each: PLAN[length].each });
+export const styleLead = (style: StoryStyle) => STYLE[style].lead;
+
+const STOP = new Set(['the', 'and', 'with', 'from', 'into', 'onto', 'over', 'under', 'his', 'her', 'their', 'its', 'for', 'while', 'then', 'that', 'this', 'are', 'was', 'near', 'through', 'shot', 'scene', 'camera']);
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+/** share of words two texts have in common (0 = nothing in common, 1 = the same words) */
+export function overlap(a: string, b: string): number {
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return 1;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / (A.size + B.size - n);
+}
+
+/**
+ * The owner's rule: every shot is a different place, action and moment, not the same description again.
+ * Returns why not (for one retry with this feedback), or null when the script passes.
+ */
+export function scriptProblem(shots: ScriptShotIn[], want: number): string | null {
+  if (shots.length !== want) return `Write exactly ${want} shots (you wrote ${shots.length}).`;
+  for (const s of shots) if (!s.prompt.trim() || !s.place.trim() || !s.action.trim() || !s.moment.trim()) return 'Every shot needs a place, an action, a moment and a prompt.';
+  for (let i = 0; i < shots.length; i++) for (let j = i + 1; j < shots.length; j++) {
+    const a = shots[i], b = shots[j];
+    const tag = `Shots ${i + 1} and ${j + 1}`;
+    if (overlap(a.place, b.place) >= 0.75) return `${tag} are in the same place ("${a.place}"). Give each shot its own place.`;
+    if (overlap(a.action, b.action) >= 0.5) return `${tag} show the same action. Give each shot its own action.`;
+    if (overlap(a.moment, b.moment) >= 0.75) return `${tag} are the same moment. Move the story forward in each shot.`;
+    if (overlap(a.prompt, b.prompt) >= 0.6) return `${tag} have nearly the same description. Make each one different.`;
+  }
+  return null;
+}
+
+/** The storyboard from a script that passed scriptProblem: same settings, durations and character as the template. */
+export function storyboardFromScript(input: StoryInput, shots: ScriptShotIn[], newId: (prefix: string) => string): FilmData {
+  const base = buildStoryboard(input, newId); // model, resolution, aspect, durations: exactly as the template
+  const lead = STYLE[input.style].lead;
+  const each = base.scenes[0]?.shots[0]?.duration ?? PLAN[input.length].each;
+  return {
+    ...base,
+    scenes: shots.map((s, i) => ({
+      id: newId('scn'),
+      title: `${i + 1}. ${(input.locale === 'ar' ? s.title_ar : s.title_en).trim().slice(0, 60)}`,
+      shots: [{
+        id: newId('sht'),
+        prompt: `${lead}. ${s.prompt.trim()}`.replace(/\.\.+/g, '.').slice(0, 1500),
+        keyframe: null,
+        camera: [s.camera],
+        duration: each,
+        characters: input.characterId ? [input.characterId] : [],
+      }],
+    })),
+  };
+}

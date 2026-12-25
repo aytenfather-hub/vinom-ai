@@ -33,6 +33,8 @@ export function FilmList() {
   const [toDelete, setToDelete] = React.useState<string | null>(null);
   // idea → storyboard (flag film.storyboard): free, the shots are paid one by one later
   const storyOn = useFeature('film.storyboard');
+  // film.ai_script: the screenwriter takes a few seconds, so the button says what is happening
+  const aiScript = useFeature('film.ai_script');
   const chars = useFilmCharacters();
   const [mode, setMode] = React.useState<'idea' | 'blank'>('idea');
   const [idea, setIdea] = React.useState('');
@@ -149,7 +151,7 @@ export function FilmList() {
             </DialogBody>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setOpen(false)}>{t('editor.cancel')}</Button>
-              <Button type="submit" variant="secondary" disabled={create.isPending} data-testid="film-create">{create.isPending ? <Loader2 className="animate-spin" /> : fromIdea ? <Sparkles /> : <Plus />}{fromIdea ? t('story.create') : t('list.create')}</Button>
+              <Button type="submit" variant="secondary" disabled={create.isPending} data-testid="film-create">{create.isPending ? <Loader2 className="animate-spin" /> : fromIdea ? <Sparkles /> : <Plus />}<span aria-live="polite">{fromIdea ? t(create.isPending && aiScript ? 'story.writing' : 'story.create') : t('list.create')}</span></Button>
             </DialogFooter>
           </form>
         </DialogContent>
