@@ -5,7 +5,7 @@ import { sniff } from '@/lib/server/media/sniff';
 import type { Asset } from '@/lib/types';
 import type { Database } from '@/lib/supabase/types';
 import { GEN_BUCKET, signPaths, UPLOAD_BUCKET } from './storage';
-import { checkMediaSafety, UPLOAD_BLOCKED_MESSAGE } from './safety';
+import { checkMediaSafety, UPLOAD_BLOCKED_MESSAGE, UPLOAD_UNCHECKED_MESSAGE } from './safety';
 import { putObject, removeObjects } from '@/lib/server/storage';
 
 /**
@@ -92,10 +92,12 @@ export async function uploadAsset(userId: string, d: { name: string; dataUrl: st
     const { data: f } = await sb.from('folders').select('id').eq('id', d.folderId).eq('user_id', userId).maybeSingle();
     if (!f) return { ok: false, status: 404, code: 'folder_not_found', message: 'Folder not found.' };
   }
-  // AUP 2.8: images (and one frame of a video) are checked before anything is stored; fail open if the check cannot run
+  // AUP 2.8: images (and one frame of a video) are checked before anything is stored. If the check cannot run the file
+  // is refused (fail closed): it is never stored, so it can never reach a generation, and nothing is charged.
   if (s.kind === 'image' || s.kind === 'video') {
     const safety = await checkMediaSafety(userId, 'upload', null, s.kind, [bytes]);
     if (safety.blocked) return { ok: false, status: 422, code: 'upload_blocked', message: UPLOAD_BLOCKED_MESSAGE };
+    if (!safety.checked && safety.failClosed) return { ok: false, status: 503, code: 'safety_unavailable', message: UPLOAD_UNCHECKED_MESSAGE };
   }
   const path = await putObject(UPLOAD_BUCKET, `${userId}/${randomUUID()}.${s.ext}`, bytes, s.mime); // Supabase, or R2 when on
   const { data: row, error } = await sb

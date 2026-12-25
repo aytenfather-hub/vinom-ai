@@ -7,14 +7,16 @@ import { join } from 'node:path';
 /**
  * AUP 2.8 (no sexual / pornographic content), enforced on the server at three points:
  * the prompt, uploaded images, and generated results. Claude is MOCKED here (no network, no cost):
- * these tests prove the wiring (block → 422 / refund, allow → normal path, checker down → fail open), not the model's judgement.
+ * these tests prove the wiring (block → 422 / refund, allow → normal path, checker down → fail closed, or fail open when the
+ * owner turns safety.fail_closed off), not the model's judgement.
  */
 
 // ---------------------------------------------------------------- mocks
 const parse = vi.fn();
 vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { parse }; } }));
 vi.mock('@/lib/env', async (orig) => ({ ...(await orig<object>()), serverSecret: () => 'test-key', isRealData: () => true }));
-vi.mock('@/lib/server/flags', () => ({ flagMap: async () => new Map([['agent.moderator', { enabled: true, pct: 100 }]]) }));
+const flags = vi.hoisted(() => ({ failClosed: true }));
+vi.mock('@/lib/server/flags', () => ({ flagMap: async () => new Map([['agent.moderator', { enabled: true, pct: 100 }], ['safety.fail_closed', { enabled: flags.failClosed, pct: 100 }]]) }));
 vi.mock('@/lib/server/gen/characters-gate', () => ({ liveOrAdmin: async () => false, charactersOn: async () => false }));
 const storage = vi.hoisted(() => ({ download: vi.fn(), storeFile: vi.fn() }));
 vi.mock('@/lib/server/gen/storage', () => ({
@@ -51,7 +53,7 @@ vi.mock('@/lib/supabase/admin', () => {
 });
 
 import { classifyImageSafety, moderatePrompt } from '@/lib/server/gen/agents';
-import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from '@/lib/server/gen/safety';
+import { checkMediaSafety, RESULT_BLOCKED_MESSAGE, RESULT_UNCHECKED_MESSAGE, safetyTiming, UPLOAD_UNCHECKED_MESSAGE } from '@/lib/server/gen/safety';
 import { uploadAsset } from '@/lib/server/gen/assets';
 import { applyPoll } from '@/lib/server/gen/engine';
 
@@ -75,6 +77,8 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  safetyTiming.retryMs = 0;
+  flags.failClosed = true;
   parse.mockReset();
   storage.download.mockReset();
   storage.storeFile.mockReset();
@@ -169,8 +173,25 @@ describe('upload — uploadAsset (POST /api/assets and URL→ad photos)', () => 
     expect(parse).toHaveBeenCalledTimes(1);
     expect(log.uploads).toHaveLength(0);
   });
-  it('checker down → fail open: the upload is stored and a warning alert is raised', async () => {
-    parse.mockRejectedValueOnce(new Error('overloaded'));
+  it('checker down → fail closed: refused with 503, nothing stored (so it never reaches a generation), alert raised', async () => {
+    parse.mockRejectedValue(new Error('overloaded'));
+    const r = await uploadAsset('user-1', { name: 'ok.png', dataUrl: dataUrl(png, 'image/png') });
+    expect(r).toMatchObject({ ok: false, status: 503, code: 'safety_unavailable', message: UPLOAD_UNCHECKED_MESSAGE });
+    expect(parse).toHaveBeenCalledTimes(2); // tried once more first
+    expect(log.uploads).toHaveLength(0);
+    expect(log.inserts.filter(([t]) => t === 'assets')).toHaveLength(0);
+    const alert = log.rpc.find(([n, a]) => n === 'raise_admin_alert' && (a as { p_kind: string }).p_kind === 'safety_check_unavailable');
+    expect((alert?.[1] as { p_details: { failClosed: boolean } }).p_details.failClosed).toBe(true);
+  });
+  it('a check that fails once and works on the retry lets the clean file through', async () => {
+    parse.mockRejectedValueOnce(new Error('overloaded')).mockResolvedValueOnce(verdict(SAFE));
+    const r = await uploadAsset('user-1', { name: 'ok.png', dataUrl: dataUrl(png, 'image/png') });
+    expect(r.ok).toBe(true);
+    expect(log.rpc.find(([n]) => n === 'raise_admin_alert')).toBeFalsy();
+  });
+  it('switch off → fail open: the upload is stored and a warning alert is raised', async () => {
+    flags.failClosed = false;
+    parse.mockRejectedValue(new Error('overloaded'));
     const r = await uploadAsset('user-1', { name: 'ok.png', dataUrl: dataUrl(png, 'image/png') });
     expect(r.ok).toBe(true);
     expect(log.rpc.find(([n, a]) => n === 'raise_admin_alert' && (a as { p_kind: string }).p_kind === 'safety_check_unavailable')).toBeTruthy();
@@ -227,7 +248,23 @@ describe('result — every finished image / video generation', () => {
     expect(finishes()[0]).toMatchObject({ p_status: 'failed', p_error: RESULT_BLOCKED_MESSAGE });
   });
 
-  it('checker down → fail open: the result is delivered', async () => {
+  it('checker down → fail closed: the result is not delivered, nothing stored, credits refunded', async () => {
+    storage.download.mockResolvedValue(png);
+    parse.mockRejectedValue(new Error('spend cap'));
+    await applyPoll(genRow('image.create'), { status: 'succeeded', outputs: ['https://p/1.png'] });
+    expect(storage.storeFile).not.toHaveBeenCalled();
+    expect(finishes()[0]).toMatchObject({ p_status: 'failed', p_error: RESULT_UNCHECKED_MESSAGE, p_outputs: [] });
+  });
+
+  it('a video frame that cannot be made (the Dec 2026 outage) → fail closed, refunded', async () => {
+    storage.download.mockResolvedValue(new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 1, 2, 3])); // an "mp4" ffmpeg cannot decode
+    await applyPoll(genRow('video.create'), { status: 'succeeded', outputs: ['https://p/v.mp4'] });
+    expect(parse).not.toHaveBeenCalled();
+    expect(finishes()[0]).toMatchObject({ p_status: 'failed', p_error: RESULT_UNCHECKED_MESSAGE });
+  });
+
+  it('switch off → fail open: the result is delivered', async () => {
+    flags.failClosed = false;
     storage.download.mockResolvedValue(png);
     parse.mockRejectedValue(new Error('spend cap'));
     await applyPoll(genRow('image.create'), { status: 'succeeded', outputs: ['https://p/1.png'] });

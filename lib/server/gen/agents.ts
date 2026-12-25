@@ -644,13 +644,16 @@ export async function recordSafetyBlock(userId: string, point: SafetyPoint, cate
 }
 
 /** The image check could not run (fail open): one warning alert per day so the owner knows. Never throws. */
-export async function noteSafetyUnavailable(point: SafetyPoint, ref: string | null) {
-  console.warn('[safety] image check skipped (fail open)', point, ref ?? '');
+export async function noteSafetyUnavailable(point: SafetyPoint, ref: string | null, failClosed = false) {
+  console.warn(`[safety] image check skipped (${failClosed ? 'fail closed: refused' : 'fail open'})`, point, ref ?? '');
   try {
     const day = new Date().toISOString().slice(0, 10);
     await createServiceClient().rpc('raise_admin_alert', {
-      p_kind: 'safety_check_unavailable', p_severity: 'warning', p_title: 'The image safety check could not run; some uploads or results were not checked',
-      p_details: { point, ref, day }, p_dedupe: `safety_unavailable:${day}`,
+      p_kind: 'safety_check_unavailable', p_severity: 'warning',
+      p_title: failClosed
+        ? 'The image safety check could not run; the files were refused (nothing unchecked was delivered, credits refunded)'
+        : 'The image safety check could not run; some uploads or results were not checked',
+      p_details: { point, ref, day, failClosed }, p_dedupe: `safety_unavailable:${day}`,
     });
   } catch { /* best effort */ }
 }

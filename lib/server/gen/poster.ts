@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mp4Info, sniff } from '@/lib/server/media/sniff';
 import { runFfmpeg } from '@/lib/server/compose/ffmpeg';
+import { frameGrabArgs } from './safety';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { getObject, putObject } from '@/lib/server/storage';
 import { GEN_BUCKET } from './storage';
@@ -38,8 +39,7 @@ export async function videoPosterJpeg(bytes: Uint8Array): Promise<Uint8Array> {
     const input = join(dir, `in.${sniff(bytes)?.ext ?? 'mp4'}`);
     const output = join(dir, 'poster.jpg');
     await writeFile(input, bytes);
-    const grab = (t: number) => runFfmpeg(['-hide_banner', '-loglevel', 'error', '-ss', t.toFixed(2), '-i', input, '-frames:v', '1',
-      '-vf', `scale=${POSTER_MAX_SIDE}:${POSTER_MAX_SIDE}:force_original_aspect_ratio=decrease`, '-q:v', '3', '-y', output], 30_000);
+    const grab = (t: number) => runFfmpeg(frameGrabArgs(input, output, t, POSTER_MAX_SIDE, 3), 30_000); // single-threaded: see safety.ts
     await grab(posterTime(mp4Info(bytes).durationSec));
     let jpg = await readFile(output).catch(() => null);
     if (!jpg?.length) { await grab(0); jpg = await readFile(output); } // shorter than it said: the first frame

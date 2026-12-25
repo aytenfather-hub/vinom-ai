@@ -24,7 +24,7 @@ import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredA
 import { getObject, putObject, removeObjects, signObject } from '@/lib/server/storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
-import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from './safety';
+import { checkMediaSafety, RESULT_BLOCKED_MESSAGE, RESULT_UNCHECKED_MESSAGE } from './safety';
 import { makePoster, postersOn } from './poster';
 import { fitToFrame, outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
@@ -702,11 +702,16 @@ async function finishBlocked(genId: string) {
 async function completeWithFiles(userId: string, genId: string, kind: MediaKind, files: Uint8Array[], actualUsd: number | null) {
   const sb = createServiceClient();
   // AUP 2.8: every image result (all tools, every output) and one frame of every video result is checked before it is
-  // stored, so a blocked result is never delivered. Fail open when the check cannot run (see safety.ts).
+  // stored, so a blocked result is never delivered. Fail closed when the check cannot run (see safety.ts).
   if ((kind === 'image' || kind === 'video') && files.length) {
     const safety = await checkMediaSafety(userId, 'result', genId, kind, files);
     if (safety.blocked) {
       await finishBlocked(genId);
+      return;
+    }
+    // fail closed: a result that could not be checked is not delivered; the generation fails and is refunded
+    if (!safety.checked && safety.failClosed) {
+      await finishFailed(genId, RESULT_UNCHECKED_MESSAGE);
       return;
     }
   }
