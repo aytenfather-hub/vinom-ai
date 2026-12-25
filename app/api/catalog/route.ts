@@ -13,7 +13,7 @@ import { BOOST_FLAG, PLAN_SOON_FLAGS, READY_FLAGS, READY_PAGES } from '@/config/
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
-  'studio.auto_pick', 'studio.compare', 'models.pages',
+  'studio.auto_pick', 'studio.compare', 'studio.prompt_builder', 'models.pages',
   'brain.brand_kit', 'brain.preferences', 'brain.next_step', 'brain.library', 'fonts.library',
   'studio.songs', 'studio.video_editor', 'studio.brand', 'studio.lipsync', 'ui.motion', 'ui.real_media', 'ui.hero_wall', 'agent.writer',
   'voices.vinom', 'audio.dub_voice_guard', 'audio.dub_example',

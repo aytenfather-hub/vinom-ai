@@ -5,6 +5,7 @@ import { Layers, Volume2, ArrowRightLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { SettingGroup, SettingRow } from '@/components/studio/studio-layout';
 import { ModelPicker, AspectRatioPicker, OptionChips, ModelTags } from '@/components/studio/pickers';
+import { PromptBuilder } from '@/components/studio/prompt-builder';
 import { PromptBox, type MentionItem } from '@/components/studio/prompt-box';
 import { FrameSlot, ReferenceUploader } from '@/components/studio/reference-uploader';
 import { Segmented, Slider, Switch } from '@/components/ui/controls';
@@ -72,6 +73,7 @@ export function CreatePanel({ s, set, mentions, lockedRes, onLocked }: {
         placeholder={t('create.placeholder')}
         id="video-prompt"
       />
+      <PromptBuilder kind="video" value={s.prompt} onChange={(v) => set({ prompt: v })} />
 
       <div className="rounded-md bg-surface-2 px-3 py-1.5">
         <SettingRow label={<span className="inline-flex items-center gap-2"><Volume2 className="size-4 text-text-muted" />{t('create.sound')}</span>} hint={canSound ? t('create.soundHint') : t('create.unsupported', { model: m.name })}>

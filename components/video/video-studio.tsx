@@ -210,6 +210,7 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
         buttonProps={g.buttonProps}
         kind="video"
         mentions={mentions}
+        builder={tab === 'create'}
         {...(tab === 'create' ? { prompt: create.prompt, onPrompt: (v: string) => patchCreate({ prompt: v }) } : tab === 'motion' ? { prompt: motion.prompt, onPrompt: (v: string) => patchMotion({ prompt: v }) } : {})}
       />
     </div>
