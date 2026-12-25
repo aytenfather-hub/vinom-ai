@@ -107,3 +107,26 @@ describe('alternatives for a model under maintenance', () => {
     expect(maintenanceAlternatives(veo, models, on([]))).toEqual([]);
   });
 });
+
+describe('fal balance from its billing API', () => {
+  it('reads credits.current_balance; a key without permission says how to fix it', async () => {
+    const { readFalBalance } = await import('@/lib/server/gen/provider-health');
+    const prev = { k: process.env.FAL_KEY, b: process.env.FAL_BILLING_KEY };
+    process.env.FAL_KEY = 'test-only';
+    delete process.env.FAL_BILLING_KEY;
+    try {
+      const seen: string[] = [];
+      const ok = await readFalBalance((async (url: string, init: RequestInit) => {
+        seen.push(`${url} ${(init.headers as Record<string, string>).Authorization.slice(0, 4)}`);
+        return new Response(JSON.stringify({ username: 'x', credits: { current_balance: 24.5, currency: 'USD' } }), { status: 200 });
+      }) as unknown as typeof fetch);
+      expect(ok).toEqual({ amount: 24.5, currency: 'USD' });
+      expect(seen[0]).toBe('https://api.fal.ai/v1/account/billing?expand=credits Key ');
+      const denied = await readFalBalance((async () => new Response('{"error":{"type":"authorization_error"}}', { status: 403 })) as unknown as typeof fetch);
+      expect(denied).toMatchObject({ error: expect.stringContaining('FAL_BILLING_KEY') });
+    } finally {
+      if (prev.k === undefined) delete process.env.FAL_KEY; else process.env.FAL_KEY = prev.k;
+      if (prev.b !== undefined) process.env.FAL_BILLING_KEY = prev.b;
+    }
+  });
+});

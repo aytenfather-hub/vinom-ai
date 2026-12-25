@@ -1,6 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/admin';
-import { integrations, serverSecret } from '@/lib/env';
+import { hasFalBillingKey, integrations, serverSecret } from '@/lib/env';
 import type { Json } from '@/lib/supabase/types';
 import { featureOn } from './agents';
 import type { ProviderId } from './types';
@@ -136,10 +136,11 @@ export async function readFalBalance(fetchImpl: typeof fetch = fetch): Promise<{
   if (!integrations().fal) return null;
   try {
     const res = await fetchImpl('https://api.fal.ai/v1/account/billing?expand=credits', {
-      headers: { Authorization: `Key ${serverSecret('FAL_KEY', 'fal')}` },
+      // FAL_BILLING_KEY (optional, read-only preset) when set: a generation-only key gets 403 here
+      headers: { Authorization: `Key ${serverSecret(hasFalBillingKey() ? 'FAL_BILLING_KEY' : 'FAL_KEY', 'fal')}` },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return { error: `billing api ${res.status}` };
+    if (!res.ok) return { error: res.status === 401 || res.status === 403 ? `billing api ${res.status}: this key may not read the balance (add a read-only key as FAL_BILLING_KEY)` : `billing api ${res.status}` };
     const body = (await res.json()) as { credits?: { current_balance?: number; currency?: string } };
     const amount = Number(body.credits?.current_balance);
     if (!Number.isFinite(amount)) return { error: 'billing api: no credits in reply' };
@@ -162,12 +163,20 @@ export async function checkFalBalance(fetchImpl: typeof fetch = fetch): Promise<
   const config = await readConfig('fal');
   const prev = config.balance as Balance | undefined;
   if (prev && prev.source === 'billing_api' && Date.now() - Date.parse(prev.checkedAt) < 30 * 60_000) return 'fresh';
+  // a key that may not read the balance: try again every 6 hours (or at once after a new deploy with FAL_BILLING_KEY)
+  const errAt = typeof config.balanceErrorAt === 'string' ? Date.parse(config.balanceErrorAt) : 0;
+  if (/40[13]/.test(String(config.balanceError ?? '')) && Date.now() - errAt < 6 * 3600_000 && !hasFalBillingKey()) return 'no_permission';
   const read = await readFalBalance(fetchImpl);
   if (!read) return 'no_key';
   if ('error' in read) {
     // cannot read it: keep the last known state, note why (admins see it on /admin/models)
     await createServiceClient().from('providers').update({ config: { ...config, balanceError: read.error, balanceErrorAt: new Date().toISOString() } as unknown as Json }).eq('id', 'fal');
     return `unknown: ${read.error}`;
+  }
+  if (config.balanceError) {
+    const { balanceError: _e, balanceErrorAt: _a, ...rest } = config;
+    void _e; void _a;
+    await createServiceClient().from('providers').update({ config: rest as unknown as Json }).eq('id', 'fal');
   }
   const threshold = await falThreshold();
   const signal: BalanceState = read.amount <= 0 ? 'empty' : read.amount < threshold ? 'low' : 'ok';
