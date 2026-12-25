@@ -219,6 +219,39 @@ export async function enhancePrompt(userId: string, prompt: string, kind: string
   }
 }
 
+// ---------------------------------------------------------------- prompt translator (studio.translate_prompt)
+const Translated = z.object({ prompt: z.string() });
+const TRANSLATOR_SYSTEM = `You translate a description for an AI image or video model from Arabic (any dialect, possibly mixed with English) into natural English.
+Translate faithfully: keep every subject, object, colour, count, place, style, camera and lighting detail. Add nothing and drop nothing.
+Cultural items keep their meaning in plain English (e.g. "دلة" → "Arabic coffee pot (dallah)", "فانوس رمضان" → "Ramadan lantern (fanous)").
+Text the user wants written in the picture (in quotes) stays exactly as written, inside its quotes.
+Reply with the English description only.`;
+
+/** Arabic → English for picture/video models. Throws EnhanceError on a cap, refusal or outage (the caller keeps the original words). */
+export async function translatePrompt(userId: string, text: string, genId: string | null): Promise<string> {
+  try {
+    return await metered('translate', userId, genId, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 700,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(Translated) },
+        system: TRANSLATOR_SYSTEM,
+        messages: [{ role: 'user', content: `<description>\n${text.slice(0, 2000)}\n</description>` }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = res.parsed_output?.prompt.trim();
+      if (!out) throw new EnhanceError('unavailable');
+      return { value: out, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[translate] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}
+
 // ---------------------------------------------------------------- sound-effect describer (audio.sfx_guard)
 const SFX_RULES = `The sound-effects model only understands English and reads aloud any name or word it is given, so:
 - describe only the sound itself: source, action, material, space, texture (e.g. "Soft gentle app notification chime, short bright two-tone ding");

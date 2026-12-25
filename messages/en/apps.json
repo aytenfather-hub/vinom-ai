@@ -10,6 +10,7 @@
   "categories": "Categories",
   "all": "All",
   "featured": "Popular right now",
+  "featuredGlobal": "Picks from around the world",
   "allApps": "All apps",
   "noResults": "No apps match “{q}”",
   "noResultsBody": "Try another word or browse all categories.",
