@@ -3,6 +3,7 @@ vi.mock('server-only', () => ({}));
 import { signedExpiry, stableSignedUrls } from '@/lib/api/stable-urls';
 import { needsPoster, posterPathFor, posterTime } from '@/lib/server/gen/poster';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** An R2 presigned link as lib/server/storage/r2.ts makes it (aws4fetch, signQuery). */
 const amzDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -79,4 +80,12 @@ describe('Video posters: a real frame with ffmpeg', () => {
     expect(Math.max(s?.width ?? 0, s?.height ?? 0)).toBeLessThanOrEqual(960);
     expect(jpg.byteLength).toBeGreaterThan(2000);
   }, 30_000);
+});
+
+describe('poster backfill query', () => {
+  it('filters jsonb outputs with a JSON string, not a JS array (which becomes {[object Object]})', () => {
+    const src = readFileSync(join(process.cwd(), 'lib/server/gen/poster.ts'), 'utf8');
+    expect(src).toContain(".contains('outputs', JSON.stringify([{ kind: 'video' }]))");
+    expect(src).not.toMatch(/\.contains\('outputs', \[/);
+  });
 });

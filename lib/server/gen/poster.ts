@@ -90,12 +90,14 @@ export async function backfillPosters(limit = 3): Promise<number> {
     .select('id, outputs')
     .eq('status', 'succeeded')
     .is('deleted_at', null)
-    .contains('outputs', [{ kind: 'video' }])
+    // a JSON string: postgrest-js turns an array into a Postgres array literal ({[object Object]}) and the query fails
+    .contains('outputs', JSON.stringify([{ kind: 'video' }]))
     .is('outputs->0->>thumbPath', null)
     .is('outputs->0->>posterTried', null)
     .order('created_at', { ascending: false })
     .limit(limit);
-  if (error || !data) return 0;
+  if (error) { console.warn('[posters] backfill query failed', error.message?.slice(0, 160)); return -1; }
+  if (!data) return 0;
   let done = 0;
   for (const row of data) {
     const outs = ((row.outputs as StoredOut[] | null) ?? []).map((o) => ({ ...o }));
