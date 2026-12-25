@@ -1,0 +1,264 @@
+{
+ "/samples/images/img-01.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Golden hour over the old coral-stone houses of Al-Balad Jeddah, carved wooden rawashin balconies, warm light, editorial travel photography, 35mm",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-02.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Arabic coffee being poured from a brass dallah into a small finjan, steam rising, dates on a copper tray, dark moody studio light, macro product photo",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-03.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "A falcon perched on a leather glove, Arabian desert at sunrise behind, sharp feathers, shallow depth of field, National Geographic style",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-04.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Rolling red sand dunes of the Empty Quarter at sunset, long shadows, a lone camel caravan on the ridge, aerial photo, cinematic",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-05.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Ramadan street at night, hundreds of glowing fanous lanterns hanging over a narrow souk alley, warm bokeh, festive, photorealistic",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-06.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Moroccan riad courtyard with a zellige tiled fountain, orange trees, soft morning light, symmetrical architecture photography",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-07.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Luxury oud perfume bottle on black volcanic stone, swirling smoke, gold accents, premium cosmetics advertising photo",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-08.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Fresh kunafa with pistachio on a silver plate, syrup glistening, rustic wooden table, overhead food photography",
+  "ar": "1:1",
+  "res": "1K"
+ },
+ "/samples/images/img-09.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Portrait of a young Emirati woman in an elegant black abaya walking through a modern gallery, natural light, fashion editorial",
+  "ar": "4:5",
+  "res": "1K"
+ },
+ "/samples/images/img-10.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Spice souk stall with pyramids of saffron, sumac and turmeric, brass scales, warm afternoon light, vivid colors, documentary photo",
+  "ar": "4:5",
+  "res": "1K"
+ },
+ "/samples/images/img-11.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Wadi with turquoise water pools between steep rocky cliffs in Oman, swimmers in the distance, travel photography",
+  "ar": "4:5",
+  "res": "1K"
+ },
+ "/samples/images/img-12.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Arabic calligraphy artist's hands writing with a qalam on paper, ink pot, close-up, soft window light, craft photography",
+  "ar": "4:5",
+  "res": "1K"
+ },
+ "/samples/images/img-13.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Dubai skyline in morning fog, towers rising above the clouds, vertical aerial shot, soft pastel light",
+  "ar": "9:16",
+  "res": "1K"
+ },
+ "/samples/images/img-14.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Bedouin tent at night in the desert, warm campfire, starry sky with the Milky Way, long exposure photograph",
+  "ar": "9:16",
+  "res": "1K"
+ },
+ "/samples/images/img-15.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Young Saudi man in a white thobe filming himself with a phone on a modern Riyadh street, golden light, lifestyle photo",
+  "ar": "9:16",
+  "res": "1K"
+ },
+ "/samples/images/img-16.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "The Treasury of Petra lit by morning sun through the narrow Siq canyon, vertical composition, epic scale",
+  "ar": "9:16",
+  "res": "1K"
+ },
+ "/samples/images/img-17.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Modern minimalist cafe in Amman with large windows, specialty coffee bar, plants, people working on laptops, interior design photo",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-18.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Lush date palm oasis in Al-Ahsa from above, green canopy against desert, drone photography, crisp detail",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-19.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Nile felucca sailboats at sunset in Aswan, golden water reflections, cinematic wide shot",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-20.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Night market food stalls in Beirut, string lights, grilled shawarma, crowd bokeh, street photography",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-21.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Mountain village in Al-Ula with sandstone rock formations, hot air balloons rising at dawn, wide landscape",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-22.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Product hero shot of a sleek smartphone on a sand dune with soft shadows, warm minimal advertising photo",
+  "ar": "16:9",
+  "res": "1K"
+ },
+ "/samples/images/img-23.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Panoramic Arabian Gulf coastline at blue hour, modern waterfront city lights reflecting on calm water, ultra wide",
+  "ar": "21:9",
+  "res": "1K"
+ },
+ "/samples/images/img-24.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Endless golden dunes under a dramatic sky with a single four-wheel drive leaving tracks, panoramic cinematic",
+  "ar": "21:9",
+  "res": "1K"
+ },
+ "/samples/images/img-25.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Traditional Omani dhow boat being built by hand in a shipyard, warm wood tones, craftsman at work, documentary",
+  "ar": "3:2",
+  "res": "1K"
+ },
+ "/samples/images/img-26.jpg": {
+  "kind": "image",
+  "model": "flux-schnell",
+  "prompt": "Elegant Arabic wedding table setting with white roses, gold candles and crystal, luxury event photography",
+  "ar": "2:3",
+  "res": "1K"
+ },
+ "/samples/videos/vid-01.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "Waves gently rolling onto a white sand beach in Oman with turquoise water and limestone cliffs, aerial cinematic still. Gentle waves roll onto the white beach, slow aerial drift forward, calm and smooth",
+  "still": "Waves gently rolling onto a white sand beach in Oman with turquoise water and limestone cliffs, aerial cinematic still",
+  "motion": "Gentle waves roll onto the white beach, slow aerial drift forward, calm and smooth",
+  "ar": "16:9",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-02.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "A barista pouring latte art in a cozy cafe, warm light, vertical close-up, steam rising. The barista pours milk slowly, latte art forms in the cup, steam rises, subtle camera push-in",
+  "still": "A barista pouring latte art in a cozy cafe, warm light, vertical close-up, steam rising",
+  "motion": "The barista pours milk slowly, latte art forms in the cup, steam rises, subtle camera push-in",
+  "ar": "9:16",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-03.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "Glowing Ramadan lantern hanging in a dark room, intricate metal patterns casting star-shaped light on the walls. The lantern sways gently, star-shaped light patterns drift across the walls, flame flickers",
+  "still": "Glowing Ramadan lantern hanging in a dark room, intricate metal patterns casting star-shaped light on the walls",
+  "motion": "The lantern sways gently, star-shaped light patterns drift across the walls, flame flickers",
+  "ar": "1:1",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-04.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "A camel caravan walking across desert dunes at sunset, silhouettes, long shadows, cinematic wide shot. The camel caravan walks slowly along the dune ridge, sand blows softly, slow cinematic pan",
+  "still": "A camel caravan walking across desert dunes at sunset, silhouettes, long shadows, cinematic wide shot",
+  "motion": "The camel caravan walks slowly along the dune ridge, sand blows softly, slow cinematic pan",
+  "ar": "16:9",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-05.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "A woman's hands applying henna patterns, close-up, warm soft light, vertical. The hand slowly draws a fine henna line, gentle steady close-up, soft light",
+  "still": "A woman's hands applying henna patterns, close-up, warm soft light, vertical",
+  "motion": "The hand slowly draws a fine henna line, gentle steady close-up, soft light",
+  "ar": "9:16",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-06.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "Busy old souk alley in Marrakech with colorful lamps and fabrics, people walking, cinematic. People walk through the souk, lamps sway lightly, slow forward dolly through the alley",
+  "still": "Busy old souk alley in Marrakech with colorful lamps and fabrics, people walking, cinematic",
+  "motion": "People walk through the souk, lamps sway lightly, slow forward dolly through the alley",
+  "ar": "16:9",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-07.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "Fresh orange juice splashing into a glass with ice, studio product shot, bright background. Orange juice splashes into the glass in slow motion, ice cubes bounce, droplets fly",
+  "still": "Fresh orange juice splashing into a glass with ice, studio product shot, bright background",
+  "motion": "Orange juice splashes into the glass in slow motion, ice cubes bounce, droplets fly",
+  "ar": "1:1",
+  "res": "480p",
+  "dur": 5
+ },
+ "/samples/videos/vid-08.mp4": {
+  "kind": "video",
+  "model": "seedance-1-lite",
+  "prompt": "Abu Dhabi grand mosque arches reflecting in water pools at dusk, calm and serene. Soft ripples move across the reflecting pools, lights glow at dusk, very slow push-in",
+  "still": "Abu Dhabi grand mosque arches reflecting in water pools at dusk, calm and serene",
+  "motion": "Soft ripples move across the reflecting pools, lights glow at dusk, very slow push-in",
+  "ar": "3:4",
+  "res": "480p",
+  "dur": 5
+ }
+}

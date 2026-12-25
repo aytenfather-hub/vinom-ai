@@ -65,7 +65,10 @@
       "Floating lanterns over a lake",
       "Studio sneaker, hard light",
       "Palm shadows on a white wall"
-    ]
+    ],
+    "subtitleReal": "Real results we made with VINOM, with the exact prompt behind each one. Press “Try the same idea” to open the studio with the same prompt and settings.",
+    "madeWith": "Made with {model}",
+    "tryIdea": "Try the same idea"
   },
   "how": {
     "eyebrow": "How it works",

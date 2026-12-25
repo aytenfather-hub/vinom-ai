@@ -26,7 +26,7 @@ import {
   type CreateState, type EditOp, type EditState, type MotionState, type VideoRes, type VideoTab,
 } from './shared';
 
-export interface VideoStudioInit { model?: string; prompt?: string; preset?: string; start?: string; tab?: string; op?: string; src?: string }
+export interface VideoStudioInit { model?: string; prompt?: string; preset?: string; start?: string; tab?: string; op?: string; src?: string; ar?: string; res?: string; dur?: string }
 
 const DEFAULT_MODEL = 'seedance-1-lite';
 const TABS: VideoTab[] = ['create', 'edit', 'motion'];
@@ -63,10 +63,16 @@ export function VideoStudio({ init }: { init: VideoStudioInit }) {
   const [create, setCreate] = React.useState<CreateState>(() => {
     let model = initModel && isCreateModel(initModel) && !initModel.comingSoon ? initModel.slug : DEFAULT_MODEL;
     if (preset0 && !preset0.models.includes(model)) model = preset0.models[0];
+    // a gallery example's settings (?ar=&res=&dur=), kept only when this model offers them
+    const m0 = getModel(model);
+    const dur0 = Number(init.dur);
+    const duration = m0?.durations?.includes(dur0) ? dur0 : 5;
+    const aspect = init.ar && m0?.aspectRatios.includes(init.ar) ? init.ar : '16:9';
+    const resolution = (init.res && m0?.resolutions?.includes(init.res) ? init.res : '720p') as CreateState['resolution'];
     return {
       model, preset: preset0?.id ?? null, prompt: init.prompt?.slice(0, 2000) ?? '',
       start: init.start ? { id: 'start-param', url: init.start, kind: 'image', thumbUrl: init.start } : null, end: null,
-      multiShot: false, sound: false, elements: [], duration: 5, aspect: '16:9', resolution: '720p', bitrate: 'standard',
+      multiShot: false, sound: false, elements: [], duration, aspect, resolution, bitrate: 'standard',
     };
   });
   const [edit, setEdit] = React.useState<EditState>(() => ({
