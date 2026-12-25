@@ -2,10 +2,12 @@ import 'server-only';
 import { z } from 'zod';
 import { getDb, newId, nowIso } from './db';
 import { owned } from './http';
+import { isRealData } from '@/lib/env';
 import { pickImage } from '@/lib/samples';
 import type { Project } from '@/lib/types';
 import { buildStoryboard, STORY_STYLES } from '@/lib/film-storyboard';
-import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, type FilmData, type FilmExport, type FilmProject, type Scene } from '@/components/film/types';
+import { APERTURES, BODIES, ERAS, FOCALS, GENRES, LENSES, LIGHTS, MOODS, type Focal } from '@/lib/film-director';
+import { CAMERA_MOVES, DRAFT_RESOLUTION, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_TYPES, type FilmData, type FilmExport, type FilmProject, type Scene } from '@/components/film/types';
 
 type Loc = 'en' | 'ar';
 export const locOf = (v: unknown): Loc => (v === 'ar' ? 'ar' : 'en');
@@ -71,28 +73,43 @@ export async function loadFilm(user: { id: string }, params: Promise<{ id: strin
 }
 
 // ------------------------------------------------------------------ validation
+const directorSchema = z.object({
+  genre: z.enum(GENRES).nullable().optional(), era: z.enum(ERAS).nullable().optional(), body: z.enum(BODIES).nullable().optional(),
+  lens: z.enum(LENSES).nullable().optional(), focal: z.custom<Focal>((v) => (FOCALS as readonly unknown[]).includes(v), 'focal').nullable().optional(),
+  aperture: z.enum(APERTURES).nullable().optional(), light: z.enum(LIGHTS).nullable().optional(), mood: z.enum(MOODS).nullable().optional(),
+});
 const shotSchema = z.object({
   id: z.string().max(64),
   prompt: z.string().max(1500),
-  keyframe: z.string().max(2048).nullable(),
+  // a link (≤ 2048); the demo (no storage) keeps uploads as data: images, so those may be longer there only
+  keyframe: z.string().refine((v) => v.length <= 2048 || (!isRealData() && v.startsWith('data:image/') && v.length <= 3_000_000), 'Too big: expected string to have <=2048 characters').nullable(),
   keyframeGenId: z.string().max(64).nullable().optional(),
   keyframeAsset: z.string().max(64).nullable().optional(),
   camera: z.array(z.enum(CAMERA_MOVES)).max(4),
   duration: z.number().int().min(3).max(15),
   characters: z.array(z.string().max(64)).max(6),
   genId: z.string().max(64).nullable().optional(),
+  // film parity (phase 1): every field optional, so older films and clients keep working
+  chain: z.boolean().optional(),
+  keyframeFrom: z.union([z.object({ kind: z.literal('manual') }), z.object({ kind: z.literal('chain'), genId: z.string().max(64) })]).nullable().optional(),
+  director: directorSchema.nullable().optional(),
+  shotType: z.enum(SHOT_TYPES).nullable().optional(),
 });
 export const filmPatchSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
-  scenes: z.array(z.object({ id: z.string().max(64), title: z.string().max(120), shots: z.array(shotSchema).max(30) })).min(1).max(20).optional(),
-  settings: z.object({ model: z.string().max(40), resolution: z.enum(FILM_RESOLUTIONS), aspectRatio: z.enum(FILM_ASPECTS) }).optional(),
+  scenes: z.array(z.object({ id: z.string().max(64), title: z.string().max(120), location: z.string().max(200).optional(), shots: z.array(shotSchema).max(30) })).min(1).max(20).optional(),
+  settings: z.object({
+    model: z.string().max(40), resolution: z.enum([DRAFT_RESOLUTION, ...FILM_RESOLUTIONS]), aspectRatio: z.enum(FILM_ASPECTS),
+    director: directorSchema.nullable().optional(),
+    cast: z.array(z.string().max(64)).max(3).optional(),
+  }).optional(),
 });
 export const filmCreateSchema = z.object({
   name: z.string().trim().max(80).optional(), starter: z.boolean().optional(), locale: z.enum(['en', 'ar']).optional(),
   /** idea → storyboard (flag film.storyboard): free, no AI call */
   storyboard: z.object({
     idea: z.string().trim().min(3).max(600),
-    length: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+    length: z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(180)]), // 180: film.script_v2 only
     style: z.enum(STORY_STYLES),
     aspect: z.enum(['16:9', '9:16', '21:9']),
     characterId: z.string().max(64).nullable().optional(),

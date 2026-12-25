@@ -24,6 +24,7 @@ export const PUBLIC_FLAGS = [
   'editor.samples_direct',
   'home.global_gallery',
   'film.ai_script',
+  'film.chain_frames', 'film.director_panel', 'film.camera_combo', 'film.script_v2', 'film.cast', 'film.cost_plan',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,

@@ -1,4 +1,5 @@
 import { getModel } from '@/lib/catalog/models';
+import { MENTION_RE } from '@/lib/characters/prompt';
 
 /**
  * Film Studio shot → an ordinary video generation. A shot is priced as `film.shot` (model × seconds × resolution),
@@ -33,3 +34,16 @@ export function filmShotAsVideo<T extends ShotBody>(body: T): T {
 
 /** Switch for customers: until it is on, only admins can run paid film stages (shots) on the real site. */
 export const FILM_LIVE_FLAG = 'film.live';
+
+/**
+ * film.cast: "@sara walks in" → "Sara walks in" plus one line per character with their saved description, so a video
+ * model (which takes no character photos) draws the same person in every shot. Lines the person already wrote stay.
+ */
+export function filmCastPrompt(prompt: string, chars: { handle: string; name: string; description: string }[]): string {
+  const byHandle = new Map(chars.map((c) => [c.handle.toLowerCase(), c]));
+  const text = prompt.replace(MENTION_RE, (m, h: string) => byHandle.get(h.toLowerCase())?.name ?? m)
+    // the editor's own "Characters: …" line only listed handles: once they are names it says nothing new
+    .split('\n').filter((l) => !/^\s*(characters|الشخصيات)\s*:/i.test(l) || /@/.test(l)).join('\n').trim();
+  const lines = chars.map((c) => `${c.name}${c.description.trim() ? `: ${c.description.trim().slice(0, 300)}` : ''}. Keep ${c.name} looking exactly the same in every shot.`);
+  return `${text}\n${chars.length > 1 ? 'Characters' : 'Main character'} — ${lines.join(' ')}`.slice(0, 3800);
+}

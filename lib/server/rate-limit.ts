@@ -33,6 +33,8 @@ export const LIMITS = {
   'billing:pdf': { limit: 60, windowSec: 10 * 60 },
   'support:ip': { limit: 12, windowSec: 60 * 60 },
   'agent:user': { limit: 120, windowSec: 60 * 60 },
+  /** film.script_v2: rewriting one shot (one cheap Claude call each) */
+  'film:rewrite': { limit: 30, windowSec: 60 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },
   'report:user': { limit: 10, windowSec: 60 * 60 },
   'export:user': { limit: 5, windowSec: 60 * 60 },

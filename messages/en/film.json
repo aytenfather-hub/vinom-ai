@@ -106,7 +106,15 @@
     "push-in": "Push in",
     "tilt-up": "Tilt up",
     "zoom": "Zoom",
-    "fpv": "FPV drone"
+    "fpv": "FPV drone",
+    "pan-left": "Pan left",
+    "pan-right": "Pan right",
+    "tilt-down": "Tilt down",
+    "truck-left": "Truck left",
+    "truck-right": "Truck right",
+    "dolly-zoom": "Dolly zoom",
+    "crash-zoom": "Crash zoom",
+    "overhead": "Overhead"
   },
   "status": {
     "ready": "Ready",
@@ -175,7 +183,9 @@
     "free": "The storyboard is free. Each shot shows its price before you generate it, and nothing is taken if it fails.",
     "create": "Make the storyboard",
     "writing": "Writing the story and splitting it into scenes…",
-    "ready": "Your storyboard is ready. Review the shots and generate them one by one."
+    "ready": "Your storyboard is ready. Review the shots and generate them one by one.",
+    "minutes": "{n} minutes",
+    "planV2": "{scenes} scenes, {shots} shots (an establishing shot, then close-ups and reactions)."
   },
   "steps": {
     "label": "Film steps",
@@ -198,5 +208,157 @@
     "editorBody": "Arrange the shots, add music and text, and download the film",
     "toEditor": "Open in editor",
     "noneReady": "No shot is ready yet. Generate at least one shot."
+  },
+  "combo": {
+    "max": "Up to {n} moves per shot. Remove one first.",
+    "clash": "“{a}” and “{b}” go opposite ways, so they can’t run together.",
+    "count": "{n} of {max}",
+    "together": "Together in one shot: {list}",
+    "hint": "Pick up to {n} moves that happen together. Hover a move to see it."
+  },
+  "director": {
+    "title": "Director",
+    "body": {
+      "digital": "Digital cinema",
+      "film35": "35mm film",
+      "film16": "16mm film",
+      "film8": "Super 8",
+      "dv": "DV camcorder"
+    },
+    "reset": "Clear",
+    "auto": "Auto",
+    "sent": "Added to every shot:",
+    "nothing": "Nothing yet. Pick a genre or an era.",
+    "free": "Free: it does not change the shot price.",
+    "shotTitle": "This shot’s look",
+    "open": "Open",
+    "shotBody": "Choices here win over the film’s.",
+    "shotTypeLabel": "Shot type",
+    "genreLabel": "Genre",
+    "eraLabel": "Era (colour and grain)",
+    "bodyLabel": "Camera",
+    "lensLabel": "Lens",
+    "focalLabel": "Focal length",
+    "apertureLabel": "Aperture (depth of field)",
+    "lightLabel": "Light",
+    "moodLabel": "Mood",
+    "genre": {
+      "action": "Action",
+      "drama": "Drama",
+      "horror": "Horror",
+      "comedy": "Comedy",
+      "documentary": "Documentary",
+      "commercial": "Commercial",
+      "anime": "Anime"
+    },
+    "era": {
+      "1960s": "1960s",
+      "1970s": "1970s",
+      "1980s": "1980s",
+      "1990s": "1990s",
+      "2000s": "2000s",
+      "2010s": "2010s",
+      "today": "Today"
+    },
+    "lens": {
+      "spherical": "Sharp",
+      "anamorphic": "Anamorphic",
+      "vintage": "Vintage",
+      "ultrawide": "Ultra-wide",
+      "macro": "Macro"
+    },
+    "light": {
+      "golden": "Golden hour",
+      "blue": "Blue hour",
+      "neon": "Neon night",
+      "soft": "Soft",
+      "harsh": "Harsh sun",
+      "backlit": "Backlit",
+      "candle": "Candlelight",
+      "overcast": "Overcast"
+    },
+    "mood": {
+      "tense": "Tense",
+      "warm": "Warm",
+      "sad": "Sad",
+      "joyful": "Joyful",
+      "mysterious": "Mysterious",
+      "epic": "Epic",
+      "calm": "Calm",
+      "romantic": "Romantic"
+    },
+    "intro": "The look of the whole film. Each choice becomes fixed English words sent with every shot."
+  },
+  "shotType": {
+    "establishing": "Establishing",
+    "wide": "Wide",
+    "medium": "Medium",
+    "close-up": "Close-up",
+    "extreme-close-up": "Extreme close-up",
+    "over-shoulder": "Over the shoulder",
+    "pov": "Point of view",
+    "reaction": "Reaction",
+    "insert": "Insert",
+    "two-shot": "Two-shot"
+  },
+  "cost": {
+    "title": "Film cost before you generate",
+    "body": "{n} shots, {s} seconds. Prices come from the same calculation that charges your credits.",
+    "loading": "Working out the cost…",
+    "error": "We couldn’t work out the cost right now.",
+    "retry": "Try again",
+    "tip": "Tip: start with a cheap draft on {model} ({n} credits) to check the story and motion, then make the final for the shots you like.",
+    "model": "Model",
+    "draft": "{r} draft",
+    "final": "Final",
+    "current": "Current",
+    "maintenance": "Maintenance",
+    "noDraft": "No draft",
+    "locked": "Needs a higher plan",
+    "balance": "Your balance: {n}",
+    "refund": "If a shot fails, its credits come back automatically.",
+    "startDraft": "Generate draft",
+    "startFinal": "Generate final"
+  },
+  "chain": {
+    "title": "Continue from the last frame of the previous shot",
+    "off": "Linking is off: this shot starts fresh.",
+    "linked": "Linked: the start frame is the last frame of the previous shot.",
+    "waiting": "Waiting for the previous shot. Its last frame is taken automatically when it’s done.",
+    "prevFailed": "The previous shot failed. Generate it again or turn linking off.",
+    "taking": "Taking the last frame of the previous shot…",
+    "stale": "The previous shot changed after this one was made. Update the start frame, then generate this shot again so it follows on.",
+    "error": "We couldn’t take the last frame. Try again or generate without linking.",
+    "manual": "You chose this start frame, so linking is paused for this shot.",
+    "update": "Update start frame",
+    "retry": "Try again",
+    "without": "Generate without linking",
+    "queueBroken": "Shot {label} left the queue because its link to the previous shot isn’t ready."
+  },
+  "rewrite": {
+    "button": "Rewrite shot",
+    "body": "A new version of this shot that fits the scene and the shots around it, with the same characters and place.",
+    "note": "What should change?",
+    "notePh": "e.g. closer and more tense (optional)",
+    "go": "Write a new version",
+    "writing": "Writing…",
+    "free": "Free. Up to 30 times an hour.",
+    "done": "A new version of the shot is ready.",
+    "undo": "Undo",
+    "limit": "You’ve reached this hour’s rewrite limit. Try again a little later.",
+    "notSaved": "Save the film first, then try again.",
+    "error": "The screenwriter is busy right now. Try again shortly."
+  },
+  "cast": {
+    "title": "Film cast",
+    "body": "Pick up to {n} saved characters who appear in the film.",
+    "max": "Up to {n} characters per film.",
+    "none": "You don’t have saved characters yet.",
+    "create": "Create a character from your photos",
+    "createMore": "Create a new character from photos",
+    "how": "Every shot automatically gets the character’s name and saved description, so they look the same. The character’s own photos go into “Start frame with character”.",
+    "frame": "Start frame with character",
+    "frameBody": "A start frame built from your characters’ photos, so the video opens on their face.",
+    "frameDown": "The character image model is paused for now. The character’s description is still sent with every shot."
   }
 }
