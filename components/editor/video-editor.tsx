@@ -12,6 +12,7 @@ import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/
 import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
 import { editorMediaUrl } from '@/lib/editor/media-hosts';
+import { takeHandoff } from '@/lib/editor/handoff';
 import { useCostPreview, useCreateGeneration, useGenerations, useMe, useUploadAsset } from '@/lib/api/hooks';
 import { useAssetDetail } from '@/lib/api/library';
 import { useUi } from '@/lib/stores/ui';
@@ -50,7 +51,7 @@ function save(blob: Blob, name: string) {
 }
 
 /** /app/editor — video editor v1 (flag `studio.video_editor`): trim, text layers, subtitles (auto Arabic via speech-to-text), export in the browser. */
-export function VideoEditor({ assetId }: { assetId?: string } = {}) {
+export function VideoEditor({ assetId, fromFilm }: { assetId?: string; fromFilm?: boolean } = {}) {
   const canPay = usePaymentsLive();
   const on = useFeature('studio.video_editor');
   // our storage sends no CORS header: load clips and music through our own site so they can be recorded (flag editor.media_proxy)
@@ -96,6 +97,20 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
     const r = assetRef(a);
     void probeDuration(media(r.url), r.durationSec).then((d) => setClips((cs) => (cs.length ? cs : [{ id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d }])));
   }, [linked.data]);
+
+  // opened from Film Studio ("Open in editor" → ?from=film): start with the film's finished shots, in order
+  const handoffDone = React.useRef(false);
+  React.useEffect(() => {
+    if (!on || !fromFilm || handoffDone.current) return;
+    handoffDone.current = true;
+    const list = takeHandoff();
+    if (!list.length) { toast.info(t('handoff.none')); return; }
+    void Promise.all(list.map(async (c) => {
+      const r: RefItem = { id: c.id, url: c.url, kind: 'video', name: c.name, thumbUrl: c.thumbUrl, durationSec: c.durationSec };
+      const d = await probeDuration(media(r.url), r.durationSec).catch(() => r.durationSec ?? 5);
+      return { id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d } as Clip;
+    })).then((cs) => { setClips((old) => (old.length ? old : cs)); toast.success(t('handoff.loaded', { n: cs.length })); });
+  }, [on, fromFilm]);
 
   const first = clips[0];
   const clip = clips[active];

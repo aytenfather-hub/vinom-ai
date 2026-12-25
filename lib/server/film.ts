@@ -4,6 +4,7 @@ import { getDb, newId, nowIso } from './db';
 import { owned } from './http';
 import { pickImage } from '@/lib/samples';
 import type { Project } from '@/lib/types';
+import { buildStoryboard, STORY_STYLES } from '@/lib/film-storyboard';
 import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, type FilmData, type FilmExport, type FilmProject, type Scene } from '@/components/film/types';
 
 type Loc = 'en' | 'ar';
@@ -75,6 +76,7 @@ const shotSchema = z.object({
   prompt: z.string().max(1500),
   keyframe: z.string().max(2048).nullable(),
   keyframeGenId: z.string().max(64).nullable().optional(),
+  keyframeAsset: z.string().max(64).nullable().optional(),
   camera: z.array(z.enum(CAMERA_MOVES)).max(4),
   duration: z.number().int().min(3).max(15),
   characters: z.array(z.string().max(64)).max(6),
@@ -85,7 +87,24 @@ export const filmPatchSchema = z.object({
   scenes: z.array(z.object({ id: z.string().max(64), title: z.string().max(120), shots: z.array(shotSchema).max(30) })).min(1).max(20).optional(),
   settings: z.object({ model: z.string().max(40), resolution: z.enum(FILM_RESOLUTIONS), aspectRatio: z.enum(FILM_ASPECTS) }).optional(),
 });
-export const filmCreateSchema = z.object({ name: z.string().trim().max(80).optional(), starter: z.boolean().optional(), locale: z.enum(['en', 'ar']).optional() });
+export const filmCreateSchema = z.object({
+  name: z.string().trim().max(80).optional(), starter: z.boolean().optional(), locale: z.enum(['en', 'ar']).optional(),
+  /** idea → storyboard (flag film.storyboard): free, no AI call */
+  storyboard: z.object({
+    idea: z.string().trim().min(3).max(600),
+    length: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+    style: z.enum(STORY_STYLES),
+    aspect: z.enum(['16:9', '9:16', '21:9']),
+    characterId: z.string().max(64).nullable().optional(),
+  }).optional(),
+});
+/** a new film's first content: the storyboard from the idea, the sample film, or one empty shot */
+export function initialFilm(b: z.infer<typeof filmCreateSchema>, locale: Loc): FilmData {
+  if (b.storyboard) return buildStoryboard({ ...b.storyboard, locale }, newId);
+  return starterFilm(locale, !b.starter);
+}
+/** a film name from the idea's first words */
+export const ideaName = (idea: string) => idea.trim().replace(/\s+/g, ' ').split(' ').slice(0, 6).join(' ').slice(0, 60);
 
 /** Mock "combine shots" render: uses the caller's own succeeded film.shot generations, in storyboard order. */
 export function startFilmExport(userId: string, d: FilmData): FilmExport | { error: string } {

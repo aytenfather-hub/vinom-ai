@@ -30,7 +30,7 @@ export function useCreateFilm() {
   const qc = useQueryClient();
   const locale = useLocale();
   return useMutation({
-    mutationFn: (b: { name?: string; starter?: boolean }) => api<{ project: FilmProject }>('/api/film/projects', { body: { ...b, locale } }).then((r) => r.project),
+    mutationFn: (b: { name?: string; starter?: boolean; storyboard?: { idea: string; length: number; style: string; aspect: string; characterId?: string | null } }) => api<{ project: FilmProject }>('/api/film/projects', { body: { ...b, locale } }).then((r) => r.project),
     onSuccess: (p) => { qc.setQueryData(fk.one(p.id), p); qc.invalidateQueries({ queryKey: fk.list }); qc.invalidateQueries({ queryKey: ['projects'] }); },
   });
 }

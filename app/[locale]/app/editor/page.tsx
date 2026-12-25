@@ -9,12 +9,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** /app/editor — video editor (flag `studio.video_editor`; "coming soon" while off). */
-export default async function EditorPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ asset?: string | string[] }> }) {
+export default async function EditorPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ asset?: string | string[]; from?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const raw = (await searchParams).asset;
+  const sp = await searchParams;
+  const raw = sp.asset;
   const id = Array.isArray(raw) ? raw[0] : raw;
   // ?asset=<id> — open one of your library videos ("Use in…"); the id is only looked up through your own library API
   const assetId = id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : undefined;
-  return <VideoEditor key={assetId ?? ''} assetId={assetId} />;
+  // ?from=film — Film Studio handed its finished shots over (sessionStorage, this tab only)
+  const fromFilm = sp.from === 'film';
+  return <VideoEditor key={assetId ?? (fromFilm ? 'film' : '')} assetId={assetId} fromFilm={fromFilm} />;
 }

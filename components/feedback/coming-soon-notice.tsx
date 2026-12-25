@@ -23,7 +23,11 @@ export function ComingSoonNotice() {
   const [soon, setSoon] = React.useState(false);
   React.useEffect(() => {
     setSoon(check());
-    return cache.subscribe(() => setSoon(check()));
+    // the cache notifies while other components render (a query observer is made): update after that render,
+    // not inside it (React: "Cannot update a component while rendering a different component")
+    let live = true;
+    const off = cache.subscribe(() => queueMicrotask(() => { if (live) setSoon(check()); }));
+    return () => { live = false; off(); };
   }, [cache, check]);
   const pathname = usePathname();
   const editSlug = pathname.match(/^\/app\/edit\/([a-z-]+)/)?.[1];
