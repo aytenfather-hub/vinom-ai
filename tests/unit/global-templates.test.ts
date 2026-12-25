@@ -20,10 +20,11 @@ describe('global templates (Apps)', () => {
         expect(j, a.slug).toBeTruthy();
         const m = getModel(j!.model)!;
         expect(m, `${a.slug} → ${j!.model}`).toBeTruthy();
+        const params = j!.params as Record<string, unknown> & { duration?: number; resolution?: string; aspectRatio?: string };
         if (j!.tool === 'video.create') {
-          expect(m.durations).toContain(j!.params.duration);
-          expect(m.resolutions).toContain(j!.params.resolution);
-          expect(m.aspectRatios).toContain(j!.params.aspectRatio);
+          expect(m.durations).toContain(params.duration);
+          expect(m.resolutions).toContain(params.resolution);
+          expect(m.aspectRatios).toContain(params.aspectRatio);
         }
         expect(quote(j!.tool, j!.params, CTX).total, a.slug).toBeGreaterThan(0);
         expect(j!.prompt.length).toBeGreaterThan(40);
