@@ -31,6 +31,42 @@ export async function pausedProviders(): Promise<Set<ProviderId>> {
   return new Set(PROVIDER_IDS.filter((_, i) => on[i]));
 }
 
+/**
+ * Automatic maintenance (flag `providers.auto_maintenance`): a provider that answered "out of credit" stays
+ * blocked for AUTO_MAINTENANCE_MS after its last such answer, not only for the 30-minute cooldown. Without
+ * this, every 30 minutes one customer pressed Generate, waited, and got a refund. Its models show
+ * "under maintenance · back soon". It ends by itself (one try after 6 h), when a job on it succeeds, or when the
+ * admin presses "Resume now" after a top-up (that clears the empty state). Pure part, tested.
+ */
+export const AUTO_MAINTENANCE_MS = 6 * 3600_000;
+export interface ProviderState { id: ProviderId; enabled: boolean; unavailable_until: string | null; last_error: string | null; config: { balance?: Balance } | null }
+export function outOfCreditProviders(rows: ProviderState[], now: number): Set<ProviderId> {
+  const out = new Set<ProviderId>();
+  for (const p of rows) {
+    if (!p.enabled) continue;
+    const cooling = !!p.unavailable_until && Date.parse(p.unavailable_until) > now;
+    const b = p.config?.balance;
+    const recentEmpty = b?.state === 'empty' && now - Date.parse(b.checkedAt ?? b.since ?? '') < AUTO_MAINTENANCE_MS;
+    if ((cooling && /^no_balance/.test(p.last_error ?? '')) || recentEmpty) out.add(p.id);
+  }
+  return out;
+}
+
+/** Providers taken out right now: the owner's pause switches + (flag on) those out of credit. Cached 10 s. */
+export async function blockedProviders(): Promise<Set<ProviderId>> {
+  const c = gh.__vinomBlocked;
+  if (c && Date.now() - c.at < 10_000) return c.set;
+  const [paused, auto] = await Promise.all([pausedProviders(), featureOn('providers.auto_maintenance').catch(() => false)]);
+  const set = new Set(paused);
+  if (auto) {
+    const { data } = await createServiceClient().from('providers').select('id, enabled, unavailable_until, last_error, config');
+    for (const id of outOfCreditProviders((data ?? []) as unknown as ProviderState[], Date.now())) set.add(id);
+  }
+  gh.__vinomBlocked = { at: Date.now(), set };
+  return set;
+}
+export function forgetBlockedProviders() { gh.__vinomBlocked = undefined; }
+
 /** Customer messages (Arabic in lib/api/server-messages.ts). No charge was made / the credits came back. */
 export const MAINTENANCE_MESSAGE = 'This model is under maintenance and will be back soon. No credits were used.';
 export const MAINTENANCE_REFUND_MESSAGE = 'This model is under maintenance and will be back soon. Your credits were refunded.';
@@ -191,7 +227,7 @@ export async function noRouteReason(model: string): Promise<'maintenance' | 'bus
   const sb = createServiceClient();
   const [{ data }, paused] = await Promise.all([
     sb.from('model_routes').select('provider_id, providers!inner(enabled, unavailable_until, last_error, config)').eq('model_slug', model).eq('enabled', true),
-    pausedProviders(),
+    blockedProviders(),
   ]);
   const now = Date.now();
   const routes = (data ?? []) as unknown as { provider_id: ProviderId; providers: { enabled: boolean; unavailable_until: string | null; last_error: string | null; config: { balance?: Balance } | null } }[];
@@ -218,9 +254,9 @@ export function modelsOnlyOn(routes: { model: string; provider: ProviderId }[], 
   return out;
 }
 
-const gh = globalThis as unknown as { __vinomMaint?: { at: number; key: string; set: Set<string> } };
+const gh = globalThis as unknown as { __vinomMaint?: { at: number; key: string; set: Set<string> }; __vinomBlocked?: { at: number; set: Set<ProviderId> } };
 export async function maintenanceModels(): Promise<Set<string>> {
-  const paused = await pausedProviders();
+  const paused = await blockedProviders();
   if (!paused.size) return new Set();
   const key = [...paused].sort().join(',');
   const c = gh.__vinomMaint;

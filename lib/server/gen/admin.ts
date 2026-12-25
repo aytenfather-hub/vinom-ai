@@ -167,9 +167,15 @@ export async function patchModel(actor: Actor, slug: string, patch: ModelPatch, 
 /** Clears a provider's cooldown (after a top-up or a fixed key). */
 export async function clearProviderCooldown(actor: Actor, id: string) {
   const sb = createServiceClient();
-  const { data, error } = await sb.from('providers').update({ unavailable_until: null }).eq('id', id).select('id').maybeSingle();
+  const { data: cur } = await sb.from('providers').select('config').eq('id', id).maybeSingle();
+  // "Resume now" after a top-up also forgets the "out of credit" state, so automatic maintenance ends at once
+  const config = { ...((cur?.config as Record<string, unknown> | null) ?? {}) };
+  const bal = config.balance as { state?: string } | undefined;
+  if (bal?.state === 'empty') config.balance = { ...bal, state: 'unknown', since: new Date().toISOString() };
+  const { data, error } = await sb.from('providers').update({ unavailable_until: null, config: config as never }).eq('id', id).select('id').maybeSingle();
   if (error) throw error;
   if (!data) return false;
+  (await import('./provider-health')).forgetBlockedProviders();
   await auditReal(actor, 'provider.cooldown_clear', 'provider', id, {});
   return true;
 }

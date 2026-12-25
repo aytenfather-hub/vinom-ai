@@ -2,12 +2,13 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, ImageOff, ImagePlus, Loader2, Plus, X, AlertCircle } from 'lucide-react';
+import { CheckCircle2, ImageOff, ImagePlus, Loader2, Pause, Play, Plus, X, AlertCircle, Music } from 'lucide-react';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu';
 import { PillTabs } from '@/components/ui/tabs';
 import { useAssets, useUploadAsset } from '@/lib/api/hooks';
-import { cn } from '@/lib/utils';
+import { cn, fmtDuration } from '@/lib/utils';
+import { StillThumb } from '@/components/ui/still-thumb';
 import type { Asset, MediaKind } from '@/lib/types';
 import { useAppealAction } from '@/components/feedback/appeal-action';
 
@@ -20,7 +21,8 @@ export const assetRef = (a: Asset): RefItem => ({ id: a.id, assetId: a.id, url: 
 export const inputUrl = (r: RefItem) => (r.assetId ? `asset:${r.assetId}` : r.url.startsWith('data:') ? `asset:${r.id}` : r.url);
 
 /**
- * Upload media popover: tabs "Uploads" / "Image generations" with a "Check eligibility" action on each item.
+ * Upload media popover: tabs "Uploads" / "Image generations" (video / audio generations for those kinds) with a
+ * "Check eligibility" action on each picture or video. Audio is a list: name, length, play, use.
  * Eligibility (demo): images ≥ 300px on the short side; videos 1–10 s.
  */
 export function MediaPickerPopover({ kind = 'image', onPick, children, align = 'start' }: { kind?: MediaKind; onPick: (r: RefItem) => void; children: React.ReactNode; align?: 'start' | 'end' | 'center' }) {
@@ -55,11 +57,17 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align={align} className="w-[min(92vw,380px)] p-3">
-        <PillTabs value={tab} onChange={setTab} items={[{ value: 'uploads', label: t('uploads') }, { value: 'generations', label: kind === 'video' ? t('videoGenerations') : t('imageGenerations') }]} />
+        <PillTabs value={tab} onChange={setTab} items={[{ value: 'uploads', label: t('uploads') }, { value: 'generations', label: kind === 'video' ? t('videoGenerations') : kind === 'audio' ? t('audioGenerations') : t('imageGenerations') }]} />
         <button type="button" onClick={() => inputRef.current?.click()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-line t-label text-text-muted hover:bg-surface-2 hover:text-text">
           {upload.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{t('uploadNew')}
         </button>
         <input ref={inputRef} type="file" hidden accept={kind === 'video' ? 'video/*' : kind === 'audio' ? 'audio/*' : 'image/*'} onChange={(e) => onFile(e.target.files?.[0])} />
+        {kind === 'audio' ? (
+          <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto" data-testid="audio-pick-list">
+            {items.length === 0 && <li className="py-6 text-center t-caption text-text-muted">{t('noMedia')}</li>}
+            {items.map((r) => <AudioRow key={r.id} r={r} onUse={() => { onPick(r); setOpen(false); }} />)}
+          </ul>
+        ) : (
         <div className="mt-3 grid max-h-72 grid-cols-3 gap-2 overflow-y-auto">
           {items.length === 0 && <p className="col-span-3 py-6 text-center t-caption text-text-muted">{t('noMedia')}</p>}
           {items.map((r) => {
@@ -67,7 +75,7 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
             return (
               <div key={r.id} className="group relative aspect-square overflow-hidden rounded-sm bg-surface-2">
                 <button type="button" onClick={() => { onPick(r); setOpen(false); }} className="size-full" aria-label={t('useThis')}>
-                  {r.kind === 'video' ? <video src={r.url} poster={r.thumbUrl} muted className="size-full object-cover" /> : <img src={r.thumbUrl ?? r.url} alt="" className="size-full object-cover" />}
+                  <StillThumb kind={r.kind === 'video' ? 'video' : 'image'} url={r.url} thumbUrl={r.thumbUrl} className="size-full" />
                 </button>
                 <button type="button" onClick={() => check(r)} className="absolute inset-x-1 bottom-1 flex h-6 items-center justify-center gap-1 rounded-[6px] bg-scrim text-[10px] font-semibold text-bone backdrop-blur">
                   {c === 'checking' ? <Loader2 className="size-3 animate-spin" /> : c === true ? <><CheckCircle2 className="size-3 text-success" />{t('eligible')}</> : c === false ? <><AlertCircle className="size-3 text-danger" />{t('notEligible')}</> : t('checkEligibility')}
@@ -76,8 +84,39 @@ export function MediaPickerPopover({ kind = 'image', onPick, children, align = '
             );
           })}
         </div>
+        )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** One sound in the picker: play / pause (one at a time), its name and length, and "Use". */
+function AudioRow({ r, onUse }: { r: RefItem; onUse: () => void }) {
+  const t = useTranslations('studio');
+  const ref = React.useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = React.useState(false);
+  const [dur, setDur] = React.useState<number | undefined>(r.durationSec);
+  const [failed, setFailed] = React.useState(false);
+  const toggle = () => {
+    const a = ref.current; if (!a) return;
+    if (!a.paused) { a.pause(); return; }
+    document.querySelectorAll<HTMLAudioElement>('audio[data-pick-audio]').forEach((x) => { if (x !== a) x.pause(); });
+    void a.play().catch(() => setFailed(true));
+  };
+  return (
+    <li className="flex items-center gap-2 rounded-md border border-line bg-surface-2 p-1.5" data-testid="audio-pick">
+      <audio ref={ref} src={r.url} preload="metadata" data-pick-audio onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+        onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d) && d > 0) setDur(d); }} onError={() => setFailed(true)} />
+      <button type="button" onClick={toggle} disabled={failed} className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-3 text-text hover:brightness-110 disabled:opacity-40"
+        aria-label={playing ? t('audioPause') : t('audioPlay')} data-testid="audio-pick-play">
+        {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 truncate t-label text-text" dir="auto"><Music className="size-3.5 shrink-0 text-text-muted" /><span className="truncate">{r.name || t('source.untitled')}</span></div>
+        <div className="t-caption font-mono text-text-muted" dir="ltr">{failed ? t('audioUnplayable') : dur ? fmtDuration(dur) : '—'}</div>
+      </div>
+      <button type="button" onClick={onUse} className="h-11 shrink-0 rounded-md bg-text px-3 t-label text-ink hover:brightness-110" data-testid="audio-pick-use">{t('useThis')}</button>
+    </li>
   );
 }
 

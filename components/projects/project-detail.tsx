@@ -1,4 +1,5 @@
 'use client';
+import { StillThumb } from '@/components/ui/still-thumb';
 import { DemoOnly, useIsDemo } from '@/components/providers/demo-only';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -264,7 +265,7 @@ function AddDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenCha
                   <li key={g.id}>
                     <button type="button" disabled={inProject} onClick={() => toggle(g.id)} aria-pressed={on} title={g.prompt}
                       className={cn('relative block w-full overflow-hidden rounded-md border-2 disabled:opacity-40', on ? 'border-ultra' : 'border-transparent')} data-testid="add-pick">
-                      {o.kind === 'audio' ? <span className="grid aspect-square place-items-center bg-surface-2 t-caption text-text-muted">♪</span> : <img src={o.thumbUrl ?? o.url} alt="" className="aspect-square w-full object-cover" loading="lazy" />}
+                      {o.kind === 'audio' ? <span className="grid aspect-square place-items-center bg-surface-2 t-caption text-text-muted">♪</span> : <StillThumb kind={o.kind} url={o.url} thumbUrl={o.thumbUrl} className="aspect-square w-full" />}
                       {on ? <span className="absolute start-1.5 top-1.5 grid size-6 place-items-center rounded-sm bg-ultra text-ink"><Check className="size-4" strokeWidth={3} /></span> : null}
                       {inProject ? <span className="absolute inset-x-1 bottom-1 rounded-sm bg-scrim px-1 py-0.5 text-center text-[10px] text-bone">{t('add.inProject')}</span> : null}
                     </button>

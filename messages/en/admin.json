@@ -490,6 +490,7 @@
       "calls": "{n} calls · {usd}",
       "lastError": "Last error",
       "clear": "Resume now",
+      "autoMaint": "Its models show “under maintenance” to customers until you top up and press “Resume now” (or after 6 hours, one try). No customer is charged.",
       "eleven": {
         "title": "ElevenLabs credits this month",
         "used": "ElevenLabs credits {used} of {limit}",

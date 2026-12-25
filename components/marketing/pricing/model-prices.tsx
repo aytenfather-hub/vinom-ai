@@ -2,28 +2,10 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Credits } from '@/components/ui/spark';
 import { models, type ModelDef } from '@/lib/catalog/models';
-import { quote } from '@/config/pricing';
 import type { LiveCatalog } from '@/lib/server/gen/catalog';
 import { liveSoon, liveHidden } from '@/lib/server/model-pages';
-import { typicalVideoRun } from '@/lib/catalog/price-examples';
+import { typical } from '@/lib/catalog/plan-estimate';
 import { l10n } from '@/lib/utils';
-
-const CTX = { planId: 'ultimate', planMaxResolution: '4K', planBoostIncluded: true } as const;
-
-/** One typical run per model, priced by the same quote() the server charges with (live price table). */
-function typical(m: ModelDef, live: LiveCatalog): { label: string; silent?: boolean; total: number } | null {
-  try {
-    if (m.kind === 'image') {
-      const res = m.resolutions.includes('1K') ? '1K' : m.resolutions[0];
-      return { label: res, total: quote('image.create', { model: m.slug, resolution: res, numImages: 1 }, CTX, live.table).total };
-    }
-    if (m.kind !== 'video' || m.slug === 'wan-animate') return null;
-    const run = typicalVideoRun(m, live.table);
-    return { label: `${run.duration}s · ${run.resolution}`, silent: run.soundMatters, total: quote('video.create', { model: m.slug, duration: run.duration, resolution: run.resolution, sound: run.sound }, CTX, live.table).total };
-  } catch {
-    return null;
-  }
-}
 
 /** Pricing page: price of a typical run for every model that is open now (flag `models.pages`). */
 export async function ModelPrices({ live }: { live: LiveCatalog }) {

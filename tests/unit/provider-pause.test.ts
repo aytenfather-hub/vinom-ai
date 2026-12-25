@@ -130,3 +130,24 @@ describe('fal balance from its billing API', () => {
     }
   });
 });
+
+describe('automatic maintenance: providers out of credit', async () => {
+  const { outOfCreditProviders, AUTO_MAINTENANCE_MS } = await import('@/lib/server/gen/provider-health');
+  const now = Date.parse('2026-12-25T04:00:00Z');
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const row = (o: Partial<Parameters<typeof outOfCreditProviders>[0][number]>) => ({ id: 'replicate' as const, enabled: true, unavailable_until: null, last_error: null, config: null, ...o });
+  it('blocks while cooling down after "out of credit"', () => {
+    expect(outOfCreditProviders([row({ unavailable_until: iso(now + 60_000), last_error: 'no_balance: Insufficient credit' })], now).has('replicate')).toBe(true);
+  });
+  it('keeps blocking after the 30-minute cooldown while the empty state is recent', () => {
+    const b = { state: 'empty' as const, source: 'job', since: iso(now - 3600_000), checkedAt: iso(now - 3600_000) };
+    expect(outOfCreditProviders([row({ unavailable_until: iso(now - 1000), last_error: 'no_balance: x', config: { balance: b } })], now).has('replicate')).toBe(true);
+  });
+  it('lets one try through after 6 hours, and never blocks a healthy, busy or switched-off provider', () => {
+    const old = { state: 'empty' as const, source: 'job', since: iso(now - AUTO_MAINTENANCE_MS - 1), checkedAt: iso(now - AUTO_MAINTENANCE_MS - 1) };
+    expect(outOfCreditProviders([row({ config: { balance: old } })], now).size).toBe(0);
+    expect(outOfCreditProviders([row({ unavailable_until: iso(now + 60_000), last_error: 'rate_limited: slow down' })], now).size).toBe(0);
+    expect(outOfCreditProviders([row({ config: { balance: { state: 'ok', source: 'job', since: iso(now), checkedAt: iso(now) } } })], now).size).toBe(0);
+    expect(outOfCreditProviders([row({ enabled: false, unavailable_until: iso(now + 60_000), last_error: 'no_balance: x' })], now).size).toBe(0);
+  });
+});

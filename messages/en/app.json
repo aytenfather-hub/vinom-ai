@@ -119,5 +119,9 @@
       }
     },
     "change": "Change in Settings"
+  },
+  "pending": {
+    "title": "Your idea is saved",
+    "open": "Open it"
   }
 }

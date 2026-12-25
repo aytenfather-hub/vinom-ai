@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ChevronDown, Dices, Lock, LockOpen } from 'lucide-react';
 import { StudioLayout, SettingGroup } from '@/components/studio/studio-layout';
 import { ModelPicker, AspectRatioPicker, OptionChips, ModelTags } from '@/components/studio/pickers';
+import { PromptBuilder } from '@/components/studio/prompt-builder';
 import { PromptBox } from '@/components/studio/prompt-box';
 import { inputUrl, ReferenceUploader, type RefItem } from '@/components/studio/reference-uploader';
 import { useStudioGenerate } from '@/components/studio/use-generate';
@@ -101,6 +102,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
       <div className="-mt-1 flex items-center justify-between gap-2 px-1"><ModelTags m={m} /></div>
 
       <PromptBox value={prompt} onChange={setPrompt} kind="image" placeholder={t('placeholder')} mentions={mentions} />
+      <PromptBuilder kind="image" value={prompt} onChange={setPrompt} />
       {!charModelOk ? <p className="-mt-1 px-1 t-caption text-warning" data-testid="character-model-hint">{t('characterModel')}</p> : null}
 
       <SettingGroup

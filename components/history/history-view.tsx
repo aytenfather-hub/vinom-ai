@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Progress, Select } from '@/components/ui/controls';
 import { Skeleton } from '@/components/ui/card';
+import { StillThumb } from '@/components/ui/still-thumb';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Credits } from '@/components/ui/spark';
 import { PageHeader } from '@/components/library/page-header';
@@ -194,7 +195,7 @@ function Thumb({ g, onOpen, size = 'size-14' }: { g: Generation; onOpen: () => v
   if (g.status === 'succeeded' && o) {
     return (
       <button type="button" onClick={onOpen} className={cn(box, 'group focus-visible:ring-2 focus-visible:ring-ultra')} aria-label={t('open')} data-testid="history-thumb">
-        {o.kind === 'audio' ? <Music className="size-5 text-text-muted" /> : <img src={o.thumbUrl ?? o.url} alt="" className="size-full object-cover" loading="lazy" />}
+        {o.kind === 'audio' ? <Music className="size-5 text-text-muted" /> : <StillThumb kind={o.kind} url={o.url} thumbUrl={o.thumbUrl} className="size-full" />}
         {g.outputs.length > 1 ? <span className="absolute bottom-0.5 end-0.5 rounded-[4px] bg-scrim px-1 font-mono text-[10px] text-bone">{g.outputs.length}</span> : null}
       </button>
     );

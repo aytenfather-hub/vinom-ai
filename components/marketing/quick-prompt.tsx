@@ -6,10 +6,15 @@ import { useRouter } from '@/i18n/navigation';
 import { PillTabs } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { savePending, studioHref } from '@/lib/pending-prompt';
 
 type Kind = 'image' | 'video';
 
-/** Hero quick prompt: Image / Video tabs → opens the matching studio with the prompt prefilled. */
+/**
+ * Hero quick prompt: Image / Video tabs → opens the matching studio with the prompt prefilled. Works before
+ * signup: the idea is saved in this browser, a visitor without an account is sent to sign up (proxy.ts,
+ * `from=home`) and comes back to the same studio with the same text (PendingPromptRestore).
+ */
 export function QuickPrompt({ className }: { className?: string }) {
   const t = useTranslations('home.prompt');
   const router = useRouter();
@@ -21,7 +26,9 @@ export function QuickPrompt({ className }: { className?: string }) {
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const q = prompt.trim();
-    router.push(q ? `/app/${kind}?prompt=${encodeURIComponent(q)}` : `/app/${kind}`);
+    if (!q) { ref.current?.focus(); return; }
+    savePending(kind, q);
+    router.push(studioHref({ kind, prompt: q }));
   };
 
   return (

@@ -39,7 +39,7 @@ function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 
 /** Plan cards with the monthly/yearly toggle. Signed-out → /signup?plan=…; signed-in → mock subscribe + toast. */
 /** `serverOpen`: the `payments.live` switch as the page's server saw it (so the first HTML already tells the truth) */
-export function PlanCards({ serverOpen }: { serverOpen?: boolean } = {}) {
+export function PlanCards({ serverOpen, estimate }: { serverOpen?: boolean; estimate?: { image?: { name: string; label: string; total: number }; video?: { name: string; label: string; total: number } } } = {}) {
   const t = useTranslations('pricing');
   const locale = useLocale();
   const { data: me } = useMe();
@@ -105,6 +105,16 @@ export function PlanCards({ serverOpen }: { serverOpen?: boolean } = {}) {
                 ) : (
                   <span className="inline-flex items-center gap-1.5"><Credits value={p.trialCredits ?? p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
                 )}
+                {estimate && (estimate.video || estimate.image) ? (() => {
+                  const credits = p.monthlyCredits || p.trialCredits || p.dailyFreeCredits || 0;
+                  const v = estimate.video ? Math.floor(credits / estimate.video.total) : 0;
+                  const i = estimate.image ? Math.floor(credits / estimate.image.total) : 0;
+                  return credits > 0 && (v > 0 || i > 0) ? (
+                    <p className="mt-1 t-caption text-text-muted" data-testid={`plan-estimate-${p.id}`}>
+                      {t('estimate', { videos: fmtNumber(v, locale), images: fmtNumber(i, locale), v, i })}
+                    </p>
+                  ) : null;
+                })() : null}
               </div>
               <ul className="flex flex-col gap-2 t-caption text-text">
                 <Feature ok>{t('feat.concurrency', { n: p.concurrency })}</Feature>
@@ -145,6 +155,14 @@ export function PlanCards({ serverOpen }: { serverOpen?: boolean } = {}) {
             </div>
           );
         })}
+      </div>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <p className="inline-flex items-center gap-1.5 t-label text-text" data-testid="failed-free"><Check className="size-4 text-success" aria-hidden />{t('failedFree')}</p>
+        {estimate && (estimate.video || estimate.image) ? (
+          <p className="max-w-2xl t-caption text-text-muted" data-testid="estimate-note">
+            {t('estimateNote', { video: estimate.video ? `${estimate.video.name} (${estimate.video.label})` : '—', image: estimate.image ? `${estimate.image.name} (${estimate.image.label})` : '—' })}
+          </p>
+        ) : null}
       </div>
       {demo && <p className="t-caption text-text-muted">{t('mockNotice')}</p>}
       {live ? <ProviderLine className="text-center" /> : <PaymentsClosedNote className="text-center" />}

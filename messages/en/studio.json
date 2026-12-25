@@ -58,6 +58,10 @@
   "uploads": "Uploads",
   "videoGenerations": "Video generations",
   "imageGenerations": "Image generations",
+  "audioGenerations": "Audio generations",
+  "audioPlay": "Play",
+  "audioPause": "Pause",
+  "audioUnplayable": "Can’t play here",
   "uploadNew": "Upload new",
   "noMedia": "Nothing here yet",
   "useThis": "Use this",
@@ -197,5 +201,97 @@
     "startImage": "Start image (optional)",
     "sound": "Sound",
     "failed": "Failed — credits returned"
+  },
+  "builder": {
+    "title": "Build your prompt",
+    "hint": "Tap an idea to add it to your prompt, tap again to take it out. The prompt stays yours to edit.",
+    "groups": {
+      "subject": "Who",
+      "motion": "Motion",
+      "place": "Where",
+      "camera": "Camera",
+      "light": "Light"
+    },
+    "video": {
+      "subject": [
+        "a smiling young woman",
+        "a man in a sharp suit",
+        "a laughing child",
+        "a cute cat",
+        "an Arabian horse",
+        "a sports car",
+        "a product on a table",
+        "an astronaut"
+      ],
+      "motion": [
+        "walks toward the camera",
+        "runs fast",
+        "turns slowly",
+        "dances with joy",
+        "slow motion",
+        "hair moving in the wind",
+        "fabric flowing",
+        "jumps in the air"
+      ],
+      "place": [
+        "on a city street at night",
+        "in a desert at sunset",
+        "on a calm beach",
+        "in a snowy forest",
+        "in a studio with a white background",
+        "in a cozy café",
+        "on a rooftop",
+        "in outer space"
+      ],
+      "camera": [
+        "close-up",
+        "wide shot",
+        "slow push-in",
+        "camera orbits around the subject",
+        "aerial drone shot",
+        "tracking shot",
+        "cinematic shot",
+        "low angle"
+      ]
+    },
+    "image": {
+      "subject": [
+        "a smiling young woman",
+        "a man in a sharp suit",
+        "a laughing child",
+        "a cute cat",
+        "an Arabian horse",
+        "a sports car",
+        "a product on a table",
+        "a delicious dish"
+      ],
+      "place": [
+        "on a city street at night",
+        "in a desert at sunset",
+        "on a calm beach",
+        "in a snowy forest",
+        "in a studio with a white background",
+        "in a cozy café",
+        "in a busy market",
+        "in outer space"
+      ],
+      "light": [
+        "golden hour light",
+        "soft studio lighting",
+        "neon lights",
+        "morning sunlight",
+        "dramatic lighting",
+        "warm candlelight"
+      ],
+      "camera": [
+        "face close-up",
+        "full-body shot",
+        "top-down view",
+        "low angle",
+        "blurred background",
+        "professional, high detail"
+      ]
+    },
+    "open": "Build"
   }
 }
