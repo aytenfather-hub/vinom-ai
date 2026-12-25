@@ -35,7 +35,9 @@ async function runFrequent(job: FrequentJob): Promise<unknown> {
     ]);
     const [checked, quota] = await Promise.all([sweepActive(50), refreshElevenQuota()]);
     const ads = await advanceActiveAds(20);
-    return { checked, ads, elevenlabs: quota ? { pct: quota.pct, remaining: quota.remaining } : null };
+    // older videos without a cover image: a few per run, newest first (never fails the sweep)
+    const posters = await (await import('@/lib/server/gen/poster')).backfillPosters(5).catch((e) => { console.error('[site-jobs] posters', (e as Error).message?.slice(0, 160)); return -1; });
+    return { checked, ads, posters, elevenlabs: quota ? { pct: quota.pct, remaining: quota.remaining } : null };
   }
   return (await import('@/lib/server/email/admin-alerts')).emailAdminAlerts();
 }

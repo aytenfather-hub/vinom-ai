@@ -25,6 +25,7 @@ import { getObject, putObject, removeObjects, signObject } from '@/lib/server/st
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
 import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from './safety';
+import { makePoster, postersOn } from './poster';
 import { fitToFrame, outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
@@ -75,15 +76,15 @@ const webhookBase = () => {
 };
 
 // ---------------------------------------------------------------- row → API shape
-type StoredOutput = { id?: string; kind: MediaKind; path: string; mime?: string; width?: number; height?: number; durationSec?: number };
+type StoredOutput = { id?: string; kind: MediaKind; path: string; thumbPath?: string; mime?: string; width?: number; height?: number; durationSec?: number };
 
 export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
-  const paths = rows.flatMap((r) => ((r.outputs as StoredOutput[] | null) ?? []).map((o) => o.path));
+  const paths = rows.flatMap((r) => ((r.outputs as StoredOutput[] | null) ?? []).flatMap((o) => (o?.thumbPath ? [o.path, o.thumbPath] : [o?.path])));
   const signed = await signPaths(GEN_BUCKET, paths);
   return rows.map((r) => {
     const outs = ((r.outputs as StoredOutput[] | null) ?? []).filter((o) => o && o.path);
     const outputs: MediaOutput[] = outs
-      .map((o, i) => ({ id: o.id ?? `${r.id}-${i}`, kind: o.kind, url: signed.get(o.path) ?? '', thumbUrl: o.kind === 'image' ? signed.get(o.path) : undefined, width: o.width, height: o.height, durationSec: o.durationSec }))
+      .map((o, i) => ({ id: o.id ?? `${r.id}-${i}`, kind: o.kind, url: signed.get(o.path) ?? '', thumbUrl: o.kind === 'image' ? signed.get(o.path) : o.thumbPath ? signed.get(o.thumbPath) : undefined, width: o.width, height: o.height, durationSec: o.durationSec }))
       .filter((o) => o.url);
     return {
       id: r.id,
@@ -734,7 +735,13 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
     await finishFailed(genId, 'The result could not be saved. Your credits were refunded.');
     return;
   }
-  const outputs = stored.map((a, i) => ({ id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec }));
+  // video posters: made once now, so History shows a picture at once and never a black box while the clip loads
+  const posters = stored.some((a) => a.kind === 'video') && (await postersOn());
+  const thumbs = await Promise.all(stored.map((a, i) => (posters && a.kind === 'video' ? makePoster(a.path, files[i]) : Promise.resolve(null))));
+  const outputs = stored.map((a, i) => ({
+    id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec,
+    ...(posters && a.kind === 'video' ? (thumbs[i] ? { thumbPath: thumbs[i] } : { posterTried: true }) : {}),
+  }));
   // reviewer re-run: the row's real cost is both provider runs; the second was already booked against the cap
   const { data: fin } = await sb.from('generations').select('params, provider_id, spend_usd').eq('id', genId).maybeSingle();
   const rv = keptOf(fin?.params);

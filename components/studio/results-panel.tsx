@@ -83,7 +83,7 @@ export function ResultsPanel({ filters, actions, how, communityKind, onRerun, em
 
       <div className="mt-4 min-h-0 flex-1">
         {tab === 'history' && (
-          q.isLoading ? <ResultsSkeleton /> :
+          q.isLoading ? <ResultsSkeleton zoom={zoom} ratio={skeletonRatio(communityKind)} /> :
           items.length === 0 ? (
             <div className="space-y-6">
               <EmptyState title={emptyTitle ?? t('emptyTitle')} description={t('emptyBody')} />
@@ -101,8 +101,21 @@ export function ResultsPanel({ filters, actions, how, communityKind, onRerun, em
   );
 }
 
-function ResultsSkeleton() {
-  return <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-md" />)}</div>;
+/** Card shape while the first page loads: videos and audio are wide, images square. */
+const skeletonRatio = (kind?: 'image' | 'video' | 'audio') => (kind === 'video' || kind === 'audio' ? '16 / 9' : '1 / 1');
+
+/** Placeholders with the same columns, card shape and caption line as the real grid, so nothing jumps when it loads. */
+function ResultsSkeleton({ zoom = 3, ratio = '1 / 1' }: { zoom?: number; ratio?: string }) {
+  return (
+    <div className={cn('grid gap-3', colsClass[zoom] ?? colsClass[3])} data-testid="results-skeleton" aria-hidden>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i}>
+          <Skeleton className="w-full rounded-md" style={{ aspectRatio: ratio }} />
+          <Skeleton className="mt-1.5 h-4 w-2/3 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 const colsClass: Record<number, string> = {
@@ -125,7 +138,10 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
   items: Generation[]; view: 'grid' | 'list'; zoom: number; actions: ResultAction[]; onRerun?: (g: Generation) => void; ratioOf?: (g: Generation) => string;
 }) {
   const locale = useLocale();
-  const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
+  const [animate] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
+  const box = React.useRef<HTMLDivElement | null>(null);
+  const parent = React.useCallback((el: HTMLDivElement | null) => { box.current = el; animate(el); }, [animate]);
+  useKeepScrollPlace(box, items);
   const [open, setOpen] = React.useState<{ g: Generation; i: number } | null>(null);
   const onOpen = React.useCallback((g: Generation, i: number) => setOpen({ g, i }), []);
 
@@ -140,7 +156,7 @@ export function HistoryList({ items, view, zoom, actions, onRerun, ratioOf = def
       ) : (
         <div ref={parent} className="flex flex-col gap-4" data-testid="results-list">
           {items.map((g) => (
-            <article key={g.id} className="rounded-lg border border-line bg-surface-1 p-3" data-testid="result-row" data-status={g.status}>
+            <article key={g.id} className="rounded-lg border border-line bg-surface-1 p-3" data-testid="result-row" data-status={g.status} data-gen-id={g.id}>
               <header className="mb-2 flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 t-body text-text">{g.prompt || '—'}</p>
@@ -186,10 +202,68 @@ const Tile = React.memo(function Tile({ g, index, ratio, onOpen, priority }: { g
   if (!o) return null;
   return (
     <button type="button" onClick={() => onOpen(g, index)} className="block w-full text-start" aria-label={t('actions.expand')} data-testid="result-tile">
-      <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} width={o.width} height={o.height} hasAudio={o.hasAudio} reveal={isFresh(g)} priority={priority && o.kind === 'image'} />
+      <MediaTile kind={o.kind} src={o.url} poster={o.thumbUrl} {...sizeOf(o, ratio)} hasAudio={o.hasAudio} reveal={isFresh(g)} priority={priority && o.kind === 'image'} />
     </button>
   );
 });
+
+/** The tile's box: the file's own size, else the requested ratio (a box with no size would collapse and the grid would jump). */
+export function sizeOf(o: { width?: number; height?: number }, ratio: string): { width: number; height: number } {
+  if (o.width && o.height) return { width: o.width, height: o.height };
+  const [a, b] = ratio.split(':').map(Number);
+  return a > 0 && b > 0 ? { width: a, height: b } : { width: 1, height: 1 };
+}
+
+/**
+ * A new generation is added as one card at the top. If the viewer has scrolled down, the cards they are looking
+ * at must not move: the first visible card is remembered before each change and the page (or the scrolling panel)
+ * is moved back by exactly as much as that card moved. At the very top nothing is moved, so the new card shows.
+ * (Chrome and Firefox do this by themselves with scroll anchoring; Safari does not.)
+ */
+function useKeepScrollPlace(ref: React.RefObject<HTMLDivElement | null>, items: Generation[]) {
+  const anchor = React.useRef<{ id: string; top: number } | null>(null);
+  const firstId = items[0]?.id;
+  const measure = React.useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cells = el.querySelectorAll<HTMLElement>('[data-gen-id]');
+    for (const c of cells) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom > 0) { anchor.current = { id: c.dataset.genId as string, top: r.top }; return; }
+    }
+    anchor.current = null;
+  }, [ref]);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const a = anchor.current;
+    if (el && a) {
+      const sc = scrollParent(el);
+      const scrolled = sc ? sc.scrollTop : window.scrollY;
+      const same = el.querySelector<HTMLElement>(`[data-gen-id="${CSS.escape(a.id)}"]`);
+      if (same && scrolled > 0) {
+        const delta = same.getBoundingClientRect().top - a.top;
+        if (Math.abs(delta) > 1) { if (sc) sc.scrollTop += delta; else window.scrollBy(0, delta); }
+      }
+    }
+    measure();
+  }, [firstId, ref, measure]);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target: HTMLElement | Window = scrollParent(el) ?? window;
+    const on = () => measure();
+    target.addEventListener('scroll', on, { passive: true });
+    return () => target.removeEventListener('scroll', on);
+  }, [ref, measure]);
+}
+
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
 
 function isFresh(g: Generation) {
   return !!g.finishedAt && Date.now() - new Date(g.finishedAt).getTime() < 15_000;
@@ -198,7 +272,7 @@ function isFresh(g: Generation) {
 const GridCell = React.memo(function GridCell({ g, index, ratio, actions, onRerun, onOpen, priority }: { g: Generation; index: number; ratio: string; actions: ResultAction[]; onRerun?: (g: Generation) => void; onOpen: (g: Generation, i: number) => void; priority?: boolean }) {
   const locale = useLocale();
   return (
-    <figure className="group relative" data-testid="result-cell" data-status={g.status}>
+    <figure className="group relative" data-testid="result-cell" data-status={g.status} data-gen-id={g.id}>
       <Tile g={g} index={index} ratio={ratio} onOpen={onOpen} priority={priority} />
       {g.status === 'succeeded' && (
         <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-end p-1.5 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
