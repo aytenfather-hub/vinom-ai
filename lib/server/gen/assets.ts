@@ -14,9 +14,30 @@ import { putObject, removeObjects } from '@/lib/server/storage';
  */
 type AssetRow = Database['public']['Tables']['assets']['Row'];
 
+/**
+ * A generated video's poster lives on its generation (outputs[].thumbPath, made by poster.ts): the Library and the
+ * media pickers reuse it, so they show a picture instead of a black box. No new file is made here.
+ */
+async function videoPosters(rows: AssetRow[]): Promise<Map<string, string>> {
+  const vids = rows.filter((r) => r.kind === 'video' && r.source !== 'upload' && r.generation_id);
+  const out = new Map<string, string>();
+  if (!vids.length) return out;
+  try {
+    const ids = [...new Set(vids.map((r) => r.generation_id as string))];
+    const { data } = await createServiceClient().from('generations').select('id, outputs').in('id', ids);
+    const byGen = new Map((data ?? []).map((g) => [g.id, (g.outputs as { path?: string; thumbPath?: string }[] | null) ?? []]));
+    for (const r of vids) {
+      const o = byGen.get(r.generation_id as string)?.find((x) => x?.path === r.storage_path && x.thumbPath);
+      if (o?.thumbPath) out.set(r.storage_path, o.thumbPath);
+    }
+  } catch { /* no poster: the card falls back to the video's first frame */ }
+  return out;
+}
+
 export async function toAssets(rows: AssetRow[]): Promise<Asset[]> {
+  const posters = await videoPosters(rows);
   const up = await signPaths(UPLOAD_BUCKET, rows.filter((r) => r.source === 'upload').map((r) => r.storage_path));
-  const gen = await signPaths(GEN_BUCKET, rows.filter((r) => r.source !== 'upload').map((r) => r.storage_path));
+  const gen = await signPaths(GEN_BUCKET, [...rows.filter((r) => r.source !== 'upload').map((r) => r.storage_path), ...posters.values()]);
   return rows.map((r) => {
     const url = (r.source === 'upload' ? up : gen).get(r.storage_path) ?? '';
     return {
@@ -27,7 +48,7 @@ export async function toAssets(rows: AssetRow[]): Promise<Asset[]> {
       generationId: r.generation_id ?? undefined,
       name: r.name,
       url,
-      thumbUrl: r.kind === 'image' ? url : undefined,
+      thumbUrl: r.kind === 'image' ? url : r.kind === 'video' && posters.has(r.storage_path) ? gen.get(posters.get(r.storage_path) as string) : undefined,
       width: r.width ?? undefined,
       height: r.height ?? undefined,
       durationSec: r.duration_sec ?? undefined,
