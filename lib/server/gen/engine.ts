@@ -14,7 +14,9 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE, relightEditPrompt } from './inputs';
 import { parseInputRef } from './input-ref';
-import { blockedMessage, featureOn, moderatePrompt, reviewImage, type ReviewResult } from './agents';
+import { blockedMessage, featureOn, moderatePrompt, reviewImage, translatePrompt, type ReviewResult } from './agents';
+import { needsTranslation, providerText, REVIEW_REFUND_MESSAGE, reviewOutcome } from '@/lib/catalog/prompt-language';
+import { integrations } from '@/lib/env';
 import { filmShotAsVideo, FILM_LIVE_FLAG } from '@/lib/film-shot';
 import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
@@ -95,7 +97,7 @@ export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
       model: r.model_slug ?? r.tool,
       prompt: r.prompt,
       negativePrompt: r.negative_prompt ?? undefined,
-      params: (r.params as Record<string, unknown>) ?? {},
+      params: Object.fromEntries(Object.entries((r.params as Record<string, unknown>) ?? {}).filter(([k]) => k !== '_tp')), // the English copy stays on the server
       cost: r.cost,
       status: r.status,
       progress: r.progress,
@@ -436,6 +438,7 @@ export async function startGeneration(
   // Reviewer state is server-owned: never taken from the client. `_rvt` (self-test only) makes the first check count as failed.
   delete params._rv;
   delete params._rvt;
+  delete params._tp; // the background translation is server-owned too
   if (opts.testReviewFail) params._rvt = true;
   let q;
   try {
@@ -522,6 +525,27 @@ export async function startGeneration(
   return { ok: true, generation: gen };
 }
 
+/**
+ * Flag studio.translate_prompt: an Arabic description for a picture/video model that does not read Arabic is sent in
+ * English (Claude Haiku, ~$0.00007). The customer's own words stay in the row's prompt; the English copy is kept in
+ * params._tp for the reviewer's re-run. Any problem (no key, cap, outage) → the original words, as before.
+ */
+async function translatedRequest(userId: string, req: GenRequest): Promise<GenRequest> {
+  if (!needsTranslation({ kind: req.kind, tags: getModel(req.model)?.tags, prompt: req.prompt })) return req;
+  if (!integrations().anthropic || !(await featureOn('studio.translate_prompt').catch(() => false))) return req;
+  try {
+    const english = providerText(req.prompt, await translatePrompt(userId, req.prompt, req.generationId));
+    if (english === req.prompt) return req;
+    const sb = createServiceClient();
+    const { data: g } = await sb.from('generations').select('params').eq('id', req.generationId).maybeSingle();
+    await sb.from('generations').update({ params: { ...((g?.params as Record<string, unknown> | null) ?? {}), _tp: english } as NonNullable<Json> }).eq('id', req.generationId);
+    return { ...req, prompt: english };
+  } catch (e) {
+    console.warn('[translate] kept the original words', req.generationId, (e as Error).message?.slice(0, 120));
+    return req;
+  }
+}
+
 async function runSubmission(userId: string, req: GenRequest, routes: Awaited<ReturnType<typeof routesFor>>) {
   const sb = createServiceClient();
   try {
@@ -529,6 +553,7 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
       const sfx = await sfxProviderPrompt(userId, req.prompt, req.generationId);
       req = { ...req, prompt: sfx.text, params: { ...req.params, sfxSource: sfx.source } };
     }
+    req = await translatedRequest(userId, req);
     const { route, result, attempts } = await submitWithFallback(routes, req, webhookBase());
     const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
     await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
@@ -639,9 +664,16 @@ async function reviewStep(userId: string, genId: string, first: Uint8Array): Pro
   const sharp = (await import('sharp')).default;
   const jpeg = new Uint8Array(await sharp(Buffer.from(first)).resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
   const verdict = await reviewImage(userId, genId, g.prompt, jpeg);
+  // flag reviewer.refund_on_fail: a result rejected twice is never delivered; the customer gets every credit back
+  const refundOn = await featureOn('reviewer.refund_on_fail').catch(() => false);
   if (rv.retried) {
     params._rv = { ...rv, second: verdict };
     await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
+    const failedTwice = verdict !== null && !verdict.pass;
+    if (reviewOutcome({ failed: failedTwice, retried: true, rerunnable: false, canPay: false, refundOn }) === 'refund') {
+      await refundRejected(genId);
+      return true;
+    }
     return false;
   }
   const forced = params._rvt === true;
@@ -657,6 +689,12 @@ async function reviewStep(userId: string, genId: string, first: Uint8Array): Pro
   const extraUsd = Number(g.spend_usd) || 0;
   const provider = g.provider_id ?? 'replicate';
   const { data: room } = await sb.rpc('reserve_spend', { p_provider: provider, p_usd: extraUsd });
+  if (room !== true && reviewOutcome({ failed, retried: false, rerunnable, canPay: false, refundOn }) === 'refund') {
+    params._rv = { first: verdict, retried: false, capped: true };
+    await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
+    await refundRejected(genId);
+    return true;
+  }
   if (room !== true) {
     params._rv = { first: verdict, retried: false, capped: true };
     await sb.from('generations').update({ params: params as NonNullable<Json> }).eq('id', genId);
@@ -670,7 +708,10 @@ async function reviewStep(userId: string, genId: string, first: Uint8Array): Pro
   const clean = { ...params };
   delete clean._rv;
   delete clean._rvt;
-  const req: GenRequest = { generationId: genId, tool: g.tool, model: g.model_slug!, kind: 'image', prompt: g.prompt, negativePrompt: g.negative_prompt ?? undefined, params: clean, inputs: [] };
+  delete clean._tp;
+  // the re-run sends what the first run sent: the background English translation when there was one
+  const sent = typeof params._tp === 'string' && params._tp ? params._tp : g.prompt;
+  const req: GenRequest = { generationId: genId, tool: g.tool, model: g.model_slug!, kind: 'image', prompt: sent, negativePrompt: g.negative_prompt ?? undefined, params: clean, inputs: [] };
   console.info('[reviewer] re-run', genId, verdict?.issue ?? 'forced');
   try {
     const { route, result } = await submitWithFallback(await routesFor(g.model_slug!), req, webhookBase());
@@ -679,9 +720,27 @@ async function reviewStep(userId: string, genId: string, first: Uint8Array): Pro
     return true;
   } catch (e) {
     console.warn('[reviewer] re-run submit failed', genId, (e as Error).message?.slice(0, 160));
-    await finishWithKept(genId);
+    // the first image was rejected: with reviewer.refund_on_fail it is not handed over
+    if (refundOn) await refundRejected(genId);
+    else await finishWithKept(genId);
     return true;
   }
+}
+
+/**
+ * The reviewer rejected the result and there is no good one to give: the generation fails, finish_generation releases
+ * the credit hold (full refund) and the customer reads why, in their language. The provider runs were really paid,
+ * so they stay booked on today's spend cap (same as a blocked result).
+ */
+async function refundRejected(genId: string) {
+  const sb = createServiceClient();
+  const { data: g } = await sb.from('generations').select('params, spend_usd, spend_provider, provider_id').eq('id', genId).maybeSingle();
+  const finished = await finishFailed(genId, REVIEW_REFUND_MESSAGE);
+  const usd = Number(g?.spend_usd) || 0;
+  if (finished && usd > 0) await sb.rpc('adjust_spend', { p_provider: g?.spend_provider ?? g?.provider_id ?? 'replicate', p_delta: usd }).then(undefined, () => undefined);
+  const kept = keptOf(g?.params)?.keep;
+  if (kept) await removeObjects(GEN_BUCKET, [kept.path]).then(undefined, () => undefined); // the rejected first image is not kept
+  console.info('[reviewer] rejected twice, refunded', genId);
 }
 
 type Kept = { retried?: boolean; extraUsd?: number; keep?: StoredAsset };

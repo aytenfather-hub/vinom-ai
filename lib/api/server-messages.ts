@@ -8,6 +8,7 @@ const AR: Record<string, string> = {
   'Audio is taking a short break until our voice credits renew. No credits were used.': 'الصوت متوقف مؤقتاً لحين تجديد رصيد الأصوات عندنا. ما انخصم منك شي.',
   'Audio is taking a short break until our voice credits renew. Your credits were refunded.': 'الصوت متوقف مؤقتاً لحين تجديد رصيد الأصوات عندنا. رجّعنا رصيدك.',
   'Cancel the generation first': 'ألغِ التوليد أولاً',
+  'The result did not match your description, even after a second try, so we did not deliver it. Your credits were refunded.': 'النتيجة ما طابقت وصفك حتى بعد محاولة تانية، فما سلّمناها لك. رجّعنا رصيدك.',
   'Choose a password you have not used here before': 'اختر كلمة مرور ما استخدمتها هنا قبل',
   'Choose a stronger password': 'اختر كلمة مرور أقوى',
   'Choose one video and one voice file.': 'اختر فيديو واحد وملف صوت واحد.',
