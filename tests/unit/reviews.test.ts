@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDb, resetDb } from '@/lib/server/db';
 import { DEMO_USERS } from '@/lib/server/seed';
 import { adminReviews, decideReview, myReview, promptDue, publicReviews, rewardState, submitReview } from '@/lib/server/reviews';
@@ -136,7 +136,10 @@ describe('reviews: the window after a generation', () => {
     succeeded(u, REVIEW_PROMPT_EVERY);
     expect(await promptDue(u)).toBe(false);
     succeeded(u, 1 + REVIEW_PROMPT_EVERY);
-    expect(await promptDue(u)).toBe(true);
+    // 5 more successes but the same week: not again (at most once every 7 days)
+    expect(await promptDue(u)).toBe(false);
+    vi.useFakeTimers({ now: Date.now() + 8 * 86_400_000, toFake: ['Date'] });
+    try { expect(await promptDue(u)).toBe(true); } finally { vi.useRealTimers(); }
     await submitReview(u, base);
     succeeded(u, 1 + 3 * REVIEW_PROMPT_EVERY);
     expect(await promptDue(u)).toBe(false);

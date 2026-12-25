@@ -293,5 +293,6 @@
       ]
     },
     "open": "Build"
-  }
+  },
+  "busyNote": "You have {n, plural, one {1 generation} other {# generations}} running, and your plan allows {limit, plural, one {1} other {#}} at a time. The button works again as soon as one finishes."
 }
