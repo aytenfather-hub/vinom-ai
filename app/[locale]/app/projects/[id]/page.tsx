@@ -5,6 +5,8 @@ import { getSessionUser } from '@/lib/server/session';
 import { getDb } from '@/lib/server/db';
 import { ensureLibraryDemo, projectRole } from '@/lib/server/library';
 import { ProjectDetail } from '@/components/projects/project-detail';
+import { isRealData } from '@/lib/env';
+import { projectRoleReal } from '@/lib/server/gen/projects-real';
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -12,6 +14,8 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 async function load(id: string) {
   const user = await getSessionUser();
   if (!user) return null;
+  // real site: the same members-only check as GET /api/projects/[id] (the demo store has no real projects)
+  if (isRealData()) return (await projectRoleReal(user.id, id))?.row ?? null;
   ensureLibraryDemo();
   const p = getDb().projects.get(id);
   return p && projectRole(p, user) ? p : null;
