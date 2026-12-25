@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Bomb, Clapperboard, Drama, Earth, Film, Ghost, Hand, Heart, ImageUp, Lamp, MessageSquareQuote, Package, PartyPopper, PenTool, Rotate3d, Sparkles, Timer, TreePine, ZoomIn } from 'lucide-react';
+import { Bomb, Clapperboard, Drama, Earth, Film, Ghost, Hand, Heart, ImageUp, Lamp, MessageSquareQuote, Mic, Package, PartyPopper, PenTool, Rotate3d, Sparkles, Timer, TreePine, ZoomIn } from 'lucide-react';
 import { SampleImage } from '@/components/media/sample-media';
 import { cn } from '@/lib/utils';
 import type { AppArt, MiniApp } from './catalog';
@@ -24,6 +24,8 @@ const ART: Record<AppArt, { icon: React.ElementType; bg: string }> = {
   photo: { icon: ImageUp, bg: 'linear-gradient(150deg, #e2c9a0 0%, #8a6a45 55%, #2a1e12 100%)' },
   clay: { icon: Hand, bg: 'radial-gradient(80% 80% at 50% 40%, #f2a272 0%, #b8562e 55%, #3b160a 100%)' },
   logo: { icon: Clapperboard, bg: 'radial-gradient(90% 90% at 50% 50%, #ff7a3d 0%, #3a1206 55%, #050302 100%)' },
+  // a talking portrait: no sample shows a face speaking (the earlier cover was a barista pouring coffee)
+  talk: { icon: Mic, bg: 'radial-gradient(90% 90% at 50% 35%, #ffb37a 0%, #c2410c 45%, #1f0b05 100%)' },
   comic: { icon: MessageSquareQuote, bg: 'linear-gradient(140deg, #ffe14d 0%, #ff4f6d 55%, #2a1aa8 100%)' },
 };
 

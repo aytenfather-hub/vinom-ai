@@ -33,7 +33,7 @@ export interface MiniApp {
   tags?: ('new' | 'popular')[];
 }
 
-export type AppArt = 'earth' | 'box' | 'film' | 'bullet' | 'zoom' | 'rotate' | 'boom' | 'inflate' | 'anime' | 'tree' | 'fireworks' | 'heart' | 'pumpkin' | 'dragon' | 'sketch' | 'photo' | 'clay' | 'logo' | 'comic';
+export type AppArt = 'earth' | 'box' | 'film' | 'bullet' | 'zoom' | 'rotate' | 'boom' | 'inflate' | 'anime' | 'tree' | 'fireworks' | 'heart' | 'pumpkin' | 'dragon' | 'sketch' | 'photo' | 'clay' | 'logo' | 'comic' | 'talk';
 
 const img = (i: number) => sampleImages[i - 1].file;
 const vid = (i: number) => sampleVideos[i - 1].poster;
@@ -68,7 +68,7 @@ export const miniApps: MiniApp[] = [
   },
   {
     slug: 'talking-portrait', name: L('Talking Portrait', 'صورة ناطقة'), tagline: L('Make a portrait speak your line, with natural lip sync.', 'اجعل الصورة تنطق جملتك بمزامنة شفاه طبيعية.'),
-    category: 'video', input: 'image+text', textRequired: true, kind: 'video', cover: vid(2), ratio: '9:16', tags: ['new'],
+    category: 'video', input: 'image+text', textRequired: true, kind: 'video', art: 'talk', ratio: '9:16', tags: ['new'],
     textLabel: L('What should they say?', 'ماذا تقول الصورة؟'), textPlaceholder: L('e.g. Welcome to our new store!', 'مثال: أهلاً بكم في متجرنا الجديد!'),
     styles: [L('Warm', 'دافئ'), L('Excited', 'متحمّس'), L('Calm', 'هادئ')],
   },
