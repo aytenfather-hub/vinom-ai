@@ -1,13 +1,17 @@
 {
   "meta": {
     "title": "AI image, video and sound studio",
-    "description": "VINOM turns one idea into images, video and sound. Arabic-first, with the credit cost shown before you press Generate."
+    "description": "VINOM turns one idea into images, video and sound. Arabic-first, with the credit cost shown before you press Generate.",
+    "titleGlobal": "One global platform for the newest AI, fully in Arabic too",
+    "descriptionGlobal": "VINOM is one global platform with {models} of the leading image, video and sound models in one place, in English and fully in Arabic. Write your idea in either language and see the cost in credits before you generate."
   },
   "hero": {
     "eyebrow": "Images · Video · Sound",
     "title": "Make it move",
     "subtitle": "Turn one idea into images, video and sound. Pick a model, see the cost in credits, then press Generate.",
-    "trust": "{n} free trial credits · No card needed"
+    "trust": "{n} free trial credits · No card needed",
+    "eyebrowGlobal": "One global platform · The newest AI · Fully in Arabic too",
+    "subtitleGlobal": "{models} of the world’s leading image, video and sound models in one place. Fully in English and Arabic, with Enhance to turn your idea into a strong prompt, and the cost shown before you generate."
   },
   "prompt": {
     "label": "Describe what you want to create",
