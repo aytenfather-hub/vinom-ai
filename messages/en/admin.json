@@ -478,6 +478,9 @@
     "resetToast": "Reset to catalog defaults",
     "footnote": "Server quotes honour these overrides. Disabled models are rejected by the API.",
     "health": {
+      "pausedSwitch": "Paused by you ({flag}): its models show “under maintenance”",
+      "balanceUnread": "Balance not readable",
+      "balance": {"ok": "Balance OK", "low": "Balance low: top it up soon", "empty": "Balance ran out: its jobs fail until it is topped up", "unknown": "Balance unknown"},
       "title": "Providers and spend today",
       "spend": "Spent today {spent} of {cap} cap",
       "spendHint": "Alert at {pct}%. At 100% new generations stop until midnight UTC or until you raise the cap.",

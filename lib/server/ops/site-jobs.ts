@@ -38,7 +38,9 @@ async function runFrequent(job: FrequentJob): Promise<unknown> {
     // older videos without a cover image: a few per run, newest first (never fails the sweep)
     const posters = await (await import('@/lib/server/gen/poster')).backfillPosters(5).catch((e) => { console.error('[site-jobs] posters', (e as Error).message?.slice(0, 160)); return -1; });
     const rescan = await (await import('@/lib/server/gen/safety-rescan')).rescanMissed(3).catch((e) => { console.warn('[site-jobs] safety rescan', (e as Error).message); return null; });
-    return { checked, ads, posters, rescan, elevenlabs: quota ? { pct: quota.pct, remaining: quota.remaining } : null };
+    // fal's balance from its billing API (flag providers.balance_guard; at most every 30 min; never fails the sweep)
+    const fal = await (await import('@/lib/server/gen/provider-health')).checkFalBalance().catch((e) => `error: ${(e as Error).message?.slice(0, 120)}`);
+    return { checked, ads, posters, rescan, fal, elevenlabs: quota ? { pct: quota.pct, remaining: quota.remaining } : null };
   }
   return (await import('@/lib/server/email/admin-alerts')).emailAdminAlerts();
 }

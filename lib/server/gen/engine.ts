@@ -17,6 +17,7 @@ import { parseInputRef } from './input-ref';
 import { blockedMessage, featureOn, moderatePrompt, reviewImage, type ReviewResult } from './agents';
 import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
+import { MAINTENANCE_MESSAGE, MAINTENANCE_REFUND_MESSAGE, noRouteReason } from './provider-health';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
 import * as fal from './fal';
@@ -447,7 +448,11 @@ export async function startGeneration(
   }
 
   const routes = await routesFor(model);
-  if (!routes.length) return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
+  if (!routes.length) {
+    // paused by the owner or out of provider credit → say so plainly (no charge was made)
+    if ((await noRouteReason(model).catch(() => 'busy')) === 'maintenance' && (await balanceGuardOn())) return failRes(503, 'model_maintenance', MAINTENANCE_MESSAGE);
+    return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
+  }
 
   const { data: started, error: startErr } = await sb.rpc('start_generation', {
     p_user: user.id,
@@ -531,15 +536,27 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     const err = e as ProviderError & { attempts?: unknown };
     console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
     const outOfVoiceCredits = err instanceof ProviderError && err.provider === 'elevenlabs' && err.kind === 'no_balance';
-    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err, req.tool));
+    const outOfCredit = !outOfVoiceCredits && outOfProviderCredit(err) && (await balanceGuardOn());
+    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : outOfCredit ? MAINTENANCE_REFUND_MESSAGE : userMessage(err, req.tool));
     await noteProviderError(req.generationId, err);
     if (outOfVoiceCredits) await markElevenExhausted(err.message).catch((x) => console.error('[quota] mark failed', (x as Error).message));
   }
 }
 
+/** The job failed because a provider is out of credit (on any route tried). */
+export function outOfProviderCredit(err: unknown): boolean {
+  const e = err as ProviderError & { attempts?: { kind: string }[] };
+  return (e instanceof ProviderError && e.kind === 'no_balance') || !!e?.attempts?.some((a) => a.kind === 'no_balance');
+}
+
+const balanceGuardOn = () => featureOn('providers.balance_guard').catch(() => false);
+
 /** Keep the provider's own error text (their API message, never a secret) on the row, for admins only. */
 async function noteProviderError(genId: string, err: ProviderError | Error) {
-  const detail = `${err instanceof ProviderError ? `${err.provider} ${err.kind}${err.status ? ` ${err.status}` : ''}: ` : ''}${String(err.message ?? '').slice(0, 400)}`;
+  // every route tried, so the admin sees the real cause (e.g. "replicate no_balance: Insufficient credit"), not only the last line
+  const tried = ((err as { attempts?: { provider: string; kind: string; error: string }[] }).attempts ?? []).map((a) => `${a.provider} ${a.kind}: ${a.error.slice(0, 160)}`);
+  const own = `${err instanceof ProviderError ? `${err.provider} ${err.kind}${err.status ? ` ${err.status}` : ''}: ` : ''}${String(err.message ?? '').slice(0, 400)}`;
+  const detail = tried.length ? `${own} | tried: ${tried.join(' ; ')}`.slice(0, 900) : own;
   const sb = createServiceClient();
   const { data } = await sb.from('generations').select('provider_meta').eq('id', genId).maybeSingle();
   const meta = { ...((data?.provider_meta as Record<string, unknown> | null) ?? {}), providerError: detail };

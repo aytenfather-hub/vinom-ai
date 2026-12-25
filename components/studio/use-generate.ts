@@ -4,11 +4,13 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { announceGenerationSucceeded } from '@/components/reviews/review-prompt';
 
-const KNOWN_CODES = new Set(['coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
+const KNOWN_CODES = new Set(['model_maintenance', 'coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
 import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
 import { qk, useCostPreview, useCreateGeneration, useMe, type CreateGenerationInput } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
+import { modelMaintenance, useCatalog } from '@/lib/api/catalog';
+import { EDIT_TOOL_MODEL } from '@/lib/catalog/models';
 import { patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
 import type { GenerateState } from './generate-button';
@@ -88,6 +90,10 @@ export function useStudioGenerate({
   else if (create.isPending) state = 'submitting';
   else if (!valid) state = 'invalid';
   else if (atLimit) state = 'busy';
+  // the model's provider is paused by the owner: say so on the button, never send (the server refuses it too)
+  const catalog = useCatalog();
+  const modelSlug = String(pricedAs?.params.model ?? params.model ?? (tool === 'edit.image' || tool === 'edit.video' ? EDIT_TOOL_MODEL[String(params.tool)] ?? '' : ''));
+  if (state !== 'signin' && modelMaintenance(catalog.data, modelSlug)) state = 'maintenance';
 
   const generate = React.useCallback(async () => {
     try {
@@ -106,7 +112,7 @@ export function useStudioGenerate({
         }
         else if (KNOWN_CODES.has(e.code)) {
           toast.error(t(`toast.codes.${e.code}`));
-          if (e.code === 'audio_unavailable') qc.invalidateQueries({ queryKey: ['catalog'] }); // show the paused notice
+          if (e.code === 'audio_unavailable' || e.code === 'model_maintenance') qc.invalidateQueries({ queryKey: ['catalog'] }); // show the paused notice
         }
         else toast.error(e.message);
       } else toast.error(t('toast.error'));

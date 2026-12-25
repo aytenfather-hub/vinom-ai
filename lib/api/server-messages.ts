@@ -28,6 +28,8 @@ const AR: Record<string, string> = {
   'Folder not found.': 'المجلد غير موجود.',
   'A folder with this name already exists': 'في مجلد بنفس الاسم',
   'Generation is paused for maintenance. Please try again later.': 'التوليد متوقف للصيانة. جرّب بعد شوي.',
+  'This model is under maintenance and will be back soon. No credits were used.': 'الموديل ده قيد الصيانة وراجع قريباً. ما اتخصم أي رصيد.',
+  'This model is under maintenance and will be back soon. Your credits were refunded.': 'الموديل ده قيد الصيانة وراجع قريباً. رجّعنا ليك رصيدك كامل.',
   'Input file not found': 'الملف غير موجود في مكتبتك',
   'Input media not found.': 'الملف غير موجود في مكتبتك. ارفعه أو اختره من المكتبة.',
   'Message required': 'اكتب رسالتك',

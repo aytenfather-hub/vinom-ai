@@ -7,6 +7,7 @@ import type { Generation, User } from '@/lib/types';
 import type { Database, Json } from '@/lib/supabase/types';
 import { invalidateCatalog } from './catalog';
 import { audioPaused, getElevenQuota } from './quota';
+import { pausedProviders } from './provider-health';
 import { cancelGeneration, startGeneration, toGenerations } from './engine';
 
 /**
@@ -29,16 +30,17 @@ export async function auditReal(actor: Actor, action: string, targetType: string
 // ---------------------------------------------------------------- models & pricing
 export async function adminModels() {
   const sb = createServiceClient();
-  const [models, rules, routes, providers, spend, cap, alertPct, quota, quotaPct] = await Promise.all([
+  const [models, rules, routes, providers, spend, cap, alertPct, quota, quotaPct, paused] = await Promise.all([
     sb.from('models').select('*').order('sort'),
     sb.from('pricing_rules').select('*').eq('tool', 'model'),
     sb.from('model_routes').select('model_slug, provider_id, provider_model, priority, enabled').order('priority'),
-    sb.from('providers').select('id, name, enabled, unavailable_until, last_error, last_error_at'),
+    sb.from('providers').select('id, name, enabled, unavailable_until, last_error, last_error_at, config'),
     sb.from('spend_daily').select('provider, usd, calls').eq('day', today()),
     sb.rpc('setting_numeric', { p_key: 'spend.daily_cap_usd' }),
     sb.rpc('setting_numeric', { p_key: 'spend.alert_pct' }),
     getElevenQuota(60_000), // free ElevenLabs call, at most once a minute
     sb.rpc('setting_numeric', { p_key: 'elevenlabs.alert_pct' }),
+    pausedProviders().catch(() => new Set<string>()),
   ]);
   for (const r of [models, rules, routes, providers, spend]) if (r.error) throw r.error;
   const ruleBy = new Map((rules.data ?? []).map((r) => [r.model_slug, r]));
@@ -81,6 +83,9 @@ export async function adminModels() {
       coolingDown: !!p.unavailable_until && Date.parse(p.unavailable_until) > now,
       unavailableUntil: p.unavailable_until, lastError: p.last_error, lastErrorAt: p.last_error_at,
       spentUsd: spentByProvider[p.id]?.usd ?? 0, calls: spentByProvider[p.id]?.calls ?? 0,
+      paused: (paused as Set<string>).has(p.id),
+      balance: ((p.config as { balance?: unknown } | null)?.balance ?? null) as never,
+      balanceError: ((p.config as { balanceError?: string } | null)?.balanceError ?? null),
     })),
     spend: { day: today(), usd: +spentUsd.toFixed(4), capUsd: Number(cap.data ?? 5), alertPct: Number(alertPct.data ?? 80) },
     quota: {

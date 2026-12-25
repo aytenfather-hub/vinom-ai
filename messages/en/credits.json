@@ -4,6 +4,7 @@
   "cancel": "Cancel",
   "generate": "Generate",
   "generating": "Generating",
+  "maintenance": "Under maintenance · back soon",
   "getCredits": "Get credits",
   "upgradeToUse": "Upgrade to use",
   "eta": "~{s}s",

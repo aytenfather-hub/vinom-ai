@@ -254,6 +254,15 @@ function HealthPanel({ spend, providers, quota }: { spend: NonNullable<AdminMode
               {!p.enabled ? <Badge variant="outline">{t('off')}</Badge> : p.coolingDown && p.unavailableUntil ? <Badge variant="outline" className="text-warning">{t('cooling', { time: time(p.unavailableUntil) })}</Badge> : <Badge variant="outline" className="text-success">{t('ready')}</Badge>}
             </div>
             <p className="mt-1 font-mono text-[12px] text-text-muted" dir="ltr">{t('calls', { n: p.calls, usd: usd(p.spentUsd, locale, 3) })}</p>
+            {p.paused ? <p className="mt-1 t-caption text-warning" data-testid={`provider-paused-${p.id}`}>{t('pausedSwitch', { flag: `providers.${p.id}_paused` })}</p> : null}
+            {p.balance && p.balance.state !== 'ok' ? (
+              <p className={cn('mt-1 t-caption', p.balance.state === 'empty' ? 'text-danger' : 'text-warning')} data-testid={`provider-balance-${p.id}`}>
+                {t(`balance.${p.balance.state}`)}{p.balance.amount != null ? <span className="font-mono" dir="ltr"> · {usd(p.balance.amount, locale, 2)}</span> : null}
+              </p>
+            ) : p.balance?.amount != null ? (
+              <p className="mt-1 t-caption text-text-muted" data-testid={`provider-balance-${p.id}`}>{t('balance.ok')} <span className="font-mono" dir="ltr">{usd(p.balance.amount, locale, 2)}</span></p>
+            ) : null}
+            {p.balanceError ? <p className="mt-1 t-caption text-text-muted" lang="en" dir="ltr">{t('balanceUnread')}: {p.balanceError}</p> : null}
             {p.lastError ? <p className="mt-1 line-clamp-2 t-caption text-text-muted" lang="en" dir="ltr" title={p.lastError}>{t('lastError')}: {p.lastError}</p> : null}
             {p.coolingDown ? <Button size="sm" variant="ghost" className="mt-1" disabled={clear.isPending} onClick={() => clear.mutate(p.id)}>{t('clear')}</Button> : null}
           </li>
