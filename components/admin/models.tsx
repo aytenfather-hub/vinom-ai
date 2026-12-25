@@ -264,7 +264,8 @@ function HealthPanel({ spend, providers, quota }: { spend: NonNullable<AdminMode
             ) : null}
             {p.balanceError ? <p className="mt-1 t-caption text-text-muted" lang="en" dir="ltr">{t('balanceUnread')}: {p.balanceError}</p> : null}
             {p.lastError ? <p className="mt-1 line-clamp-2 t-caption text-text-muted" lang="en" dir="ltr" title={p.lastError}>{t('lastError')}: {p.lastError}</p> : null}
-            {p.coolingDown ? <Button size="sm" variant="ghost" className="mt-1" disabled={clear.isPending} onClick={() => clear.mutate(p.id)}>{t('clear')}</Button> : null}
+            {p.coolingDown || p.balance?.state === 'empty' ? <Button size="sm" variant="ghost" className="mt-1" disabled={clear.isPending} onClick={() => clear.mutate(p.id)} data-testid={`provider-resume-${p.id}`}>{t('clear')}</Button> : null}
+            {p.balance?.state === 'empty' ? <p className="mt-1 t-caption text-text-muted">{t('autoMaint')}</p> : null}
           </li>
         ))}
       </ul>

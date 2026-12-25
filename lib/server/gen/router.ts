@@ -5,7 +5,7 @@ import * as replicate from './replicate';
 import * as fal from './fal';
 import * as elevenlabs from './elevenlabs';
 import { ProviderError, type GenRequest, type ProviderId, type Route, type SubmitResult } from './types';
-import { balanceSignal, noteBalance, pausedProviders } from './provider-health';
+import { balanceSignal, noteBalance, blockedProviders } from './provider-health';
 
 /**
  * Provider router. Routes come from `model_routes` (admin-editable) in priority order; the cheapest
@@ -35,8 +35,9 @@ export async function routesFor(model: string): Promise<Route[]> {
     .order('priority');
   if (error) throw error;
   const now = Date.now();
-  // the owner's pause switches (providers.<id>_paused): a paused provider is skipped like one that is switched off
-  const paused = await pausedProviders();
+  // the owner's pause switches (providers.<id>_paused) and, flag providers.auto_maintenance, providers out of credit:
+  // skipped like one that is switched off
+  const paused = await blockedProviders();
   return (data ?? [])
     .filter((r) => {
       const p = r.providers as unknown as { enabled: boolean; unavailable_until: string | null };
