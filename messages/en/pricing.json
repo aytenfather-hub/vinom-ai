@@ -123,5 +123,8 @@
   },
   "renewalNote": "Plans renew automatically: your card is charged at the end of each monthly or yearly period until you cancel. Cancel any time in Account → Billing; your plan stays active until the end of the period you paid for, and the current period is not refunded except under our 14-day Refund Policy.",
   "agentLink": "Are you an AI agent? <link>Read our pricing in Markdown</link>",
-  "lineSoon": "Coming soon"
+  "lineSoon": "Coming soon",
+  "estimate": "Up to ≈ {videos} {v, plural, =1 {video} other {videos}} or ≈ {images} {i, plural, =1 {image} other {images}}",
+  "failedFree": "A failed generation costs nothing: the credits come back to you automatically.",
+  "estimateNote": "Approximate, using the cheapest model open now: videos with {video}, images with {image}. Stronger models and longer clips use more credits; every model’s price is in the table below."
 }

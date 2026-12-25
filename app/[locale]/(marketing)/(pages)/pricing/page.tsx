@@ -13,6 +13,10 @@ import { TopUpPacks } from '@/components/marketing/pricing/topup-packs';
 import { Faq } from '@/components/marketing/faq';
 import { Reveal } from '@/components/motion/reveal';
 import { ModelPrices } from '@/components/marketing/pricing/model-prices';
+import { cheapestRuns } from '@/lib/catalog/plan-estimate';
+import { maintenanceModels } from '@/lib/server/gen/provider-health';
+import { isRealData } from '@/lib/env';
+import { demoLiveCatalog } from '@/lib/catalog/demo-live';
 import { modelPagesLive } from '@/lib/server/model-pages';
 import { llmsOn } from '@/lib/seo/llms';
 import { hiddenPages, readyFlags } from '@/lib/server/ready';
@@ -34,6 +38,10 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const t = await getTranslations('pricing');
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   const live = await modelPagesLive();
+  // «up to ≈ N videos / images» per plan, from the cheapest model open now (paused models left out)
+  const estimate = live
+    ? cheapestRuns(live, await maintenanceModels().catch(() => new Set<string>()))
+    : !isRealData() ? cheapestRuns(demoLiveCatalog()) : undefined; // demo: the code's own price table
   const agentLink = await llmsOn();
   // can people buy? (the `payments.live` switch) so the first HTML shows the buttons or the honest closed note
   const paymentsOpen = await featureOn('payments.live').catch(() => false);
@@ -52,7 +60,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([softwareApplicationJsonLd(locale), faqJsonLd(faq)]) }} />
         <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
-        <PlanCards serverOpen={paymentsOpen} />
+        <PlanCards serverOpen={paymentsOpen} estimate={estimate} />
         <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>
         <p className="mx-auto mt-2 max-w-2xl text-center t-caption text-text-muted" data-testid="price-renewal-note">{t('renewalNote')}</p>
         {agentLink ? (
