@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress, Slider, Switch } from '@/components/ui/controls';
 import { SourcePicker } from '@/components/edit/source-picker';
-import { toInput } from '@/components/edit/media-utils';
+import { isUnsavedSample, sampleFile, toInput } from '@/components/edit/media-utils';
 import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
 import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
@@ -56,6 +56,8 @@ export function VideoEditor({ assetId, fromFilm }: { assetId?: string; fromFilm?
   const on = useFeature('studio.video_editor');
   // our storage sends no CORS header: load clips and music through our own site so they can be recorded (flag editor.media_proxy)
   const proxy = useFeature('editor.media_proxy');
+  // samples are used as they are (no copy, no scan) until a server step needs them: switch editor.samples_direct
+  const samplesDirect = useFeature('editor.samples_direct');
   const media = React.useCallback((u: string | undefined) => editorMediaUrl(u, proxy), [proxy]);
   const t = useTranslations('editor');
   const { data: me } = useMe();
@@ -223,7 +225,16 @@ export function VideoEditor({ assetId, fromFilm }: { assetId?: string; fromFilm?
   const autoSubs = async () => {
     if (!first) return;
     try {
-      const g = await create.mutateAsync({ tool: 'edit.subtitles', prompt: '', params: { model: 'eleven-scribe', duration: Math.max(1, sec), language: lang }, inputs: [toInput(first.ref)] });
+      // subtitles run on the server, which only accepts the customer's own files: a sample is copied now
+      // (through the normal upload checks), and the clip keeps its trim and text
+      let ref = first.ref;
+      if (isUnsavedSample(ref)) {
+        const a = await upload.mutateAsync(await sampleFile(ref));
+        ref = { ...assetRef(a), name: ref.name ?? a.name, thumbUrl: a.thumbUrl ?? ref.thumbUrl, sampleOf: ref.url };
+        const saved = ref;
+        setClips((cs) => cs.map((c) => (c.id === first.id ? { ...c, ref: saved } : c)));
+      }
+      const g = await create.mutateAsync({ tool: 'edit.subtitles', prompt: '', params: { model: 'eleven-scribe', duration: Math.max(1, sec), language: lang }, inputs: [toInput(ref)] });
       setJobId(g.id);
       toast.message(t('subs.started'));
     } catch (e) {
@@ -277,7 +288,7 @@ export function VideoEditor({ assetId, fromFilm }: { assetId?: string; fromFilm?
         <p className="mt-1 max-w-2xl t-body text-text-muted">{t('subtitle')}</p>
       </header>
 
-      <SourcePicker value={first?.ref ?? null} onChange={(r) => { if (r) void addClip(r, true); else { setClips([]); setCues([]); setLayers([]); setLastExport(null); } }} kind="video" label={t('source')} testId="editor-source" />
+      <SourcePicker value={first?.ref ?? null} onChange={(r) => { if (r) void addClip(r, true); else { setClips([]); setCues([]); setLayers([]); setLastExport(null); } }} kind="video" label={t('source')} testId="editor-source" keepSamples={samplesDirect} />
 
       {clip ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

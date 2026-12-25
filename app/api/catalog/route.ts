@@ -21,6 +21,7 @@ export const PUBLIC_FLAGS = [
   'studio.ratio_hint',
   'providers.suggest_alternatives',
   'editor.media_proxy',
+  'editor.samples_direct',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,

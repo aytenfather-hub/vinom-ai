@@ -14,10 +14,16 @@ import { useAppealAction } from '@/components/feedback/appeal-action';
  * Single source media input used by Edit tools, Dubbing and Voice clone:
  * drag & drop / upload / pick from assets & generations / "Try a sample".
  */
-export function SourcePicker({ value, onChange, kind, label, className, testId = 'source-picker', samples: own }: {
+export function SourcePicker({ value, onChange, kind, label, className, testId = 'source-picker', samples: own, keepSamples = false }: {
   value: RefItem | null; onChange: (r: RefItem | null) => void; kind: MediaKind; label?: string; className?: string; testId?: string;
   /** demo sources for "Try a sample" (default: the generic samples of this kind) */
   samples?: RefItem[];
+  /**
+   * Use a sample as it is, without copying it into the library first. Only for tools that work in the browser
+   * (the video editor): our own reviewed samples, so no upload and no safety scan are needed. The copy is made
+   * later, only if a server step (e.g. subtitles) needs the file.
+   */
+  keepSamples?: boolean;
 }) {
   const t = useTranslations('studio');
   const upload = useUploadAsset();
@@ -30,7 +36,7 @@ export function SourcePicker({ value, onChange, kind, label, className, testId =
 
   // a sample (from "Try a sample" or a ?src= link) is copied into the user's library before it can be used:
   // the server only accepts the caller's own files ("Input media not found" otherwise)
-  const pendingUrl = isUnsavedSample(value) ? value.url : null;
+  const pendingUrl = !keepSamples && isUnsavedSample(value) ? value.url : null;
   React.useEffect(() => {
     if (!pendingUrl || !value) return;
     let cancelled = false;
