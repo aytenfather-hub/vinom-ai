@@ -24,6 +24,7 @@ export const LIMITS = {
   'brain:user': { limit: 60, windowSec: 60 * 60 },
   'song:user': { limit: 20, windowSec: 24 * 60 * 60 },
   'upload:user': { limit: 40, windowSec: 10 * 60 },
+  'media:user': { limit: 900, windowSec: 10 * 60 },
   'scrape:user': { limit: 10, windowSec: 10 * 60 },
   'characters:user': { limit: 20, windowSec: 10 * 60 },
   'contact:ip': { limit: 5, windowSec: 60 * 60 },

@@ -52,6 +52,8 @@
     "tooBig": "This video is larger than 6 MB, so it was downloaded only. Trim it shorter to save it in your library."
   },
   "errors": {
+    "clipLoad": "One of the clips could not be loaded. Reload the page and try again.",
+    "musicLoad": "The music could not be loaded. Reload the page and try again, or pick other music.",
     "generic": "Something went wrong. Your credits were not charged.",
     "export": "The video could not be saved. Try again."
   },

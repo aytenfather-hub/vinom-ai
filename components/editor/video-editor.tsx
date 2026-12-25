@@ -11,6 +11,7 @@ import { toInput } from '@/components/edit/media-utils';
 import { assetRef, MediaPickerPopover, type RefItem } from '@/components/studio/reference-uploader';
 import { api, ApiClientError } from '@/lib/api/client';
 import { useFeature } from '@/lib/api/catalog';
+import { editorMediaUrl } from '@/lib/editor/media-hosts';
 import { useCostPreview, useCreateGeneration, useGenerations, useMe, useUploadAsset } from '@/lib/api/hooks';
 import { useAssetDetail } from '@/lib/api/library';
 import { useUi } from '@/lib/stores/ui';
@@ -52,6 +53,9 @@ function save(blob: Blob, name: string) {
 export function VideoEditor({ assetId }: { assetId?: string } = {}) {
   const canPay = usePaymentsLive();
   const on = useFeature('studio.video_editor');
+  // our storage sends no CORS header: load clips and music through our own site so they can be recorded (flag editor.media_proxy)
+  const proxy = useFeature('editor.media_proxy');
+  const media = React.useCallback((u: string | undefined) => editorMediaUrl(u, proxy), [proxy]);
   const t = useTranslations('editor');
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
@@ -90,7 +94,7 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
     if (!a || linkedDone.current || a.kind !== 'video' || a.trashedAt) return;
     linkedDone.current = true;
     const r = assetRef(a);
-    void probeDuration(r.url, r.durationSec).then((d) => setClips((cs) => (cs.length ? cs : [{ id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d }])));
+    void probeDuration(media(r.url), r.durationSec).then((d) => setClips((cs) => (cs.length ? cs : [{ id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d }])));
   }, [linked.data]);
 
   const first = clips[0];
@@ -191,7 +195,7 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
     else void v.play();
   };
   const addClip = async (r: RefItem, replaceAll = false) => {
-    const d = await probeDuration(r.url, r.durationSec);
+    const d = await probeDuration(media(r.url), r.durationSec);
     const c: Clip = { id: crypto.randomUUID(), ref: r, duration: d, in: 0, out: d };
     if (replaceAll) { setClips([c]); setActive(0); setCues([]); setLayers([]); setLastExport(null); setNow(0); }
     else setClips((cs) => [...cs, c]);
@@ -223,15 +227,16 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
     abortRef.current = ac;
     setExporting(0);
     try {
-      const { blob, ext } = await exportVideo(clips.map((c) => ({ src: c.ref.url, in: c.in, out: c.out })), {
+      const { blob, ext } = await exportVideo(clips.map((c) => ({ src: media(c.ref.url), in: c.in, out: c.out })), {
         cues: cleanCues(cues, total), style, layers, frame, sourceVolume: sourceVol,
-        music: music ? { src: music.url, volume: musicVol } : null, onProgress: setExporting, signal: ac.signal,
+        music: music ? { src: media(music.url), volume: musicVol } : null, onProgress: setExporting, signal: ac.signal,
       });
       save(blob, `vinom-edit.${ext}`);
       setLastExport({ blob, ext });
       toast.success(t('export.done'));
     } catch (e) {
-      if ((e as Error).message !== 'aborted') toast.error((e as Error).message === 'recorder_unsupported' ? t('export.unsupported') : t('errors.export'));
+      const m = (e as Error).message;
+      if (m !== 'aborted') toast.error(m === 'recorder_unsupported' ? t('export.unsupported') : m === 'video_load_failed' ? t('errors.clipLoad') : m === 'music_load_failed' ? t('errors.musicLoad') : t('errors.export'));
     } finally { setExporting(null); abortRef.current = null; }
   };
 
@@ -264,10 +269,10 @@ export function VideoEditor({ assetId }: { assetId?: string } = {}) {
           <section className="space-y-3">
             <div className={cn('relative mx-auto max-w-full overflow-hidden rounded-lg bg-black', !ratio && 'w-fit')}
               style={ratio ? { aspectRatio: String(ratio), width: `min(100%, calc(60vh * ${ratio}))` } : undefined} data-testid="editor-stage">
-              <video key={clip.id} ref={videoRef} src={clip.ref.url} crossOrigin="anonymous" playsInline onLoadedMetadata={onLoaded}
+              <video key={clip.id} ref={videoRef} src={media(clip.ref.url)} crossOrigin="anonymous" playsInline onLoadedMetadata={onLoaded}
                 onPlay={() => { setPlaying(true); syncMusic(); }} onPause={() => { setPlaying(false); syncMusic(); }} onSeeked={syncMusic}
                 className={ratio ? 'absolute inset-0 size-full object-cover' : 'block max-h-[60vh] max-w-full'} data-testid="editor-video" />
-              {music ? <audio ref={musicRef} src={music.url} crossOrigin="anonymous" loop preload="auto" className="hidden" /> : null}
+              {music ? <audio ref={musicRef} src={media(music.url)} crossOrigin="anonymous" loop preload="auto" className="hidden" /> : null}
               <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 size-full" data-testid="editor-overlay" />
             </div>
             <div className="flex items-center gap-3">

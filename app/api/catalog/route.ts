@@ -20,6 +20,7 @@ export const PUBLIC_FLAGS = [
   'payments.live',
   'studio.ratio_hint',
   'providers.suggest_alternatives',
+  'editor.media_proxy',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,
