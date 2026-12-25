@@ -6,7 +6,7 @@
   "popular": "Most popular",
   "perMonth": "/mo",
   "creditsMo": "credits / mo",
-  "creditsDay": "credits / day",
+  "creditsDay": "trial credits",
   "current": "Current plan",
   "choose": "Choose {plan}",
   "feat": {
@@ -17,7 +17,7 @@
   },
   "meta": {
     "title": "Pricing",
-    "description": "Free daily credits, then simple monthly or yearly plans. Compare every feature and top up credits any time."
+    "description": "{n} free trial credits, then simple monthly or yearly plans. Compare every feature and top up credits any time."
   },
   "eyebrow": "Pricing",
   "title": "Pay for what you make",
@@ -25,8 +25,8 @@
   "taxNote": "Prices include applicable taxes.",
   "billedYearly": "{total} billed yearly",
   "billedMonthly": "Billed monthly",
-  "freeForever": "Free forever",
-  "dailyCredits": "{n} credits every day",
+  "freeForever": "No card needed",
+  "dailyCredits": "{n} free trial credits",
   "startFree": "Start free",
   "soon": "Subscriptions coming soon",
   "getPlan": "Get {plan}",
@@ -45,8 +45,6 @@
     "feature": "Feature",
     "yes": "Included",
     "no": "Not included",
-    "modelsFree": "Everyday models",
-    "modelsRule": "Free opens the everyday models. The costliest ones (an image model above {image} credits, or a video model above {video} credits, for one typical run) open from Basic. Every paid plan opens every model.",
     "rows": {
       "monthlyCredits": "Monthly credits",
       "dailyFreeCredits": "Free daily credits",
@@ -61,8 +59,10 @@
       "filmStudio": "Film Studio",
       "characters": "Saved characters",
       "apiAccess": "API access",
-      "prioritySupport": "Priority support"
-    }
+      "prioritySupport": "Priority support",
+      "trialCredits": "Free trial credits (once)"
+    },
+    "lineSoon": "Coming soon"
   },
   "topup": {
     "title": "Need more credits?",
@@ -78,12 +78,12 @@
     "title": "Billing questions",
     "items": [
       {
-        "q": "Can I change or cancel my plan at any time?",
-        "a": "Yes. Upgrades apply immediately and add the new plan's credits. Plans renew automatically until you cancel. Cancelling stops the next renewal and keeps your plan until the end of the billing period; the current period is not refunded, except within 14 days if you have not used its credits."
+        "q": "How do I change or cancel my plan?",
+        "a": "Plans renew automatically until you cancel. Cancelling stops the next renewal and keeps your plan until the end of the billing period; the current period is not refunded, except within 14 days if you have not used its credits. To move to another plan, cancel the current one and choose the new plan when its period ends. Changing plan in the middle of a period is not available yet."
       },
       {
         "q": "Do unused credits roll over?",
-        "a": "Monthly plan credits refresh each billing cycle. Credits from top-up packs stay in your balance while your account is active."
+        "a": "Yes. Your plan's credits are added at the start of each billing period, and unused credits carry over to the next one. They stay in your balance while your account is active, like credits from top-up packs."
       },
       {
         "q": "What happens if a generation fails?",
@@ -122,5 +122,6 @@
     "silent": "without sound"
   },
   "renewalNote": "Plans renew automatically: your card is charged at the end of each monthly or yearly period until you cancel. Cancel any time in Account → Billing; your plan stays active until the end of the period you paid for, and the current period is not refunded except under our 14-day Refund Policy.",
-  "agentLink": "Are you an AI agent? <link>Read our pricing in Markdown</link>"
+  "agentLink": "Are you an AI agent? <link>Read our pricing in Markdown</link>",
+  "lineSoon": "Coming soon"
 }

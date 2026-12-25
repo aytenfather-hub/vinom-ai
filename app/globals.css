@@ -176,3 +176,7 @@ html[data-page-hidden] *, html[data-page-hidden] *::before, html[data-page-hidde
 
 /* the cookie choice was already made (set on <html> before the first paint): the server-rendered banner stays hidden */
 html[data-consent] .consent-banner { display: none; }
+/* the banner is bottom-anchored: drawn with the fallback font, it changed height when the brand font arrived and its
+   top edge moved (a layout shift on every first visit). It stays in the HTML but invisible until the fonts are in,
+   2.5 s at most (PREFS_SCRIPT sets <html data-fonts>); appearing is not a shift */
+html:not([data-fonts]) .consent-banner { visibility: hidden; }

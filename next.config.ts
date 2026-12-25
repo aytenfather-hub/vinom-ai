@@ -18,7 +18,12 @@ const nextConfig: NextConfig = {
   env: { VINOM_COMMIT: buildCommit(), VINOM_BUILT_AT: new Date().toISOString() },
   reactStrictMode: true,
   // the ffmpeg binary ships inside this package (product-ad compose); load it from node_modules, never bundle it
-  serverExternalPackages: ['@ffmpeg-installer/ffmpeg', 'pdfkit', 'fontkit'],
+  serverExternalPackages: ['@ffmpeg-installer/ffmpeg', 'pdfkit', 'fontkit', '@electric-sql/pglite'],
+  // The backup's restore test (scripts/db-restore.mjs, a child process) loads PGlite at run time. Nothing in the server
+  // bundle imports it, so without this the host's deploy (which ships only traced node_modules) leaves it out.
+  outputFileTracingIncludes: {
+    '/api/admin/system': ['./scripts/db-restore.mjs', './node_modules/@electric-sql/pglite/package.json', './node_modules/@electric-sql/pglite/dist/**/*'],
+  },
   images: { formats: ['image/avif', 'image/webp'] },
   // Some hosts (e.g. Hostinger's build sandbox) block loopback TCP, which Turbopack's default
   // child-process loader runtime (PostCSS) needs. Worker threads work everywhere.

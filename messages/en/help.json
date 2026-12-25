@@ -1,5 +1,8 @@
 {
-  "meta": { "title": "Help center", "description": "Answers about credits, plans, refunds, studios, characters and your VINOM account." },
+  "meta": {
+    "title": "Help center",
+    "description": "Answers about credits, plans, refunds, studios, characters and your VINOM account."
+  },
   "eyebrow": "Help center",
   "title": "How can we help?",
   "body": "Short, practical answers about credits, billing, the studios and keeping your account safe.",
@@ -11,20 +14,46 @@
   "noResults": "Nothing matches “{q}” yet.",
   "askUs": "Ask our team instead",
   "trySearching": "Try:",
-  "suggest": { "0": "refund", "1": "credits", "2": "consent" },
+  "suggest": {
+    "0": "refund",
+    "1": "credits",
+    "2": "consent"
+  },
   "categoriesTitle": "Browse by topic",
   "categories": {
-    "getting-started": { "name": "Getting started", "body": "Your first image, video and the studio layout." },
-    "credits": { "name": "Credits", "body": "How ✦ credits work, daily credits and pricing." },
-    "billing": { "name": "Plans & billing", "body": "Plans, top-ups, receipts and refunds." },
-    "studios": { "name": "Studios & prompts", "body": "Video settings, prompting in Arabic and pro tips." },
-    "safety": { "name": "Safety & consent", "body": "Characters, voice cloning and what's allowed." },
-    "account": { "name": "Account & API", "body": "Passwords, data, deletion and API keys." }
+    "getting-started": {
+      "name": "Getting started",
+      "body": "Your first image, video and the studio layout."
+    },
+    "credits": {
+      "name": "Credits",
+      "body": "How ✦ credits work, the free trial credits and pricing."
+    },
+    "billing": {
+      "name": "Plans & billing",
+      "body": "Plans, top-ups, receipts and refunds."
+    },
+    "studios": {
+      "name": "Studios & prompts",
+      "body": "Video settings, prompting in Arabic and pro tips."
+    },
+    "safety": {
+      "name": "Safety & consent",
+      "body": "Characters, voice cloning and what's allowed."
+    },
+    "account": {
+      "name": "Account & API",
+      "body": "Passwords, data, deletion and API keys."
+    }
   },
   "articleCount": "{n, plural, one {# article} other {# articles}}",
   "popularTitle": "Popular articles",
   "allTitle": "All articles",
-  "stillNeed": { "title": "Still need help?", "body": "Our team answers within one business day.", "cta": "Contact support" },
+  "stillNeed": {
+    "title": "Still need help?",
+    "body": "Our team answers within one business day.",
+    "cta": "Contact support"
+  },
   "article": {
     "breadcrumb": "Breadcrumb",
     "updated": "Updated {date}",
@@ -53,5 +82,14 @@
     "error": "The assistant is unavailable right now. Contact our team.",
     "limited": "Too many questions in a short time. Try again soon or contact the team.",
     "note": "The assistant answers from the help articles only and can't see your account. Never type passwords or card numbers."
+  },
+  "launcher": {
+    "button": "Help",
+    "title": "How can we help?",
+    "body": "Ask the assistant for an instant answer, browse the help articles, or message our team.",
+    "helpTitle": "Help centre",
+    "helpBody": "Short guides to the tools, credits and plans",
+    "contactTitle": "Contact our team",
+    "contactBody": "We reply to your email as soon as we can"
   }
 }

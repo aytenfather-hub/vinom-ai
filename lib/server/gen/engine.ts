@@ -15,7 +15,9 @@ import { liveCatalog } from './catalog';
 import { maxImagesFor, NEEDS_IMAGE, relightEditPrompt } from './inputs';
 import { parseInputRef } from './input-ref';
 import { blockedMessage, featureOn, moderatePrompt, reviewImage, type ReviewResult } from './agents';
+import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
+import { MAINTENANCE_MESSAGE, MAINTENANCE_REFUND_MESSAGE, noRouteReason } from './provider-health';
 import { audioPaused, estimateElevenCredits, getElevenQuota, markElevenExhausted, refreshElevenQuota } from './quota';
 import * as replicate from './replicate';
 import * as fal from './fal';
@@ -23,7 +25,8 @@ import { download, GEN_BUCKET, signPaths, storeFile, UPLOAD_BUCKET, type StoredA
 import { getObject, putObject, removeObjects, signObject } from '@/lib/server/storage';
 import { ProviderError, TIMEOUT_SEC, type GenRequest, type MediaKind, type PollResult, type ProviderId } from './types';
 import { applyWatermark } from './watermark';
-import { checkMediaSafety, RESULT_BLOCKED_MESSAGE } from './safety';
+import { checkMediaSafety, RESULT_BLOCKED_MESSAGE, RESULT_UNCHECKED_MESSAGE } from './safety';
+import { makePoster, postersOn } from './poster';
 import { fitToFrame, outpaintCanvas, renderMaskPng, strokesSchema, type OutpaintDir } from './mask';
 import { lipsyncProblem } from '@/lib/catalog/lipsync';
 import { cloneSampleProblem } from '@/lib/catalog/clone';
@@ -74,15 +77,15 @@ const webhookBase = () => {
 };
 
 // ---------------------------------------------------------------- row → API shape
-type StoredOutput = { id?: string; kind: MediaKind; path: string; mime?: string; width?: number; height?: number; durationSec?: number };
+type StoredOutput = { id?: string; kind: MediaKind; path: string; thumbPath?: string; mime?: string; width?: number; height?: number; durationSec?: number };
 
 export async function toGenerations(rows: GenRow[]): Promise<Generation[]> {
-  const paths = rows.flatMap((r) => ((r.outputs as StoredOutput[] | null) ?? []).map((o) => o.path));
+  const paths = rows.flatMap((r) => ((r.outputs as StoredOutput[] | null) ?? []).flatMap((o) => (o?.thumbPath ? [o.path, o.thumbPath] : [o?.path])));
   const signed = await signPaths(GEN_BUCKET, paths);
   return rows.map((r) => {
     const outs = ((r.outputs as StoredOutput[] | null) ?? []).filter((o) => o && o.path);
     const outputs: MediaOutput[] = outs
-      .map((o, i) => ({ id: o.id ?? `${r.id}-${i}`, kind: o.kind, url: signed.get(o.path) ?? '', thumbUrl: o.kind === 'image' ? signed.get(o.path) : undefined, width: o.width, height: o.height, durationSec: o.durationSec }))
+      .map((o, i) => ({ id: o.id ?? `${r.id}-${i}`, kind: o.kind, url: signed.get(o.path) ?? '', thumbUrl: o.kind === 'image' ? signed.get(o.path) : o.thumbPath ? signed.get(o.thumbPath) : undefined, width: o.width, height: o.height, durationSec: o.durationSec }))
       .filter((o) => o.url);
     return {
       id: r.id,
@@ -432,7 +435,7 @@ export async function startGeneration(
   try {
     q = quote(priceTool, params, { planId: plan.id, planMaxResolution: plan.maxResolution, planBoostIncluded: plan.boostSpeed }, live.table);
   } catch (e) {
-    if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' || e.code === 'model_locked' ? 402 : 400, e.code, e.message);
+    if (e instanceof PricingError) return failRes(e.code === 'resolution_locked' ? 402 : 400, e.code, e.message);
     throw e;
   }
 
@@ -445,7 +448,11 @@ export async function startGeneration(
   }
 
   const routes = await routesFor(model);
-  if (!routes.length) return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
+  if (!routes.length) {
+    // paused by the owner or out of provider credit → say so plainly (no charge was made)
+    if ((await noRouteReason(model).catch(() => 'busy')) === 'maintenance' && (await balanceGuardOn())) return failRes(503, 'model_maintenance', MAINTENANCE_MESSAGE);
+    return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
+  }
 
   const { data: started, error: startErr } = await sb.rpc('start_generation', {
     p_user: user.id,
@@ -484,7 +491,18 @@ export async function startGeneration(
   }
   const genId = s.generation_id as string;
 
-  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
+  // sound effects (flag audio.sfx_guard): English sound description + Scribe check, both after the reply (runSubmission)
+  const speechGuard = tool === 'audio.sfx' && (await featureOn('audio.sfx_guard').catch(() => true));
+  // dubbing (flag audio.dub_voice_guard): keep the speaker's gender — checked by pitch, library voice of the same gender if not
+  const voiceGuard = tool === 'audio.dub' && (await featureOn('audio.dub_voice_guard').catch(() => false));
+  // flag audio.dub_keyterms: dub through an ElevenLabs project that protects our brand name (see dub-project.ts)
+  const keyterms = tool === 'audio.dub' && (await featureOn('audio.dub_keyterms').catch(() => false));
+  const guardParams0 = speechGuard ? { ...params, speechGuard: true } : voiceGuard ? { ...params, voiceGuard: true } : params;
+  // flag audio.pronunciation: every ElevenLabs text-to-speech call says VINOM right (see pronunciation.ts)
+  const pron = (tool === 'audio.tts' || tool === 'audio.clone') && (await featureOn('audio.pronunciation').catch(() => false));
+  const guardParams1 = keyterms ? { ...guardParams0, dubKeyterms: true } : guardParams0;
+  const guardParams = pron ? { ...guardParams1, pronunciation: true } : guardParams1;
+  const req: GenRequest = { generationId: genId, tool, model, kind, prompt: providerPrompt, negativePrompt: body.negativePrompt, params: guardParams, inputs: [...inputs.map(({ kind: k, url, label }) => ({ kind: k, url, ...(label ? { label } : {}) })), ...providerExtra] };
   const sync = routes[0].provider === 'elevenlabs';
   if (sync) {
     // ElevenLabs answers with the audio itself: reply now, run after the response is sent
@@ -501,6 +519,10 @@ export async function startGeneration(
 async function runSubmission(userId: string, req: GenRequest, routes: Awaited<ReturnType<typeof routesFor>>) {
   const sb = createServiceClient();
   try {
+    if (req.params.speechGuard === true) {
+      const sfx = await sfxProviderPrompt(userId, req.prompt, req.generationId);
+      req = { ...req, prompt: sfx.text, params: { ...req.params, sfxSource: sfx.source } };
+    }
     const { route, result, attempts } = await submitWithFallback(routes, req, webhookBase());
     const meta = { ...result.meta, ...(attempts.length ? { fallback_from: attempts } : {}) };
     await sb.rpc('mark_generation_submitted', { p_gen: req.generationId, p_provider: route.provider, p_provider_model: result.providerModel, p_external: result.externalId, p_meta: meta as Json });
@@ -514,15 +536,27 @@ async function runSubmission(userId: string, req: GenRequest, routes: Awaited<Re
     const err = e as ProviderError & { attempts?: unknown };
     console.warn('[gen] submit failed', req.generationId, err.kind ?? '', err.message?.slice(0, 200));
     const outOfVoiceCredits = err instanceof ProviderError && err.provider === 'elevenlabs' && err.kind === 'no_balance';
-    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : userMessage(err));
+    const outOfCredit = !outOfVoiceCredits && outOfProviderCredit(err) && (await balanceGuardOn());
+    await finishFailed(req.generationId, outOfVoiceCredits ? 'Audio is taking a short break until our voice credits renew. Your credits were refunded.' : outOfCredit ? MAINTENANCE_REFUND_MESSAGE : userMessage(err, req.tool));
     await noteProviderError(req.generationId, err);
     if (outOfVoiceCredits) await markElevenExhausted(err.message).catch((x) => console.error('[quota] mark failed', (x as Error).message));
   }
 }
 
+/** The job failed because a provider is out of credit (on any route tried). */
+export function outOfProviderCredit(err: unknown): boolean {
+  const e = err as ProviderError & { attempts?: { kind: string }[] };
+  return (e instanceof ProviderError && e.kind === 'no_balance') || !!e?.attempts?.some((a) => a.kind === 'no_balance');
+}
+
+const balanceGuardOn = () => featureOn('providers.balance_guard').catch(() => false);
+
 /** Keep the provider's own error text (their API message, never a secret) on the row, for admins only. */
 async function noteProviderError(genId: string, err: ProviderError | Error) {
-  const detail = `${err instanceof ProviderError ? `${err.provider} ${err.kind}${err.status ? ` ${err.status}` : ''}: ` : ''}${String(err.message ?? '').slice(0, 400)}`;
+  // every route tried, so the admin sees the real cause (e.g. "replicate no_balance: Insufficient credit"), not only the last line
+  const tried = ((err as { attempts?: { provider: string; kind: string; error: string }[] }).attempts ?? []).map((a) => `${a.provider} ${a.kind}: ${a.error.slice(0, 160)}`);
+  const own = `${err instanceof ProviderError ? `${err.provider} ${err.kind}${err.status ? ` ${err.status}` : ''}: ` : ''}${String(err.message ?? '').slice(0, 400)}`;
+  const detail = tried.length ? `${own} | tried: ${tried.join(' ; ')}`.slice(0, 900) : own;
   const sb = createServiceClient();
   const { data } = await sb.from('generations').select('provider_meta').eq('id', genId).maybeSingle();
   const meta = { ...((data?.provider_meta as Record<string, unknown> | null) ?? {}), providerError: detail };
@@ -540,9 +574,15 @@ async function actualUsd(provider: ProviderId, credits: number | undefined): Pro
   return Number.isFinite(perCredit) && perCredit > 0 ? +(credits * perCredit).toFixed(6) : null;
 }
 
-function userMessage(e: ProviderError | Error): string {
+/** Sound-effect failures say why, in words the user can act on (the failed card shows them). */
+export const SFX_SPEECH_MESSAGE = 'The description has words the generator tries to say out loud. Describe the sound itself (for example: a short soft chime). Your credits were refunded.';
+export const SFX_INPUT_MESSAGE = 'The sound generator could not use this description. Describe the sound itself in one short sentence. Your credits were refunded.';
+
+function userMessage(e: ProviderError | Error, tool = ''): string {
   if (e instanceof ProviderError) {
     if (e.kind === 'content_refused') return 'The model’s safety filter refused this request. Your credits were refunded.';
+    if (e.kind === 'invalid_input' && e.message.startsWith('sfx_speech')) return SFX_SPEECH_MESSAGE;
+    if (e.kind === 'invalid_input' && tool === 'audio.sfx') return SFX_INPUT_MESSAGE;
     if (e.kind === 'invalid_input') return 'The model could not use these settings. Your credits were refunded.';
   }
   return 'The model is unavailable right now. Your credits were refunded.';
@@ -679,11 +719,16 @@ async function finishBlocked(genId: string) {
 async function completeWithFiles(userId: string, genId: string, kind: MediaKind, files: Uint8Array[], actualUsd: number | null) {
   const sb = createServiceClient();
   // AUP 2.8: every image result (all tools, every output) and one frame of every video result is checked before it is
-  // stored, so a blocked result is never delivered. Fail open when the check cannot run (see safety.ts).
+  // stored, so a blocked result is never delivered. Fail closed when the check cannot run (see safety.ts).
   if ((kind === 'image' || kind === 'video') && files.length) {
     const safety = await checkMediaSafety(userId, 'result', genId, kind, files);
     if (safety.blocked) {
       await finishBlocked(genId);
+      return;
+    }
+    // fail closed: a result that could not be checked is not delivered; the generation fails and is refunded
+    if (!safety.checked && safety.failClosed) {
+      await finishFailed(genId, RESULT_UNCHECKED_MESSAGE);
       return;
     }
   }
@@ -712,7 +757,13 @@ async function completeWithFiles(userId: string, genId: string, kind: MediaKind,
     await finishFailed(genId, 'The result could not be saved. Your credits were refunded.');
     return;
   }
-  const outputs = stored.map((a, i) => ({ id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec }));
+  // video posters: made once now, so History shows a picture at once and never a black box while the clip loads
+  const posters = stored.some((a) => a.kind === 'video') && (await postersOn());
+  const thumbs = await Promise.all(stored.map((a, i) => (posters && a.kind === 'video' ? makePoster(a.path, files[i]) : Promise.resolve(null))));
+  const outputs = stored.map((a, i) => ({
+    id: `${genId}-${i}`, kind: a.kind, path: a.path, mime: a.mime, width: a.width, height: a.height, durationSec: a.durationSec,
+    ...(posters && a.kind === 'video' ? (thumbs[i] ? { thumbPath: thumbs[i] } : { posterTried: true }) : {}),
+  }));
   // reviewer re-run: the row's real cost is both provider runs; the second was already booked against the cap
   const { data: fin } = await sb.from('generations').select('params, provider_id, spend_usd').eq('id', genId).maybeSingle();
   const rv = keptOf(fin?.params);

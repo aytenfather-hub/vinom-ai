@@ -1,4 +1,5 @@
 import { faqJsonLd, jsonLdHtml, softwareApplicationJsonLd } from '@/lib/seo/structured-data';
+import { TRIAL_CREDITS } from '@/config/plans';
 import { alternatesFor } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -15,7 +16,8 @@ import { ModelPrices } from '@/components/marketing/pricing/model-prices';
 import { modelPagesLive } from '@/lib/server/model-pages';
 import { llmsOn } from '@/lib/seo/llms';
 import { hiddenPages, readyFlags } from '@/lib/server/ready';
-import { boostNotReady, staffOnlySection } from '@/config/availability';
+import { featureOn } from '@/lib/server/gen/agents';
+import { PLAN_SOON_FLAGS, boostNotReady, planLineSoon, staffOnlySection } from '@/config/availability';
 
 /** the per-model price list (flag `models.pages`) reads live prices; refreshed every 5 minutes */
 export const revalidate = 300;
@@ -23,7 +25,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'pricing.meta' });
-  return { title: t('title'), description: t('description'), alternates: alternatesFor(locale, '/pricing') };
+  return { title: t('title'), description: t('description', { n: TRIAL_CREDITS }), alternates: alternatesFor(locale, '/pricing') };
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -33,19 +35,24 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   const live = await modelPagesLive();
   const agentLink = await llmsOn();
+  // can people buy? (the `payments.live` switch) so the first HTML shows the buttons or the honest closed note
+  const paymentsOpen = await featureOn('payments.live').catch(() => false);
   // promise only what customers can use now: staff-only studios and the API (until ready.developers) stay out of the table
+  const flags = await readyFlags();
+  // plan lines for things not built yet stay on the table with 🔒 «coming soon» (team seats, priority support)
+  const soonRows = Object.keys(PLAN_SOON_FLAGS).filter((r) => planLineSoon(r, flags));
   const hideRows = [
     ...(staffOnlySection('/app/marketing') ? ['marketingStudio'] : []),
     ...(staffOnlySection('/app/film') ? ['filmStudio'] : []),
     ...((await hiddenPages()).includes('/developers') ? ['apiAccess'] : []),
-    ...(boostNotReady(await readyFlags()) ? ['boostSpeed'] : []),
+    ...(boostNotReady(flags) ? ['boostSpeed'] : []),
   ];
   return (
     <>
       <Section className="pb-10 pt-12 md:pb-12 md:pt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([softwareApplicationJsonLd(locale), faqJsonLd(faq)]) }} />
         <SectionHeader as="h1" eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} align="center" />
-        <PlanCards />
+        <PlanCards serverOpen={paymentsOpen} />
         <p className="mt-6 text-center t-caption text-text-muted" data-testid="price-tax-note">{t('taxNote')}</p>
         <p className="mx-auto mt-2 max-w-2xl text-center t-caption text-text-muted" data-testid="price-renewal-note">{t('renewalNote')}</p>
         {agentLink ? (
@@ -57,12 +64,12 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
 
       <Section labelledBy="compare-title" className="py-12 md:py-16">
         <SectionHeader id="compare-title" title={t('compare.title')} subtitle={t('compare.subtitle')} />
-        <ComparisonTable hide={hideRows} />
+        <ComparisonTable hide={hideRows} soon={soonRows} />
       </Section>
 
       <Section labelledBy="topup-title" className="py-12 md:py-16">
         <SectionHeader id="topup-title" title={t('topup.title')} subtitle={t('topup.subtitle')} />
-        <Reveal><TopUpPacks /></Reveal>
+        <Reveal><TopUpPacks serverOpen={paymentsOpen} /></Reveal>
         <p className="mt-4 text-center t-caption text-text-muted">{t('taxNote')}</p>
       </Section>
 

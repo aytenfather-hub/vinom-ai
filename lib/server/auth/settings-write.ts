@@ -53,8 +53,10 @@ export async function updateRealProfile(userId: string, d: Partial<ProfileForm> 
       const bytes = new Uint8Array(Buffer.from(d.avatar.slice(d.avatar.indexOf(',') + 1), 'base64'));
       const s = sniff(bytes);
       if (!s || s.kind !== 'image' || !['png', 'jpg', 'webp'].includes(s.ext)) return no(415, 'avatarType', 'avatarType');
-      // public profile picture: the same AUP 2.8 image check as library uploads (fail open if it cannot run)
-      if ((await checkMediaSafety(userId, 'avatar', null, 'image', [bytes])).blocked) return no(422, 'avatarBlocked', 'avatarBlocked');
+      // public profile picture: the same AUP 2.8 image check as library uploads (fail closed)
+      const safety = await checkMediaSafety(userId, 'avatar', null, 'image', [bytes]);
+      if (safety.blocked) return no(422, 'avatarBlocked', 'avatarBlocked');
+      if (!safety.checked && safety.failClosed) return no(503, 'safetyUnavailable', 'safetyUnavailable');
       patch.avatar_path = await putObject(AVATARS, `${userId}/${randomUUID()}.${s.ext}`, bytes, s.mime); // Supabase, or R2 when on
     }
   }

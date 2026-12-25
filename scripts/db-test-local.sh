@@ -78,4 +78,7 @@ read -r BAL GENS SPENT < <(psql -X -q -t -A -F' ' -c "select w.balance, (select 
 echo "  then 30 more at \$0.01 with 4 ✦ left: balance=$BAL generations=$GENS spent=\$$SPENT"
 [ "$BAL" = "0" ] && [ "$GENS" = "10" ] && [ "$SPENT" = "0.04" ] || { echo "FAIL: no negative balance / budget returned"; exit 1; }
 
+echo "▸ backup round trip (export → encrypt → restore into PGlite and an empty Postgres)"
+node "$ROOT/scripts/db-backup-test-local.mjs"
+
 echo "✓ all database tests passed"

@@ -12,7 +12,7 @@ import {
 } from '@/components/auth/welcome-options';
 import type { Json } from '@/lib/supabase/types';
 
-export type WelcomeSaved = { granted: number; alreadyClaimed: boolean; balance: number; blocked?: 'email_unconfirmed' | 'signup_limit' };
+export type WelcomeSaved = { granted: number; alreadyClaimed: boolean; balance: number; blocked?: 'email_unconfirmed' | 'signup_limit' | 'disposable_email' | 'email_used' | 'network_limit' | 'gift_taken' | 'not_free' };
 
 /** One stored answer set (the same shape in both modes). */
 type Row = {

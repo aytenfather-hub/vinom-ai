@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSessionUser } from '@/lib/server/session';
 import { getDb } from '@/lib/server/db';
+import { TRIAL_CREDITS } from '@/config/plans';
 import { OnboardingFlow } from '@/components/auth/onboarding-flow';
 import { WelcomeFlow } from '@/components/auth/welcome-flow';
 import { welcomeOn } from '@/lib/server/welcome-flag';
@@ -37,7 +38,9 @@ export default async function OnboardingPage({ params, searchParams }: { params:
     const saved = prefs && typeof prefs === 'object' && !Array.isArray(prefs) ? (prefs as { onboarding?: { interests?: string[] } }).onboarding : undefined;
     const display = (a?.profile?.display_name || user.email.split('@')[0]).split(/[\s(]/)[0];
     if (v2) return <WelcomeFlow name={display} username={a?.profile?.username ?? ''} initialBalance={state.balance} initialInterests={saved?.interests ?? []} />;
-    return <OnboardingFlow name={display} initialBalance={state.balance} initialInterests={saved?.interests ?? []} alreadyClaimed={state.alreadyClaimed} giftBlocked={state.alreadyClaimed ? null : state.blocked} plan={plan} />;
+    // trial on: the page above already granted it (once); the last step shows it with its end date
+    const trial = 'trialExpiresAt' in state ? { amount: TRIAL_CREDITS, expiresAt: state.trialExpiresAt ?? null } : null;
+    return <OnboardingFlow name={display} initialBalance={state.balance} initialInterests={saved?.interests ?? []} alreadyClaimed={state.alreadyClaimed} giftBlocked={state.alreadyClaimed ? null : state.blocked} plan={plan} trial={trial} />;
   }
   const db = getDb();
   const profile = db.profiles.get(user.id);
@@ -45,5 +48,6 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   const alreadyClaimed = db.ledger.some((l) => l.userId === user.id && l.ref === `welcome:${user.id}`);
   const name = (profile?.displayName || user.email.split('@')[0]).split(/[\s(]/)[0];
   if (v2) return <WelcomeFlow name={name} username={profile?.username ?? ''} initialBalance={wallet?.balance ?? 0} initialInterests={profile?.interests ?? []} />;
-  return <OnboardingFlow name={name} initialBalance={wallet?.balance ?? 0} initialInterests={profile?.interests ?? []} alreadyClaimed={alreadyClaimed} plan={plan} />;
+  const demoTrial = wallet?.trialExpiresAt ? { amount: TRIAL_CREDITS, expiresAt: wallet.trialExpiresAt } : null;
+  return <OnboardingFlow name={name} initialBalance={wallet?.balance ?? 0} initialInterests={profile?.interests ?? []} alreadyClaimed={alreadyClaimed || !!demoTrial} plan={plan} trial={demoTrial} />;
 }

@@ -1,7 +1,8 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeftRight, Circle, ShieldCheck, Square } from 'lucide-react';
+import { ArrowLeftRight, Circle, Info, ShieldCheck, Square } from 'lucide-react';
+import { DUB_SHORT_SEC, dubIsShort } from '@/lib/catalog/dub-voice';
 import { toast } from 'sonner';
 import { StudioLayout, SettingGroup, SettingRow } from '@/components/studio/studio-layout';
 import { GenerateButton } from '@/components/studio/generate-button';
@@ -16,6 +17,7 @@ import { Checkbox, Progress, Segmented, Select, Slider, Switch } from '@/compone
 import { Input, Textarea } from '@/components/ui/input';
 import { SourcePicker } from '@/components/edit/source-picker';
 import { talkingSamples } from '@/components/edit/media-utils';
+import { DubExample } from './dub-example';
 import { toInput, useMediaMeta } from '@/components/edit/media-utils';
 import { useGenerations } from '@/lib/api/hooks';
 import { useCatalog, useFeature } from '@/lib/api/catalog';
@@ -61,6 +63,8 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
   const modelPicked = React.useRef(false);
   const setTtsModel = (m: 'eleven-flash-v2-5' | 'eleven-v3') => { modelPicked.current = true; setTtsModelRaw(m); };
   const vinomVoicesOn = useFeature(VINOM_VOICES_FLAG);
+  const voiceGuardOn = useFeature('audio.dub_voice_guard');
+  const dubExampleOn = useFeature('audio.dub_example');
   React.useEffect(() => { if (vinomVoicesOn && !modelPicked.current) setTtsModelRaw('eleven-v3'); }, [vinomVoicesOn]);
   // ---- Clone
   const [sample, setSample] = React.useState<RefItem | null>(null);
@@ -198,7 +202,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
     music: (
       <>
         <SettingGroup label={t('music.prompt')}>
-          <PromptBox value={musicPrompt} onChange={setMusicPrompt} kind="audio" minRows={3} maxLength={800} placeholder={t('music.placeholder')} ariaLabel={t('music.prompt')} />
+          <PromptBox value={musicPrompt} onChange={setMusicPrompt} kind="music" minRows={3} maxLength={800} placeholder={t('music.placeholder')} ariaLabel={t('music.prompt')} />
         </SettingGroup>
         <SettingGroup label={t('music.genre')}>
           <ChipGroup value={genre} onChange={setGenre} options={genres.map((x) => ({ value: x, label: t(`genre.${x}`) }))} label={t('music.genre')} testId="genre-chips" />
@@ -216,7 +220,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
     sfx: (
       <>
         <SettingGroup label={t('sfx.prompt')}>
-          <PromptBox value={sfxPrompt} onChange={setSfxPrompt} kind="audio" minRows={2} maxLength={400} placeholder={t('sfx.placeholder')} ariaLabel={t('sfx.prompt')} />
+          <PromptBox value={sfxPrompt} onChange={setSfxPrompt} kind="sfx" seconds={sfxDur} onSuggestMusic={() => { setMusicPrompt(sfxPrompt); setTab('music'); }} minRows={2} maxLength={400} placeholder={t('sfx.placeholder')} ariaLabel={t('sfx.prompt')} />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {sfxIdeas.map((x) => (
               <button key={x} type="button" onClick={() => setSfxPrompt(t(`sfxIdea.${x}`))} className="h-8 rounded-sm bg-surface-3 px-2.5 t-caption text-text-muted hover:text-text">{t(`sfxIdea.${x}`)}</button>
@@ -239,6 +243,12 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
               options={[{ value: 'video', label: t('dub.video') }, { value: 'audio', label: t('dub.audio') }]} />
           ) : null}
           <SourcePicker value={dubMedia} onChange={setDubMedia} kind={dubKind} testId="dub-source" samples={dubKind === 'video' ? talkingSamples() : undefined} />
+          {voiceGuardOn && dubMedia && dubIsShort(dubMedia.durationSec ?? 0) ? (
+            <p role="note" data-testid="dub-short-note" className="mt-2.5 flex gap-2 rounded-md border border-line bg-surface-2 p-3 t-caption text-text">
+              <Info className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              <span>{t('dub.shortNote', { s: DUB_SHORT_SEC })}</span>
+            </p>
+          ) : null}
         </SettingGroup>
         <SettingGroup label={t('dub.languages')}>
           <div className="flex items-end gap-2">
@@ -292,6 +302,7 @@ export function AudioStudio({ initialTab }: { initialTab: AudioTab }) {
             <SongsLink />
           </header>
           <LatestAudio active={g.active} />
+          {tab === 'dub' && dubExampleOn ? <DubExample /> : null}
           <ResultsPanel
             filters={{ toolPrefix: 'audio.' }}
             actions={audioActions}

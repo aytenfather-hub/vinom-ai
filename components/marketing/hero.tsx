@@ -6,9 +6,10 @@ import { SplitReveal } from '@/components/motion/reveal';
 import { QuickPrompt } from './quick-prompt';
 import { HeroWall } from './hero-wall';
 import { plans } from '@/config/plans';
+import { TRIAL_CREDITS } from '@/config/plans';
 
-/** the free plan's daily credits (config/plans), never typed into the text */
-const FREE_DAILY = plans.find((p) => p.id === 'free')?.dailyFreeCredits ?? 0;
+/** the free trial credits (config/plans), never typed into the text */
+const FREE_DAILY = TRIAL_CREDITS; // the one-time free trial (config/plans)
 
 export function HomeHero({ heroWall = false }: { heroWall?: boolean }) {
   const t = useTranslations('home.hero');

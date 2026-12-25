@@ -74,7 +74,7 @@ export async function adQuote(userId: string, tier: AdTier, aspect: string, shot
     const music = quote('audio.music', { model: MUSIC.model, duration: MUSIC.duration }, ctx, table);
     return { total: shots * (frame.total + clip.total) + music.total, usd: +(shots * (frame.providerUsd + clip.providerUsd) + music.providerUsd).toFixed(4) };
   } catch (e) {
-    if (e instanceof PricingError) return fail(e.code === 'resolution_locked' || e.code === 'model_locked' ? 402 : 400, e.code, e.code === 'resolution_locked' ? 'The pro ad (1080p) needs a paid plan.' : e.message);
+    if (e instanceof PricingError) return fail(e.code === 'resolution_locked' ? 402 : 400, e.code, e.code === 'resolution_locked' ? 'The pro ad (1080p) needs a paid plan.' : e.message);
     throw e;
   }
 }

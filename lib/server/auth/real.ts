@@ -125,7 +125,7 @@ export async function buildRealMe(user: User): Promise<Me | null> {
   const { sb } = a;
   const id = user.id;
 
-  // Free-plan daily credits: once per UTC day, granted by the database (service role only).
+  // Free credits: the one-time trial (switch credits.trial_v1) or, with it off, the Free-plan daily grant.
   await grantDailyCredits(id);
 
   const [wallet, sub, unread, active, followers, following, likes] = await Promise.all([
@@ -161,6 +161,10 @@ export async function buildRealMe(user: User): Promise<Me | null> {
     held: walletRow.held,
     lifetimeSpent: walletRow.lifetime_spent,
     lastDailyGrant: walletRow.last_daily_grant ?? undefined,
+    // a running free trial: the part of the balance that expires (never more than the balance itself)
+    ...(walletRow.trial_balance > 0 && walletRow.trial_expires_at && Date.parse(walletRow.trial_expires_at) > Date.now()
+      ? { trialBalance: Math.min(walletRow.trial_balance, walletRow.balance), trialExpiresAt: walletRow.trial_expires_at }
+      : {}),
   };
   // an admin-given plan ends on its date (lib/plan-grant.ts); after that the account is on Free
   const planId = effectivePlanId(sub.data);

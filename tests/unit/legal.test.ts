@@ -59,7 +59,7 @@ describe('legal texts', () => {
       expect(ar.sections.map((s) => s.id)).toEqual(en.sections.map((s) => s.id));
       const ids = (p: typeof en) => p.sections.flatMap((s) => s.blocks).flatMap((b) => (b.t === 'p' && b.id ? [b.id] : []));
       expect(ids(ar)).toEqual(ids(en));
-      expect(en.updated).toBe('23 December 2026');
+      expect(en.updated).toBe('24 December 2026');
     }
     expect(parseLegal(LEGAL_TEXTS.en.terms).sections).toHaveLength(21);
   });
@@ -124,7 +124,7 @@ describe('refund policy', () => {
     expect(en).toContain('<h1 class="t-display-l">Refund Policy</h1>');
     expect(en).toContain('id="s2"');
     expect(en).toContain('id="c2-3"');
-    expect(en).toContain('23 December 2026');
+    expect(en).toContain('24 December 2026');
     expect(en).toContain('data-testid="legal-versions"');
     expect(en).toContain(`href="/en/legal/refunds/v/${LEGAL_VERSION}"`);
     expect(en).toContain('href="/ar/legal/refunds"');
@@ -226,7 +226,9 @@ describe('registered office: one value (config/registered-office.json), exactly 
 describe('cookie consent', () => {
   it('round-trips and defaults to no analytics', () => {
     const now = Date.now();
-    expect(parseConsent(serializeConsent({ analytics: false }, now))).toEqual({ analytics: false, at: Math.floor(now / 1000) });
+    expect(parseConsent(serializeConsent({ analytics: false }, now))).toEqual({ analytics: false, advertising: false, at: Math.floor(now / 1000) });
+    expect(parseConsent(serializeConsent({ analytics: false, advertising: true }, now))?.advertising).toBe(true);
+    expect(parseConsent(`v1.1.${Math.floor(now / 1000)}`)).toEqual({ analytics: true, advertising: false, at: Math.floor(now / 1000) }); // older choices: no ads
     expect(parseConsent(serializeConsent({ analytics: true }, now))?.analytics).toBe(true);
     expect(parseConsent(undefined)).toBeNull();
     expect(parseConsent('yes')).toBeNull();
@@ -259,13 +261,28 @@ describe('legal versions: real publication day', () => {
   it('the current version shows the day it went live, never a future day; 2026-12-24 stays frozen but shows 23 December', async () => {
     const { LEGAL_VERSIONS: V } = await import('@/lib/content/legal-version.generated');
     const { legalDateOf } = await import('@/config/company');
-    expect(V[0].version).toBe('2026-12-23.3');
+    expect(V[0].version).toBe('2026-12-24.2');
+    expect(legalDateOf('2026-12-24.2')).toBe('2026-12-24');
+    expect(legalDateOf('2026-12-23.4')).toBe('2026-12-23');
     expect(legalDateOf('2026-12-23.3')).toBe('2026-12-23');
     expect(legalDateOf('2026-12-24')).toBe('2026-12-23');
-    expect(V.map((v) => v.version)).toEqual(['2026-12-23.3', '2026-12-24', '2026-12-23', '2026-12-20']);
+    expect(V.map((v) => v.version)).toEqual(['2026-12-24.2', '2026-12-23.4', '2026-12-23.3', '2026-12-24', '2026-12-23', '2026-12-20']);
     const fs = await import('node:fs');
     expect(fs.readFileSync('content/legal/versions/2026-12-24/en/terms.md', 'utf8')).toContain('24 December 2026');
     expect(fs.readFileSync('content/legal/versions/2026-12-23.3/en/terms.md', 'utf8')).toContain('trading as **VINOM AI**');
     expect(fs.readFileSync('content/legal/versions/2026-12-23.3/ar/terms.md', 'utf8')).not.toContain('[[');
+    // 2026-12-23.4: the free trial clause (50 once, 30 days, no renewal); the older text stays as it was
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.4/en/terms.md', 'utf8')).toContain('**expire 30 days after they are given**');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.4/ar/terms.md', 'utf8')).toContain('**تنتهي صلاحيته بعد 30 يوماً من منحه**');
+    expect(fs.readFileSync('content/legal/versions/2026-12-23.3/en/terms.md', 'utf8')).not.toContain('Free trial Credits');
+    // 2026-12-24.2: plan changes only at the end of a period (6.7); unused subscription Credits carry over (5.4)
+    for (const [L, carry, change] of [['en', 'Unused Subscription Credits carry over', '**Changing plans.**'], ['ar', 'والرصيد غير المستخدم ينتقل إلى الفترات التالية', '**تغيير الخطة.**']]) {
+      const now = fs.readFileSync(`content/legal/versions/2026-12-24.2/${L}/terms.md`, 'utf8');
+      expect(now).toContain(carry);
+      expect(now).toContain(change);
+      expect(now).not.toMatch(/Upgrades take effect immediately|تسري الترقيات فوراً/);
+      // the version customers agreed to before stays as it was
+      expect(fs.readFileSync(`content/legal/versions/2026-12-23.4/${L}/terms.md`, 'utf8')).toMatch(/Upgrades take effect immediately|تسري الترقيات فوراً/);
+    }
   });
 });

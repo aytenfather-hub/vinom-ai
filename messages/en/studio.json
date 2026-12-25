@@ -1,10 +1,18 @@
 {
+  "maintenance": {
+    "title": "{model} is under maintenance · back soon",
+    "body": "It can't take new generations right now, and no credits are used. Try a working model:",
+    "try": "Working alternatives",
+    "use": "Use {model}"
+  },
   "settings": "Settings",
   "results": "Results",
   "prompt": "Prompt",
   "promptPlaceholder": "Describe what you want to create…",
   "enhance": "Enhance",
   "enhanced": "Prompt enhanced",
+  "enhanceMusicHint": "This sounds like music (a jingle or a beat). The Music tab makes it better.",
+  "enhanceOpenMusic": "Open Music",
   "enhanceLimit": "You have used today's prompt improvements.",
   "enhanceUnavailable": "Prompt improvement is unavailable right now.",
   "mention": "Type @ to add a character or element",
@@ -16,10 +24,6 @@
   },
   "model": "Model",
   "chooseModel": "Choose a model",
-  "fromBasic": "From Basic",
-  "lockedNote": "{model} is on paid plans, from Basic. Pick another model or upgrade.",
-  "lockedUpgrade": "Upgrade",
-  "lockedOther": "Pick another model",
   "searchModels": "Search models",
   "tags": {
     "new": "New",
@@ -29,7 +33,8 @@
     "sound": "Sound",
     "arabic": "Arabic",
     "soon": "Coming soon",
-    "paused": "Short break"
+    "paused": "Short break",
+    "maintenance": "Under maintenance · back soon"
   },
   "units": {
     "image": "image",
@@ -85,6 +90,7 @@
   },
   "toast": {
     "codes": {
+      "model_maintenance": "This model is under maintenance and will be back soon. No credits were used. Try another model.",
       "coming_soon": "This tool is coming soon.",
       "generation_paused": "Generation is paused for maintenance. Please try again later.",
       "capacity_reached": "We've reached today's generation capacity. Please try again tomorrow.",

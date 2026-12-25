@@ -11,7 +11,6 @@ import { hiddenPages, hiddenTools } from '@/lib/server/ready';
 import { cheapestRun, type IsOpen, type PricedRun } from '@/lib/catalog/tool-prices';
 import { publicPages, type PageGroup, type PublicPage } from '@/lib/seo/public-pages';
 import { plans, topUpPacks } from '@/config/plans';
-import { FREE_IMAGE_MAX, FREE_VIDEO_MAX } from '@/config/plan-models';
 import { defaultPriceTable, quote, type PriceTable } from '@/config/pricing';
 import { EDIT_FROM_SECONDS, editToolFrom } from '@/config/price-table';
 import { COMPANY, LEGAL_PATHS } from '@/config/company';
@@ -123,13 +122,12 @@ export async function pricingMarkdown(origin: string): Promise<string> {
   L.push('All prices are in US dollars and include applicable taxes. Checkout is run by Stripe, and purchases are sold by Link (a Stripe company) as merchant of record. Generations are paid with credits (✦). The cost of every generation is shown before you press Generate, and you are only charged when it succeeds.', '');
 
   L.push('## Plans', '');
-  L.push('| Plan | Monthly | Yearly (per month) | Credits per month | Daily free credits | Parallel jobs | Max resolution | Watermark | Commercial use |');
+  L.push('| Plan | Monthly | Yearly (per month) | Credits per month | Free trial credits (once) | Parallel jobs | Max resolution | Watermark | Commercial use |');
   L.push('|---|---|---|---|---|---|---|---|---|');
   for (const p of plans) {
-    L.push(`| ${p.name.en} | ${usd(p.priceMonthly)} | ${usd(p.priceYearly)} | ${p.monthlyCredits} | ${p.dailyFreeCredits ?? 0} | ${p.concurrency} | ${p.maxResolution} | ${p.watermark ? 'yes' : 'no'} | ${p.commercialUse ? 'yes' : 'no'} |`);
+    L.push(`| ${p.name.en} | ${usd(p.priceMonthly)} | ${usd(p.priceYearly)} | ${p.monthlyCredits} | ${p.trialCredits ?? 0} | ${p.concurrency} | ${p.maxResolution} | ${p.watermark ? 'yes' : 'no'} | ${p.commercialUse ? 'yes' : 'no'} |`);
   }
   L.push('', 'Plans renew automatically until cancelled; cancelling stops the next renewal only. Yearly plans are billed once a year.', '');
-  L.push(`Models: every paid plan opens every model. The Free plan opens the everyday models; the costliest ones (an image model above ${FREE_IMAGE_MAX} credits, or a video model above ${FREE_VIDEO_MAX} credits, for one typical run) open from Basic.`, '');
 
   L.push('## Credit packs (one-off, no subscription)', '');
   L.push('| Pack | Price | Credits | Bonus credits | Price per 100 credits |', '|---|---|---|---|---|');
@@ -225,7 +223,7 @@ const GROUP: Record<PageGroup, [string, string]> = {
 function planFacts() {
   const free = plans.find((p) => p.id === 'free');
   const paid = plans.filter((p) => p.priceMonthly > 0).sort((a, b) => a.priceMonthly - b.priceMonthly);
-  return { daily: free?.dailyFreeCredits ?? 0, from: paid[0]?.priceMonthly ?? 0 };
+  return { trial: free?.trialCredits ?? 0, days: free?.trialDays ?? 0, from: paid[0]?.priceMonthly ?? 0 };
 }
 
 /**
@@ -246,7 +244,7 @@ export async function llmsText(origin: string): Promise<string> {
 
   L.push('# VINOM AI', '');
   L.push(`> VINOM AI is an AI creative studio in Arabic and English. People make images, videos, voice-overs, songs, product ads and short films with ${openModels(live).length} leading AI models (from ${makers.join(', ')}) in one place, with one credit balance. Prices are shown before every generation.`, '');
-  L.push(`VINOM AI is operated by ${COMPANY.legalName} (Company No. ${COMPANY.number}, England and Wales). Every page exists in English (/en) and Arabic (/ar). Free accounts get ${facts.daily} credits a day; paid plans start at ${usd(facts.from)} a month.`, '');
+  L.push(`VINOM AI is operated by ${COMPANY.legalName} (Company No. ${COMPANY.number}, England and Wales). Every page exists in English (/en) and Arabic (/ar). New accounts get ${facts.trial} free trial credits once (no card needed; they expire after ${facts.days} days and don’t renew); paid plans start at ${usd(facts.from)} a month.`, '');
 
   const line = (pg: PublicPage, url: string, locale: 'en' | 'ar') => {
     const soon = pg.model && !open.has(pg.model.slug) ? (locale === 'en' ? ' (coming soon)' : ' (قريباً)') : '';
@@ -278,7 +276,7 @@ export async function llmsText(origin: string): Promise<string> {
   }
 
   L.push('## بالعربية', '');
-  L.push(`> ڤينوم (VINOM AI) استوديو إبداعي بالذكاء الاصطناعي بالعربية والإنجليزية: صور وفيديو وتعليق صوتي وأغانٍ وإعلانات منتجات وأفلام قصيرة بأقوى الموديلات في مكان واحد وبرصيد واحد. السعر يظهر قبل كل توليد، والحساب المجاني فيه ${facts.daily} رصيد كل يوم.`, '');
+  L.push(`> ڤينوم (VINOM AI) استوديو إبداعي بالذكاء الاصطناعي بالعربية والإنجليزية: صور وفيديو وتعليق صوتي وأغانٍ وإعلانات منتجات وأفلام قصيرة بأقوى الموديلات في مكان واحد وبرصيد واحد. السعر يظهر قبل كل توليد، والحساب الجديد يحصل على ${facts.trial} رصيد تجربة مجاني مرة واحدة (بدون بطاقة، وينتهي بعد ${facts.days} يوماً ولا يتجدد).`, '');
   // every page that is not one item of a catalog (models, articles, posts: the English list above names them)
   for (const pg of pages.filter((p) => !p.model && !p.path.startsWith('/help/') && !p.path.startsWith('/blog/'))) {
     L.push(pg.path === LEGAL_PATHS.refunds ? `- [${pg.title.ar}](${ar(pg.path)}): ${refundSummary('ar')}` : line(pg, ar(pg.path), 'ar'));

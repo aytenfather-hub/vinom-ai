@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gauge, Globe, LogOut, Monitor, Moon, Settings, Sun, User, Users, Zap, CreditCard, Shield } from 'lucide-react';
+import { Gauge, Globe, LifeBuoy, LogOut, Monitor, Moon, Settings, Sun, User, Users, Zap, CreditCard, Shield } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@/components/ui/menu';
 import { Avatar } from '@/components/ui/avatar';
@@ -12,7 +12,7 @@ import { Credits } from '@/components/ui/spark';
 import { useMe } from '@/lib/api/hooks';
 import { api } from '@/lib/api/client';
 import { useUi } from '@/lib/stores/ui';
-import { l10n } from '@/lib/utils';
+import { fmtDate, l10n } from '@/lib/utils';
 import { applyTheme, currentThemePref } from './prefs';
 import { useSwitchLocale } from './locale-switcher';
 
@@ -22,6 +22,7 @@ import { useFlags } from '@/lib/api/catalog';
 import { boostNotReady } from '@/config/availability';
 export function UserMenu() {
   const t = useTranslations('nav');
+  const tc = useTranslations('credits');
   const locale = useLocale();
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
@@ -33,7 +34,8 @@ export function UserMenu() {
   const [theme, setTheme] = React.useState<'dark' | 'light' | 'system'>('dark');
   React.useEffect(() => setTheme(currentThemePref()), []);
   if (!me) return null;
-  const monthly = me.plan.monthlyCredits || me.plan.dailyFreeCredits || 1;
+  const trial = me.wallet.trialBalance && me.wallet.trialExpiresAt ? { left: me.wallet.trialBalance, expiresAt: me.wallet.trialExpiresAt } : null;
+  const monthly = me.plan.monthlyCredits || me.plan.trialCredits || me.plan.dailyFreeCredits || 1;
   const pct = Math.min(100, (me.wallet.balance / Math.max(monthly, me.wallet.balance)) * 100);
   const signOut = async () => {
     await api('/api/auth/logout', { method: 'POST' });
@@ -60,6 +62,11 @@ export function UserMenu() {
             <span className="t-caption text-text-muted">{t('left')}</span>
           </div>
           <Progress value={pct} />
+          {trial ? (
+            <p className="mt-2 t-caption text-text-muted" data-testid="user-menu-trial">
+              {tc('trial.short', { date: fmtDate(trial.expiresAt, locale, { day: 'numeric', month: 'long' }) })}
+            </p>
+          ) : null}
         </div>
         {/* buying (credits, boost, more at once) only while payments are on (`payments.live`) */}
         {canPay ? <>
@@ -72,6 +79,8 @@ export function UserMenu() {
         <MenuItem asChild><Link href="/app/settings/account"><Settings />{t('manageAccount')}</Link></MenuItem>
         {me.user.role === 'admin' && <MenuItem asChild><Link href="/admin"><Shield />{t('admin')}</Link></MenuItem>}
         <MenuItem asChild><Link href="/creators"><Users />{t('community')}</Link></MenuItem>
+        {/* support from inside the studio: the help centre, its AI answers and the contact form are one tap away */}
+        <MenuItem asChild><Link href="/help" data-testid="menu-help"><LifeBuoy />{t('helpSupport')}</Link></MenuItem>
         <MenuSeparator />
         <MenuSub>
           <MenuSubTrigger><Globe />{t('language')}<span className="ms-auto t-caption text-text-muted">{locale === 'ar' ? 'العربية' : 'English'}</span></MenuSubTrigger>

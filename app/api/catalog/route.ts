@@ -5,21 +5,25 @@ import { models } from '@/lib/catalog/models';
 import { liveCatalog } from '@/lib/server/gen/catalog';
 import { audioPaused, getElevenQuota } from '@/lib/server/gen/quota';
 import { featureOn } from '@/lib/server/gen/agents';
+import { maintenanceModels } from '@/lib/server/gen/provider-health';
 import { paymentTesterFlag, paymentsState } from '@/lib/server/billing/stripe';
 import { WELCOME_FLAG, welcomeOn } from '@/lib/server/welcome-flag';
 import { getSessionUser } from '@/lib/server/session';
-import { BOOST_FLAG, READY_FLAGS, READY_PAGES } from '@/config/availability';
+import { BOOST_FLAG, PLAN_SOON_FLAGS, READY_FLAGS, READY_PAGES } from '@/config/availability';
 
 /** Studio feature flags the browser may know about (on/off only). */
 export const PUBLIC_FLAGS = [
   'studio.auto_pick', 'studio.compare', 'models.pages',
   'brain.brand_kit', 'brain.preferences', 'brain.next_step', 'brain.library', 'fonts.library',
   'studio.songs', 'studio.video_editor', 'studio.brand', 'studio.lipsync', 'ui.motion', 'ui.real_media', 'ui.hero_wall', 'agent.writer',
-  'voices.vinom',
+  'voices.vinom', 'audio.dub_voice_guard', 'audio.dub_example',
   'payments.live',
+  'studio.ratio_hint',
+  'providers.suggest_alternatives',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,
+  ...Object.values(PLAN_SOON_FLAGS),
 ] as const;
 
 /**
@@ -33,7 +37,7 @@ export async function GET() {
       models: Object.fromEntries(models.map((m) => [m.slug, { enabled: m.enabled && !m.comingSoon, comingSoon: !!m.comingSoon }])),
     });
   }
-  const [live, quota, flagValues] = await Promise.all([liveCatalog(), getElevenQuota(5 * 60_000), Promise.all(PUBLIC_FLAGS.map((k) => featureOn(k)))]);
+  const [live, quota, flagValues, maint] = await Promise.all([liveCatalog(), getElevenQuota(5 * 60_000), Promise.all(PUBLIC_FLAGS.map((k) => featureOn(k))), maintenanceModels().catch(() => new Set<string>())]);
   // ElevenLabs credits used up → its models pause by themselves until the plan renews
   const paused = audioPaused(quota);
   const eleven = new Set(models.filter((m) => m.provider === 'elevenlabs').map((m) => m.slug));
@@ -43,7 +47,9 @@ export async function GET() {
       models: Object.fromEntries(
         Object.values(live.models).map((m) => {
           const p = paused && eleven.has(m.slug);
-          return [m.slug, { enabled: m.enabled && !m.comingSoon && !p, comingSoon: m.comingSoon, ...(p ? { paused: true } : {}) }];
+          // providers.<id>_paused: a model whose every route is on a paused provider is "under maintenance"
+          const mt = !m.comingSoon && m.enabled && maint.has(m.slug);
+          return [m.slug, { enabled: m.enabled && !m.comingSoon && !p && !mt, comingSoon: m.comingSoon, ...(p ? { paused: true } : {}), ...(mt ? { maintenance: true } : {}) }];
         }),
       ),
       notices: { audio: { paused, resetAt: paused ? (quota?.resetAt ?? null) : null } },

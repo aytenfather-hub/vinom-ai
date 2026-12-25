@@ -6,7 +6,7 @@ import type { PriceTable } from '@/config/price-table';
 /** Live model switches + prices (/api/catalog). The server recomputes every charge; this only drives previews and pickers. */
 export interface CatalogData {
   table: PriceTable;
-  models: Record<string, { enabled: boolean; comingSoon: boolean; paused?: boolean }>;
+  models: Record<string, { enabled: boolean; comingSoon: boolean; paused?: boolean; maintenance?: boolean }>;
   /** audio.paused: the voice provider's monthly credits ran out; audio models come back when they renew */
   notices?: { audio?: { paused: boolean; resetAt: string | null } };
   /** public on/off switches for new studio features (admin → Flags); everything new starts off */
@@ -20,6 +20,9 @@ export function useCatalog() {
 
 /** A model the user can pick right now (unknown while loading → the code catalog decides). */
 export const modelAvailable = (c: CatalogData | undefined, slug: string, codeDefault: boolean) => (c ? c.models[slug]?.enabled === true : codeDefault);
+
+/** Under maintenance (its provider is paused by the owner): shown with a badge, refused before any charge. */
+export const modelMaintenance = (c: CatalogData | undefined, slug: string | undefined) => !!(c && slug && c.models[slug]?.maintenance);
 
 /** All public flags (undefined while loading). */
 export const useFlags = () => useCatalog().data?.flags;

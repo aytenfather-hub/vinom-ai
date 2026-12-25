@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/controls';
 import { Badge } from '@/components/ui/badge';
-import { plans } from '@/config/plans';
+import { plans, TRIAL_CREDITS } from '@/config/plans';
 import { l10n } from '@/lib/utils';
 import { FormField, PasswordInput } from './form-field';
 import { OAuthButtons, OrDivider } from './oauth-buttons';
@@ -66,6 +66,9 @@ export function SignupForm() {
       if (code === 'email_taken') {
         setErrors({ email: t('signup.emailTaken') });
         document.getElementById('signup-email')?.focus();
+      } else if (code === 'disposable_email') {
+        setErrors({ email: t('signup.disposableEmail') });
+        document.getElementById('signup-email')?.focus();
       } else if (code === 'weak_password') {
         setErrors({ password: t('signup.weakPassword') });
         document.getElementById('signup-password')?.focus();
@@ -83,7 +86,7 @@ export function SignupForm() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="t-display-m">{t('signup.title')}</h1>
-        <p className="t-body text-text-muted">{t('signup.subtitle')}</p>
+        <p className="t-body text-text-muted">{t('signup.subtitle', { n: TRIAL_CREDITS })}</p>
         {plan && plan.id !== 'free' ? (
           <p className="flex flex-wrap items-center gap-2 rounded-md bg-surface-2 px-3 py-2 t-caption text-text-muted" data-testid="signup-plan">
             <Badge variant="pro">{l10n(plan.name, locale)}</Badge>

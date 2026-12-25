@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Check, Minus } from 'lucide-react';
+import { Check, Lock, Minus } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,17 @@ import type { BillingInterval, Plan } from '@/lib/types';
 import { cn, fmtMoney, fmtNumber, l10n } from '@/lib/utils';
 import { PaymentsClosedNote } from '@/components/credits/closed-note';
 import { useFlags } from '@/lib/api/catalog';
-import { boostNotReady, pageNotReady, staffOnlySection } from '@/config/availability';
+import { boostNotReady, pageNotReady, planLineSoon, staffOnlySection } from '@/config/availability';
+
+/** A plan line for something not built yet: 🔒 + «coming soon», never a tick (config/availability PLAN_SOON_FLAGS). */
+function SoonFeature({ children, soon, testId }: { children: React.ReactNode; soon: string; testId?: string }) {
+  return (
+    <li className="flex items-start gap-2 text-text-muted" data-testid={testId}>
+      <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{children} <span className="whitespace-nowrap text-ember-ink">· {soon}</span></span>
+    </li>
+  );
+}
 
 function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -28,11 +38,12 @@ function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 /** Plan cards with the monthly/yearly toggle. Signed-out → /signup?plan=…; signed-in → mock subscribe + toast. */
-export function PlanCards() {
+/** `serverOpen`: the `payments.live` switch as the page's server saw it (so the first HTML already tells the truth) */
+export function PlanCards({ serverOpen }: { serverOpen?: boolean } = {}) {
   const t = useTranslations('pricing');
   const locale = useLocale();
   const { data: me } = useMe();
-  const live = usePaymentsLive();
+  const live = usePaymentsLive(serverOpen);
   const demo = useDemoCheckout();
   const flags = useFlags();
   const filmOpen = !staffOnlySection('/app/film');
@@ -92,7 +103,7 @@ export function PlanCards() {
                 {p.monthlyCredits ? (
                   <span className="inline-flex flex-wrap items-center gap-1.5"><Credits value={fmtNumber(p.monthlyCredits, locale)} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsMo')}</span></span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5"><Credits value={p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
+                  <span className="inline-flex items-center gap-1.5"><Credits value={p.trialCredits ?? p.dailyFreeCredits ?? 0} className="text-ember-ink" /> <span className="text-text-muted">{t('creditsDay')}</span></span>
                 )}
               </div>
               <ul className="flex flex-col gap-2 t-caption text-text">
@@ -104,7 +115,11 @@ export function PlanCards() {
                 {/* promised only once customers can use them: Film Studio (staff-only now) and the public API (ready.developers) */}
                 {filmOpen ? <Feature ok={['pro', 'ultimate', 'business'].includes(p.id)}>{t('featFilm')}</Feature> : null}
                 {apiOpen ? <Feature ok={['ultimate', 'business'].includes(p.id)}>{t('featApi')}</Feature> : null}
-                {p.teamSeats > 1 ? <Feature ok>{t('featSeats', { n: p.teamSeats })}</Feature> : null}
+                {p.teamSeats > 1 ? (
+                  planLineSoon('teamSeats', flags)
+                    ? <SoonFeature soon={t('lineSoon')} testId={`plan-soon-seats-${p.id}`}>{t('featSeats', { n: p.teamSeats })}</SoonFeature>
+                    : <Feature ok>{t('featSeats', { n: p.teamSeats })}</Feature>
+                ) : null}
               </ul>
               <div className="mt-auto pt-1">
                 {!live && p.id !== 'free' ? (

@@ -1,10 +1,10 @@
 import 'server-only';
-import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MediaKind } from '@/lib/types';
 import { WORDMARK_SVG } from './watermark-mark';
+import { ffmpegVersion, runFfmpeg } from '@/lib/server/compose/ffmpeg';
 
 /**
  * Free-plan watermark (flag gen.watermark). A small, semi-transparent VINOM wordmark in the bottom
@@ -43,25 +43,17 @@ export async function watermarkImage(bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await fmt.toBuffer());
 }
 
+/** The site's own bundled ffmpeg (lib/server/compose/ffmpeg): the host has no system ffmpeg on its PATH. */
 let ffmpegOk: Promise<boolean> | undefined;
 function hasFfmpeg(): Promise<boolean> {
-  ffmpegOk ??= new Promise((res) => {
-    const p = spawn('ffmpeg', ['-version'], { stdio: 'ignore' });
-    p.on('error', () => res(false));
-    p.on('exit', (c) => res(c === 0));
-  });
+  ffmpegOk ??= ffmpegVersion().then((v) => !!v, () => false);
   return ffmpegOk;
 }
 
-function run(args: string[], timeoutMs = 120_000): Promise<void> {
-  return new Promise((res, rej) => {
-    const p = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let err = '';
-    p.stderr.on('data', (d) => { err = (err + d).slice(-500); });
-    const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
-    p.on('error', (e) => { clearTimeout(t); rej(e); });
-    p.on('exit', (c) => { clearTimeout(t); if (c === 0) res(); else rej(new Error(`ffmpeg ${c}: ${err}`)); });
-  });
+/** x264 options for the watermark encode: few threads and a short lookahead (the host caps memory per process). */
+export function watermarkArgs(input: string, mark: string, out: string, margin: number): string[] {
+  return ['-hide_banner', '-loglevel', 'error', '-y', '-filter_threads', '2', '-i', input, '-i', mark, '-filter_complex', `overlay=W-w-${margin}:H-h-${margin}`,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-x264-params', 'rc-lookahead=10', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out];
 }
 
 export async function watermarkVideo(bytes: Uint8Array, width: number, height: number): Promise<Uint8Array | null> {
@@ -71,8 +63,7 @@ export async function watermarkVideo(bytes: Uint8Array, width: number, height: n
     const { w, margin } = markBox(width, height);
     await writeFile(join(dir, 'in.mp4'), bytes);
     await writeFile(join(dir, 'mark.png'), await markPng(w));
-    await run(['-y', '-i', join(dir, 'in.mp4'), '-i', join(dir, 'mark.png'), '-filter_complex', `overlay=W-w-${margin}:H-h-${margin}`,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', join(dir, 'out.mp4')]);
+    await runFfmpeg(watermarkArgs(join(dir, 'in.mp4'), join(dir, 'mark.png'), join(dir, 'out.mp4'), margin), 180_000);
     return new Uint8Array(await readFile(join(dir, 'out.mp4')));
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});

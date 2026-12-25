@@ -275,6 +275,133 @@ export function creditsExhaustedEmail(l: EmailLocale, v: { name?: string | null;
   };
 }
 
+// ---------------------------------------------------------------------------------------- free trial credits
+// Wording from the owner (Dec 2026). No pressure, no fake countdown: the date, what is left, and where the plans are.
+
+const TRIAL_FOOT: Text = {
+  en: 'This is a service email about the free trial credits on your VINOM account.',
+  ar: 'هذه رسالة خدمة عن رصيد التجربة المجاني في حسابك على ڤينوم.',
+};
+
+/** 3 days before the trial credits expire, if some are left. */
+export function trialCreditsEndingEmail(
+  l: EmailLocale,
+  v: { name?: string | null; balance: number; expiresOn: DateInput; fromPrice: string; startUrl: string; plansUrl: string },
+): EmailContent {
+  const ar = l === 'ar';
+  const date = formatEmailDate(l, v.expiresOn);
+  const n = num(v.balance);
+  return {
+    eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
+    subject: ar ? 'رصيدك المجاني في VINOM بينتهي بعد 3 أيام ⏳' : 'Your free VINOM credits expire in 3 days ⏳',
+    preheader: ar ? `باقي عندك ${n} ✦، وبينتهي يوم ${date}.` : `You still have ${n} ✦, expiring on ${date}.`,
+    heading: ar ? 'رصيد التجربة بينتهي بعد 3 أيام' : 'Your trial credits expire in 3 days',
+    paragraphs: [
+      hi(l, v.name),
+      ar
+        ? `باقي عندك ${bl(`${n} ✦`)} من رصيد التجربة المجاني، وبينتهي يوم ${b(date)}.`
+        : `You still have ${b(`${n} ✦`)} of free trial credits, expiring on ${b(date)}.`,
+      ar
+        ? 'استعملو قبل ما ينتهي: صمّم صورة، أو حوّلها لفيديو، أو جرّب صوت عربي طبيعي.'
+        : 'Use them before they’re gone: create an image, turn it into a video, or try a natural Arabic voice.',
+    ],
+    details: [
+      { label: ar ? 'رصيد التجربة' : 'Trial credits left', value: `${n} ✦`, ltr: true },
+      { label: ar ? 'ينتهي يوم' : 'Expires on', value: date },
+    ],
+    button: { label: ar ? 'ابدأ الحين' : 'Start now', url: v.startUrl, fallback: false },
+    note: [
+      v.fromPrice
+        ? ar
+          ? `رصيد التجربة ما بيتجدد بعد الانتهاء. لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `Trial credits don’t renew. To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`
+        : ar
+          ? 'رصيد التجربة ما بيتجدد بعد الانتهاء، والتكلفة بتظهر ليك قبل كل توليد.'
+          : 'Trial credits don’t renew, and you always see the cost before you generate.',
+      ar ? 'فريق VINOM' : '— The VINOM team',
+    ],
+    reason: TRIAL_FOOT[l],
+  };
+}
+
+/** The day the trial ends, if credits were left unused (they are removed). */
+export function trialCreditsExpiredEmail(
+  l: EmailLocale,
+  v: { name?: string | null; expired: number; made: number; days: number; fromPrice: string; plansUrl: string; libraryUrl: string; appUrl?: string },
+): EmailContent {
+  const ar = l === 'ar';
+  const n = num(v.expired);
+  const made = num(v.made);
+  return {
+    eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
+    subject: ar ? 'انتهى رصيد التجربة في VINOM' : 'Your VINOM trial credits have ended',
+    // plans are only mentioned while they can be bought (a price is given only then)
+    preheader: v.fromPrice
+      ? ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.'
+      : ar ? 'أعمالك محفوظة في مكتبتك.' : 'Everything you made is saved in your library.',
+    heading: ar ? 'انتهى رصيد التجربة' : 'Your trial credits have ended',
+    paragraphs: [
+      hi(l, v.name),
+      ar
+        ? `انتهت مدة رصيد التجربة المجاني (${num(v.days)} يوم)، واتشال الباقي منه (${bl(`${n} ✦`)}). أي رصيد اشتريتو ما بيتأثر.`
+        : `Your free trial period (${num(v.days)} days) has ended and the unused ${b(`${n} ✦`)} were removed. Any credits you bought are not affected.`,
+      v.made > 0
+        ? ar
+          ? v.made === 1
+            ? 'في فترة التجربة عملت عمل واحد، وهو محفوظ في مكتبتك.'
+            : v.made === 2
+              ? 'في فترة التجربة عملت عملين، وهم محفوظين في مكتبتك.'
+              : `في فترة التجربة عملت ${bl(made)} ${v.made <= 10 ? 'أعمال' : 'عمل'}، وكلها محفوظة في مكتبتك.`
+          : v.made === 1 ? 'During your trial you made one piece, and it is saved in your library.' : `During your trial you made ${b(made)} pieces, and they are all saved in your library.`
+        : ar
+          ? 'حسابك وإعداداتك محفوظة زي ما هي.'
+          : 'Your account and settings are saved as they are.',
+      ...(v.fromPrice
+        ? [ar
+          ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`]
+        : []),
+    ],
+    // no price while plans can't be bought on the site (payments.live off): the button opens the app instead
+    button: v.fromPrice
+      ? { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false }
+      : { label: ar ? 'افتح ڤينوم' : 'Open VINOM', url: v.appUrl ?? v.plansUrl, fallback: false },
+    note: [ar ? `مكتبتك: ${v.libraryUrl}` : `Your library: ${v.libraryUrl}`, ar ? 'فريق VINOM' : '— The VINOM team'],
+    reason: TRIAL_FOOT[l],
+  };
+}
+
+/** The trial credits are used up (balance at zero) before the end date. */
+export function trialCreditsOutEmail(l: EmailLocale, v: { name?: string | null; fromPrice: string; plansUrl: string; appUrl?: string }): EmailContent {
+  const ar = l === 'ar';
+  return {
+    eyebrow: ar ? 'رصيد التجربة' : 'Free trial credits',
+    subject: ar ? 'خلص رصيد التجربة في VINOM' : 'You’ve used your VINOM trial credits',
+    // plans are only mentioned while they can be bought (a price is given only then)
+    preheader: v.fromPrice
+      ? ar ? 'أعمالك محفوظة، والباقات متاحة متى ما حبيت تكمّل.' : 'Everything you made is saved. Plans are there whenever you want more.'
+      : ar ? 'أعمالك محفوظة في مكتبتك.' : 'Everything you made is saved in your library.',
+    heading: ar ? 'خلص رصيد التجربة' : 'You’ve used your trial credits',
+    paragraphs: [
+      hi(l, v.name),
+      ar
+        ? 'استعملت كل رصيد التجربة المجاني. أعمالك محفوظة في مكتبتك زي ما هي.'
+        : 'You’ve used all your free trial credits. Everything you made is saved in your library.',
+      ...(v.fromPrice
+        ? [ar
+          ? `لو عايز تكمّل، الباقات تبدأ من ${v.fromPrice} في الشهر، والتكلفة بتظهر ليك قبل كل توليد.`
+          : `To keep creating, plans start at ${v.fromPrice}/month, and you always see the cost before you generate.`]
+        : []),
+    ],
+    // no price while plans can't be bought on the site (payments.live off): the button opens the app instead
+    button: v.fromPrice
+      ? { label: ar ? 'شوف الباقات' : 'See plans', url: v.plansUrl, fallback: false }
+      : { label: ar ? 'افتح ڤينوم' : 'Open VINOM', url: v.appUrl ?? v.plansUrl, fallback: false },
+    note: [ar ? 'رصيد التجربة مرة واحدة لكل حساب وما بيتجدد.' : 'Trial credits are once per account and don’t renew.', ar ? 'فريق VINOM' : '— The VINOM team'],
+    reason: TRIAL_FOOT[l],
+  };
+}
+
 // ---------------------------------------------------------------------------------------- credit note
 
 export function creditNoteEmail(

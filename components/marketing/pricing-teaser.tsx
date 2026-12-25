@@ -29,7 +29,7 @@ export function PricingTeaser() {
           <ul className="flex flex-col gap-2 t-body text-text-muted">
             <li className="flex items-center gap-2">
               <Check className="size-4 text-success" aria-hidden />
-              {p.monthlyCredits ? <span className="inline-flex items-center gap-1"><Credits value={fmtNumber(p.monthlyCredits, locale)} className="text-ember-ink" /> {tp('creditsMo')}</span> : t('daily', { n: p.dailyFreeCredits ?? 0 })}
+              {p.monthlyCredits ? <span className="inline-flex items-center gap-1"><Credits value={fmtNumber(p.monthlyCredits, locale)} className="text-ember-ink" /> {tp('creditsMo')}</span> : t('daily', { n: p.trialCredits ?? p.dailyFreeCredits ?? 0 })}
             </li>
             <li className="flex items-center gap-2"><Check className="size-4 text-success" aria-hidden />{tp('feat.resolution', { r: p.maxResolution })}</li>
             <li className="flex items-center gap-2"><Check className="size-4 text-success" aria-hidden />{tp('feat.concurrency', { n: p.concurrency })}</li>

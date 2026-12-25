@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { Icon } from '@/components/ui/icon';
 import { ToolCardMedia } from '@/components/marketing/tool-card-media';
-import { TiltCard } from '@/components/motion/tilt-card';
+import { TiltCard } from '@/components/motion/tilt-static';
 import type { ToolDef } from '@/lib/catalog/tools';
 import { cn, l10n } from '@/lib/utils';
 

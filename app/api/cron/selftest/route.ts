@@ -10,6 +10,7 @@ import { adminGetTicket, adminListTickets } from '@/lib/server/support-real';
 import { auditReal } from '@/lib/server/gen/admin';
 import { autoPick, type AutoNeed } from '@/lib/server/gen/auto-pick';
 import { enhancePrompt, featureOn, writeCaption, writeSong } from '@/lib/server/gen/agents';
+import { sfxSelftest } from '@/lib/server/ops/sfx-selftest';
 import type { SongDialect, SongTemplate } from '@/lib/songs/catalog';
 import { BrandKitInput, brandLine, getBrandKit, learnedPreferences, nextSteps, saveBrandKit } from '@/lib/server/brain';
 import { createServiceClient as svc } from '@/lib/supabase/admin';
@@ -52,6 +53,11 @@ type Queued = {
   autoPick?: AutoNeed;
   /** instead of a generation: one real «المخ» round trip (save kit → enhance with it → learned → next), then restore */
   brain?: { kit: unknown; prompt: string };
+  /**
+   * sound effects «تحسين» end to end, charging nobody: the real SFX enhancer (this admin's brand-kit name as names to
+   * remove), then the real generation text, ElevenLabs and the Scribe check, called directly (no credits, no row).
+   */
+  sfxEnhance?: { ideas: string[]; seconds?: number; generate?: boolean };
   /** instead of a generation: one real lyrics draft (Claude Haiku) for the songs studio (works while studio.songs is off) */
   song?: { idea: string; template: SongTemplate; dialect: SongDialect };
   /** save (or reuse) one of the admin's own characters from library photos before `jobs` run (real characters, @handle) */
@@ -125,6 +131,12 @@ export async function POST(req: Request) {
       if (before.data) await svc().from('brand_kits').upsert(before.data);
       else await svc().from('brand_kits').delete().eq('user_id', user.id);
     }
+  }
+
+  if (q.sfxEnhance) {
+    const out = await sfxSelftest(user.id, q.sfxEnhance.ideas, q.sfxEnhance.seconds, q.sfxEnhance.generate !== false);
+    await auditReal(user, 'selftest.sfx_enhance', 'user', user.id, { n: out.results.length, failed: out.results.filter((r) => r.error).length });
+    return ok({ ran: true, ...out });
   }
 
   if (q.projects) {

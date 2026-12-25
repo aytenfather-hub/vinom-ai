@@ -2,15 +2,17 @@
 import * as React from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { announceGenerationSucceeded } from '@/components/reviews/review-prompt';
 
-const KNOWN_CODES = new Set(['coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
+const KNOWN_CODES = new Set(['model_maintenance', 'coming_soon', 'generation_paused', 'capacity_reached', 'provider_unavailable', 'model_unavailable', 'rate_limited', 'image_required', 'prompt_required', 'invalid_params', 'audio_unavailable']);
 import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
 import { qk, useCostPreview, useCreateGeneration, useMe, type CreateGenerationInput } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
+import { modelMaintenance, useCatalog } from '@/lib/api/catalog';
+import { EDIT_TOOL_MODEL } from '@/lib/catalog/models';
 import { patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
-import { getModel } from '@/lib/catalog/models';
 import type { GenerateState } from './generate-button';
 import { useAppealAction } from '@/components/feedback/appeal-action';
 
@@ -40,8 +42,6 @@ export function useStudioGenerate({
   const appeal = useAppealAction();
   const { data: me } = useMe();
   const { quote, error } = useCostPreview(pricedAs?.tool ?? tool, pricedAs?.params ?? params);
-  /** the model the upgrade window names when the plan cannot run it */
-  const lockedModel = { model: getModel(String(params.model ?? ''))?.name ?? '' };
   const create = useCreateGeneration();
   const openModal = useUi((s) => s.openModal);
   const qc = useQueryClient();
@@ -67,7 +67,7 @@ export function useStudioGenerate({
       const g = q.data;
       if (!g || ['queued', 'running'].includes(g.status)) continue;
       done.push(g.id);
-      if (g.status === 'succeeded') toast.success(t('toast.done'));
+      if (g.status === 'succeeded') { toast.success(t('toast.done')); announceGenerationSucceeded(g.id); }
       if (g.status === 'failed') { toast.error(t('toast.failed', { n: g.cost })); qc.invalidateQueries({ queryKey: ['catalog'] }); }
     }
     if (!done.length) return;
@@ -84,12 +84,16 @@ export function useStudioGenerate({
   const valid = extraValid && (!requirePrompt || prompt.trim().length > 0) && (inputs?.length ?? 0) >= requireInputs;
   let state: GenerateState = 'ready';
   if (!me) state = 'signin';
-  else if (error?.code === 'resolution_locked' || error?.code === 'model_locked') state = 'locked';
+  else if (error?.code === 'resolution_locked') state = 'locked';
   else if (error || !quote) state = 'invalid';
   else if (me.wallet.balance < quote.total) state = 'insufficient';
   else if (create.isPending) state = 'submitting';
   else if (!valid) state = 'invalid';
   else if (atLimit) state = 'busy';
+  // the model's provider is paused by the owner: say so on the button, never send (the server refuses it too)
+  const catalog = useCatalog();
+  const modelSlug = String(pricedAs?.params.model ?? params.model ?? (tool === 'edit.image' || tool === 'edit.video' ? EDIT_TOOL_MODEL[String(params.tool)] ?? '' : ''));
+  if (state !== 'signin' && modelMaintenance(catalog.data, modelSlug)) state = 'maintenance';
 
   const generate = React.useCallback(async () => {
     try {
@@ -99,8 +103,7 @@ export function useStudioGenerate({
       return gen;
     } catch (e) {
       if (e instanceof ApiClientError) {
-        if (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'model_locked' || e.code === 'concurrency_limit') {
-          if (e.code === 'model_locked') openModal('upgrade', { reason: 'model_locked', values: lockedModel });
+        if (e.code === 'insufficient_credits' || e.code === 'resolution_locked' || e.code === 'concurrency_limit') {
           if (e.code === 'concurrency_limit') toast.warning(t('toast.concurrency'));
         } else if (e.code === 'prompt_blocked') {
           // the server says why (category); a known reason gets its own sentence, anything else the general line
@@ -109,13 +112,12 @@ export function useStudioGenerate({
         }
         else if (KNOWN_CODES.has(e.code)) {
           toast.error(t(`toast.codes.${e.code}`));
-          if (e.code === 'audio_unavailable') qc.invalidateQueries({ queryKey: ['catalog'] }); // show the paused notice
+          if (e.code === 'audio_unavailable' || e.code === 'model_maintenance') qc.invalidateQueries({ queryKey: ['catalog'] }); // show the paused notice
         }
         else toast.error(e.message);
       } else toast.error(t('toast.error'));
       return null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [create, tool, prompt, negativePrompt, params, inputs, projectId, onCreated, t, qc, appeal]);
 
   // the button shows the most recent running job
@@ -131,7 +133,7 @@ export function useStudioGenerate({
       state,
       onGenerate: generate,
       onGetCredits: () => openModal('topup', { needed: quote?.total, balance: me?.wallet.balance }),
-      onUpgrade: () => openModal('upgrade', error?.code === 'model_locked' ? { reason: 'model_locked', values: lockedModel } : { reason: 'resolution_locked' }),
+      onUpgrade: () => openModal('upgrade', { reason: 'resolution_locked' }),
       progress: active ? active.progress : null,
       etaSec: active?.etaSec ?? null,
       disabledReason: !valid ? (requirePrompt && !prompt.trim() ? t('needPrompt') : t('needInput')) : atLimit ? t('toast.concurrency') : undefined,

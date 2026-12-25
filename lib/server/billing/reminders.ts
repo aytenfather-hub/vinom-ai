@@ -6,6 +6,9 @@ import { getPlan } from '@/config/plans';
 import type { PlanId } from '@/lib/types';
 import { money } from './service';
 import { planProduct } from './catalog';
+import { plans, TRIAL_DAYS, TRIAL_NOTICE_DAYS as TRIAL_CREDIT_NOTICE_DAYS } from '@/config/plans';
+import { trialOn } from '@/lib/server/auth/credits-real';
+import { featureOn } from '@/lib/server/gen/agents';
 
 type Locale = 'en' | 'ar';
 const DAY = 864e5;
@@ -36,7 +39,7 @@ async function recipient(userId: string) {
 }
 
 /** Claims the (kind, ref) slot first, so two cron runs never send the same reminder; frees it again if the send fails. */
-async function sendOnce(userId: string, kind: 'renewal' | 'trial_ending' | 'low_credits' | 'credits_out', ref: string, build: (r: NonNullable<Awaited<ReturnType<typeof recipient>>>) => Promise<{ subject: string; html: string; text: string }>) {
+async function sendOnce(userId: string, kind: 'renewal' | 'trial_ending' | 'low_credits' | 'credits_out' | 'trial_credits_ending' | 'trial_credits_expired' | 'trial_credits_out', ref: string, build: (r: NonNullable<Awaited<ReturnType<typeof recipient>>>) => Promise<{ subject: string; html: string; text: string }>) {
   const sb = createServiceClient();
   const { data: claim, error } = await sb.from('billing_reminders').insert({ user_id: userId, kind, ref }).select('id').maybeSingle();
   if (error) {
@@ -61,7 +64,7 @@ export async function runBillingReminders(now = new Date()) {
   const { renderLayout } = await import('@/lib/server/email/templates');
   const tpl = await import('@/lib/server/email/billing-templates');
   const billingUrl = (l: Locale) => `${siteUrl()}${pathPrefix(l)}/app/settings/billing`;
-  const out = { renewal: 0, trial: 0, low: 0, out: 0, yearlyCredits: 0, errors: 0 };
+  const out = { renewal: 0, trial: 0, low: 0, out: 0, yearlyCredits: 0, trialEnding: 0, trialExpired: 0, trialOut: 0, errors: 0 };
 
   const { data: subs, error } = await sb
     .from('subscriptions')
@@ -126,5 +129,78 @@ export async function runBillingReminders(now = new Date()) {
       }
     }
   }
+
+  // 5) free trial credits (switch credits.trial_v1): expire what is past its date, then the three notices, each once
+  if (await trialOn()) await runTrialNotices(now, out);
   return out;
+}
+
+/** "$9" — the cheapest paid plan per month, from config/plans (the price Stripe charges). */
+function fromPrice(l: Locale) {
+  const cheapest = plans.filter((p) => p.priceMonthly > 0).sort((a, b) => a.priceMonthly - b.priceMonthly)[0];
+  const product = cheapest ? planProduct(cheapest.id, 'month') : null;
+  return product ? money(product.amountMinor, 'USD', l) : '';
+}
+
+async function runTrialNotices(now: Date, out: { trialEnding: number; trialExpired: number; trialOut: number; errors: number }) {
+  const sb = createServiceClient();
+  // while plans can't be bought on the site (payments.live off) the emails name no price and link to the app
+  const canPay = await featureOn('payments.live').catch(() => false);
+  const price = (l: Locale) => (canPay ? fromPrice(l) : '');
+  const { renderLayout } = await import('@/lib/server/email/templates');
+  const tpl = await import('@/lib/server/email/billing-templates');
+  const url = (l: Locale, path: string) => `${siteUrl()}${pathPrefix(l)}${path}`;
+  const note = (what: string, userId: string, e: unknown) => {
+    out.errors++;
+    console.error(`[billing-reminders] trial ${what}`, userId.slice(0, 8), e instanceof Error ? e.message.slice(0, 160) : e);
+  };
+
+  // a) the day it ends: remove what is left (ledger row each), and say so once if something was lost
+  const { data: expired, error: xErr } = await sb.rpc('expire_trial_credits');
+  if (xErr) throw xErr;
+  for (const x of expired ?? []) {
+    if (x.amount <= 0) continue;
+    try {
+      const { count } = await sb.from('generations').select('id', { count: 'exact', head: true }).eq('user_id', x.user_id).eq('status', 'succeeded');
+      if (await sendOnce(x.user_id, 'trial_credits_expired', `trial:${x.user_id}`, async (r) =>
+        renderLayout(r.locale, siteUrl(), tpl.trialCreditsExpiredEmail(r.locale, { name: r.name, expired: x.amount, made: count ?? 0, days: TRIAL_DAYS, fromPrice: price(r.locale), plansUrl: url(r.locale, '/pricing'), libraryUrl: url(r.locale, '/app/library'), appUrl: url(r.locale, '/app') })),
+      )) out.trialExpired++;
+    } catch (e) {
+      note('expired', x.user_id, e);
+    }
+  }
+
+  // b) 3 days before the end, if trial credits are left
+  const soon = new Date(now.getTime() + TRIAL_CREDIT_NOTICE_DAYS * DAY).toISOString();
+  const { data: ending, error: eErr } = await sb.from('wallets').select('user_id, balance, trial_balance, trial_expires_at')
+    .gt('trial_balance', 0).gt('trial_expires_at', now.toISOString()).lte('trial_expires_at', soon).limit(2000);
+  if (eErr) throw eErr;
+  for (const w of ending ?? []) {
+    const left = Math.min(w.trial_balance, w.balance);
+    if (left <= 0 || !w.trial_expires_at) continue;
+    try {
+      if (await sendOnce(w.user_id, 'trial_credits_ending', `trial:${w.user_id}`, async (r) =>
+        renderLayout(r.locale, siteUrl(), tpl.trialCreditsEndingEmail(r.locale, { name: r.name, balance: left, expiresOn: w.trial_expires_at as string, fromPrice: price(r.locale), startUrl: url(r.locale, '/app'), plansUrl: url(r.locale, '/pricing') })),
+      )) out.trialEnding++;
+    } catch (e) {
+      note('ending', w.user_id, e);
+    }
+  }
+
+  // c) used up before the end: a running trial with nothing left in the wallet
+  const { data: running, error: rErr } = await sb.from('credit_trials').select('user_id').is('expired_at', null).gt('expires_at', now.toISOString()).limit(5000);
+  if (rErr) throw rErr;
+  const ids = (running ?? []).map((t) => t.user_id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: empty } = await sb.from('wallets').select('user_id').in('user_id', ids.slice(i, i + 200)).lte('balance', 0);
+    for (const w of empty ?? []) {
+      try {
+        if (await sendOnce(w.user_id, 'trial_credits_out', `trial:${w.user_id}`, async (r) =>
+          renderLayout(r.locale, siteUrl(), tpl.trialCreditsOutEmail(r.locale, { name: r.name, fromPrice: price(r.locale), plansUrl: url(r.locale, '/pricing'), appUrl: url(r.locale, '/app') })),
+        )) out.trialOut++;
+      } catch (e) {
+        note('out', w.user_id, e);
+      }
+    }
+  }
 }

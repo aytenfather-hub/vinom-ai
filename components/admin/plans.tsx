@@ -32,7 +32,7 @@ export function PlansPage() {
     { key: 'name', header: t('col.plan'), cell: (p) => <span className="flex items-center gap-1.5 t-label">{l10n(p.name, locale)}{p.popular ? <Badge variant="pro">{t('popular')}</Badge> : null}</span> },
     { key: 'monthly', header: t('col.monthly'), cell: (p) => <span className="font-mono text-[13px]">{usd(p.priceMonthly, locale, 0)}</span> },
     { key: 'yearly', header: t('col.yearly'), cell: (p) => <span className="font-mono text-[13px]">{usd(p.priceYearly, locale, 0)}</span> },
-    { key: 'credits', header: t('col.credits'), cell: (p) => <span className="font-mono text-[13px]">{p.monthlyCredits ? <Credits value={fmtNumber(p.monthlyCredits, locale)} /> : t('daily', { n: p.dailyFreeCredits ?? 0 })}</span> },
+    { key: 'credits', header: t('col.credits'), cell: (p) => <span className="font-mono text-[13px]">{p.monthlyCredits ? <Credits value={fmtNumber(p.monthlyCredits, locale)} /> : t('daily', { n: p.trialCredits ?? p.dailyFreeCredits ?? 0 })}</span> },
     { key: 'conc', header: t('col.concurrency'), cell: (p) => <span className="font-mono text-[13px]">{p.concurrency}</span> },
     { key: 'res', header: t('col.maxRes'), cell: (p) => <span className="font-mono text-[13px]">{p.maxResolution}</span> },
     { key: 'subs', header: t('col.subscribers'), cell: (p) => <span className="font-mono text-[13px]">{fmtNumber(p.subscribers, locale)}</span> },

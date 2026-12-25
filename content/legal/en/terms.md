@@ -66,8 +66,9 @@ In these Terms:
 5.3 **Failed generations.** If a generation fails because of a technical error on our side or our provider's side, the Credits used for it are returned to your Account automatically. Credits are not returned when a generation completes as requested but you are unhappy with the creative result, or when a request is blocked because it breaches our Acceptable Use Policy.
 
 5.4 **Types of Credits and expiry.**
-- **Welcome / free Credits** given at sign-up or in promotions have no monetary value, may expire as stated when they are given, and may be withdrawn if obtained through abuse.
-- **Subscription Credits** (your monthly plan Credits) are added at the start of each billing period and renew every billing cycle.
+- **Free trial Credits.** A new Account gets a one-time free trial of **50 Credits** after its email address is confirmed. They are given **once per person** (not again for a new Account with the same email, or one opened from the same network or device beyond our limit), **expire 30 days after they are given**, **do not renew** and are removed when they expire. They have no cash value, cannot be refunded or transferred, and may be withdrawn if obtained through abuse (for example with temporary email addresses or multiple Accounts). Trial Credits are used before any other Credits; Credits you buy never expire with them.
+- **Other free Credits** given in promotions, contests or referrals have no monetary value, may expire as stated when they are given, and may be withdrawn if obtained through abuse.
+- **Subscription Credits** (your monthly plan Credits) are added at the start of each billing period. Unused Subscription Credits carry over to the following periods and do not expire while your Account is active.
 - **Purchased Credit packs** do not expire while your Account is active.
 We always use the Credits that expire soonest first.
 
@@ -92,7 +93,7 @@ We always use the Credits that expire soonest first.
 
 6.6 **Failed payments.** If a payment fails, we will tell you and may retry it. If payment is still not made within **14 days**, we may downgrade your Account to the free plan. We will not delete Your Content for failed payment without first warning you.
 
-6.7 **Upgrades and downgrades.** Upgrades take effect immediately and we charge or credit the difference as shown at checkout. Downgrades take effect at the next renewal date.
+6.7 **Changing plans.** You cannot change plan in the middle of a billing period at the moment. To move to another plan, cancel your subscription: it stays active until the end of the paid period, and you can then subscribe to the new plan.
 
 6.8 **Order records and receipts.** For every successful payment we keep an electronic order record in your Account (Account → Billing), with a link to the official payment receipt issued by the merchant of record (Link / Lemon Squeezy LLC, through Stripe). The order record is not a tax invoice and does not include a tax line from us; any tax is shown on that receipt. Order records cannot be altered once issued; any refund is documented by a credit note linked to the original order record.
 

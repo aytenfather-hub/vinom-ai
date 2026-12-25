@@ -11,7 +11,7 @@ import type { Quote } from '@/config/pricing';
 import { cn } from '@/lib/utils';
 import { usePaymentsLive } from '@/lib/use-payments';
 
-export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' | 'invalid' | 'signin' | 'busy';
+export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' | 'invalid' | 'signin' | 'busy' | 'maintenance';
 
 /**
  * Signature #2 — the Generate button.
@@ -42,7 +42,7 @@ export function GenerateButton({
   strikeCost?: number | null;
 }) {
   const t = useTranslations('credits');
-  // payments off: say what is wrong instead of offering to buy (the dialogs explain the free daily credits)
+  // payments off: say what is wrong instead of offering to buy (the dialogs explain the free trial credits)
   const canPay = usePaymentsLive();
   const reduce = useReducedMotionSafe();
   const [bursts, setBursts] = React.useState<number[]>([]);
@@ -104,8 +104,8 @@ export function GenerateButton({
             />
           )}
         </AnimatePresence>
-        <span className="text-[15px] font-bold">{state === 'submitting' ? t('generating') : label ?? t('generate')}</span>
-        {running ? (
+        <span className="text-[15px] font-bold">{state === 'submitting' ? t('generating') : state === 'maintenance' ? t('maintenance') : label ?? t('generate')}</span>
+        {state === 'maintenance' ? null : running ? (
           <span className="t-credits rounded-full bg-[color-mix(in_oklab,var(--on-ember)_14%,transparent)] px-2 py-1" dir="ltr">
             {Math.round(progress ?? 0)}%{etaSec ? ` · ${t('eta', { s: etaSec })}` : ''}{runningJobs > 1 ? ` · ×${runningJobs}` : ''}
           </span>

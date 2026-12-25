@@ -3,6 +3,7 @@ import { brandLine, getBrandKit } from '@/lib/server/brain';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
+import { fitSentence, looksLikeMusic, namesIn, scrubSfx, SFX_ENHANCE_MAX } from '@/lib/catalog/sfx';
 import { integrations, serverSecret } from '@/lib/env';
 import { localRuleHit } from './local-rules';
 import { createServiceClient } from '@/lib/supabase/admin';
@@ -214,6 +215,73 @@ export async function enhancePrompt(userId: string, prompt: string, kind: string
     if (e instanceof EnhanceError) throw e;
     if (e instanceof CapError) throw new EnhanceError('spend_cap');
     console.warn('[enhancer] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}
+
+// ---------------------------------------------------------------- sound-effect describer (audio.sfx_guard)
+const SFX_RULES = `The sound-effects model only understands English and reads aloud any name or word it is given, so:
+- describe only the sound itself: source, action, material, space, texture (e.g. "Soft gentle app notification chime, short bright two-tone ding");
+- never write a brand, product, app, company, person or place name, never quote text, never write dialogue, lyrics, slogans or words to be heard,
+  even when the user gives a name (drop it; describe the sound only);
+- if a person is involved, describe only non-verbal sounds (footsteps, breathing, laughter, applause);
+- no music terms: no tempo, BPM, genre, melody, chords or instruments playing a tune; a sound effect is not a jingle;
+- do not write any length or duration (the app sets it) and do not write "no speech" (the app adds it).`;
+const SFX_SYSTEM = `You write the text for a sound-effects model. The user describes a sound in Arabic (any dialect), English or another language.
+${SFX_RULES}
+Write ONE short professional English description. At most 40 words. Plain text only.`;
+const SfxText = z.object({ sound: z.string() });
+
+/** Any-language sound idea → English sound description. Throws when Claude is off, over the cap or fails (the caller falls back). */
+export async function describeSoundEffect(userId: string | null, idea: string, ref: string | null): Promise<string> {
+  if (!integrations().anthropic) throw new Error('anthropic not configured');
+  return metered('sfx_describe', userId, ref, async () => {
+    const res = await claude().messages.parse({
+      model: CLAUDE_MODEL,
+      max_tokens: 200,
+      thinking: { type: 'disabled' },
+      output_config: { effort: 'low', format: zodOutputFormat(SfxText) },
+      system: SFX_SYSTEM,
+      messages: [{ role: 'user', content: `<idea>\n${idea.slice(0, 600)}\n</idea>` }],
+    });
+    const out = res.stop_reason === 'refusal' ? '' : (res.parsed_output?.sound.trim() ?? '');
+    if (!out) throw new Error('no description');
+    return { value: out.slice(0, 600), usage: res.usage };
+  });
+}
+
+const SFX_ENHANCE_SYSTEM = `You improve the description in the SOUND EFFECTS tab of an AI audio studio. The user's idea may be in Arabic (any dialect) or English.
+${SFX_RULES}
+The sound will be {SEC} seconds long: describe a sound that fits that length (short and punchy for 1-3 s, a scene or texture for longer), without writing the number.
+Write one or two complete English sentences, at most 230 characters in total.
+Set isMusic to true only when the user clearly asks for music: a jingle, a song, a beat, a melody, background music or a musical logo.
+Then still describe the closest non-musical sound effect.`;
+const SfxEnhanced = z.object({ sound: z.string(), isMusic: z.boolean() });
+
+/** «تحسين» in the sound-effects tab: the sound only, no names, ≤ 300 characters in full sentences, the slider's length. */
+export async function enhanceSoundEffect(userId: string | null, idea: string, seconds: number, names: string[] = []): Promise<{ prompt: string; music: boolean }> {
+  const sec = Math.min(22, Math.max(1, Math.round(seconds) || 3));
+  try {
+    return await metered('enhance_sfx', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: 300,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(SfxEnhanced) },
+        system: SFX_ENHANCE_SYSTEM.replace('{SEC}', String(sec)),
+        messages: [{ role: 'user', content: `<idea>\n${idea.slice(0, 1000)}\n</idea>` }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const raw = res.parsed_output?.sound.trim();
+      if (!raw) throw new EnhanceError('unavailable');
+      const prompt = fitSentence(scrubSfx(raw, [...names, ...namesIn(idea)]), SFX_ENHANCE_MAX);
+      if (!prompt || prompt.length < 8) throw new EnhanceError('unavailable');
+      return { value: { prompt, music: res.parsed_output?.isMusic === true || looksLikeMusic(idea) }, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[enhancer] sfx failed:', e instanceof Error ? e.message.slice(0, 160) : e);
     throw new EnhanceError('unavailable');
   }
 }
@@ -576,13 +644,16 @@ export async function recordSafetyBlock(userId: string, point: SafetyPoint, cate
 }
 
 /** The image check could not run (fail open): one warning alert per day so the owner knows. Never throws. */
-export async function noteSafetyUnavailable(point: SafetyPoint, ref: string | null) {
-  console.warn('[safety] image check skipped (fail open)', point, ref ?? '');
+export async function noteSafetyUnavailable(point: SafetyPoint, ref: string | null, failClosed = false) {
+  console.warn(`[safety] image check skipped (${failClosed ? 'fail closed: refused' : 'fail open'})`, point, ref ?? '');
   try {
     const day = new Date().toISOString().slice(0, 10);
     await createServiceClient().rpc('raise_admin_alert', {
-      p_kind: 'safety_check_unavailable', p_severity: 'warning', p_title: 'The image safety check could not run; some uploads or results were not checked',
-      p_details: { point, ref, day }, p_dedupe: `safety_unavailable:${day}`,
+      p_kind: 'safety_check_unavailable', p_severity: 'warning',
+      p_title: failClosed
+        ? 'The image safety check could not run; the files were refused (nothing unchecked was delivered, credits refunded)'
+        : 'The image safety check could not run; some uploads or results were not checked',
+      p_details: { point, ref, day, failClosed }, p_dedupe: `safety_unavailable:${day}`,
     });
   } catch { /* best effort */ }
 }

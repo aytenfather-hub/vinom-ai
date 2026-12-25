@@ -82,7 +82,7 @@ function ChangePlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
                     {me.plan.id === p.id ? <Badge variant="outline">{t('billing.current')}</Badge> : p.popular ? <Badge variant="pro">{t('billing.popular')}</Badge> : null}
                   </span>
                   <span className="font-mono text-[20px] font-semibold text-text" dir="ltr">{fmtMoney(price, locale)}<span className="t-caption text-text-muted">{t('billing.perMonth')}</span></span>
-                  <span className="t-caption text-text-muted">{p.monthlyCredits ? <Credits value={p.monthlyCredits.toLocaleString('en-US')} className="text-text-muted" /> : t('billing.dailyCredits', { n: p.dailyFreeCredits ?? 0 })} {p.monthlyCredits ? t('billing.perMonthCredits') : null}</span>
+                  <span className="t-caption text-text-muted">{p.monthlyCredits ? <Credits value={p.monthlyCredits.toLocaleString('en-US')} className="text-text-muted" /> : t('billing.dailyCredits', { n: p.trialCredits ?? p.dailyFreeCredits ?? 0 })} {p.monthlyCredits ? t('billing.perMonthCredits') : null}</span>
                   <span className="t-caption text-text-muted">{l10n(p.tagline, locale)}</span>
                 </button>
               );
@@ -273,7 +273,7 @@ export function BillingSection() {
             <p className="mt-2 t-body text-text-muted">
               {sub.internal && !demo ? (
                 <span data-testid="plan-internal">{t('billing.internal')}</span>
-              ) : free ? t('billing.freeLine', { n: plan.dailyFreeCredits ?? 0 }) : sub.granted ? (
+              ) : free ? t('billing.freeLine', { n: plan.trialCredits ?? plan.dailyFreeCredits ?? 0, days: plan.trialDays ?? 0 }) : sub.granted ? (
                 <span data-testid="plan-granted">{t('billing.granted')} · {isOpenEnded(sub.currentPeriodEnd) ? t('billing.noEndDate') : t('billing.endsOn', { date: fmtDate(sub.currentPeriodEnd, locale) })}</span>
               ) : (
                 <>

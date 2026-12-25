@@ -894,6 +894,7 @@ export type Database = {
           id: string
           settled_at: string | null
           status: Database["public"]["Enums"]["hold_status"]
+          trial_amount: number
           user_id: string
         }
         ComputedFields: never
@@ -904,6 +905,7 @@ export type Database = {
           id?: string
           settled_at?: string | null
           status?: Database["public"]["Enums"]["hold_status"]
+          trial_amount?: number
           user_id: string
         }
         Update: {
@@ -913,6 +915,68 @@ export type Database = {
           id?: string
           settled_at?: string | null
           status?: Database["public"]["Enums"]["hold_status"]
+          trial_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      db_backups: {
+        Row: { id: string; created_at: string; finished_at: string | null; trigger: string; ok: boolean | null; object_key: string | null; bytes: number | null; tables: number | null; rows: number | null; sha256: string | null; key_source: string | null; restore_ok: boolean | null; restore_ms: number | null; restore_detail: Json | null; error: string | null }
+        Insert: { id?: string; created_at?: string; finished_at?: string | null; trigger?: string; ok?: boolean | null; object_key?: string | null; bytes?: number | null; tables?: number | null; rows?: number | null; sha256?: string | null; key_source?: string | null; restore_ok?: boolean | null; restore_ms?: number | null; restore_detail?: Json | null; error?: string | null }
+        Update: { id?: string; created_at?: string; finished_at?: string | null; trigger?: string; ok?: boolean | null; object_key?: string | null; bytes?: number | null; tables?: number | null; rows?: number | null; sha256?: string | null; key_source?: string | null; restore_ok?: boolean | null; restore_ms?: number | null; restore_detail?: Json | null; error?: string | null }
+        Relationships: []
+      }
+      job_requests: {
+        Row: { job: string; requested_at: string; requested_by: string | null }
+        Insert: { job: string; requested_at?: string; requested_by?: string | null }
+        Update: { job?: string; requested_at?: string; requested_by?: string | null }
+        Relationships: []
+      }
+      ops_usage_samples: {
+        Row: { taken_at: string; data: Json }
+        Insert: { taken_at?: string; data: Json }
+        Update: { taken_at?: string; data?: Json }
+        Relationships: []
+      }
+      job_runs: {
+        Row: { job: string; last_started_at: string | null; last_finished_at: string | null; last_ok: boolean | null; last_result: Json | null; runs: number }
+        Insert: { job: string; last_started_at?: string | null; last_finished_at?: string | null; last_ok?: boolean | null; last_result?: Json | null; runs?: number }
+        Update: { job?: string; last_started_at?: string | null; last_finished_at?: string | null; last_ok?: boolean | null; last_result?: Json | null; runs?: number }
+        Relationships: []
+      }
+      credit_trials: {
+        Row: {
+          amount: number
+          device_id: string | null
+          email_canon: string
+          expired_amount: number | null
+          expired_at: string | null
+          expires_at: string
+          granted_at: string
+          ip: unknown
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          device_id?: string | null
+          email_canon: string
+          expired_amount?: number | null
+          expired_at?: string | null
+          expires_at: string
+          granted_at?: string
+          ip?: unknown
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          device_id?: string | null
+          email_canon?: string
+          expired_amount?: number | null
+          expired_at?: string | null
+          expires_at?: string
+          granted_at?: string
+          ip?: unknown
           user_id?: string
         }
         Relationships: []
@@ -1990,6 +2054,78 @@ export type Database = {
         }
         Relationships: []
       }
+      testimonials: {
+        Row: {
+          id: string
+          user_id: string
+          stars: number
+          text: string | null
+          display_name: string
+          role: string | null
+          consent: boolean
+          status: string
+          reward_given: boolean
+          locale: string | null
+          source: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          stars: number
+          text?: string | null
+          display_name: string
+          role?: string | null
+          consent?: boolean
+          status?: string
+          reward_given?: boolean
+          locale?: string | null
+          source?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          stars?: number
+          text?: string | null
+          display_name?: string
+          role?: string | null
+          consent?: boolean
+          status?: string
+          reward_given?: boolean
+          locale?: string | null
+          source?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      testimonial_prompts: {
+        Row: {
+          user_id: string
+          last_gen_count: number
+          shown_count: number
+          last_shown_at: string
+        }
+        Insert: {
+          user_id: string
+          last_gen_count: number
+          shown_count?: number
+          last_shown_at?: string
+        }
+        Update: {
+          user_id?: string
+          last_gen_count?: number
+          shown_count?: number
+          last_shown_at?: string
+        }
+        Relationships: []
+      }
       signup_sources: {
         Row: {
           user_id: string
@@ -2212,6 +2348,9 @@ export type Database = {
           held: number
           last_daily_grant: string | null
           lifetime_spent: number
+          trial_balance: number
+          trial_expires_at: string | null
+          trial_granted_at: string | null
           updated_at: string
           user_id: string
         }
@@ -2221,6 +2360,9 @@ export type Database = {
           held?: number
           last_daily_grant?: string | null
           lifetime_spent?: number
+          trial_balance?: number
+          trial_expires_at?: string | null
+          trial_granted_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -2229,6 +2371,9 @@ export type Database = {
           held?: number
           last_daily_grant?: string | null
           lifetime_spent?: number
+          trial_balance?: number
+          trial_expires_at?: string | null
+          trial_granted_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2354,6 +2499,14 @@ export type Database = {
       }
       capture_credits: { Args: { p_generation: string }; Returns: undefined }
       claim_generation_finish: { Args: { p_gen: string }; Returns: boolean }
+      expire_trial_credits: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          first_time: boolean
+          user_id: string
+        }[]
+      }
       finish_generation: {
         Args: {
           p_actual_usd: number
@@ -2378,6 +2531,41 @@ export type Database = {
       }
       grant_daily_credits: { Args: { p_user: string }; Returns: number }
       record_order_first_use: { Args: { p_user: string }; Returns: number }
+      submit_testimonial: {
+        Args: {
+          p_user: string
+          p_stars: number
+          p_text: string | null
+          p_name: string
+          p_role: string | null
+          p_consent: boolean
+          p_locale: string
+          p_source: string
+          p_reward_on: boolean
+          p_reward_amount: number
+          p_reward_cap: number
+          p_min_text?: number
+        }
+        Returns: { code: string; rewarded: number; id: string | null }[]
+      }
+      testimonial_prompt_due: {
+        Args: { p_user: string; p_every?: number }
+        Returns: boolean
+      }
+      testimonial_rewards_given: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      grant_trial_credits: {
+        Args: {
+          p_amount: number
+          p_days: number
+          p_email: string
+          p_peer_limit?: number
+          p_user: string
+        }
+        Returns: number
+      }
       issue_billing_document: {
         Args: {
           p_currency: string
@@ -2422,6 +2610,19 @@ export type Database = {
           p_provider: string
           p_provider_model: string
         }
+        Returns: undefined
+      }
+      backup_catalog: { Args: never; Returns: Json }
+      backup_ddl: { Args: never; Returns: Json }
+      backup_rows: { Args: { p_schema: string; p_table: string; p_offset: number; p_limit: number }; Returns: Json }
+      ops_usage_snapshot: { Args: never; Returns: Json }
+      ops_record_usage: { Args: never; Returns: Json }
+      claim_job_run: {
+        Args: { p_job: string; p_gap_minutes: number }
+        Returns: boolean
+      }
+      finish_job_run: {
+        Args: { p_job: string; p_ok: boolean; p_result: Json }
         Returns: undefined
       }
       provider_cooldown: {

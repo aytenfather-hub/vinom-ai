@@ -8,8 +8,6 @@ import { models, type ModelDef } from '@/lib/catalog/models';
 import { quote, type PriceTable } from '@/config/pricing';
 import { CLAUDE_MODEL, claudeUsd } from './agents';
 import { liveCatalog } from './catalog';
-import { modelOpenFor } from '@/config/plan-models';
-import { PLAN_COLUMNS, effectivePlanId } from '@/lib/plan-grant';
 
 /**
  * «تلقائي ✨» — picks the model for a request and says why, with the price. Flag `studio.auto_pick` (off by default).
@@ -85,13 +83,8 @@ let client: Anthropic | null = null;
 const claude = () => (client ??= new Anthropic({ apiKey: serverSecret('ANTHROPIC_API_KEY', 'anthropic'), maxRetries: 1, timeout: 15_000 }));
 
 export async function autoPick(userId: string, need: AutoNeed): Promise<AutoPick | null> {
-  const [live, sub] = await Promise.all([
-    liveCatalog(),
-    createServiceClient().from('subscriptions').select(PLAN_COLUMNS).eq('user_id', userId).maybeSingle(),
-  ]);
-  const planId = effectivePlanId(sub.data);
-  // only models this user's plan can run (Free: config/plan-models.ts)
-  const cands = candidatesFor(need, (s) => live.models[s]?.enabled === true && !live.models[s]?.comingSoon && modelOpenFor(planId, s), live.table);
+  const live = await liveCatalog();
+  const cands = candidatesFor(need, (s) => live.models[s]?.enabled === true && !live.models[s]?.comingSoon, live.table);
   const fallback = rulePick(need, cands);
   if (!fallback) return null;
   const alternatives = (picked: string) => cands.filter((c) => c.slug !== picked).slice(0, 3).map((c) => ({ model: c.slug, credits: c.credits }));

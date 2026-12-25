@@ -19,18 +19,8 @@ import { useMe } from '@/lib/api/hooks';
 import { cn, fmtMoney, l10n } from '@/lib/utils';
 import type { BillingInterval, PlanId } from '@/lib/types';
 
-/** The reason line. A reason whose sentence needs a value it was not given (the model's name…) uses its general line instead. */
-function reasonText(reason: string | undefined, values: Record<string, string | number> | undefined, t: ReturnType<typeof useTranslations<'credits'>>) {
-  if (!reason) return t('upgrade.subtitle');
-  const v = values ?? {};
-  if (reason === 'model_locked' && !v.model) return t('upgrade.reason.model_locked_any');
-  if (reason === 'character_limit' && (v.limit === undefined || !v.plan)) return t('upgrade.reason.feature_locked');
-  if (!t.has(`upgrade.reason.${reason}` as never)) return t('upgrade.subtitle');
-  return t(`upgrade.reason.${reason}` as never, v as never);
-}
-
 /** Paywall / plan comparison. Shown on locked features, low credits, or header "Upgrade". */
-export function UpgradeDialog({ open, onOpenChange, reason, values }: { open: boolean; onOpenChange: (v: boolean) => void; reason?: string; values?: Record<string, string | number> }) {
+export function UpgradeDialog({ open, onOpenChange, reason }: { open: boolean; onOpenChange: (v: boolean) => void; reason?: string }) {
   const t = useTranslations('credits');
   const tp = useTranslations('pricing');
   const locale = useLocale();
@@ -52,7 +42,7 @@ export function UpgradeDialog({ open, onOpenChange, reason, values }: { open: bo
       <DialogContent size="xl">
         <DialogHeader>
           <DialogTitle>{t('upgrade.title')}</DialogTitle>
-          <DialogDescription data-testid="upgrade-reason">{reasonText(reason, values, t)}</DialogDescription>
+          <DialogDescription>{reason ? t(`upgrade.reason.${reason}` as never) : t('upgrade.subtitle')}</DialogDescription>
           <div className="pt-3">
             <Segmented value={interval} onChange={setInterval} options={[{ value: 'monthly', label: tp('monthly') }, { value: 'yearly', label: <>{tp('yearly')} <Badge variant="new">{tp('save')}</Badge></> }]} ariaLabel={tp('interval')} />
           </div>

@@ -71,5 +71,5 @@ export type SettingsSection = (typeof settingsNav)[number];
 export const demoOnlySettings: readonly SettingsSection[] = ['team', 'referrals', 'api-keys'];
 
 export const adminNav = [
-  'dashboard', 'users', 'sources', 'welcome', 'generations', 'moderation', 'models', 'presets', 'plans', 'payments', 'orders', 'readiness', 'content', 'flags', 'support', 'audit',
+  'dashboard', 'users', 'sources', 'welcome', 'generations', 'moderation', 'reviews', 'models', 'presets', 'plans', 'payments', 'orders', 'readiness', 'system', 'content', 'flags', 'support', 'audit',
 ] as const;

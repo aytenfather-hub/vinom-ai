@@ -19,24 +19,26 @@ export interface ConsentCopy {
 
 /**
  * Cookie banner + «Manage choices». Accept all / Reject all are the same size and colour; nothing optional
- * is pre-ticked; nothing optional runs before a choice (there is nothing optional today). The choice lasts 6 months.
+ * is pre-ticked; nothing optional runs before a choice (analytics/advertising trackers exist only when their IDs are set,
+ * see ad-tracking.tsx). The choice lasts 6 months.
  * The footer's «Cookie settings» reopens the manager at any time.
  */
-export function ConsentBanner({ copy, policyHref }: { copy: ConsentCopy; policyHref: string }) {
+export function ConsentBanner({ copy, policyHref, offersAdvertising = false }: { copy: ConsentCopy; policyHref: string; offersAdvertising?: boolean }) {
   // in the HTML from the start, so it paints with the page (not after the scripts load); a visitor who already
   // chose never sees it: <html data-consent> (set before the first paint) hides it, and it unmounts on hydration
   const [show, setShow] = React.useState(true);
   const [manage, setManage] = React.useState(false);
   const [analytics, setAnalytics] = React.useState(false);
+  const [advertising, setAdvertising] = React.useState(false);
 
   React.useEffect(() => {
     if (readConsent()) setShow(false);
-    const open = () => { setAnalytics(readConsent()?.analytics ?? false); setManage(true); };
+    const open = () => { const c = readConsent(); setAnalytics(c?.analytics ?? false); setAdvertising(c?.advertising ?? false); setManage(true); };
     window.addEventListener(OPEN_EVENT, open);
     return () => window.removeEventListener(OPEN_EVENT, open);
   }, []);
 
-  const choose = (a: boolean) => { saveConsent({ analytics: a }); setShow(false); setManage(false); };
+  const choose = (a: boolean, d: boolean = a) => { saveConsent({ analytics: a, advertising: offersAdvertising && d }); setShow(false); setManage(false); };
 
   const choiceBtn = 'min-w-0 flex-1 sm:flex-none sm:min-w-[136px]';
   return (
@@ -59,7 +61,7 @@ export function ConsentBanner({ copy, policyHref }: { copy: ConsentCopy; policyH
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:justify-end">
-            <Button variant="link" size="md" onClick={() => { setAnalytics(false); setManage(true); }} data-testid="consent-manage" className="order-3 w-full justify-center text-text underline sm:order-none sm:me-auto sm:w-auto">{copy.manage}</Button>
+            <Button variant="link" size="md" onClick={() => { setAnalytics(false); setAdvertising(false); setManage(true); }} data-testid="consent-manage" className="order-3 w-full justify-center text-text underline sm:order-none sm:me-auto sm:w-auto">{copy.manage}</Button>
             <Button variant="secondary" size="md" onClick={() => choose(false)} data-testid="consent-reject" className={choiceBtn}>{copy.reject}</Button>
             <Button variant="secondary" size="md" onClick={() => choose(true)} data-testid="consent-accept" className={choiceBtn}>{copy.accept}</Button>
           </div>
@@ -78,13 +80,19 @@ export function ConsentBanner({ copy, policyHref }: { copy: ConsentCopy; policyH
             <Row title={copy.analyticsTitle} body={copy.analyticsBody}>
               <Switch checked={analytics} onCheckedChange={setAnalytics} aria-label={copy.analyticsTitle} data-testid="consent-analytics" />
             </Row>
-            <Row title={copy.advertisingTitle} body={copy.advertisingBody} state={copy.never} />
+            {offersAdvertising ? (
+              <Row title={copy.advertisingTitle} body={copy.advertisingBody}>
+                <Switch checked={advertising} onCheckedChange={setAdvertising} aria-label={copy.advertisingTitle} data-testid="consent-advertising" />
+              </Row>
+            ) : (
+              <Row title={copy.advertisingTitle} body={copy.advertisingBody} state={copy.never} />
+            )}
             <Link href={policyHref} className="t-body font-semibold text-text underline underline-offset-4">{copy.policy}</Link>
           </DialogBody>
           <DialogFooter className="flex flex-wrap gap-2">
             <Button variant="secondary" size="md" onClick={() => choose(false)} className={choiceBtn}>{copy.reject}</Button>
             <Button variant="secondary" size="md" onClick={() => choose(true)} className={choiceBtn}>{copy.accept}</Button>
-            <Button variant="bone" size="md" onClick={() => choose(analytics)} data-testid="consent-save" className={choiceBtn}>{copy.save}</Button>
+            <Button variant="bone" size="md" onClick={() => choose(analytics, advertising)} data-testid="consent-save" className={choiceBtn}>{copy.save}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

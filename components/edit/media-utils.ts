@@ -100,8 +100,16 @@ export async function sampleFile(r: RefItem): Promise<File> {
   return new File([blob], name, { type: blob.type || (r.kind === 'audio' ? 'audio/mpeg' : r.kind === 'video' ? 'video/mp4' : 'image/jpeg') });
 }
 
-/** Demo speech for Dubbing / Lip sync: real VINOM results, shown only when the site's media is configured. */
+/**
+ * Demo speech for Dubbing: a real VINOM result about VINOM (an invented presenter, Gulf Arabic, voiced by our
+ * library voice Hamdan, lip-synced). Never a customer's or brand kit's content.
+ */
 export function talkingSamples(): RefItem[] {
+  return [{ id: 'sample-dub-vinom', url: '/samples/videos/dub-vinom-gulf.mp4', kind: 'video', thumbUrl: '/samples/videos/dub-vinom-gulf.jpg', width: 768, height: 1344, durationSec: 7.6, name: 'vinom-ar.mp4' }];
+}
+
+/** The earlier talking sample (replaced 2026-12-24: it carried a private account's brand). Kept, not used. */
+export function talkingSamplesLegacy(): RefItem[] {
   const url = realMedia('/samples/videos/talk-01.mp4');
   return url ? [{ id: 'sample-talk-01', url: '/samples/videos/talk-01.mp4', kind: 'video', thumbUrl: realMedia('/samples/videos/talk-01.jpg') ?? undefined, width: 432, height: 756, durationSec: 5.1, name: 'talk-01.mp4' }] : [];
 }

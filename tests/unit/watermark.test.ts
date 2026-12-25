@@ -51,3 +51,15 @@ describe('free-plan watermark', () => {
     expect(await applyWatermark('image', bad)).toEqual({ bytes: bad, applied: false });
   });
 });
+
+import { watermarkArgs } from '@/lib/server/gen/watermark';
+describe('video watermark encode fits the host memory cap', () => {
+  it('caps x264 and filter threads and shortens the lookahead', () => {
+    const a = watermarkArgs('in.mp4', 'mark.png', 'out.mp4', 12);
+    expect(a[a.indexOf('-threads') + 1]).toBe('2');
+    expect(a[a.indexOf('-filter_threads') + 1]).toBe('2');
+    expect(a[a.indexOf('-x264-params') + 1]).toBe('rc-lookahead=10');
+    expect(a).toContain('overlay=W-w-12:H-h-12');
+    expect(a.indexOf('-filter_threads')).toBeLessThan(a.indexOf('-i'));
+  });
+});

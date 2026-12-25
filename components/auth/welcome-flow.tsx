@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/controls';
 import { NumberRoll } from '@/components/ui/number-roll';
 import { Spark } from '@/components/ui/spark';
-import { plans } from '@/config/plans';
+import { plans, TRIAL_DAYS } from '@/config/plans';
+import { TRIAL_CREDITS } from '@/config/plans';
 import { staffOnlySection } from '@/config/availability';
 import { usernameSchema } from '@/components/settings/schemas';
 import { cn } from '@/lib/utils';
@@ -27,7 +28,7 @@ import {
   type Experience, type Goal, type Heard, type HeardAi, type Pain, type Usage, type WelcomeStep,
 } from './welcome-options';
 
-const FREE_DAILY = plans.find((p) => p.id === 'free')?.dailyFreeCredits ?? 0;
+const FREE_DAILY = TRIAL_CREDITS; // the one-time free trial (config/plans)
 
 const INTEREST_ICON: Record<Interest, LucideIcon> = {
   images: ImageIcon, video: Video, ads: Megaphone, film: Film, music: Music, voice: AudioLines, arabic: Languages, social: Share2, characters: UserRound, design: Palette,
@@ -43,7 +44,7 @@ type Question = Exclude<WelcomeStep, 'finish'>;
 /**
  * The 8 welcome questions after sign-up. Every question can be skipped, or all of them at once.
  * The last screen saves the answers (POST /api/onboarding/welcome) and shows the existing one-time welcome gift
- * and the daily free credits. No payment prompt anywhere in the flow.
+ * and the free trial credits. No payment prompt anywhere in the flow.
  */
 export function WelcomeFlow({ name, username, initialBalance, initialInterests }: {
   name: string; username: string; initialBalance: number; initialInterests: string[];
@@ -452,7 +453,7 @@ function FinishStep({ headingRef, balance, save, skippedAll, onRetry }: {
     <>
       <header className="flex flex-col gap-2">
         <h1 id="wel-title" ref={headingRef} tabIndex={-1} className="t-display-m outline-none">{t('title')}</h1>
-        <p className="t-body text-text-muted">{t('body', { n: FREE_DAILY })}</p>
+        <p className="t-body text-text-muted">{t('body', { n: FREE_DAILY, days: TRIAL_DAYS })}</p>
       </header>
       <div className="relative grid place-items-center overflow-hidden rounded-lg border border-line bg-surface-1 px-4 py-10" data-testid="welcome-finish" data-skipped-all={skippedAll || undefined}>
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_40%,var(--ember-soft),transparent)]" aria-hidden />

@@ -62,6 +62,9 @@ export function integrations() {
 }
 export type Integration = Exclude<keyof ReturnType<typeof integrations>, 'stripeLive'>;
 
+/** Optional read-only fal key that may read the account balance (the generation key usually may not). */
+export const hasFalBillingKey = () => Boolean(read('FAL_BILLING_KEY'));
+
 export class NotConfiguredError extends Error {
   constructor(public integration: Integration) {
     super(`${integration}_not_configured`);
@@ -69,7 +72,7 @@ export class NotConfiguredError extends Error {
 }
 
 /** Server-only secret getter: throws NotConfiguredError (never the value) when missing. */
-export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'SEND_EMAIL_HOOK_SECRET' | 'FAL_KEY' | 'REPLICATE_API_TOKEN' | 'ELEVENLABS_API_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
+export function serverSecret(name: 'SUPABASE_SECRET_KEY' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'SEND_EMAIL_HOOK_SECRET' | 'FAL_KEY' | 'FAL_BILLING_KEY' | 'REPLICATE_API_TOKEN' | 'ELEVENLABS_API_KEY' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'ANTHROPIC_API_KEY' | 'CRON_SECRET', integration: Integration): string {
   if (typeof window !== 'undefined') throw new Error('server_only_secret');
   const v = read(name) ?? (name === 'SUPABASE_SECRET_KEY' ? read('SUPABASE_SERVICE_ROLE_KEY') : undefined);
   if (!v) throw new NotConfiguredError(integration);

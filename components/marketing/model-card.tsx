@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Credits } from '@/components/ui/spark';
 import { MediaTile } from '@/components/media/media-tile';
 import { GenArt } from '@/components/media/gen-art';
-import { TiltCard } from '@/components/motion/tilt-card';
+import { TiltCard } from '@/components/motion/tilt-static';
 import { modelBase } from '@/config/price-table';
 import type { ModelDef } from '@/lib/catalog/models';
 import { sampleImages, sampleVideos } from '@/lib/samples';

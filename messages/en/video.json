@@ -10,6 +10,13 @@
   "aspectRatio": "Aspect ratio",
   "resolution": "Resolution",
   "resLockedHint": "Higher resolutions are included in higher plans.",
+  "ratioHint": {
+    "only": "{model} supports only these sizes:",
+    "want": "Need {ratio}? Try:",
+    "want45": "Need 4:5 for Instagram? No video model makes it yet; the nearest portrait size, 3:4, is on:",
+    "no45": "No video model makes 4:5 yet; the nearest portrait size is 3:4.",
+    "switch": "Switch to {model} at {ratio}"
+  },
   "emptyTitle": "Your first clip starts here",
   "tabs": {
     "create": "Create",

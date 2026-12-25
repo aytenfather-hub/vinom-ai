@@ -79,7 +79,12 @@ export interface Plan {
   priceMonthly: number; // USD
   priceYearly: number; // USD per month when billed yearly
   monthlyCredits: number;
+  /** legacy: free credits per day (only while the trial switch is off; no plan sets it now) */
   dailyFreeCredits?: number;
+  /** one-time free trial credits after the email is confirmed (Free plan) */
+  trialCredits?: number;
+  /** days until the trial credits expire */
+  trialDays?: number;
   concurrency: number;
   boostSpeed: boolean;
   maxResolution: '720p' | '1080p' | '4K';
@@ -146,6 +151,10 @@ export interface Wallet {
   held: number;
   lifetimeSpent: number;
   lastDailyGrant?: ISODate;
+  /** part of balance that is free trial credit (spent first); 0/absent = no trial running */
+  trialBalance?: number;
+  /** when the trial credits expire */
+  trialExpiresAt?: ISODate;
 }
 
 export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled';

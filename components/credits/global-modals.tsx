@@ -25,7 +25,7 @@ export function GlobalModals() {
   return (
     <>
       {modal === 'topup' && <TopUpDialog open onOpenChange={onOpenChange} needed={modalCtx.needed as number | undefined} />}
-      {modal === 'upgrade' && <UpgradeDialog open onOpenChange={onOpenChange} reason={modalCtx.reason as string | undefined} values={modalCtx.values as Record<string, string | number> | undefined} />}
+      {modal === 'upgrade' && <UpgradeDialog open onOpenChange={onOpenChange} reason={modalCtx.reason as string | undefined} />}
       {(modal === 'concurrency' || modal === 'boost') && <ConcurrencyDialog open kind={modal} onOpenChange={onOpenChange} />}
       {modal === 'search' && <CommandMenu open onOpenChange={onOpenChange} />}
     </>

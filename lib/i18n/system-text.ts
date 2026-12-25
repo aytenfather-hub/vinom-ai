@@ -29,6 +29,9 @@ export function useSystemText() {
       if ((m = s.match(/^(\w+) plan — monthly credits$/))) return t('planCredits', { plan: planName(m[1]) });
       if ((m = s.match(/^Admin adjustment · (.+)$/))) return t('adjust', { reason: m[1] });
       if ((m = s.match(/^Refund (\S+) · purchased credits reversed$/))) return t('reversed', { number: m[1] });
+      if ((m = s.match(/^Free trial credits · expire (\d{4}-\d{2}-\d{2})$/)))
+        return t('trial', { date: new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${m[1]}T00:00:00Z`)) });
+      if (s === 'Free trial credits expired') return t('trialExpired');
       if (s === 'Daily free credits') return t('daily');
       if (s === 'Welcome gift') return t('welcome');
       return s;

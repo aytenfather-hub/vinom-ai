@@ -5,6 +5,7 @@ import * as replicate from './replicate';
 import * as fal from './fal';
 import * as elevenlabs from './elevenlabs';
 import { ProviderError, type GenRequest, type ProviderId, type Route, type SubmitResult } from './types';
+import { balanceSignal, noteBalance, pausedProviders } from './provider-health';
 
 /**
  * Provider router. Routes come from `model_routes` (admin-editable) in priority order; the cheapest
@@ -34,10 +35,12 @@ export async function routesFor(model: string): Promise<Route[]> {
     .order('priority');
   if (error) throw error;
   const now = Date.now();
+  // the owner's pause switches (providers.<id>_paused): a paused provider is skipped like one that is switched off
+  const paused = await pausedProviders();
   return (data ?? [])
     .filter((r) => {
       const p = r.providers as unknown as { enabled: boolean; unavailable_until: string | null };
-      return p.enabled && !(p.unavailable_until && Date.parse(p.unavailable_until) > now) && configured(r.provider_id as ProviderId);
+      return p.enabled && !paused.has(r.provider_id as ProviderId) && !(p.unavailable_until && Date.parse(p.unavailable_until) > now) && configured(r.provider_id as ProviderId);
     })
     .map((r) => ({
       model: r.model_slug,
@@ -79,11 +82,14 @@ export async function submitWithFallback(routes: Route[], req: GenRequest, webho
         throw e;
       });
       if (attempts.length) console.warn('[gen] fell back to', route.provider, 'after', attempts.map((a) => `${a.provider}:${a.kind}`).join(', '));
+      if (route.provider !== 'elevenlabs') void noteBalance(route.provider, 'ok', { source: 'job' }); // a job accepted: not empty
       return { route, result, attempts };
     } catch (e) {
       const err = e instanceof ProviderError ? e : new ProviderError('unavailable', route.provider, (e as Error).message);
       attempts.push({ provider: route.provider, error: err.message.slice(0, 300), kind: err.kind });
       console.warn('[gen] provider error', route.provider, err.kind, err.status ?? '', err.message.slice(0, 200));
+      const signal = route.provider === 'elevenlabs' ? null : balanceSignal(err.kind, route.provider, err.message);
+      if (signal) await noteBalance(route.provider, signal, { source: signal === 'low' ? 'throttle' : 'job', detail: err.message });
       if (err.fallback) {
         await cooldown(route.provider, err.cooldownSec, `${err.kind}: ${err.message}`).catch(() => undefined);
         continue;

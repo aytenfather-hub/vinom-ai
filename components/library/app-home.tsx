@@ -1,4 +1,5 @@
 'use client';
+import { TRIAL_CREDITS } from '@/config/plans';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
@@ -106,7 +107,9 @@ function LowCreditBanner() {
   const { data: me } = useMe();
   const openModal = useUi((s) => s.openModal);
   if (!me) return null;
-  const threshold = me.preferences.lowCreditThreshold ?? 50;
+  // during the free trial the whole balance starts under the usual threshold: warn only when a fifth of it is left
+  const trialRuns = (me.wallet.trialBalance ?? 0) > 0;
+  const threshold = trialRuns ? Math.min(me.preferences.lowCreditThreshold ?? 50, Math.ceil(TRIAL_CREDITS / 5)) : me.preferences.lowCreditThreshold ?? 50;
   if (me.wallet.balance >= threshold) return null;
   return (
     <div role="status" className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4 sm:flex-row sm:items-center" data-testid="low-credit-banner">

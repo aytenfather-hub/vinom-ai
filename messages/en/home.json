@@ -7,7 +7,7 @@
     "eyebrow": "Images · Video · Sound",
     "title": "Make it move",
     "subtitle": "Turn one idea into images, video and sound. Pick a model, see the cost in credits, then press Generate.",
-    "trust": "{n} free credits every day · No card needed"
+    "trust": "{n} free trial credits · No card needed"
   },
   "prompt": {
     "label": "Describe what you want to create",
@@ -88,49 +88,15 @@
   "pricing": {
     "eyebrow": "Pricing",
     "title": "Simple credit pricing",
-    "subtitle": "Start free with daily credits. Upgrade when you need more speed, 4K or commercial use.",
+    "subtitle": "Start free with {n} trial credits. Upgrade when you need more speed, 4K or commercial use.",
     "cta": "Compare all plans",
     "see": "See {plan}",
-    "free": "Free forever",
-    "daily": "{n} credits every day"
+    "free": "No card needed",
+    "daily": "{n} free trial credits, once"
   },
   "testimonials": {
     "eyebrow": "Creators",
-    "title": "What creators say",
-    "subtitle": "Example quotes written for this preview — not real customers.",
-    "example": "Example",
-    "items": [
-      {
-        "quote": "I storyboard a whole ad in an afternoon. Seeing the cost before each render changed how I plan.",
-        "name": "Reem A.",
-        "role": "Content creator"
-      },
-      {
-        "quote": "The Arabic voices finally sound like people, not robots. Our dubbing time dropped by half.",
-        "name": "Khaled M.",
-        "role": "Video producer"
-      },
-      {
-        "quote": "Product shots from one phone photo. My store looks like we hired a studio.",
-        "name": "Noura S.",
-        "role": "Online shop owner"
-      },
-      {
-        "quote": "Start and end frames give me real control over the shot. It feels like directing, not guessing.",
-        "name": "Faisal T.",
-        "role": "Filmmaker"
-      },
-      {
-        "quote": "Our team shares one credit pool and one invoice. Finance is happy, designers are faster.",
-        "name": "Dana H.",
-        "role": "Brand lead"
-      },
-      {
-        "quote": "I switch between English and Arabic prompts mid-project and nothing breaks.",
-        "name": "Omar K.",
-        "role": "Motion designer"
-      }
-    ]
+    "title": "What creators say"
   },
   "faq": {
     "eyebrow": "FAQ",
@@ -176,7 +142,7 @@
   ],
   "cta": {
     "title": "Your next idea is one prompt away",
-    "subtitle": "Start with free daily credits. No card, no setup.",
+    "subtitle": "Start with {n} free trial credits. No card, no setup.",
     "primary": "Start free",
     "secondary": "Explore the gallery"
   }

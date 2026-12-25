@@ -4,6 +4,11 @@ import { classifyHttp, ProviderError, type Completed, type GenRequest, type Rout
 import { groupCues, type SttWord } from '@/lib/subtitles/cues';
 import { CLONE_SAMPLE_MAX_BYTES } from '@/lib/catalog/clone';
 import { dubLangCode } from '@/lib/catalog/dub';
+import { dubAccent } from '@/lib/catalog/dub-voice';
+import { guardDub } from './dub-guard';
+import { dubViaProject, useDubProject } from './dub-project';
+import { dictionaryRefused, withPronunciation } from './pronunciation';
+import { hasSpeech, spokenWords, type ScribeWord } from '@/lib/catalog/sfx';
 
 /**
  * ElevenLabs adapter: speech (Flash v2.5 / v3), sound effects, music. These calls are synchronous —
@@ -60,6 +65,32 @@ function key() {
   } catch {
     throw new ProviderError('not_configured', 'elevenlabs', 'ELEVENLABS_API_KEY is not set');
   }
+}
+
+/**
+ * Text to speech with our pronunciation dictionary (flag audio.pronunciation → params.pronunciation). If ElevenLabs
+ * refuses the dictionary itself, the same text is spoken without it: the customer still gets their audio.
+ */
+async function speak(voiceId: string, route: Route, req: GenRequest): Promise<{ bytes: Uint8Array; mime: string; chars?: number; dictionary: 'off' | 'applied' | 'refused' }> {
+  const path = `/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
+  const body = ttsBody(route, req);
+  if (req.params.pronunciation !== true) return { ...(await audioCall(path, body)), dictionary: 'off' };
+  try {
+    return { ...(await audioCall(path, withPronunciation(body, true))), dictionary: 'applied' };
+  } catch (e) {
+    if (e instanceof ProviderError && dictionaryRefused(e.status ?? 0, e.message)) {
+      console.warn('[gen] pronunciation dictionary refused, speaking without it:', e.message.slice(0, 160));
+      return { ...(await audioCall(path, body)), dictionary: 'refused' };
+    }
+    throw e;
+  }
+}
+
+/** Admin lab only (lib/server/ops/dub-lab.ts): one sentence through the same speech path, charged to nobody. */
+export async function labSpeak(voiceKey: string, text: string, model: string, pronunciation: boolean) {
+  const voiceId = VOICE_MAP[voiceKey];
+  if (!voiceId) throw new ProviderError('invalid_input', 'elevenlabs', 'unknown voice');
+  return speak(voiceId, { providerModel: model } as Route, { generationId: 'lab', tool: 'audio.tts', prompt: text.slice(0, 300), params: { pronunciation } } as unknown as GenRequest);
 }
 
 async function audioCall(path: string, body: unknown): Promise<{ bytes: Uint8Array; mime: string; chars?: number }> {
@@ -145,7 +176,7 @@ export async function transcribe(route: Route, req: GenRequest): Promise<Complet
   };
 }
 
-async function elevenFetch(path: string, init: RequestInit): Promise<Response> {
+export async function elevenFetch(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(`${API}${path}`, { ...init, headers: { 'xi-api-key': key(), ...(init.headers ?? {}) }, signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
   } catch (e) {
@@ -189,7 +220,7 @@ export async function cloneAndSpeak(route: Route, req: GenRequest) {
   const { voice_id: voiceId } = (await add.json()) as { voice_id?: string };
   if (!voiceId) throw new ProviderError('unavailable', 'elevenlabs', 'no voice id');
   try {
-    return await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+    return await speak(voiceId, route, req);
   } finally {
     const del = await elevenFetch(`/voices/${voiceId}`, { method: 'DELETE' }).catch(() => null);
     if (!del?.ok) console.warn('[gen] temporary voice not deleted', req.generationId, voiceId, del?.status ?? 'network');
@@ -209,7 +240,11 @@ async function elevenError(res: Response, what: string): Promise<never> {
 }
 
 /** Video → dubbed video in the target language. Waits for the provider (bounded), always cleans up there. */
-export async function dubVideo(req: GenRequest): Promise<{ bytes: Uint8Array; mime: string }> {
+/** dialect hints ElevenLabs refused in this process (see dubVideo) */
+const ACCENT_REFUSED = new Set<string>();
+
+export async function dubVideo(req: GenRequest, opts: { noClone?: boolean } = {}): Promise<{ bytes: Uint8Array; mime: string }> {
+  if (req.params.dubKeyterms === true && useDubProject(req)) return dubViaProject(req, elevenFetch, opts);
   const src = req.inputs.find((i) => i.kind === 'video')?.url;
   const target = dubLangCode(req.params.targetLang);
   const source = dubLangCode(req.params.sourceLang ?? 'auto', true);
@@ -222,7 +257,22 @@ export async function dubVideo(req: GenRequest): Promise<{ bytes: Uint8Array; mi
   form.set('num_speakers', '0');
   form.set('watermark', 'false');
   form.set('drop_background_audio', req.params.keepBackground === false ? 'true' : 'false');
-  const created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  if (req.params.voiceGuard === true) {
+    // flag audio.dub_voice_guard: clone the speaker's own voice (said, not assumed), and dub in the chosen dialect
+    form.set('disable_voice_cloning', opts.noClone ? 'true' : 'false');
+    const accent = dubAccent(String(req.params.targetLang ?? ''));
+    if (accent && !ACCENT_REFUSED.has(accent)) form.set('target_accent', accent);
+  }
+  let created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  const accentSent = form.get('target_accent');
+  if (!created.ok && accentSent && created.status >= 400 && created.status < 500 && /unsupported_language_accent_pair/.test(await created.clone().text())) {
+    // the dialect hint is experimental and its accepted values are not published: a refused pair is a validation
+    // error (nothing started, nothing charged), so dub without it and remember not to send it again
+    ACCENT_REFUSED.add(String(accentSent));
+    console.warn('[gen] dub accent not accepted, dubbing without it:', accentSent);
+    form.delete('target_accent');
+    created = await elevenFetch('/dubbing', { method: 'POST', body: form });
+  }
   if (!created.ok) await elevenError(created, 'dub');
   const { dubbing_id: id, expected_duration_sec: expected } = (await created.json()) as { dubbing_id?: string; expected_duration_sec?: number };
   if (!id) throw new ProviderError('unavailable', 'elevenlabs', 'no dubbing id');
@@ -254,21 +304,28 @@ export async function dubVideo(req: GenRequest): Promise<{ bytes: Uint8Array; mi
 export async function run(route: Route, req: GenRequest): Promise<Completed> {
   if (req.tool === 'edit.subtitles') return transcribe(route, req);
   if (req.tool === 'audio.dub') {
+    const seconds = Number(req.params.duration) || undefined;
+    if (req.params.voiceGuard === true) {
+      const { file, meta } = await guardDub(req, (o) => dubVideo(req, o), elevenFetch, VOICE_MAP);
+      return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { seconds, voice: meta }, files: [file] };
+    }
     const f = await dubVideo(req);
-    return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { seconds: Number(req.params.duration) || undefined }, files: [f] };
+    return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { seconds }, files: [f] };
   }
   const p = req.params;
   const files: { bytes: Uint8Array; mime: string }[] = [];
   let chars = 0;
   let credits = 0;
   let reported = true; // every call must report its cost, or we keep the estimate
+  let retries = 0; // sound effects remade because Scribe heard words
+  let unchecked = 0; // sound effects Scribe could not check (delivered: the English description already forbids speech)
   const count = (r: { chars?: number }) => {
     if (r.chars === undefined) reported = false;
     else credits += r.chars;
   };
   if (req.tool === 'audio.tts') {
     const voiceId = VOICE_MAP[String(p.voice ?? '')] ?? VOICE_MAP.noura;
-    const r = await audioCall(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, ttsBody(route, req));
+    const r = await speak(voiceId, route, req);
     files.push(r);
     count(r);
     chars += r.chars ?? req.prompt.length;
@@ -279,14 +336,32 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
     chars += r.chars ?? req.prompt.length;
   } else if (req.tool === 'audio.sfx') {
     const n = clamp(Number(p.variations ?? 1), 1, 4);
-    for (let i = 0; i < n; i++) {
-      const r = await audioCall('/sound-generation?output_format=mp3_44100_128', {
+    const guard = p.speechGuard === true; // flag audio.sfx_guard: the engine already turned the words into an English sound description
+    const once = () =>
+      audioCall('/sound-generation?output_format=mp3_44100_128', {
         text: req.prompt,
         duration_seconds: clamp(Number(p.duration ?? 5), 0.5, 22),
         prompt_influence: 0.4,
       });
-      files.push(r);
+    for (let i = 0; i < n; i++) {
+      let r = await once();
       count(r);
+      if (guard) {
+        // Scribe listens: spoken words → make it again once (our cost, not the user's); twice → refund with a clear message
+        let heard = await speechIn(r.bytes);
+        if (heard) count(heard);
+        if (heard?.speech) {
+          retries += 1;
+          console.warn('[sfx] speech heard, retrying', req.generationId, heard.words.slice(0, 6).join(' '));
+          r = await once();
+          count(r);
+          heard = await speechIn(r.bytes);
+          if (heard) count(heard);
+          if (heard?.speech) throw new ProviderError('invalid_input', 'elevenlabs', `sfx_speech: ${heard.words.slice(0, 8).join(' ')}`.slice(0, 200));
+        }
+        if (!heard) unchecked += 1;
+      }
+      files.push(r);
     }
   } else if (req.tool === 'audio.music') {
     const extra = [p.genre, p.mood].filter((x) => typeof x === 'string' && x).join(', ');
@@ -301,5 +376,31 @@ export async function run(route: Route, req: GenRequest): Promise<Completed> {
     throw new ProviderError('invalid_input', 'elevenlabs', `unsupported tool ${req.tool}`);
   }
   const used = reported && files.length ? credits : undefined;
-  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined, credits: used }, files, credits: used };
+  const sfx = req.tool === 'audio.sfx' && p.speechGuard === true ? { sfxText: req.prompt.slice(0, 400), sfxSource: p.sfxSource, speechRetries: retries, speechUnchecked: unchecked || undefined } : {};
+  return { mode: 'sync', externalId: `el_${req.generationId}`, providerModel: route.providerModel, meta: { characters: chars || undefined, credits: used, ...sfx }, files, credits: used };
+}
+
+/**
+ * Speech to text on our own bytes (Scribe, about 1 credit for a few seconds). Audio events ("[door creaking]")
+ * are not speech; see hasSpeech. null when the check itself fails: the caller delivers rather than refunds.
+ */
+export async function speechIn(bytes: Uint8Array): Promise<{ speech: boolean; words: string[]; chars?: number } | null> {
+  try {
+    const form = new FormData();
+    form.set('model_id', 'scribe_v2');
+    form.set('tag_audio_events', 'true');
+    form.set('file', new Blob([bytes as BlobPart], { type: 'audio/mpeg' }), 'sfx.mp3');
+    const res = await fetch(`${API}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': key() }, body: form, signal: AbortSignal.timeout(30_000), cache: 'no-store' });
+    if (!res.ok) {
+      console.warn('[sfx] speech check failed', res.status, (await res.text()).slice(0, 160));
+      return null;
+    }
+    const body = (await res.json()) as { words?: ScribeWord[] };
+    const words = Array.isArray(body.words) ? body.words : [];
+    const cost = Number(res.headers.get('character-cost') ?? NaN);
+    return { speech: hasSpeech(words), words: spokenWords(words), chars: Number.isFinite(cost) ? cost : undefined };
+  } catch (e) {
+    console.warn('[sfx] speech check failed', (e as Error).message?.slice(0, 160));
+    return null;
+  }
 }

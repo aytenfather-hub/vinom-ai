@@ -5,11 +5,15 @@ export const plans: Plan[] = [
   {
     id: 'free',
     name: { en: 'Free', ar: 'مجاني' },
-    tagline: { en: 'Try VINOM with daily credits', ar: 'جرّب ڤينوم برصيد يومي' },
+    tagline: { en: 'Try VINOM with free trial credits', ar: 'جرّب ڤينوم برصيد تجربة مجاني' },
     priceMonthly: 0,
     priceYearly: 0,
     monthlyCredits: 0,
-    dailyFreeCredits: 10,
+    // Free trial (owner decision, Dec 2026): granted once after the email is confirmed, expires after trialDays,
+    // never renews. The old 10-a-day grant (plans.daily_free_credits in the database) is only used while the
+    // switch credits.trial_v1 is off.
+    trialCredits: 50,
+    trialDays: 30,
     concurrency: 1,
     boostSpeed: false,
     maxResolution: '720p',
@@ -63,7 +67,8 @@ export const plans: Plan[] = [
   {
     id: 'business',
     name: { en: 'Business', ar: 'الأعمال' },
-    tagline: { en: 'Teams, shared credits and invoices', ar: 'فرق ورصيد مشترك وفواتير' },
+    // team seats and shared credits are not built yet (ready.team_seats): the tagline promises only what works
+    tagline: { en: 'For studios and agencies', ar: 'للاستوديوهات والوكالات' },
     priceMonthly: 199,
     priceYearly: 159,
     monthlyCredits: 12000,
@@ -93,25 +98,10 @@ export const concurrencyAddOns = [
   { id: 'conc-4', extra: 4, priceUsd: 10 },
 ] as const;
 
-/**
- * Saved characters per plan (the pricing page's "Saved characters" row reads this, and the server enforces it on create).
- * Characters saved before a limit applied are kept: the limit only stops new ones.
- */
-export const CHARACTER_LIMITS: Record<PlanId, number> = { free: 0, basic: 1, pro: 5, ultimate: 20, business: 20 };
-export const characterLimit = (planId: PlanId | string | undefined) => CHARACTER_LIMITS[(planId ?? 'free') as PlanId] ?? 0;
-const PLAN_ORDER: PlanId[] = ['free', 'basic', 'pro', 'ultimate', 'business'];
-/** The next plan that saves more characters than this one (null at the top). */
-export function nextCharacterPlan(planId: PlanId | string | undefined): { plan: PlanId; limit: number } | null {
-  const cur = characterLimit(planId);
-  const from = PLAN_ORDER.indexOf((planId ?? 'free') as PlanId);
-  for (const p of PLAN_ORDER.slice(from + 1)) if (CHARACTER_LIMITS[p] > cur) return { plan: p, limit: CHARACTER_LIMITS[p] };
-  return null;
-}
-
 /** Rows for the full comparison table on /pricing (values resolved per plan). */
 export const comparisonRows = [
   'monthlyCredits',
-  'dailyFreeCredits',
+  'trialCredits',
   'concurrency',
   'boostSpeed',
   'maxResolution',
@@ -129,7 +119,7 @@ export const comparisonRows = [
 export function planFeature(plan: Plan, row: (typeof comparisonRows)[number]): string | number | boolean {
   switch (row) {
     case 'monthlyCredits': return plan.monthlyCredits;
-    case 'dailyFreeCredits': return plan.dailyFreeCredits ?? false;
+    case 'trialCredits': return plan.trialCredits ?? false;
     case 'concurrency': return plan.concurrency;
     case 'boostSpeed': return plan.boostSpeed;
     case 'maxResolution': return plan.maxResolution;
@@ -139,8 +129,14 @@ export function planFeature(plan: Plan, row: (typeof comparisonRows)[number]): s
     case 'allModels': return plan.id !== 'free';
     case 'marketingStudio': return plan.id !== 'free';
     case 'filmStudio': return ['pro', 'ultimate', 'business'].includes(plan.id);
-    case 'characters': return characterLimit(plan.id) || false;
+    case 'characters': return plan.id === 'free' ? false : plan.id === 'basic' ? 1 : plan.id === 'pro' ? 5 : 20;
     case 'apiAccess': return ['ultimate', 'business'].includes(plan.id);
     case 'prioritySupport': return ['ultimate', 'business'].includes(plan.id);
   }
 }
+
+/** The free trial, from the Free plan above (one source for every page, email and llms.txt). */
+export const TRIAL_CREDITS = plans.find((p) => p.id === 'free')?.trialCredits ?? 0;
+export const TRIAL_DAYS = plans.find((p) => p.id === 'free')?.trialDays ?? 0;
+/** Reminder email and in-app banner this many days before the trial ends. */
+export const TRIAL_NOTICE_DAYS = 3;

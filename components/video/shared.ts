@@ -9,7 +9,8 @@ export type VideoTab = 'create' | 'edit' | 'motion';
 export type VideoRes = '480p' | '720p' | '768p' | '1080p' | '2K' | '4K';
 export type EditOp = 'extend' | 'replace' | 'background' | 'lipsync' | 'voice' | 'fps' | 'resolution';
 export const EDIT_OPS: EditOp[] = ['extend', 'replace', 'background', 'lipsync', 'voice', 'fps', 'resolution'];
-export const VIDEO_RATIOS = ['auto', '16:9', '9:16', '1:1'];
+/** Every ratio a video model can offer; each model shows the ones its provider takes (lib/catalog/models.ts). */
+export const VIDEO_RATIOS = ['auto', '16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
 export const RES_RANK: Record<string, number> = { '480p': 0, '720p': 1, '768p': 1, '1080p': 2, '2K': 2, '4K': 3 };
 
 export interface CreateState {

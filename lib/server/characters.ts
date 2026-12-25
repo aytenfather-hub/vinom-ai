@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { getDb, newId, nowIso } from './db';
 import { cancelGeneration, createGeneration, publicGeneration, refreshGeneration } from './jobs';
 import type { Character, CharacterImage, Generation, User } from '@/lib/types';
-import { characterLimit, nextCharacterPlan } from '@/config/plans';
 
 /**
  * Characters (consistent likeness) — server logic.
@@ -73,14 +72,6 @@ export async function refreshCharacter(ch: Character): Promise<Character> {
   return ch;
 }
 
-/** Demo: saved characters against the plan's limit (the mock store's subscription). */
-export function demoCharacterLimit(user: User) {
-  const db = getDb();
-  const planId = db.subscriptions.get(user.id)?.planId ?? 'free';
-  const used = [...db.characters.values()].filter((c) => c.userId === user.id).length;
-  return { used, limit: characterLimit(planId), planId };
-}
-
 export async function listCharacters(user: User) {
   const rows = [...getDb().characters.values()].filter((c) => c.userId === user.id);
   await Promise.all(rows.map(refreshCharacter));
@@ -98,7 +89,7 @@ export function trainingInfo(ch: Character) {
   return { id: p.id, status: p.status, progress: p.progress, cost: p.cost, refunded: Boolean(p.refunded), etaSec: p.etaSec ?? null, error: p.error ?? null, createdAt: p.createdAt, finishedAt: p.finishedAt ?? null };
 }
 
-type Fail = { ok: false; status: number; code: string; message: string; needed?: number; balance?: number; extra?: Record<string, unknown> };
+type Fail = { ok: false; status: number; code: string; message: string; needed?: number; balance?: number };
 
 /** Start (or restart) training for a character → creates a server-priced generation. */
 export async function startTraining(user: User, ch: Character): Promise<{ ok: true; generation: Generation } | Fail> {
@@ -125,11 +116,6 @@ export async function createCharacter(user: User, raw: unknown): Promise<{ ok: t
     return { ok: false, status: 400, code, message: issue ? `${issue.path.join('.')}: ${issue.message}` : 'Invalid body' };
   }
   const body = parsed.data;
-  const lim = demoCharacterLimit(user);
-  if (lim.used >= lim.limit) {
-    const next = nextCharacterPlan(lim.planId);
-    return { ok: false, status: 403, code: 'character_limit', message: `You reached your plan's limit of saved characters.`, extra: { limit: lim.limit, used: lim.used, plan: lim.planId, nextPlan: next?.plan ?? null, nextLimit: next?.limit ?? null } };
-  }
   const hc = checkHandle(user.id, body.handle);
   if (!hc.available) return { ok: false, status: hc.reason === 'taken' ? 409 : 400, code: `handle_${hc.reason}`, message: 'This handle is not available.' };
 

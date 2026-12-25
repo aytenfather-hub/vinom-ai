@@ -2,7 +2,6 @@ import 'server-only';
 import type { z } from 'zod';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { quote, PricingError } from '@/config/pricing';
-import { modelOpenFor } from '@/config/plan-models';
 import { getPlan } from '@/config/plans';
 import { getModel } from '@/lib/catalog/models';
 import type { User } from '@/lib/types';
@@ -68,7 +67,7 @@ export async function realQuoter(userId: string): Promise<{ quoter: ShotQuoter; 
   const modelOk = (slug: string) => {
     const lm = live.models[slug];
     const m = getModel(slug);
-    return !!lm?.enabled && !lm.comingSoon && m?.kind === 'video' && slug !== 'wan-animate' && modelOpenFor(plan.id, slug);
+    return !!lm?.enabled && !lm.comingSoon && m?.kind === 'video' && slug !== 'wan-animate';
   };
   const quoter: ShotQuoter = (s) => {
     if (!modelOk(s.model)) return 0;

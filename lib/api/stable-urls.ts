@@ -3,7 +3,8 @@ import { replaceEqualDeep } from '@tanstack/react-query';
 /**
  * Keep signed file links stable between refetches.
  *
- * The server signs private files on every read (Supabase `/storage/v1/object/sign/...?token=<JWT>`),
+ * The server signs private files on every read (Supabase `/storage/v1/object/sign/...?token=<JWT>`, and R2
+ * `...?X-Amz-Date=…&X-Amz-Expires=…&X-Amz-Signature=…` since videos moved to R2 — missed until Dec 2026),
  * so each poll during a generation returned new links for every old result: every <img>/<video>
  * got a new src, reloaded, and flashed empty. This keeps the link a query already has for the same
  * file while it is still valid for a while (MARGIN_MS), then structural sharing keeps unchanged
@@ -12,14 +13,25 @@ import { replaceEqualDeep } from '@tanstack/react-query';
 const MARGIN_MS = 10 * 60_000;
 const SIGN = '/storage/v1/object/sign/';
 
+/** R2 (S3-style) presigned links: same file, new `X-Amz-*` query on every read. */
+const R2_SIGNED = /[?&]X-Amz-Signature=/;
+
 function fileKey(u: string): string | null {
-  if (!u.includes(SIGN)) return null;
+  if (!u.includes(SIGN) && !R2_SIGNED.test(u)) return null;
   const q = u.indexOf('?');
   return q === -1 ? u : u.slice(0, q);
 }
 
 /** Expiry (ms) from the token's JWT `exp`; 0 when unknown. */
 export function signedExpiry(u: string): number {
+  // R2 / S3: X-Amz-Date (YYYYMMDDTHHMMSSZ) + X-Amz-Expires (seconds)
+  const d = /[?&]X-Amz-Date=(\d{8}T\d{6}Z)/.exec(u);
+  const ex = /[?&]X-Amz-Expires=(\d+)/.exec(u);
+  if (d && ex) {
+    const t = d[1];
+    const ms = Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(9, 11), +t.slice(11, 13), +t.slice(13, 15));
+    return Number.isFinite(ms) ? ms + Number(ex[1]) * 1000 : 0;
+  }
   const m = /[?&]token=([^&#]+)/.exec(u);
   if (!m) return 0;
   const part = m[1].split('.')[1];

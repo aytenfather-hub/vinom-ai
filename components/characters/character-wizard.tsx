@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { toast } from 'sonner';
-import { AlertTriangle, Lock, ArrowLeft, ArrowRight, Check, CheckCircle2, ImagePlus, Lightbulb, Loader2, ScanFace, ShieldCheck, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ImagePlus, Lightbulb, Loader2, ScanFace, ShieldCheck, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/input';
@@ -12,12 +12,10 @@ import { Credits } from '@/components/ui/spark';
 import { GenerateButton, type GenerateState } from '@/components/studio/generate-button';
 import { ApiClientError } from '@/lib/api/client';
 import { useMe } from '@/lib/api/hooks';
-import { useCharacter, useCharacterLimit, useCharacterMutations, useHandleCheck, useServerQuote } from '@/lib/api/characters';
-import { getPlan } from '@/config/plans';
-import type { PlanId } from '@/lib/types';
+import { useCharacter, useCharacterMutations, useHandleCheck, useServerQuote } from '@/lib/api/characters';
 import { useUi } from '@/lib/stores/ui';
 import { sampleImages, hashStr } from '@/lib/samples';
-import { cn, l10n } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { isRealData } from '@/lib/env';
 import { api } from '@/lib/api/client';
 import type { Asset } from '@/lib/types';
@@ -48,13 +46,6 @@ export function CharacterWizard() {
   const openModal = useUi((s) => s.openModal);
   const { data: me } = useMe();
   const { create } = useCharacterMutations();
-  const { data: lim } = useCharacterLimit();
-  const nextName = lim?.nextPlan ? l10n(getPlan(lim.nextPlan as PlanId).name, locale) : '';
-  const limitValues = (l: { limit?: unknown; nextPlan?: unknown; nextLimit?: unknown } | null | undefined) => ({
-    limit: Number(l?.limit ?? 0),
-    plan: l?.nextPlan ? l10n(getPlan(l.nextPlan as PlanId).name, locale) : '',
-    next: Number(l?.nextLimit ?? 0),
-  });
 
   const [step, setStep] = React.useState<Step>('photos');
   const [shots, setShots] = React.useState<Shot[]>([]);
@@ -162,7 +153,6 @@ export function CharacterWizard() {
     } catch (e) {
       if (e instanceof ApiClientError) {
         if (e.code === 'insufficient_credits') openModal('topup', { needed: e.data?.needed, balance: e.data?.balance });
-        else if (e.code === 'character_limit') openModal('upgrade', { reason: 'character_limit', values: limitValues(e.data) });
         else if (e.code === 'concurrency_limit') toast.warning(t('errors.concurrency'));
         else if (e.code === 'consent_required') toast.error(t('errors.consent'));
         else if (e.code.startsWith('handle_')) { toast.error(t('errors.handle')); setStep('details'); }
@@ -194,19 +184,6 @@ export function CharacterWizard() {
         </ol>
       </div>
 
-      {lim && lim.used >= lim.limit && step !== 'training' ? (
-        <section className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-1 p-6 text-center md:p-10" data-testid="character-limit-panel" role="status">
-          <span className="grid size-12 place-items-center rounded-full bg-surface-3 text-text"><Lock className="size-5" /></span>
-          <h2 className="t-display-m text-text">{lim.limit === 0 ? t('limit.paidTitle') : t('limit.fullTitle')}</h2>
-          <p className="max-w-md t-body text-text-muted">
-            {lim.nextPlan ? t(lim.limit === 0 ? 'limit.paidBody' : 'limit.fullBody', { plan: nextName, next: lim.nextLimit ?? 0 }) : t('limit.topBody')}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {lim.nextPlan ? <Button variant="primary" onClick={() => openModal('upgrade', { reason: 'character_limit', values: limitValues(lim) })}>{t('limit.upgrade', { plan: nextName })}</Button> : null}
-            <Button variant="secondary" asChild><Link href="/app/characters">{t('back')}</Link></Button>
-          </div>
-        </section>
-      ) : (
       <AnimatePresence mode="wait" initial={false}>
         <motion.section
           key={step}
@@ -375,7 +352,6 @@ export function CharacterWizard() {
           {step === 'training' && createdId && <TrainingProgress id={createdId} onDone={() => router.push(`/app/characters/${createdId}`)} />}
         </motion.section>
       </AnimatePresence>
-      )}
     </div>
   );
 }

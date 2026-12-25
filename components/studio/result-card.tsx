@@ -78,6 +78,8 @@ export function PendingTile({ g, ratio }: { g: Generation; ratio: string }) {
 
 /** A result stopped by a safety filter (ours or the model's): the user can ask a person to review it (Terms 12.2). */
 const BLOCKED_ERROR = /blocked|safety filter|not allowed/i;
+/** Failures whose message tells the user what to change: shown as is (localized) instead of the generic line. */
+const EXPLAINED_ERROR = /^(The description has words the generator|The sound generator could not use|We could not make this sound|No speech was found)/;
 
 export function FailedTile({ g, ratio }: { g: Generation; ratio: string }) {
   const t = useTranslations('credits');
@@ -88,7 +90,9 @@ export function FailedTile({ g, ratio }: { g: Generation; ratio: string }) {
       <AlertTriangle className="size-6 text-danger" />
       <span className="t-label text-danger">{g.status === 'canceled' ? t('status.canceled') : t('status.failed')}</span>
       <span className="t-caption text-text-muted">{t('status.refunded', { n: g.cost })}</span>
-      {g.error ? <span className="line-clamp-2 t-caption text-text-muted" title={localizeServerMessage(g.error)}>{g.status === 'canceled' ? null : t('status.failedReason')}</span> : null}
+      {g.error && g.status !== 'canceled' && EXPLAINED_ERROR.test(g.error) ? (
+        <span className="line-clamp-4 t-caption text-text" data-testid="failed-reason">{localizeServerMessage(g.error).replace(/\s*(Your credits were refunded\.|رجّعنا رصيدك\.)\s*$/, '')}</span>
+      ) : g.error ? <span className="line-clamp-2 t-caption text-text-muted" title={localizeServerMessage(g.error)}>{g.status === 'canceled' ? null : t('status.failedReason')}</span> : null}
       {g.status === 'failed' && g.error && BLOCKED_ERROR.test(g.error) ? (
         <Link href={appealHref('result', g.id)} className="t-caption text-text underline underline-offset-2 hover:text-ultra" data-testid="appeal-link">{ta('cta')}</Link>
       ) : null}

@@ -159,8 +159,9 @@ export function useGenerationActions() {
   };
 }
 
+export type EnhanceKind = 'image' | 'video' | 'audio' | 'music' | 'sfx';
 export function useEnhancePrompt() {
-  return useMutation({ mutationFn: (b: { prompt: string; kind: 'image' | 'video' | 'audio' }) => api<{ prompt: string }>('/api/enhance', { body: b }).then((r) => r.prompt) });
+  return useMutation({ mutationFn: (b: { prompt: string; kind: EnhanceKind; seconds?: number }) => api<{ prompt: string; suggest?: 'music' }>('/api/enhance', { body: b }) });
 }
 
 export function useNotifications() {

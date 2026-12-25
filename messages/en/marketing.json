@@ -406,7 +406,7 @@
     },
     "cta": {
       "title": "Make your first thing move",
-      "body": "Start free with daily credits — no card needed.",
+      "body": "{n} free trial credits · No card needed.",
       "start": "Start free",
       "contact": "Contact us"
     }

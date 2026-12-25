@@ -41,6 +41,7 @@ export const PAGES: Entry[] = [
   e('/presets', 'community', 0.6, 'Presets', 'القوالب', 'ready styles and camera moves to start from', 'أنماط وحركات كاميرا جاهزة للبدء منها'),
   e('/creators', 'community', 0.6, 'Creators', 'صنّاع المحتوى', 'the creator programme', 'برنامج صنّاع المحتوى'),
   e('/referral', 'community', 0.6, 'Referral', 'دعوة الأصدقاء', 'invite friends and earn credits', 'ادعُ أصدقاءك واكسب رصيداً'),
+  e('/reviews', 'community', 0.5, 'Reviews', 'التقييمات', 'reviews written by real VINOM users, published with their consent after a check', 'تقييمات كتبها مستخدمو ڤينوم الحقيقيون، تُنشر بموافقتهم بعد المراجعة', true),
   e('/blog', 'learn', 0.6, 'Blog', 'المدوّنة', 'guides and ideas for making images, video and audio with AI', 'شروحات وأفكار لصناعة الصور والفيديو والصوت بالذكاء الاصطناعي'),
   e('/changelog', 'learn', 0.6, 'Changelog', 'سجل التحديثات', 'what changed on VINOM and when', 'ما تغيّر في ڤينوم ومتى'),
   e('/help', 'help', 0.6, 'Help centre', 'مركز المساعدة', 'guides and answers', 'شروحات وإجابات'),

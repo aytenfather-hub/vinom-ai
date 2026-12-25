@@ -42,6 +42,11 @@ export type AdminModel = {
 export type ProviderHealth = {
   id: string; name: string; enabled: boolean; coolingDown: boolean; unavailableUntil: string | null;
   lastError: string | null; lastErrorAt: string | null; spentUsd: number; calls: number;
+  /** owner's pause switch providers.<id>_paused */
+  paused?: boolean;
+  /** balance state (fal: its billing API; Replicate: throttle/402 signals; any: a job refused for credit) */
+  balance?: { state: 'ok' | 'low' | 'empty' | 'unknown'; amount: number | null; currency: string | null; source: string; since: string; checkedAt: string } | null;
+  balanceError?: string | null;
 };
 export type AdminModelsData = {
   items: AdminModel[]; creditUsd: number; real?: boolean;

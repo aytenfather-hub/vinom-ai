@@ -149,7 +149,7 @@ export function CreditsSection() {
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 t-caption text-text-muted">
               <span>{t('credits.held')}: <Credits value={fmtNumber(w.held, locale)} className="text-text" /></span>
               <span>{t('credits.lifetime')}: <Credits value={fmtNumber(w.lifetimeSpent, locale)} className="text-text" /></span>
-              <span>{me.plan.monthlyCredits ? t('credits.planGrant', { n: fmtNumber(me.plan.monthlyCredits, locale) }) : t('credits.dailyGrant', { n: me.plan.dailyFreeCredits ?? 0 })}</span>
+              <span>{me.plan.monthlyCredits ? t('credits.planGrant', { n: fmtNumber(me.plan.monthlyCredits, locale) }) : t('credits.dailyGrant', { n: me.plan.trialCredits ?? me.plan.dailyFreeCredits ?? 0 })}</span>
             </div>
             {low ? <p className="mt-2 inline-flex items-center gap-1.5 t-caption text-warning" role="status"><BellRing className="size-3.5" />{t('credits.lowNow', { n: me.preferences.lowCreditThreshold })}</p> : null}
           </div>

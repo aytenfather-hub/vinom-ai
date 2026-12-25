@@ -5,16 +5,6 @@
   "consentNote": "Only train people whose likeness you have the right to use.",
   "create": "Create character",
   "createHint": "5–20 photos · ready in minutes",
-  "createHintReal": "3–10 photos from your library · free to save",
-  "limit": {
-    "count": "{used} of {limit} saved",
-    "fullTitle": "You reached your plan’s limit",
-    "fullBody": "Upgrade to {plan} to save {next}. Your saved characters stay.",
-    "paidTitle": "Saved characters are on paid plans",
-    "paidBody": "From {plan}: save {next, plural, one {# character} other {# characters}} and use them with @handle.",
-    "topBody": "This is the most your plan can save. Delete one to save another.",
-    "upgrade": "Upgrade to {plan}"
-  },
   "demo": "Demo",
   "loadError": "Couldn't load your characters.",
   "retry": "Retry",

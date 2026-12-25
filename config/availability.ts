@@ -68,5 +68,18 @@ export const pageNotReady = (path: string, flags: FlagValues | undefined) => {
  */
 export const BOOST_FLAG = 'ready.boost';
 export const boostNotReady = (flags: FlagValues | undefined) => isRealData() && flags?.[BOOST_FLAG] !== true;
+/**
+ * Plan lines for things not built yet: team seats (with shared credits) on Business, and priority support. The line
+ * stays on the plans but shows 🔒 «coming soon» instead of a tick or a number until its flag is on.
+ */
+export const PLAN_SOON_FLAGS = {
+  teamSeats: 'ready.team_seats',
+  prioritySupport: 'ready.priority_support',
+} as const;
+export type PlanSoonRow = keyof typeof PLAN_SOON_FLAGS;
+export const planLineSoon = (row: string, flags: FlagValues | undefined) => {
+  const key = (PLAN_SOON_FLAGS as Record<string, string>)[row];
+  return !!key && isRealData() && flags?.[key] !== true;
+};
 /** Every flag above, once each. */
-export const ALL_READY_FLAGS = [...new Set<string>([...Object.values(READY_FLAGS), ...Object.values(READY_PAGES), CREATORS_APPLY_FLAG, BOOST_FLAG])];
+export const ALL_READY_FLAGS = [...new Set<string>([...Object.values(READY_FLAGS), ...Object.values(READY_PAGES), CREATORS_APPLY_FLAG, BOOST_FLAG, ...Object.values(PLAN_SOON_FLAGS)])];

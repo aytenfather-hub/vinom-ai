@@ -1,4 +1,5 @@
 import { alternatesFor } from '@/i18n/routing';
+import { TRIAL_CREDITS } from '@/config/plans';
 import type { Metadata } from 'next';
 import { CompanyCard } from '@/components/company/company-card';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -103,7 +104,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <div className="flex flex-col items-start gap-5 rounded-lg border border-line bg-surface-1 p-6 md:flex-row md:items-center md:justify-between md:p-10">
           <div>
             <h2 className="t-display-m">{t('cta.title')}</h2>
-            <p className="mt-2 max-w-xl t-body-l text-text-muted">{t('cta.body')}</p>
+            <p className="mt-2 max-w-xl t-body-l text-text-muted">{t('cta.body', { n: TRIAL_CREDITS })}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="primary" size="lg"><Link href="/signup">{t('cta.start')}</Link></Button>
