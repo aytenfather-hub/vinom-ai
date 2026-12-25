@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 import { api, ApiClientError } from '@/lib/api/client';
 import { qk, useCostPreview, useCreateGeneration, useMe, type CreateGenerationInput } from '@/lib/api/hooks';
 import { useUi } from '@/lib/stores/ui';
-import { modelMaintenance, useCatalog } from '@/lib/api/catalog';
+import { modelMaintenance, useCatalog, useFeature } from '@/lib/api/catalog';
 import { EDIT_TOOL_MODEL } from '@/lib/catalog/models';
 import { patchGeneration } from '@/lib/api/generation-cache';
 import type { Generation } from '@/lib/types';
@@ -80,6 +80,8 @@ export function useStudioGenerate({
   const running = tracked.map((q) => q.data).filter((g): g is Generation => !!g && ['queued', 'running'].includes(g.status));
   const concurrency = me?.plan?.concurrency ?? 1;
   const atLimit = trackIds.length >= concurrency;
+  // say the plan's parallel limit under the button and on press, instead of a silent disabled button (flag studio.busy_note)
+  const busyNoteOn = useFeature('studio.busy_note');
 
   const valid = extraValid && (!requirePrompt || prompt.trim().length > 0) && (inputs?.length ?? 0) >= requireInputs;
   let state: GenerateState = 'ready';
@@ -138,6 +140,8 @@ export function useStudioGenerate({
       etaSec: active?.etaSec ?? null,
       disabledReason: !valid ? (requirePrompt && !prompt.trim() ? t('needPrompt') : t('needInput')) : atLimit ? t('toast.concurrency') : undefined,
       running: running.length,
+      busyNote: busyNoteOn && atLimit ? t('busyNote', { n: trackIds.length, limit: concurrency }) : undefined,
+      onBusy: () => toast.info(t('busyNote', { n: trackIds.length, limit: concurrency })),
     },
   };
 }

@@ -5,7 +5,7 @@ import { getDb } from '@/lib/server/db';
 import { grant } from '@/lib/server/credits';
 import { flagMap } from '@/lib/server/flags';
 import {
-  firstName, REVIEW_FLAG, REVIEW_MIN_TEXT, REVIEW_PROMPT_EVERY, REVIEW_PUBLIC_MAX, REVIEW_REWARD, REVIEW_REWARD_CAP,
+  firstName, REVIEW_FLAG, REVIEW_MIN_TEXT, REVIEW_PROMPT_DAYS, REVIEW_PROMPT_EVERY, reviewPromptAllowed, REVIEW_PUBLIC_MAX, REVIEW_REWARD, REVIEW_REWARD_CAP,
 } from '@/config/reviews';
 
 /**
@@ -30,8 +30,8 @@ type Row = {
 const COLS = 'id, user_id, stars, text, display_name, role, consent, status, reward_given, locale, source, reviewed_at, created_at';
 
 // ------------------------------------------------------------------ demo store (same rules, process memory)
-const g = globalThis as unknown as { __vinomReviews?: { rows: Map<string, Row>; prompts: Map<string, number> } };
-const demo = () => (g.__vinomReviews ??= { rows: new Map(), prompts: new Map() });
+const g = globalThis as unknown as { __vinomReviews?: { rows: Map<string, Row>; prompts: Map<string, number>; promptAt?: Map<string, number> } };
+const demo = () => (g.__vinomReviews ??= { rows: new Map<string, Row>(), prompts: new Map<string, number>(), promptAt: new Map<string, number>() });
 const demoGens = (userId: string) => [...getDb().generations.values()].filter((x) => x.userId === userId && x.status === 'succeeded').length;
 
 const toPublic = (r: Row): PublicReview => ({ id: r.id, name: r.display_name, role: r.role, stars: r.stars, text: r.text, createdAt: r.created_at });
@@ -87,11 +87,17 @@ export async function promptDue(userId: string): Promise<boolean> {
     const d = demo();
     if ([...d.rows.values()].some((r) => r.user_id === userId)) return false;
     const n = demoGens(userId);
-    if (!n) return false;
-    const last = d.prompts.get(userId);
-    if (last !== undefined && n - last < REVIEW_PROMPT_EVERY) return false;
+    const at = (d.promptAt ??= new Map());
+    if (!reviewPromptAllowed({ reviewed: false, successes: n, lastCount: d.prompts.get(userId), lastAt: at.get(userId), now: Date.now(), weekly: true })) return false;
     d.prompts.set(userId, n);
+    at.set(userId, Date.now());
     return true;
+  }
+  // at most once every 7 days (flag reviews.prompt_weekly); off → the earlier rule, every 5 successes
+  if ((await flagMap()).get('reviews.prompt_weekly')?.enabled === true) {
+    const { data, error } = await createServiceClient().rpc('testimonial_prompt_due_weekly' as 'testimonial_prompt_due', { p_user: userId, p_every: REVIEW_PROMPT_EVERY, p_days: REVIEW_PROMPT_DAYS } as never);
+    if (error) throw error;
+    return data === true;
   }
   const { data, error } = await createServiceClient().rpc('testimonial_prompt_due', { p_user: userId, p_every: REVIEW_PROMPT_EVERY });
   if (error) throw error;

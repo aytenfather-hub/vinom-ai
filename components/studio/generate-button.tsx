@@ -22,7 +22,7 @@ export type GenerateState = 'ready' | 'submitting' | 'insufficient' | 'locked' |
  * - not enough credits → surface-2 + ember-ink text "Get credits" (opens Top-up).
  */
 export function GenerateButton({
-  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn', strikeCost, running: runningJobs = 0,
+  quote, state, onGenerate, onGetCredits, onUpgrade, progress, etaSec, label, className, disabledReason, testId = 'generate-btn', strikeCost, running: runningJobs = 0, busyNote, onBusy,
 }: {
   quote: Quote | null;
   state: GenerateState;
@@ -40,6 +40,9 @@ export function GenerateButton({
   testId?: string;
   /** Display-only "was" price shown struck through next to the real cost (promos). The charge is always the server quote. */
   strikeCost?: number | null;
+  /** state 'busy' (the plan's parallel limit is reached): said under the button, and a press says it again instead of doing nothing */
+  busyNote?: string;
+  onBusy?: () => void;
 }) {
   const t = useTranslations('credits');
   // payments off: say what is wrong instead of offering to buy (the dialogs explain the free trial credits)
@@ -52,6 +55,7 @@ export function GenerateButton({
   const press = () => {
     if (state === 'insufficient') return onGetCredits();
     if (state === 'locked') return onUpgrade?.();
+    if (state === 'busy' && busyNote) return onBusy?.();
     if (state !== 'ready') return;
     if (!reduce) setBursts((b) => [...b, Date.now()]);
     onGenerate();
@@ -73,8 +77,9 @@ export function GenerateButton({
     );
   }
 
-  const disabled = state !== 'ready';
-  return (
+  // busy with a note: stays pressable (it explains); every other non-ready state is disabled
+  const disabled = state !== 'ready' && !(state === 'busy' && busyNote);
+  const button = (
     <div className={cn('relative flex w-full items-center gap-2', className)}>
       <motion.button
         type="button"
@@ -83,11 +88,14 @@ export function GenerateButton({
         title={disabled ? disabledReason : undefined}
         data-testid={testId}
         data-state={state}
+        aria-disabled={state === 'busy' ? true : undefined}
+        aria-describedby={state === 'busy' && busyNote ? `${testId}-busy` : undefined}
         data-cost={cost}
         whileTap={reduce || disabled ? undefined : { scale: 0.97 }}
         className={cn(
           'relative isolate flex h-14 flex-1 items-center justify-center gap-2.5 overflow-hidden rounded-pill bg-ember text-on-ember shadow-ember transition-[filter,opacity] disabled:opacity-55',
-          !disabled && !running && 'animate-breathe hover:brightness-110',
+          !disabled && !running && state !== 'busy' && 'animate-breathe hover:brightness-110',
+          state === 'busy' && busyNote && 'opacity-55',
         )}
       >
         {/* inner progress (signature #2c) */}
@@ -140,6 +148,13 @@ export function GenerateButton({
           </PopoverContent>
         </Popover>
       )}
+    </div>
+  );
+  if (!(state === 'busy' && busyNote)) return button;
+  return (
+    <div className="w-full space-y-1.5">
+      {button}
+      <p id={`${testId}-busy`} className="t-caption text-text-muted" aria-live="polite" data-testid={`${testId}-busy`}>{busyNote}</p>
     </div>
   );
 }
