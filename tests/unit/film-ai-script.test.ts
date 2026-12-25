@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildStoryboard, scriptProblem, storyboardFromScript, storyPlan, type ScriptShotIn } from '@/lib/film-storyboard';
+import { buildStoryboard, dropRepeatedLook, scriptProblem, storyboardFromScript, storyPlan, styleLead, type ScriptShotIn } from '@/lib/film-storyboard';
 
 // ---- no network, no money: Claude, the database and the switches are stand-ins
 const calls: { system: string; content: string; model: string }[] = [];
@@ -111,5 +111,37 @@ describe('aiStoryboard (switch film.ai_script)', () => {
     expect(readFileSync('lib/server/film-real.ts', 'utf8')).toContain('await aiStoryboard(user.id, b.storyboard, locale) : null) ?? initialFilm(b, locale)');
     expect(readFileSync('components/film/film-list.tsx', 'utf8')).toContain("'story.writing'");
     expect(readFileSync('app/api/catalog/route.ts', 'utf8')).toContain("'film.ai_script'");
+  });
+});
+
+describe('the look sentence appears once (owner\'s note on the girl-and-robot film, staging)', () => {
+  const lead = styleLead('cinematic');
+  // the writer's three real descriptions from that film, before this fix
+  const REAL = [
+    'A small girl with short black hair in a yellow raincoat and red rubber boots kneels in a rainy forest clearing, lifting a small broken white robot with a dented copper head and one dim blue eye from wet ferns. Cinematic anamorphic look, shallow depth of field, rich moody contrast, cool blue dusk light, rain streaking through the trees.',
+    'A small girl in a yellow raincoat sits inside a hollow tree trunk, carefully fitting tiny screws into the chest of a white robot with a copper head. Warm lantern light contrasts with the dark rainy forest outside. Its blue eye flickers and brightens. Cinematic anamorphic look, shallow depth of field, rich moody contrast.',
+    'A small girl in a yellow raincoat and red boots floats beside a repaired white robot with a copper head and glowing blue eye, flying above rooftops of a sleeping city at dawn. Pink and gold sunrise light breaks through clearing clouds. Cinematic anamorphic look, shallow depth of field, rich moody contrast.',
+  ];
+  it('drops only the repeated look, keeps every real detail', () => {
+    expect(dropRepeatedLook(REAL[0], lead)).toBe('A small girl with short black hair in a yellow raincoat and red rubber boots kneels in a rainy forest clearing, lifting a small broken white robot with a dented copper head and one dim blue eye from wet ferns. Cool blue dusk light, rain streaking through the trees.');
+    expect(dropRepeatedLook(REAL[1], lead)).toBe('A small girl in a yellow raincoat sits inside a hollow tree trunk, carefully fitting tiny screws into the chest of a white robot with a copper head. Warm lantern light contrasts with the dark rainy forest outside. Its blue eye flickers and brightens.');
+    expect(dropRepeatedLook(REAL[2], lead)).toBe('A small girl in a yellow raincoat and red boots floats beside a repaired white robot with a copper head and glowing blue eye, flying above rooftops of a sleeping city at dawn. Pink and gold sunrise light breaks through clearing clouds.');
+  });
+  it('a shot prompt has the look exactly once, at the start', () => {
+    const shots = REAL.map((prompt, i) => ({ ...VARIED[i], prompt }));
+    const d = storyboardFromScript({ idea: 'x', length: 15, style: 'cinematic', aspect: '16:9', locale: 'ar' }, shots, (p) => `${p}-${Math.random()}`);
+    for (const sc of d.scenes) {
+      const p = sc.shots[0].prompt;
+      expect(p.startsWith(lead + '. ')).toBe(true);
+      expect(p.match(/anamorphic/gi)).toHaveLength(1);
+      expect(p.match(/depth of field/gi)).toHaveLength(1);
+    }
+  });
+  it('a prompt without the look is unchanged; other looks too', () => {
+    expect(dropRepeatedLook(VARIED[0].prompt, lead)).toBe(VARIED[0].prompt + '.');
+    expect(dropRepeatedLook('A fox runs through snow. Hand-drawn anime style, vibrant cel shading.', styleLead('anime'))).toBe('A fox runs through snow.');
+  });
+  it('the writer is told the look is added by the server', () => {
+    expect(readFileSync('lib/server/gen/agents.ts', 'utf8')).toContain('Look (added by the server, do not write it)');
   });
 });
