@@ -19,6 +19,8 @@ import { PasswordStrength } from './password-strength';
 import { fieldErrors, signupSchema } from './schemas';
 import { currentAttribution } from '@/lib/attribution-client';
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from './turnstile';
+import { peekPending, type PendingPrompt } from '@/lib/pending-prompt';
+import { Sparkles } from 'lucide-react';
 
 export function SignupForm() {
   const t = useTranslations('auth');
@@ -35,6 +37,10 @@ export function SignupForm() {
   const captchaRef = React.useRef<TurnstileHandle>(null);
   const prefix = pathPrefix(locale);
   const onboardingUrl = `${prefix}/onboarding${plan ? `?plan=${plan.id}` : ''}`;
+  // the idea typed on the home page before signing up (kept in this browser; the app brings them back to it)
+  const next = sp.get('next');
+  const [idea, setIdea] = React.useState<PendingPrompt | null>(null);
+  React.useEffect(() => { setIdea(peekPending()); }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,6 +99,15 @@ export function SignupForm() {
             {t('signup.planNote', { plan: l10n(plan.name, locale) })}
           </p>
         ) : null}
+        {idea ? (
+          <div className="flex gap-2.5 rounded-md border border-line bg-surface-2 px-3 py-2.5" data-testid="signup-idea" role="status">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-ultra" aria-hidden />
+            <div className="min-w-0">
+              <p className="t-label text-text">{t('signup.ideaSaved')}</p>
+              <p className="mt-0.5 line-clamp-2 t-caption text-text-muted"><bdi>{locale === 'ar' ? `«${idea.prompt}»` : `“${idea.prompt}”`}</bdi></p>
+            </div>
+          </div>
+        ) : null}
       </header>
 
       <OAuthButtons next={onboardingUrl} disabled={busy} />
@@ -148,7 +163,7 @@ export function SignupForm() {
 
       <p className="text-center t-body text-text-muted">
         {t('signup.haveAccount')}{' '}
-        <Link href="/login" className="font-semibold text-text underline-offset-4 hover:underline">{t('signup.loginLink')}</Link>
+        <Link href={next ? { pathname: '/login', query: { next } } : '/login'} className="font-semibold text-text underline-offset-4 hover:underline" data-testid="signup-login-link">{t('signup.loginLink')}</Link>
       </p>
     </div>
   );

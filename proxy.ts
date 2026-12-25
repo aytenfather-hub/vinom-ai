@@ -30,7 +30,10 @@ function toLogin(req: NextRequest) {
   // the page's own prefix decides; a bare path follows the saved language, else the browser's
   const isAr = /^\/ar(\/|$)/.test(pathname) || (!/^\/en(\/|$)/.test(pathname) && localeOf(req) === 'ar');
   const url = req.nextUrl.clone();
-  url.pathname = isAr ? '/ar/login' : '/en/login';
+  // a visitor who typed an idea on the home page and pressed Generate is asked to sign up (not log in):
+  // the page says the idea is saved and brings them back to it (lib/pending-prompt.ts)
+  const fromHome = req.nextUrl.searchParams.get('from') === 'home' && /\/app\/(image|video)$/.test(pathname);
+  url.pathname = `${isAr ? '/ar' : '/en'}/${fromHome ? 'signup' : 'login'}`;
   url.search = `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(url);
 }

@@ -8,6 +8,8 @@ import { ImpersonationBar } from '@/components/layout/impersonation-bar';
 import { ComingSoonNotice } from '@/components/feedback/coming-soon-notice';
 import { TrialBanner } from '@/components/credits/trial-banner';
 import { ReviewPrompt } from '@/components/reviews/review-prompt';
+import { PendingPromptRestore } from '@/components/providers/pending-prompt-restore';
+import { Suspense } from 'react';
 import { SeedQuery } from '@/components/providers/seed-query';
 import { isRealData } from '@/lib/env';
 import { buildRealMe } from '@/lib/server/auth/real';
@@ -33,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
     {user.impersonator ? null : <ReviewPrompt />}
+    {user.impersonator ? null : <Suspense fallback={null}><PendingPromptRestore /></Suspense>}
     </ScopedMessages>
   );
 }
