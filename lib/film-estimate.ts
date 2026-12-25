@@ -6,6 +6,10 @@
  */
 import { DRAFT_RESOLUTION, FILM_RESOLUTIONS, type FilmSettings } from '@/components/film/types';
 
+/** the models a film shot can use: real text/image-to-video generators (not lip-sync, upscale or dubbing tools) */
+export const isFilmVideoModel = (m: { kind: string; comingSoon?: boolean; capabilities: string[]; slug: string }) =>
+  m.kind === 'video' && !m.comingSoon && m.capabilities.includes('text-to-video');
+
 export type QuoteFn = (params: { model: string; duration: number; resolution: string }) => { total: number; usd?: number };
 export interface EstimateModel { slug: string; name: string; resolutions: string[]; available: boolean }
 export interface EstimatePart { resolution: string; credits: number; perShot: number[] }
@@ -24,7 +28,8 @@ export interface EstimateRow {
 /** the film's resolution when the model makes it, else the lowest film resolution it makes */
 export function finalResolution(want: FilmSettings['resolution'], resolutions: string[]): string {
   if (!resolutions.length || resolutions.includes(want)) return want;
-  return FILM_RESOLUTIONS.find((r) => resolutions.includes(r)) ?? resolutions[resolutions.length - 1];
+  // a model with no 720p+ that a film accepts (e.g. 480p/768p only) is final at its 480p
+  return FILM_RESOLUTIONS.find((r) => resolutions.includes(r)) ?? (resolutions.includes(DRAFT_RESOLUTION) ? DRAFT_RESOLUTION : resolutions[resolutions.length - 1]);
 }
 
 function part(durations: number[], model: string, resolution: string, q: QuoteFn): EstimatePart {

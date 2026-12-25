@@ -42,6 +42,8 @@ export async function createFilmReal(user: User, b: z.infer<typeof filmCreateSch
   const sb = db();
   const { count } = await sb.from('projects').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('kind', 'film');
   if ((count ?? 0) >= MAX_FILMS) return { ok: false as const, status: 400, code: 'too_many_projects' };
+  // three minutes is the screenwriter v2's (film.script_v2: admins always, customers once it is on)
+  if (b.storyboard?.length === 180 && !(await liveOrAdmin('film.script_v2', user))) return { ok: false as const, status: 400, code: 'length_locked' };
   const n = (count ?? 0) + 1;
   const name = b.name || (b.storyboard ? ideaName(b.storyboard.idea) : '') || (locale === 'ar' ? `فيلم ${n}` : `Untitled film ${n}`);
   // film.ai_script: the screenwriter's shots (each a different place, action, moment); else the free template

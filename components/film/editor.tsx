@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Reorder, useDragControls } from 'motion/react';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Check, Clapperboard, Copy, GripVertical, ImagePlus, Loader2, MoreHorizontal, Music, Pencil, Plus, Scissors, Settings2, Sparkles, Trash2, UserRound, Wand2, X,
+  ArrowDown, ArrowLeft, ArrowUp, Check, Clapperboard, Copy, GripVertical, ImagePlus, Link2, Loader2, MoreHorizontal, Music, Pencil, Plus, Scissors, Settings2, Sparkles, Trash2, UserRound, Wand2, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -33,22 +33,35 @@ import type { Character, Generation } from '@/lib/types';
 import { useLockedResolutions, useServerQuote, useServerQuoteSum } from '@/components/mstudio/api';
 import { useFilm, useFilmCharacters, useSaveFilm } from './api';
 import { SequencePlayer, clipAt, type SeqClip } from './sequence-player';
+import { useFilmFeature } from './use-film-feature';
+import { CameraCombo } from './camera-combo';
+import { DirectorPanel, ShotLook } from './director-panel';
+import { CostPlanDialog } from './cost-plan';
+import { CastPicker, ChainControl, RewriteShot, type ChainUi } from './shot-extras';
+import { lastFrameFile } from './chain-frame';
+import { compileShotPrompt } from '@/lib/film-prompt';
+import { isFilmVideoModel } from '@/lib/film-estimate';
+import { chainOn as chainIsOn, chainState, inOrder, readyToGenerate, type ChainState } from '@/lib/film-chain';
+import { useCatalog, modelMaintenance } from '@/lib/api/catalog';
+import { useUploadAsset } from '@/lib/api/hooks';
 import { FilmTimeline, type TimelineClip } from './timeline';
 import { FilmExportDialog } from './export-dialog';
-import { CAMERA_MOVES, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots, filmDuration, shotParams, type CameraMove, type FilmData, type FilmProject, type Scene, type Shot } from './types';
+import { BASIC_CAMERA_MOVES, DRAFT_RESOLUTION, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots, filmDuration, shotParams, type CameraMove, type FilmData, type FilmProject, type Scene, type Shot } from './types';
 
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const isActive = (g?: Generation) => !!g && (g.status === 'queued' || g.status === 'running');
-const VIDEO_MODELS = models.filter((m) => m.kind === 'video' && !m.comingSoon && m.slug !== 'wan-animate').map((m) => m.slug);
+const VIDEO_MODELS = models.filter(isFilmVideoModel).map((m) => m.slug);
 /** the resolutions a model really makes (Kling 2.5 Turbo Pro: 1080p only), in the film's order */
-const resOf = (model: string): FilmData['settings']['resolution'][] => {
+const resOf = (model: string, draft = false): FilmData['settings']['resolution'][] => {
   const r: string[] = models.find((m) => m.slug === model)?.resolutions ?? [];
   const ok = FILM_RESOLUTIONS.filter((x) => !r.length || r.includes(x));
-  return ok.length ? ok : [...FILM_RESOLUTIONS];
+  const all = ok.length ? ok : [...FILM_RESOLUTIONS];
+  // film.cost_plan: the 480p draft, on the models that make it
+  return draft && r.includes(DRAFT_RESOLUTION) ? [DRAFT_RESOLUTION, ...all] : all;
 };
 /** settings with a resolution the chosen model supports (an older project may hold one it does not: it was priced at 400) */
 const fitSettings = (f: FilmData['settings']): FilmData['settings'] => {
-  const ok = resOf(f.model);
+  const ok = resOf(f.model, true);
   return ok.includes(f.resolution) ? f : { ...f, resolution: ok[0] };
 };
 const keyframeParams = (aspect: string) => ({ model: 'flux-schnell', resolution: '1K', aspectRatio: aspect, numImages: 1 });
@@ -82,6 +95,15 @@ function Editor({ project }: { project: FilmProject }) {
   // idea → storyboard → shots → sound → editor (flag film.storyboard)
   const stepsOn = useFeature('film.storyboard');
   const router = useRouter();
+  // film parity, phase 1 (each on for admins always, for customers once its switch is on)
+  const chainF = useFilmFeature('film.chain_frames');
+  const dirOn = useFilmFeature('film.director_panel');
+  const comboOn = useFilmFeature('film.camera_combo');
+  const v2On = useFilmFeature('film.script_v2');
+  const castOn = useFilmFeature('film.cast');
+  const costOn = useFilmFeature('film.cost_plan');
+  const upload = useUploadAsset();
+  const [costOpen, setCostOpen] = React.useState(false);
 
   // ---------------------------------------------------------------- autosave (debounced)
   const first = React.useRef(true);
@@ -109,11 +131,77 @@ function Editor({ project }: { project: FilmProject }) {
     }
   }, [byId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shotPrompt = (s: Shot) => {
-    const parts = [s.prompt.trim()];
-    if (s.camera.length) parts.push(`${t('inspector.camera')}: ${s.camera.map((c) => t(`camera.${c}`)).join(', ')}`);
-    if (s.characters.length) parts.push(`${t('inspector.characters')}: ${s.characters.map((h) => `@${h}`).join(' ')}`);
-    return parts.join('\n');
+  // a shot's characters as @handles (the storyboard stores ids, the inspector handles: both are understood)
+  const handleOf = (x: string) => (chars.data ?? []).find((c) => c.id === x || c.handle === x)?.handle;
+  const shotHandles = (s: Shot) => {
+    const own = s.characters.map(handleOf).filter((h): h is string => !!h);
+    return own.length || !castOn ? own : (data.settings.cast ?? []).map(handleOf).filter((h): h is string => !!h);
+  };
+  const shotPrompt = (s: Shot) => compileShotPrompt(s, data.settings, {
+    combo: comboOn, director: dirOn, handles: shotHandles(s), charactersLabel: t('inspector.characters'),
+    legacyCameraLine: s.camera.length ? `${t('inspector.camera')}: ${s.camera.map((c) => t(`camera.${c}`)).join(', ')}` : undefined,
+  });
+
+  // ---------------------------------------------------------------- shot linking (film.chain_frames)
+  const order = React.useMemo(() => inOrder(data.scenes), [data.scenes]);
+  const genLite = React.useMemo(() => new Map([...byId].map(([k, g]) => [k, { id: g.id, status: g.status, outputs: g.outputs }])), [byId]);
+  const chainOf = React.useCallback((sid: string): ChainState => {
+    if (!chainF) return { kind: 'off' };
+    const o = order.find((x) => x.shot.id === sid);
+    return o ? chainState(o.shot, o.prev, genLite, o.sameScene) : { kind: 'off' };
+  }, [chainF, order, genLite]);
+  const [chainUi, setChainUi] = React.useState<Record<string, { busy?: boolean; tries: number }>>({});
+  const extracting = React.useRef(new Set<string>());
+  const takeFrame = React.useCallback(async (sid: string, st: { genId: string; url: string }) => {
+    if (extracting.current.has(sid)) return;
+    extracting.current.add(sid);
+    setChainUi((u) => ({ ...u, [sid]: { busy: true, tries: u[sid]?.tries ?? 0 } }));
+    try {
+      const file = await lastFrameFile(st.url, `chain-${sid}`);
+      const asset = await upload.mutateAsync(file);
+      updateShot(sid, { keyframe: asset.url, keyframeAsset: asset.id, keyframeGenId: null, keyframeFrom: { kind: 'chain', genId: st.genId } });
+      setChainUi((u) => ({ ...u, [sid]: { tries: 0 } }));
+    } catch {
+      setChainUi((u) => ({ ...u, [sid]: { tries: (u[sid]?.tries ?? 0) + 1 } }));
+    } finally {
+      extracting.current.delete(sid);
+    }
+  }, [upload, updateShot]);
+  // free and automatic: a ready previous shot → its last frame becomes this shot's start frame (two tries, then ask)
+  React.useEffect(() => {
+    if (!chainF) return;
+    for (const o of order) {
+      const st = chainOf(o.shot.id);
+      const ui = chainUi[o.shot.id];
+      if (st.kind === 'extract' && !ui?.busy && (ui?.tries ?? 0) < 2 && !extracting.current.has(o.shot.id)) {
+        const delay = ui?.tries ? 2500 : 0;
+        const h = setTimeout(() => takeFrame(o.shot.id, st), delay);
+        return () => clearTimeout(h);
+      }
+    }
+  }, [chainF, order, chainOf, chainUi, takeFrame]);
+  const chainView = (sid: string): ChainUi => {
+    const st = chainOf(sid);
+    const ui = chainUi[sid];
+    if (ui?.busy) return { kind: 'busy' };
+    if (st.kind === 'extract' && (ui?.tries ?? 0) >= 2) return { kind: 'error', tries: ui!.tries };
+    return st;
+  };
+  const setChain = (sid: string, on: boolean) => {
+    const s = shots.find((x) => x.id === sid);
+    if (!s) return;
+    setChainUi((u) => ({ ...u, [sid]: { tries: 0 } }));
+    // off: a frame taken from the previous shot goes too (the person's own frame stays); on: the person's frame gives way
+    if (on) updateShot(sid, { chain: true, ...(s.keyframeFrom?.kind === 'manual' ? { keyframe: null, keyframeAsset: null, keyframeFrom: null } : {}) });
+    else updateShot(sid, { chain: false, ...(s.keyframeFrom?.kind === 'chain' ? { keyframe: null, keyframeAsset: null, keyframeFrom: null } : {}) });
+  };
+  const refreshChain = (sid: string) => {
+    const o = order.find((x) => x.shot.id === sid);
+    const pg = o?.prev?.genId ? byId.get(o.prev.genId) : undefined;
+    const url = pg?.status === 'succeeded' ? pg.outputs[0]?.url : undefined;
+    if (!pg || !url) return;
+    setChainUi((u) => ({ ...u, [sid]: { tries: 0 } }));
+    takeFrame(sid, { genId: pg.id, url });
   };
 
   /** Submit one shot. Returns 'ok' | 'retry' (parallel limit) | 'stop'. */
@@ -139,19 +227,41 @@ function Editor({ project }: { project: FilmProject }) {
     if (!queue.length || submitting.current) return;
     const activeCount = (gens.data?.items ?? []).filter(isActive).length;
     if (activeCount >= (me?.plan.concurrency ?? 1)) return;
+    // a linked shot waits for the shot before it (and its last frame); a broken link leaves the queue with a message
+    let next = queue[0];
+    if (chainF) {
+      const broken = queue.find((id) => { const st = chainView(id); return (st.kind === 'waiting' && st.failed && !queue.includes(st.prevId)) || st.kind === 'error'; });
+      if (broken) { setQueue((qq) => qq.filter((x) => x !== broken)); toast.warning(t('chain.queueBroken', { label: tclipLabel(broken) })); return; }
+      const ready = queue.find((id) => readyToGenerate(chainOf(id)));
+      if (!ready) return;
+      next = ready;
+    }
     submitting.current = true;
-    generateShot(queue[0], true).then((r) => {
+    generateShot(next, true).then((r) => {
       submitting.current = false;
       if (r === 'retry') { setTimeout(() => setTick((x) => x + 1), 2000); return; }
       if (r === 'stop') { setQueue([]); return; }
-      setQueue((qq) => qq.slice(1));
+      setQueue((qq) => qq.filter((x) => x !== next));
     });
-  }, [queue, gens.data, tick, me?.plan.concurrency]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queue, gens.data, tick, me?.plan.concurrency, chainUi, data.scenes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pending = shots.filter((s) => s.prompt.trim() && !(s.genId && (byId.get(s.genId)?.status === 'succeeded' || isActive(byId.get(s.genId)))) && !queue.includes(s.id));
+  // film.cost_plan: a shot made with another model or resolution (the draft) still needs the final
+  const madeWith = (g: Generation | undefined, st: FilmData['settings']) => !costOn || st.resolution === DRAFT_RESOLUTION || (g?.params?.model === st.model && g?.params?.resolution === st.resolution);
+  const pendingFor = (st: FilmData['settings']) => shots.filter((s) => s.prompt.trim() && !queue.includes(s.id) && !(s.genId && (isActive(byId.get(s.genId)) || (byId.get(s.genId)?.status === 'succeeded' && madeWith(byId.get(s.genId), st)))));
+  const pending = pendingFor(data.settings);
   const sum = useServerQuoteSum('film.shot', pending.map((s) => shotParams(s, data.settings)));
+  const startPlan = (st: { model: string; resolution: FilmData['settings']['resolution'] }) => {
+    const next = { ...data.settings, ...st };
+    const list = pendingFor(next);
+    setCostOpen(false);
+    if (!list.length) return toast.info(t('toast.nothingToGenerate'));
+    setData((d) => ({ ...d, settings: next }));
+    setQueue((qq) => [...qq, ...list.map((s) => s.id)]);
+    toast.success(t('toast.allQueued', { n: list.length }));
+  };
   const generateAll = () => {
     if (!allowed) return openModal('upgrade', { reason: 'filmStudio' });
+    if (costOn) return setCostOpen(true);
     if (!pending.length) return toast.info(t('toast.nothingToGenerate'));
     if (me && me.wallet.balance < sum.total) return openModal('topup', { needed: sum.total, balance: me.wallet.balance });
     setQueue((qq) => [...qq, ...pending.map((s) => s.id)]);
@@ -168,6 +278,7 @@ function Editor({ project }: { project: FilmProject }) {
     clips.push({ id: s.id, duration: s.duration, video: done?.url, poster: done?.thumbUrl ?? s.keyframe, seed: s.id, label });
     tclips.push({ id: s.id, label, duration: s.duration, sceneIndex: si, thumb: done?.thumbUrl ?? s.keyframe, status: done ? 'done' : isActive(g) || queue.includes(s.id) ? 'active' : g && (g.status === 'failed' || g.status === 'canceled') ? 'failed' : 'none', progress: g?.progress });
   }));
+  function tclipLabel(sid: string) { return tclips.find((c) => c.id === sid)?.label ?? ''; }
   const startOf = (sid: string) => { let acc = 0; for (const c of clips) { if (c.id === sid) return acc; acc += c.duration; } return 0; };
   const select = (sid: string) => { setSelected(sid); setPlaying(false); setTime(startOf(sid) + 0.01); };
   const playingIdx = clipAt(clips, time).index;
@@ -229,10 +340,12 @@ function Editor({ project }: { project: FilmProject }) {
         )}
         <span className="t-caption text-text-muted" aria-live="polite" data-testid="film-save-state">{save.isPending ? t('editor.saving') : save.isError ? t('editor.saveError') : save.isSuccess ? t('editor.saved') : ''}</span>
         <span className="hidden font-mono text-[12px] text-text-muted sm:inline" dir="ltr">{shots.length} · {total}s</span>
-        <FilmSettings value={data.settings} onChange={(settings) => setData((d) => ({ ...d, settings: fitSettings(settings) }))} />
+        {dirOn && <DirectorPanel value={data.settings.director} onChange={(director) => setData((d) => ({ ...d, settings: { ...d.settings, director } }))} />}
+        {castOn && <CastPicker chars={chars.data ?? []} value={data.settings.cast ?? []} onChange={(cast) => setData((d) => ({ ...d, settings: { ...d.settings, cast } }))} />}
+        <FilmSettings value={data.settings} draft={costOn} onChange={(settings) => setData((d) => ({ ...d, settings: fitSettings(settings) }))} />
         <Button variant="secondary" size="sm" onClick={generateAll} disabled={sum.loading} data-testid="generate-all">
           <Sparkles />{t('editor.generateAll')}
-          {pending.length > 0 && <Credits value={sum.total} className="text-ember-ink" />}
+          {pending.length > 0 && !costOn && <Credits value={sum.total} className="text-ember-ink" />}
         </Button>
         {stepsOn ? (
           <Button variant="secondary" size="sm" onClick={openInEditor} data-testid="film-to-editor"><Scissors />{t('steps.toEditor')}</Button>
@@ -307,7 +420,8 @@ function Editor({ project }: { project: FilmProject }) {
                   <Reorder.Group as="ol" axis="y" values={sc.shots} onReorder={(next: Shot[]) => mutateScenes((s) => s.map((x) => (x.id === sc.id ? { ...x, shots: next } : x)))} className="space-y-1.5">
                     {sc.shots.map((s, k) => (
                       <ShotRow key={s.id} shot={s} label={`${si + 1}.${k + 1}`} gen={s.genId ? byId.get(s.genId) : undefined} queued={queue.includes(s.id)} selected={selected === s.id}
-                        onSelect={() => select(s.id)} onDuplicate={() => duplicateShot(s.id)} onDelete={() => deleteShot(s.id)} onMove={(d) => moveShot(s.id, d)} />
+                        onSelect={() => select(s.id)} onDuplicate={() => duplicateShot(s.id)} onDelete={() => deleteShot(s.id)} onMove={(d) => moveShot(s.id, d)}
+                        linked={chainF && chainIsOn(s, order.find((o) => o.shot.id === s.id)?.prev ?? null, order.find((o) => o.shot.id === s.id)?.sameScene)} />
                     ))}
                   </Reorder.Group>
                   <button type="button" onClick={() => addShot(sc.id)} className="mt-1.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-sm border border-dashed border-line t-caption text-text-muted hover:bg-surface-3 hover:text-text" data-testid="add-shot">
@@ -324,13 +438,19 @@ function Editor({ project }: { project: FilmProject }) {
           {sel ? (
             <ShotInspector key={sel.id} shot={sel} label={tclips.find((c) => c.id === sel.id)?.label ?? ''} settings={data.settings} gen={sel.genId ? byId.get(sel.genId) : undefined}
               keyframeGen={sel.keyframeGenId ? byId.get(sel.keyframeGenId) : undefined} chars={chars.data ?? []} allowed={allowed} queued={queue.includes(sel.id)}
-              onChange={(p) => updateShot(sel.id, p)} onGenerate={() => generateShot(sel.id)} projectId={project.id} />
+              onChange={(p) => updateShot(sel.id, p)} onGenerate={() => generateShot(sel.id)} projectId={project.id}
+              comboOn={comboOn} dirOn={dirOn} castOn={castOn} handles={shotHandles(sel)}
+              chainSlot={chainF ? <ChainControl first={order[0]?.shot.id === sel.id} on={chainIsOn(sel, order.find((o) => o.shot.id === sel.id)?.prev ?? null, order.find((o) => o.shot.id === sel.id)?.sameScene)} state={chainView(sel.id)} onToggle={(v) => setChain(sel.id, v)} onRetry={() => refreshChain(sel.id)} /> : null}
+              rewriteSlot={v2On ? <RewriteShot projectId={project.id} shotId={sel.id} beforeSave={() => save.mutateAsync({ scenes: data.scenes, settings: data.settings })}
+                onApply={(r) => { const before = { prompt: sel.prompt, camera: sel.camera, shotType: sel.shotType ?? null }; updateShot(sel.id, r); return () => updateShot(sel.id, before); }} /> : null} />
           ) : (
             <div className="rounded-lg border border-dashed border-line p-6 text-center t-body text-text-muted">{t('inspector.none')}</div>
           )}
         </section>
       </div>
 
+      {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} settings={data.settings} balance={me?.wallet.balance ?? null}
+        onStart={(st) => startPlan(st)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
         confirmLabel={t('storyboard.deleteScene')} cancelLabel={t('editor.cancel')} danger onConfirm={() => { mutateScenes((sc) => sc.filter((x) => x.id !== delScene)); setDelScene(null); }} />
@@ -338,8 +458,8 @@ function Editor({ project }: { project: FilmProject }) {
   );
 }
 
-function ShotRow({ shot, label, gen, queued, selected, onSelect, onDuplicate, onDelete, onMove }: {
-  shot: Shot; label: string; gen?: Generation; queued: boolean; selected: boolean; onSelect: () => void; onDuplicate: () => void; onDelete: () => void; onMove: (d: -1 | 1) => void;
+function ShotRow({ shot, label, gen, queued, selected, onSelect, onDuplicate, onDelete, onMove, linked }: {
+  shot: Shot; label: string; gen?: Generation; queued: boolean; selected: boolean; onSelect: () => void; onDuplicate: () => void; onDelete: () => void; onMove: (d: -1 | 1) => void; linked?: boolean;
 }) {
   const t = useTranslations('film');
   const controls = useDragControls();
@@ -350,13 +470,15 @@ function ShotRow({ shot, label, gen, queued, selected, onSelect, onDuplicate, on
         <button type="button" onPointerDown={(e) => controls.start(e)} className="grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center text-text-muted active:cursor-grabbing" aria-label={t('storyboard.drag')}>
           <GripVertical className="size-4" />
         </button>
-        <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={t('storyboard.selectShot', { label })} aria-current={selected || undefined}>
+        <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={t('storyboard.selectShot', { label })} aria-current={selected || undefined} data-chain={linked || undefined}>
           <span className="relative aspect-video w-16 shrink-0 overflow-hidden rounded-[6px] bg-surface-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {thumb ? <img src={thumb} alt="" className="size-full object-cover" /> : <ImagePlus className="m-auto mt-2 size-4 text-text-muted" />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5"><span className="font-mono text-[11px] text-text-muted">{label}</span><span className="font-mono text-[11px] text-text-muted" dir="ltr">{shot.duration}s</span>
+              {linked && <Link2 className="size-3 text-text-muted" aria-label={t('chain.title')} />}
+              {shot.shotType && <span className="truncate text-[11px] text-text-muted">{t(`shotType.${shot.shotType}`)}</span>}
               {gen?.status === 'succeeded' && <Badge variant="neutral">{t('status.ready')}</Badge>}
               {(isActive(gen) || queued) && <Loader2 className="size-3 animate-spin text-text-muted" />}
             </span>
@@ -391,7 +513,7 @@ function Step({ n, title, body, done, children }: { n: number; title: string; bo
   );
 }
 
-function FilmSettings({ value, onChange }: { value: FilmData['settings']; onChange: (v: FilmData['settings']) => void }) {
+function FilmSettings({ value, onChange, draft }: { value: FilmData['settings']; onChange: (v: FilmData['settings']) => void; draft?: boolean }) {
   const t = useTranslations('film');
   const openModal = useUi((s) => s.openModal);
   const locked = useLockedResolutions();
@@ -402,7 +524,7 @@ function FilmSettings({ value, onChange }: { value: FilmData['settings']; onChan
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.model')}</div>
           <Select value={value.model} onValueChange={(model) => onChange({ ...value, model })} ariaLabel={t('settings.model')} options={VIDEO_MODELS.map((m) => ({ value: m, label: models.find((x) => x.slug === m)?.name ?? m }))} /></div>
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.resolution')}</div>
-          <OptionChips value={value.resolution} onChange={(resolution) => onChange({ ...value, resolution })} options={resOf(value.model)} ariaLabel={t('settings.resolution')} locked={locked} onLocked={() => openModal('upgrade', { reason: 'resolution_locked' })} /></div>
+          <OptionChips value={value.resolution} onChange={(resolution) => onChange({ ...value, resolution })} options={resOf(value.model, draft || value.resolution === DRAFT_RESOLUTION)} ariaLabel={t('settings.resolution')} locked={locked} onLocked={() => openModal('upgrade', { reason: 'resolution_locked' })} /></div>
         <div><div className="mb-1.5 t-label text-text-muted">{t('settings.aspect')}</div>
           <OptionChips value={value.aspectRatio} onChange={(aspectRatio) => onChange({ ...value, aspectRatio })} options={[...FILM_ASPECTS]} ariaLabel={t('settings.aspect')} /></div>
       </PopoverContent>
@@ -410,9 +532,10 @@ function FilmSettings({ value, onChange }: { value: FilmData['settings']; onChan
   );
 }
 
-function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed, queued, onChange, onGenerate, projectId }: {
+function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed, queued, onChange, onGenerate, projectId, comboOn, dirOn, castOn, handles, chainSlot, rewriteSlot }: {
   shot: Shot; label: string; settings: FilmData['settings']; gen?: Generation; keyframeGen?: Generation; chars: Character[]; allowed: boolean; queued: boolean;
   onChange: (p: Partial<Shot>) => void; onGenerate: () => void; projectId: string;
+  comboOn?: boolean; dirOn?: boolean; castOn?: boolean; handles?: string[]; chainSlot?: React.ReactNode; rewriteSlot?: React.ReactNode;
 }) {
   const t = useTranslations('film');
   const { data: me } = useMe();
@@ -434,11 +557,20 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
   else if (create.isPending) state = 'submitting';
   else if (!shot.prompt.trim() || isActive(gen) || queued) state = 'invalid';
 
-  const genKeyframe = async () => {
+  // flux takes no character photos: @handle becomes the name (the model refuses @ otherwise)
+  const plainPrompt = shot.prompt.replace(/@([a-z0-9_]{2,24})\b/gi, (m, h: string) => chars.find((c) => c.handle.toLowerCase() === h.toLowerCase())?.name ?? m);
+  const catalog = useCatalog();
+  const castHandles = castOn ? (handles ?? []) : [];
+  const charModel = 'nano-banana';
+  const charKfParams = React.useMemo(() => ({ model: charModel, resolution: '1K', aspectRatio: settings.aspectRatio, numImages: 1 }), [settings.aspectRatio]);
+  const charKfQuote = useServerQuote('image.create', charKfParams, castHandles.length > 0);
+  const charKfDown = modelMaintenance(catalog.data, charModel);
+  const genKeyframe = async (withCast = false) => {
     if (!shot.prompt.trim()) return toast.warning(t('inspector.needPrompt'));
     try {
-      const g = await create.mutateAsync({ tool: 'image.create', prompt: shot.prompt, params: kfParams, projectId });
-      onChange({ keyframeGenId: g.id });
+      const prompt = withCast ? `${plainPrompt}\n${castHandles.map((h) => `@${h}`).join(' ')}` : plainPrompt;
+      const g = await create.mutateAsync({ tool: 'image.create', prompt, params: withCast ? charKfParams : kfParams, projectId });
+      onChange({ keyframeGenId: g.id, keyframeFrom: { kind: 'manual' } });
       toast.success(t('toast.keyframeStarted'));
     } catch (e) {
       if (!(e instanceof ApiClientError && ['insufficient_credits', 'resolution_locked', 'concurrency_limit'].includes(e.code))) toast.error(t('errors.generic'));
@@ -461,6 +593,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
     <div className="space-y-3 rounded-lg border border-line bg-surface-1 p-3" data-testid="shot-inspector">
       <div className="flex items-center justify-between gap-2">
         <h2 className="t-label">{t('inspector.title')} <span className="font-mono text-text-muted">{label}</span></h2>
+        {rewriteSlot}
         {gen ? <span className="min-w-0 truncate">{gen.status === 'succeeded' ? <span className="t-caption text-success">{t('status.ready')}</span> : <StatusLine g={gen} />}</span> : queued ? <span className="t-caption text-text-muted">{t('status.queued')}</span> : null}
       </div>
 
@@ -473,22 +606,35 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {shot.keyframe ? <img src={shot.keyframe} alt={t('inspector.keyframe')} className="size-full object-cover" data-testid="keyframe-img" /> : <div className="grid size-full place-items-center t-caption text-text-muted">{t('inspector.noKeyframe')}</div>}
           {kfActive && <div className="absolute inset-0 grid place-items-center bg-scrim t-caption text-bone"><span className="inline-flex items-center gap-1.5"><Loader2 className="size-4 animate-spin" />{keyframeGen?.progress ?? 0}%</span></div>}
-          {shot.keyframe && !kfActive && <button type="button" onClick={() => onChange({ keyframe: null })} className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-scrim text-bone" aria-label={t('inspector.removeKeyframe')}><X className="size-3.5" /></button>}
+          {shot.keyframe && !kfActive && <button type="button" onClick={() => onChange({ keyframe: null, keyframeAsset: null, keyframeFrom: null })} className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-scrim text-bone" aria-label={t('inspector.removeKeyframe')}><X className="size-3.5" /></button>}
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="sm" onClick={genKeyframe} disabled={kfActive || create.isPending} data-testid="gen-keyframe">
+          <Button variant="secondary" size="sm" onClick={() => genKeyframe()} disabled={kfActive || create.isPending} data-testid="gen-keyframe">
             <Wand2 />{t('inspector.generateKeyframe')}{kfQuote.data && <Credits value={kfQuote.data.total} className="text-ember-ink" />}
           </Button>
-          <MediaPickerPopover kind="image" onPick={(r) => onChange({ keyframe: r.url, keyframeGenId: null, keyframeAsset: r.assetId ?? null })} align="end">
+          <MediaPickerPopover kind="image" onPick={(r) => onChange({ keyframe: r.url, keyframeGenId: null, keyframeAsset: r.assetId ?? null, keyframeFrom: { kind: 'manual' } })} align="end">
             <Button variant="secondary" size="sm" data-testid="pick-keyframe"><ImagePlus />{t('inspector.pickKeyframe')}</Button>
           </MediaPickerPopover>
         </div>
+        {castHandles.length > 0 && (
+          <div className="mt-2 space-y-1">
+            <Button variant="secondary" size="sm" className="w-full" onClick={() => genKeyframe(true)} disabled={kfActive || create.isPending || charKfDown} data-testid="gen-keyframe-cast">
+              <UserRound />{t('cast.frame')}{charKfQuote.data && !charKfDown && <Credits value={charKfQuote.data.total} className="text-ember-ink" />}
+            </Button>
+            <p className="t-caption text-text-muted">{charKfDown ? t('cast.frameDown') : t('cast.frameBody')}</p>
+          </div>
+        )}
       </div>
 
+      {chainSlot}
+      {dirOn && <ShotLook value={shot.director} shotType={shot.shotType} onChange={(director) => onChange({ director })} onShotType={(shotType) => onChange({ shotType })} />}
+      {comboOn ? (
+        <div className="rounded-md bg-surface-2 p-3"><CameraCombo value={shot.camera} onChange={(camera) => onChange({ camera })} /></div>
+      ) : (
       <div className="rounded-md bg-surface-2 p-3">
         <div className="mb-2 t-label text-text-muted">{t('inspector.camera')}</div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('inspector.camera')}>
-          {CAMERA_MOVES.map((c) => (
+          {BASIC_CAMERA_MOVES.map((c) => (
             <button key={c} type="button" aria-pressed={shot.camera.includes(c)} onClick={() => toggleCam(c)} data-testid={`cam-${c}`}
               className={cn('h-8 rounded-sm border px-2.5 t-caption transition-colors', shot.camera.includes(c) ? 'border-text/40 bg-surface-3 text-text' : 'border-line text-text-muted hover:bg-surface-3 hover:text-text')}>
               {t(`camera.${c}`)}
@@ -496,6 +642,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
           ))}
         </div>
       </div>
+      )}
 
       <div className="rounded-md bg-surface-2 p-3">
         <div className="mb-2 t-label text-text-muted">{t('inspector.duration')}</div>

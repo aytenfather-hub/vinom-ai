@@ -6,7 +6,7 @@
  */
 import { cameraSentence } from '@/lib/film-camera';
 import { directorPhrase, mergeDirector } from '@/lib/film-director';
-import type { FilmSettings, Shot } from '@/components/film/types';
+import type { FilmSettings, Shot, ShotType } from '@/components/film/types';
 
 export const SHOT_PROMPT_MAX = 1900;
 
@@ -23,8 +23,16 @@ export interface CompileOpts {
   charactersLabel?: string;
 }
 
-export function compileShotPrompt(shot: Pick<Shot, 'prompt' | 'camera' | 'director'>, settings: Pick<FilmSettings, 'director'>, o: CompileOpts): string {
+const FRAMING: Record<ShotType, string> = {
+  establishing: 'Establishing shot', wide: 'Wide shot', medium: 'Medium shot', 'close-up': 'Close-up shot', 'extreme-close-up': 'Extreme close-up shot',
+  'over-shoulder': 'Over-the-shoulder shot', pov: 'Point-of-view shot', reaction: 'Reaction shot', insert: 'Insert shot of a detail', 'two-shot': 'Two-shot of both characters',
+};
+
+export function compileShotPrompt(shot: Pick<Shot, 'prompt' | 'camera' | 'director' | 'shotType'>, settings: Pick<FilmSettings, 'director'>, o: CompileOpts): string {
   const parts: string[] = [shot.prompt.trim()];
+  // the framing, unless the words already say it (the screenwriter writes it into the prompt)
+  const framing = o.director && shot.shotType ? FRAMING[shot.shotType] : '';
+  if (framing && !shot.prompt.toLowerCase().includes(framing.split(' ')[0].toLowerCase().replace(/-.*/, ''))) parts.push(`${framing}.`);
   if (o.combo) {
     const cam = cameraSentence(shot.camera);
     if (cam && !(shot.camera.length === 1 && shot.camera[0] === 'static' && /static|locked/i.test(shot.prompt))) parts.push(cam);

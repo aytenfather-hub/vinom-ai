@@ -10,13 +10,13 @@ import { liveCatalog } from '@/lib/server/gen/catalog';
 import { maintenanceModels } from '@/lib/server/gen/provider-health';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { models } from '@/lib/catalog/models';
-import { cheapestDraft, estimateFilm, type EstimateModel, type QuoteFn } from '@/lib/film-estimate';
+import { cheapestDraft, estimateFilm, isFilmVideoModel, type EstimateModel, type QuoteFn } from '@/lib/film-estimate';
 import { allShots, type FilmData } from '@/components/film/types';
 import { isRealData } from '@/lib/env';
 
 type Ctx = { params: Promise<{ id: string }> };
 const body = z.object({ shotIds: z.array(z.string().max(64)).max(200).optional() });
-const FILM_VIDEO = models.filter((m) => m.kind === 'video' && !m.comingSoon && m.slug !== 'wan-animate');
+const FILM_VIDEO = models.filter(isFilmVideoModel);
 
 /**
  * POST { shotIds? } → { rows, cheapestDraft, shots } — the price of generating these shots (default: all) with every

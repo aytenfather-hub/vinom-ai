@@ -199,7 +199,7 @@ export function scriptProblemV2(s: ScriptV2In, plan: { scenes: number; perScene:
     if (overlap(flat[a].sh.prompt, flat[b].sh.prompt) >= 0.6) return `Shots ${flat[a].tag} and ${flat[b].tag} have nearly the same description. Make each one different.`;
   for (const { sh, tag } of flat) for (const name of sh.cast_in_shot) {
     const c = s.cast.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
-    if (c && sharedWords(c.description, sh.prompt) < 0.5) return `Shot ${tag} shows ${c.name} but does not repeat their description ("${c.description.slice(0, 80)}"). Use the same words in every shot they are in.`;
+    if (c && sharedWords(c.description, sh.prompt) < 0.4) return `Shot ${tag} shows ${c.name} but does not repeat their description ("${c.description.slice(0, 80)}"). Use the same words in every shot they are in.`;
   }
   return null;
 }

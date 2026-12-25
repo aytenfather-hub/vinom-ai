@@ -9,7 +9,8 @@ import { Input, Textarea } from '@/components/ui/input';
 import { Select, Switch } from '@/components/ui/controls';
 import { OptionChips } from '@/components/studio/pickers';
 import { useFeature } from '@/lib/api/catalog';
-import { STORY_LENGTHS, STORY_STYLES, type StoryAspect, type StoryLength, type StoryStyle } from '@/lib/film-storyboard';
+import { useFilmFeature } from './use-film-feature';
+import { STORY_LENGTHS, STORY_LENGTHS_V2, PLAN_V2, STORY_STYLES, type StoryAspect, type StoryLength, type StoryStyle } from '@/lib/film-storyboard';
 import { Skeleton } from '@/components/ui/card';
 import { DemoTag } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -35,6 +36,8 @@ export function FilmList() {
   const storyOn = useFeature('film.storyboard');
   // film.ai_script: the screenwriter takes a few seconds, so the button says what is happening
   const aiScript = useFeature('film.ai_script');
+  // film.script_v2 (admins always): three minutes, scenes of shots
+  const v2 = useFilmFeature('film.script_v2');
   const chars = useFilmCharacters();
   const [mode, setMode] = React.useState<'idea' | 'blank'>('idea');
   const [idea, setIdea] = React.useState('');
@@ -123,7 +126,8 @@ export function FilmList() {
                     <Textarea id="film-idea" value={idea} onChange={(e) => setIdea(e.target.value.slice(0, 600))} placeholder={t('story.ideaPh')} rows={3} autoFocus data-testid="film-idea" />
                   </div>
                   <div><div className="mb-1.5 t-label">{t('story.length')}</div>
-                    <OptionChips value={length} onChange={setLength} options={[...STORY_LENGTHS]} ariaLabel={t('story.length')} format={(v) => t('story.seconds', { n: v })} /></div>
+                    <OptionChips value={length} onChange={setLength} options={v2 ? [...STORY_LENGTHS_V2] : [...STORY_LENGTHS]} ariaLabel={t('story.length')} format={(v) => (v >= 180 ? t('story.minutes', { n: v / 60 }) : t('story.seconds', { n: v }))} />
+                    {v2 && <p className="mt-1.5 t-caption text-text-muted" data-testid="story-plan">{t('story.planV2', { scenes: PLAN_V2[length].scenes, shots: PLAN_V2[length].scenes * PLAN_V2[length].perScene })}</p>}</div>
                   <div><div className="mb-1.5 t-label">{t('story.style')}</div>
                     <OptionChips value={style} onChange={setStyle} options={[...STORY_STYLES]} ariaLabel={t('story.style')} format={(v) => t(`story.style_${v}`)} /></div>
                   <div><div className="mb-1.5 t-label">{t('story.aspect')}</div>

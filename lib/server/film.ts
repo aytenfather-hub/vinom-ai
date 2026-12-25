@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import { getDb, newId, nowIso } from './db';
 import { owned } from './http';
+import { isRealData } from '@/lib/env';
 import { pickImage } from '@/lib/samples';
 import type { Project } from '@/lib/types';
 import { buildStoryboard, STORY_STYLES } from '@/lib/film-storyboard';
@@ -80,7 +81,8 @@ const directorSchema = z.object({
 const shotSchema = z.object({
   id: z.string().max(64),
   prompt: z.string().max(1500),
-  keyframe: z.string().max(2048).nullable(),
+  // a link (≤ 2048); the demo (no storage) keeps uploads as data: images, so those may be longer there only
+  keyframe: z.string().refine((v) => v.length <= 2048 || (!isRealData() && v.startsWith('data:image/') && v.length <= 3_000_000), 'Too big: expected string to have <=2048 characters').nullable(),
   keyframeGenId: z.string().max(64).nullable().optional(),
   keyframeAsset: z.string().max(64).nullable().optional(),
   camera: z.array(z.enum(CAMERA_MOVES)).max(4),
