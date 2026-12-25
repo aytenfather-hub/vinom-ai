@@ -17,6 +17,7 @@ export const PUBLIC_FLAGS = [
   'studio.songs', 'studio.video_editor', 'studio.brand', 'studio.lipsync', 'ui.motion', 'ui.real_media', 'ui.hero_wall', 'agent.writer',
   'voices.vinom', 'audio.dub_voice_guard', 'audio.dub_example',
   'payments.live',
+  'studio.ratio_hint',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,

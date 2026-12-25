@@ -13,6 +13,7 @@ import { videoPresets } from './preset-picker';
 import { PresetCard } from './preset-picker';
 import type { CreateState, VideoRes } from './shared';
 import { VIDEO_RATIOS } from './shared';
+import { RatioHint } from './ratio-hint';
 
 export const isCreateModel = (m: ModelDef) => m.kind === 'video' && (m.capabilities.includes('text-to-video') || m.capabilities.includes('image-to-video'));
 
@@ -92,6 +93,7 @@ export function CreatePanel({ s, set, mentions, lockedRes, onLocked }: {
 
       <SettingGroup label={t('aspectRatio')}>
         <AspectRatioPicker value={s.aspect} onChange={(v) => set({ aspect: v })} options={VIDEO_RATIOS.filter((r) => m.aspectRatios.includes(r))} />
+        <RatioHint model={m} hasImage={!!s.start} onPick={(model, aspect) => set({ model, aspect })} />
       </SettingGroup>
 
       <SettingGroup label={t('resolution')} hint={lockedRes.some((r) => m.resolutions.includes(r)) ? t('resLockedHint') : undefined}>

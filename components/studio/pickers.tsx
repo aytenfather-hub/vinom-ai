@@ -108,7 +108,7 @@ function RatioGlyph({ ratio }: { ratio: string }) {
 export function AspectRatioPicker({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   const t = useTranslations('studio');
   return (
-    <div role="radiogroup" aria-label={t('aspectRatio')} className="grid grid-cols-5 gap-1.5" data-testid="aspect-picker">
+    <div role="radiogroup" aria-label={t('aspectRatio')} className={cn('grid gap-1.5', options.length === 6 ? 'grid-cols-6' : 'grid-cols-5')} data-testid="aspect-picker">
       {options.map((r) => (
         <button
           key={r}

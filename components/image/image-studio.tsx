@@ -42,7 +42,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
   const [prompt, setPrompt] = React.useState(init.prompt?.slice(0, 2000) ?? '');
   const [refs, setRefs] = React.useState<RefItem[]>(init.ref ? [{ id: 'ref-param', url: init.ref, kind: 'image', thumbUrl: init.ref }] : []);
   const [preset, setPreset] = React.useState<string | null>(init.preset && getPreset(init.preset) ? init.preset : null);
-  const [aspect, setAspect] = React.useState(init.ar && m.aspectRatios.includes(init.ar) ? init.ar : '1:1');
+  const [aspect, setAspect] = React.useState(init.ar && m.aspectRatios.includes(init.ar) ? init.ar : defaultAspect(m));
   const [resolution, setResolution] = React.useState<Res>('1K');
   const [count, setCount] = React.useState(1);
   const [seed, setSeed] = React.useState<number | null>(null);
@@ -57,7 +57,7 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
   const maxImages = m.maxImages ?? 4;
   const resolutions = m.resolutions as Res[];
   React.useEffect(() => {
-    if (!m.aspectRatios.includes(aspect)) setAspect('1:1');
+    if (!m.aspectRatios.includes(aspect)) setAspect(defaultAspect(m));
     if (!resolutions.includes(resolution)) setResolution((resolutions[0] ?? '1K') as Res);
     if (count > maxImages) setCount(maxImages);
   }, [m, aspect, resolution, count, maxImages, resolutions]);
@@ -193,4 +193,9 @@ export function ImageStudio({ init }: { init: ImageStudioInit }) {
       />
     </>
   );
+}
+
+/** "auto" (same shape as the input photo) when the model offers it, else square. */
+function defaultAspect(m: { aspectRatios: string[] }) {
+  return m.aspectRatios.includes('auto') ? 'auto' : '1:1';
 }

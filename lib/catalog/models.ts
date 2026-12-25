@@ -62,6 +62,11 @@ const IMG_RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '2
 const SEEDANCE_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
 const NB3_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
 const KLING_IMG_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'];
+/**
+ * Every list below was checked on 25 Dec 2026 against the provider's own input schema (Replicate API
+ * /v1/models/<owner>/<name> → openapi_schema, aspect_ratio enum). fal-only models that could not be checked
+ * show only 16:9 / 9:16 / 1:1 until they are. tests/unit/aspect-ratios.test.ts keeps the lists and the adapters in step.
+ */
 const IDEO_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4'];
 const VEO_DURS = [4, 6, 8];
 const LONG_DURS = [5, 10, 15];
@@ -100,7 +105,7 @@ export const models: ModelDef[] = [
       en: 'High-resolution generation and editing with up to 4 reference images; strong text and layouts.',
       ar: 'توليد وتعديل بدقة عالية مع حتى 4 صور مرجعية؛ قوي في النصوص والتصميم.',
     },
-    capabilities: ['text-to-image', 'image-to-image'], tags: ['4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: IMG_RATIOS, maxImages: 4,
+    capabilities: ['text-to-image', 'image-to-image'], tags: ['4k'], resolutions: ['1K', '2K', '4K'], aspectRatios: ['1:1', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '21:9'], maxImages: 4,
     speedSec: 12, seed: 'lumen', order: 3, enabled: true, supersededBy: 'seedream-5-5', demo: false,
   },
   {
@@ -120,7 +125,7 @@ export const models: ModelDef[] = [
       en: 'Upload an image and describe the change: text replacement, object removal, restyling — the rest stays the same.',
       ar: 'ارفع صورة واكتب التعديل: تغيير نص، إزالة عنصر، تغيير الأسلوب — والباقي يفضل زي ما هو.',
     },
-    capabilities: ['image-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
+    capabilities: ['image-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: ['auto', ...IMG_RATIOS], maxImages: 1,
     speedSec: 9, seed: 'ember-edit-2', order: 5, enabled: true, demo: false,
   },
   {
@@ -130,7 +135,7 @@ export const models: ModelDef[] = [
       en: 'Best FLUX quality for products, portraits and hero images.',
       ar: 'أفضل جودة FLUX للمنتجات والبورتريه والصور الرئيسية.',
     },
-    capabilities: ['text-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: IMG_RATIOS, maxImages: 1,
+    capabilities: ['text-to-image'], tags: ['pro'], resolutions: ['1K'], aspectRatios: ['1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3'], maxImages: 1,
     speedSec: 8, seed: 'lumen-2', order: 6, enabled: true, supersededBy: 'flux-3-1', demo: false,
   },
   // ---- image, newest generation (Replicate official models; probed price + schema 2026-12-19)
@@ -217,7 +222,7 @@ export const models: ModelDef[] = [
       en: 'Strong physics and human motion, 6 or 10 seconds, up to 1080p.',
       ar: 'فيزياء وحركة بشرية قوية، 6 أو 10 ثوانٍ، حتى 1080p.',
     },
-    capabilities: ['text-to-video', 'image-to-video'], tags: [], resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video'], tags: [], resolutions: ['720p', '1080p'], aspectRatios: ['16:9'],
     durations: [6, 10], speedSec: 120, seed: 'pulse', order: 11, enabled: true, supersededBy: 'minimax-h3', demo: false,
   },
   {
@@ -257,7 +262,7 @@ export const models: ModelDef[] = [
       en: 'Motion control: a character image plus a reference motion video — the character re-performs the motion.',
       ar: 'التحكم بالحركة: صورة الشخصية مع فيديو حركة مرجعي — والشخصية تعيد أداء الحركة.',
     },
-    capabilities: ['motion-transfer', 'video-edit'], tags: [], resolutions: ['720p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['motion-transfer', 'video-edit'], tags: [], resolutions: ['720p'], aspectRatios: [],
     durations: [3, 4, 5, 6, 7, 8, 9, 10], speedSec: 300, seed: 'mimic', order: 15, enabled: true, demo: false,
   },
   // ---- video, newest generation (Replicate official models; probed price + schema 2026-12-19)
@@ -298,7 +303,7 @@ export const models: ModelDef[] = [
       en: 'Film-grade motion and camera work, 5/10/15 s, 480p or 1080p, start and end frames.',
       ar: 'حركة وكاميرا بجودة سينمائية، 5/10/15 ثانية، 480p أو 1080p، إطار بداية ونهاية.',
     },
-    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'pro'], resolutions: ['480p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'pro'], resolutions: ['480p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1', '21:9'],
     durations: LONG_DURS, speedSec: 120, seed: 'drift-2', order: 19, enabled: true, demo: false,
   },
   {
@@ -318,7 +323,7 @@ export const models: ModelDef[] = [
       en: 'The successor to Hailuo: strong human motion and physics, 5/10/15 s, 768p or 2K, start and end frames.',
       ar: 'خليفة Hailuo: حركة بشرية وفيزياء قوية، 5/10/15 ثانية، 768p أو 2K، إطار بداية ونهاية.',
     },
-    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new'], resolutions: ['768p', '2K'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new'], resolutions: ['768p', '2K'], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     durations: LONG_DURS, speedSec: 120, seed: 'pulse-2', order: 21, enabled: true, demo: false,
   },
   {
@@ -328,7 +333,7 @@ export const models: ModelDef[] = [
       en: 'H3 motion at a low price: 5/10/15 s, 480p or 768p, start and end frames.',
       ar: 'حركة H3 بسعر منخفض: 5/10/15 ثانية، 480p أو 768p، إطار بداية ونهاية.',
     },
-    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'fast'], resolutions: ['480p', '768p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame'], tags: ['new', 'fast'], resolutions: ['480p', '768p'], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     durations: LONG_DURS, speedSec: 90, seed: 'pulse-3', order: 22, enabled: true, demo: false,
   },
   {
@@ -338,7 +343,7 @@ export const models: ModelDef[] = [
       en: 'Alibaba’s newest Wan: video and its sound together, 5/10/15 s, 480p to 1080p, start and end frames.',
       ar: 'أحدث Wan من Alibaba: الفيديو وصوته معاً، 5/10/15 ثانية، من 480p إلى 1080p، إطار بداية ونهاية.',
     },
-    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'sound'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     durations: LONG_DURS, speedSec: 120, seed: 'mimic-2', order: 23, enabled: true, demo: false,
   },
   {
@@ -348,7 +353,7 @@ export const models: ModelDef[] = [
       en: 'Wan 3.0: text or image to video, 5/10/15 s, 480p to 1080p, silent.',
       ar: 'Wan 3.0: من نص أو صورة، 5/10/15 ثانية، من 480p إلى 1080p، بدون صوت.',
     },
-    capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
+    capabilities: ['text-to-video', 'image-to-video'], tags: ['new', 'fast'], resolutions: ['480p', '720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4'],
     durations: LONG_DURS, speedSec: 120, seed: 'mimic-3', order: 24, enabled: true, demo: false,
   },
   // ---- fal only — Grok/Muse/MAGI real tests passed 2026-12-19; Seedance 2.6 waits for its test
@@ -356,7 +361,7 @@ export const models: ModelDef[] = [
     slug: 'seedance-2-6', name: 'Seedance 2.6', maker: 'ByteDance', kind: 'video', provider: 'fal',
     description: { en: 'ByteDance’s best video: sound, 4K, references.', ar: 'أفضل فيديو من ByteDance: صوت و4K ومراجع.' },
     long: { en: 'Start and end frames, references, native sound (Arabic among 11 languages), 720p to 4K.', ar: 'إطار بداية ونهاية ومراجع وصوت مدمج (العربي ضمن 11 لغة)، من 720p إلى 4K.' },
-    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'pro', 'sound', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: SEEDANCE_RATIOS,
+    capabilities: ['text-to-video', 'image-to-video', 'start-end-frame', 'sound'], tags: ['new', 'pro', 'sound', '4k'], resolutions: ['720p', '1080p', '4K'], aspectRatios: ['16:9', '9:16', '1:1'],
     durations: LONG_DURS, speedSec: 150, seed: 'atlas-6', order: 25, enabled: true, demo: false,
   },
   {

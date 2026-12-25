@@ -20,6 +20,11 @@ export const NEEDS_IMAGE = new Set(['flux-kontext-pro', 'real-esrgan', 'bg-remov
 
 const FLUX_RATIOS = new Set(['1:1', '16:9', '21:9', '3:2', '2:3', '4:5', '5:4', '3:4', '4:3', '9:16', '9:21']);
 const VIDEO_RATIOS = new Set(['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']);
+// provider enums (Replicate schema, Dec 2026) where they differ from FLUX_RATIOS: a ratio a model does not take
+// would be rejected by the provider and the generation would fail, so it is never sent
+const FLUX11_RATIOS = new Set(['1:1', '16:9', '3:2', '2:3', '4:5', '5:4', '9:16', '3:4', '4:3']);
+const SEEDREAM4_RATIOS = new Set(['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9']);
+const KONTEXT_RATIOS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4', '21:9', '9:21']);
 
 export function aspect(req: GenRequest, allowed: Set<string>, fallback: string) {
   const r = str(req.params.aspectRatio, fallback);
@@ -90,14 +95,15 @@ export function replicateInput(route: Route, req: GenRequest): Record<string, un
         ...(img ? { image: img, prompt_strength: 0.8 } : {}),
       };
     case 'flux-1-1-pro':
-      return { prompt: req.prompt, aspect_ratio: aspect(req, FLUX_RATIOS, '1:1'), output_format: 'webp', output_quality: 90, ...(img ? { image_prompt: img } : {}) };
+      return { prompt: req.prompt, aspect_ratio: aspect(req, FLUX11_RATIOS, '1:1'), output_format: 'webp', output_quality: 90, ...(img ? { image_prompt: img } : {}) };
     case 'flux-kontext-pro':
-      return { prompt: req.prompt, input_image: img, aspect_ratio: 'match_input_image', output_format: 'png' };
+      // the size the user picked; none picked → the same shape as the input photo
+      return { prompt: req.prompt, input_image: img, aspect_ratio: str(req.params.aspectRatio, '') ? aspect(req, KONTEXT_RATIOS, 'match_input_image') : 'match_input_image', output_format: 'png' };
     case 'seedream-4':
       return {
         prompt: req.prompt,
         size: str(p.resolution, '1K'),
-        aspect_ratio: followRef(req, img) ? 'match_input_image' : aspect(req, FLUX_RATIOS, '1:1'),
+        aspect_ratio: followRef(req, img) ? 'match_input_image' : aspect(req, SEEDREAM4_RATIOS, '1:1'),
         max_images: 1,
         sequential_image_generation: 'disabled',
         ...(images(req).length ? { image_input: images(req).slice(0, 10) } : {}),
