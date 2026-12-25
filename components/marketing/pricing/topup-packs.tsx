@@ -12,11 +12,12 @@ import { cn, fmtMoney, fmtNumber } from '@/lib/utils';
 import { PaymentsClosedNote } from '@/components/credits/closed-note';
 
 /** Credit packs. Signed-in → opens the global Top-up modal; signed-out → /login. */
-export function TopUpPacks() {
+/** `serverOpen`: the `payments.live` switch as the page's server saw it (so the first HTML already tells the truth) */
+export function TopUpPacks({ serverOpen }: { serverOpen?: boolean } = {}) {
   const t = useTranslations('pricing.topup');
   const locale = useLocale();
   const { data: me } = useMe();
-  const live = usePaymentsLive();
+  const live = usePaymentsLive(serverOpen);
   const openModal = useUi((s) => s.openModal);
   return (
     <div className="grid gap-4 xs:grid-cols-2 lg:grid-cols-4">

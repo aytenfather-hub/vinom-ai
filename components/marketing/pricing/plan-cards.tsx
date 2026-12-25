@@ -38,11 +38,12 @@ function Feature({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 /** Plan cards with the monthly/yearly toggle. Signed-out → /signup?plan=…; signed-in → mock subscribe + toast. */
-export function PlanCards() {
+/** `serverOpen`: the `payments.live` switch as the page's server saw it (so the first HTML already tells the truth) */
+export function PlanCards({ serverOpen }: { serverOpen?: boolean } = {}) {
   const t = useTranslations('pricing');
   const locale = useLocale();
   const { data: me } = useMe();
-  const live = usePaymentsLive();
+  const live = usePaymentsLive(serverOpen);
   const demo = useDemoCheckout();
   const flags = useFlags();
   const filmOpen = !staffOnlySection('/app/film');
