@@ -271,6 +271,7 @@ Every shot must be truly different from the others:
 Never repeat the same description with only the camera changed.
 "subject": one short English description of the main character or product (appearance, clothes, colours), and use these same words for it in every shot's prompt, so it looks the same in all shots.
 "prompt": one self-contained English description for the video model, 25-60 words, present tense: who or what is in frame, where, what happens, light and mood. Only what the camera sees: no dialogue, no sounds, no written text, signs, logos or brand names, no shot numbers.
+The "Look" line is added to every prompt by the server: let it shape what you show, but never write the look, style, lens, film or grading words in the prompt.
 "camera": the camera move that fits the shot, varied across the film.
 "title_ar" / "title_en": 2-4 words naming the shot, in Arabic and in English.
 Keep the user's culture, places and details. Respect people and religion; nothing violent, sexual or hateful.
@@ -289,7 +290,7 @@ export async function writeFilmScript(userId: string, o: { idea: string; shots: 
         thinking: { type: 'disabled' },
         output_config: { effort: 'low', format: zodOutputFormat(FilmScriptSchema) },
         system: SCREENWRITER_SYSTEM,
-        messages: [{ role: 'user', content: `Shots: ${o.shots}\nLook: ${o.style}\n<idea>\n${o.idea.slice(0, 600)}\n</idea>${o.feedback ? `\n${o.feedback}` : ''}` }],
+        messages: [{ role: 'user', content: `Shots: ${o.shots}\nLook (added by the server, do not write it): ${o.style}\n<idea>\n${o.idea.slice(0, 600)}\n</idea>${o.feedback ? `\n${o.feedback}` : ''}` }],
       });
       if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
       const out = res.parsed_output;

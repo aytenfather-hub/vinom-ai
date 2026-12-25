@@ -103,6 +103,31 @@ export function scriptProblem(shots: ScriptShotIn[], want: number): string | nul
   return null;
 }
 
+/** share of a phrase's words that are already in the look sentence (1 = it only repeats the look) */
+const inLook = (phrase: string, look: Set<string>) => {
+  const w = [...words(phrase)];
+  return w.length ? w.filter((x) => look.has(x)).length / w.length : 0;
+};
+/**
+ * The server puts the look sentence once at the start of every shot; the writer sometimes repeats it inside its own
+ * text, alone ("Cinematic anamorphic look, shallow depth of field.") or before real content ("…rich moody contrast,
+ * cool blue dusk light"). Drops every comma-separated phrase that only repeats the look, keeps everything else.
+ */
+export function dropRepeatedLook(prompt: string, lead: string): string {
+  const look = words(lead);
+  const out: string[] = [];
+  for (const sentence of prompt.trim().split(/(?<=[.!?])\s+/)) {
+    const end = /[.!?]$/.test(sentence) ? sentence.slice(-1) : '';
+    const parts = (end ? sentence.slice(0, -1) : sentence).split(',').map((p) => p.trim()).filter(Boolean);
+    const kept = parts.filter((p) => inLook(p, look) < 0.6);
+    if (!kept.length) continue;
+    let text = kept.join(', ');
+    if (kept[0] !== parts[0]) text = text.charAt(0).toUpperCase() + text.slice(1);
+    out.push(text + (end || '.'));
+  }
+  return out.join(' ');
+}
+
 /** The storyboard from a script that passed scriptProblem: same settings, durations and character as the template. */
 export function storyboardFromScript(input: StoryInput, shots: ScriptShotIn[], newId: (prefix: string) => string): FilmData {
   const base = buildStoryboard(input, newId); // model, resolution, aspect, durations: exactly as the template
@@ -115,7 +140,7 @@ export function storyboardFromScript(input: StoryInput, shots: ScriptShotIn[], n
       title: `${i + 1}. ${(input.locale === 'ar' ? s.title_ar : s.title_en).trim().slice(0, 60)}`,
       shots: [{
         id: newId('sht'),
-        prompt: `${lead}. ${s.prompt.trim()}`.replace(/\.\.+/g, '.').slice(0, 1500),
+        prompt: `${lead}. ${dropRepeatedLook(s.prompt, lead)}`.replace(/\.\.+/g, '.').slice(0, 1500), // the look once
         keyframe: null,
         camera: [s.camera],
         duration: each,
