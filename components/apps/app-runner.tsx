@@ -20,7 +20,9 @@ import { useDisplayTable } from '@/lib/api/catalog-prices';
 import { appJob } from '@/lib/catalog/app-recipes';
 import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
-import { getApp, miniApps } from './catalog';
+import { getApp, visibleApps } from './catalog';
+import { AppCover } from './app-cover';
+import { useFeature } from '@/lib/api/catalog';
 import { AppCard } from './apps-store';
 import { SampleImage } from '@/components/media/sample-media';
 
@@ -28,6 +30,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
   const t = useTranslations('apps');
   const locale = useLocale();
   const app = getApp(slug)!;
+  const templatesOn = useFeature('apps.global_templates');
   const needsImage = app.input !== 'text';
   const hasText = app.input !== 'image';
   const [image, setImage] = React.useState<RefItem | null>(() => (src && needsImage ? refFromUrl(src, 'image') : null));
@@ -56,12 +59,13 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
     pricedAs: job ? { tool: job.tool, params: job.params } : null,
   });
   const blocker = needsImage && !image ? t('runner.needImage') : app.textRequired && !text.trim() ? t('runner.needText') : null;
-  const more = miniApps.filter((a) => a.slug !== app.slug && a.category === app.category).concat(miniApps.filter((a) => a.slug !== app.slug && a.category !== app.category)).slice(0, 4);
+  const list = visibleApps(templatesOn);
+  const more = list.filter((a) => a.slug !== app.slug && a.category === app.category).concat(list.filter((a) => a.slug !== app.slug && a.category !== app.category)).slice(0, 4);
 
   const panel = (
     <>
       <div className="flex items-center gap-3 rounded-md bg-surface-2 p-2.5">
-        <SampleImage src={app.cover} sizes="56px" priority className="size-14 shrink-0 rounded-sm" />
+        <AppCover app={app} sizes="56px" priority className="size-14 shrink-0 overflow-hidden rounded-sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate t-label text-text">{name}</div>
           <div className="mt-0.5 flex items-center gap-2 t-caption text-text-muted">
@@ -117,7 +121,7 @@ export function AppRunner({ slug, src }: { slug: string; src?: string }) {
       results={
         <div className="space-y-6 p-3 lg:p-0">
           <header className="flex flex-col gap-4 overflow-hidden rounded-lg border border-line bg-surface-1 sm:flex-row">
-            <SampleImage src={app.cover} sizes="(min-width: 640px) 224px, 100vw" priority className="aspect-[16/9] h-auto w-full sm:aspect-auto sm:h-full sm:w-56" />
+            <AppCover app={app} sizes="(min-width: 640px) 224px, 100vw" priority className="aspect-[16/9] h-auto w-full sm:aspect-auto sm:min-h-40 sm:w-56" />
             <div className="flex flex-1 flex-col justify-center gap-2 p-4 sm:ps-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{t(`category.${app.category}`)}</Badge>
