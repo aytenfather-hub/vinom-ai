@@ -80,5 +80,9 @@
     "delete": "Remove clip",
     "untitled": "Clip",
     "trim": "Trim clip {n}"
+  },
+  "handoff": {
+    "loaded": "{n, plural, one {1 shot} other {# shots}} added from Film Studio, in order",
+    "none": "No shots came over from Film Studio. Open them from there again."
   }
 }

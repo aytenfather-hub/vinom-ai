@@ -1,12 +1,15 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Clapperboard, Film, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { Clapperboard, Film, Loader2, MoreHorizontal, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/controls';
+import { Input, Textarea } from '@/components/ui/input';
+import { Select, Switch } from '@/components/ui/controls';
+import { OptionChips } from '@/components/studio/pickers';
+import { useFeature } from '@/lib/api/catalog';
+import { STORY_LENGTHS, STORY_STYLES, type StoryAspect, type StoryLength, type StoryStyle } from '@/lib/film-storyboard';
 import { Skeleton } from '@/components/ui/card';
 import { DemoTag } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -14,7 +17,7 @@ import { ConfirmDialog, Dialog, DialogBody, DialogContent, DialogDescription, Di
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { HowItWorks } from '@/components/studio/results-panel';
 import { fmtRelative } from '@/lib/utils';
-import { useCreateFilm, useDeleteFilm, useFilms } from './api';
+import { useCreateFilm, useDeleteFilm, useFilmCharacters, useFilms } from './api';
 import { allShots, filmDuration } from './types';
 
 export function FilmList() {
@@ -28,11 +31,26 @@ export function FilmList() {
   const [name, setName] = React.useState('');
   const [starter, setStarter] = React.useState(true);
   const [toDelete, setToDelete] = React.useState<string | null>(null);
+  // idea → storyboard (flag film.storyboard): free, the shots are paid one by one later
+  const storyOn = useFeature('film.storyboard');
+  const chars = useFilmCharacters();
+  const [mode, setMode] = React.useState<'idea' | 'blank'>('idea');
+  const [idea, setIdea] = React.useState('');
+  const [length, setLength] = React.useState<StoryLength>(15);
+  const [style, setStyle] = React.useState<StoryStyle>('cinematic');
+  const [aspect, setAspect] = React.useState<StoryAspect>('16:9');
+  const [charId, setCharId] = React.useState('');
+  const fromIdea = storyOn && mode === 'idea';
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (fromIdea && idea.trim().length < 3) { toast.warning(t('story.needIdea')); return; }
     try {
-      const p = await create.mutateAsync({ name: name.trim() || undefined, starter });
+      const p = await create.mutateAsync({
+        name: name.trim() || undefined, starter,
+        storyboard: fromIdea ? { idea: idea.trim(), length, style, aspect, characterId: charId || null } : undefined,
+      });
+      if (fromIdea) { setIdea(''); toast.success(t('story.ready')); }
       setOpen(false); setName('');
       router.push(`/app/film/${p.id}`);
     } catch { toast.error(t('errors.generic')); }
@@ -91,17 +109,47 @@ export function FilmList() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="sm">
           <form onSubmit={submit}>
-            <DialogHeader><DialogTitle>{t('list.newTitle')}</DialogTitle><DialogDescription>{t('list.newBody')}</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{t('list.newTitle')}</DialogTitle><DialogDescription>{fromIdea ? t('story.body') : t('list.newBody')}</DialogDescription></DialogHeader>
             <DialogBody className="space-y-4">
-              <Input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} placeholder={t('list.namePh')} aria-label={t('list.name')} autoFocus data-testid="film-name" />
-              <label className="flex items-center justify-between gap-3">
-                <span><span className="block t-label">{t('list.starter')}</span><span className="block t-caption text-text-muted">{t('list.starterBody')}</span></span>
-                <Switch checked={starter} onCheckedChange={setStarter} />
-              </label>
+              {storyOn && (
+                <OptionChips value={mode} onChange={setMode} options={['idea', 'blank'] as const as unknown as ('idea' | 'blank')[]} ariaLabel={t('story.mode')} format={(v) => t(`story.mode_${v}`)} />
+              )}
+              {fromIdea ? (
+                <div className="space-y-4" data-testid="film-story">
+                  <div>
+                    <label htmlFor="film-idea" className="mb-1.5 block t-label">{t('story.idea')}</label>
+                    <Textarea id="film-idea" value={idea} onChange={(e) => setIdea(e.target.value.slice(0, 600))} placeholder={t('story.ideaPh')} rows={3} autoFocus data-testid="film-idea" />
+                  </div>
+                  <div><div className="mb-1.5 t-label">{t('story.length')}</div>
+                    <OptionChips value={length} onChange={setLength} options={[...STORY_LENGTHS]} ariaLabel={t('story.length')} format={(v) => t('story.seconds', { n: v })} /></div>
+                  <div><div className="mb-1.5 t-label">{t('story.style')}</div>
+                    <OptionChips value={style} onChange={setStyle} options={[...STORY_STYLES]} ariaLabel={t('story.style')} format={(v) => t(`story.style_${v}`)} /></div>
+                  <div><div className="mb-1.5 t-label">{t('story.aspect')}</div>
+                    <OptionChips value={aspect} onChange={setAspect} options={['16:9', '9:16', '21:9'] as StoryAspect[]} ariaLabel={t('story.aspect')} /></div>
+                  <div>
+                    <div className="mb-1.5 t-label">{t('story.character')}</div>
+                    {chars.data?.length ? (
+                      <Select value={charId || 'none'} onValueChange={(v) => setCharId(v === 'none' ? '' : v)} ariaLabel={t('story.character')}
+                        options={[{ value: 'none', label: t('story.noCharacter') }, ...chars.data.map((c) => ({ value: c.id, label: c.name }))]} />
+                    ) : (
+                      <p className="t-caption text-text-muted">{t('story.noCharacters')} <Link href="/app/characters" className="font-medium text-text underline underline-offset-2">{t('story.makeCharacter')}</Link></p>
+                    )}
+                  </div>
+                  <p className="rounded-md bg-surface-2 px-3 py-2 t-caption text-text-muted">{t('story.free')}</p>
+                </div>
+              ) : (
+                <>
+                  <Input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} placeholder={t('list.namePh')} aria-label={t('list.name')} autoFocus data-testid="film-name" />
+                  <label className="flex items-center justify-between gap-3">
+                    <span><span className="block t-label">{t('list.starter')}</span><span className="block t-caption text-text-muted">{t('list.starterBody')}</span></span>
+                    <Switch checked={starter} onCheckedChange={setStarter} />
+                  </label>
+                </>
+              )}
             </DialogBody>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setOpen(false)}>{t('editor.cancel')}</Button>
-              <Button type="submit" variant="secondary" disabled={create.isPending} data-testid="film-create">{create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}{t('list.create')}</Button>
+              <Button type="submit" variant="secondary" disabled={create.isPending} data-testid="film-create">{create.isPending ? <Loader2 className="animate-spin" /> : fromIdea ? <Sparkles /> : <Plus />}{fromIdea ? t('story.create') : t('list.create')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

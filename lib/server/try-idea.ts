@@ -6,3 +6,9 @@ export async function tryIdeaOn(): Promise<boolean> {
   if (!isRealData()) return true;
   return featureOn('home.try_same_idea').catch(() => false);
 }
+
+/** Switch `home.global_message`: the home hero and description say "a global platform for the newest AI, fully in Arabic". */
+export async function globalMessageOn(): Promise<boolean> {
+  if (!isRealData()) return true;
+  return featureOn('home.global_message').catch(() => false);
+}

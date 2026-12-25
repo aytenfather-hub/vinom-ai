@@ -1,5 +1,7 @@
 {
-  "meta": { "list": "Film Studio" },
+  "meta": {
+    "list": "Film Studio"
+  },
   "demo": "Demo",
   "list": {
     "kicker": "Film Studio",
@@ -47,7 +49,12 @@
     "stopQueue": "Stop",
     "cancel": "Cancel"
   },
-  "settings": { "title": "Film settings", "model": "Video model", "resolution": "Resolution", "aspect": "Aspect ratio" },
+  "settings": {
+    "title": "Film settings",
+    "model": "Video model",
+    "resolution": "Resolution",
+    "aspect": "Aspect ratio"
+  },
   "storyboard": {
     "title": "Storyboard",
     "addScene": "Add scene",
@@ -101,14 +108,23 @@
     "zoom": "Zoom",
     "fpv": "FPV drone"
   },
-  "status": { "ready": "Ready", "queued": "Queued" },
+  "status": {
+    "ready": "Ready",
+    "queued": "Queued"
+  },
   "timeline": {
     "title": "Timeline",
     "empty": "Add shots to build the timeline.",
     "playhead": "Playhead",
     "clip": "Shot {label}, {s} seconds"
   },
-  "player": { "play": "Play", "pause": "Pause", "seek": "Seek", "empty": "Nothing to play yet", "draft": "Draft" },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Seek",
+    "empty": "Nothing to play yet",
+    "draft": "Draft"
+  },
   "export": {
     "title": "Export film",
     "body": "We combine your generated shots, in storyboard order, into one film.",
@@ -131,5 +147,55 @@
     "allQueued": "{n, plural, one {# shot queued} other {# shots queued}}",
     "nothingToGenerate": "Every shot with a description is already generated or running."
   },
-  "errors": { "generic": "Something went wrong. Please try again.", "notFound": "This film doesn't exist or you don't have access." }
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "This film doesn't exist or you don't have access.",
+    "locked": "Generating shots in Film Studio is open to admins only for now, while we finish testing it. No credits were taken."
+  },
+  "story": {
+    "mode": "How to start",
+    "mode_idea": "From an idea",
+    "mode_blank": "Blank or sample",
+    "body": "Write your idea and we split it into scenes, one shot each. You can change everything afterwards.",
+    "idea": "Film idea",
+    "ideaPh": "e.g. Arabic coffee being made in an old house at sunset, a grandmother pouring it for her grandson",
+    "needIdea": "Write the film idea first (at least 3 characters).",
+    "length": "Length",
+    "seconds": "{n} s",
+    "style": "Style",
+    "style_cinematic": "Cinematic",
+    "style_documentary": "Documentary",
+    "style_anime": "Anime",
+    "style_commercial": "Commercial",
+    "aspect": "Aspect",
+    "character": "Character in every scene",
+    "noCharacter": "No character",
+    "noCharacters": "You have no character yet.",
+    "makeCharacter": "Make a character",
+    "free": "The storyboard is free. Each shot shows its price before you generate it, and nothing is taken if it fails.",
+    "create": "Make the storyboard",
+    "ready": "Your storyboard is ready. Review the shots and generate them one by one."
+  },
+  "steps": {
+    "label": "Film steps",
+    "story": "Storyboard",
+    "storyBody": "{n, plural, one {1 shot} other {# shots}}, edit each shot's prompt",
+    "character": "Same character",
+    "characterAll": "Pick a character for every shot",
+    "characterNone": "A character keeps the same face in every shot.",
+    "noCharacter": "No character",
+    "makeCharacter": "Make a character",
+    "charApplied": "Character added to every shot",
+    "charCleared": "Character removed from every shot",
+    "shots": "Generate shots",
+    "shotsBody": "{done} of {n} ready. The price shows before each shot",
+    "sound": "Sound",
+    "soundBody": "Make music or a voice-over, then add it in the editor",
+    "music": "Music",
+    "voice": "Voice-over",
+    "editor": "Editor",
+    "editorBody": "Arrange the shots, add music and text, and download the film",
+    "toEditor": "Open in editor",
+    "noneReady": "No shot is ready yet. Generate at least one shot."
+  }
 }

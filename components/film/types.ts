@@ -12,6 +12,8 @@ export interface Shot {
   keyframe: string | null;
   /** generation id of a keyframe image being generated */
   keyframeGenId?: string | null;
+  /** library file of the keyframe (sent as `asset:<id>`: signed links expire) */
+  keyframeAsset?: string | null;
   camera: CameraMove[];
   duration: number;
   characters: string[];

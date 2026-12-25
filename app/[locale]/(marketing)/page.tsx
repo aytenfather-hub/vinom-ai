@@ -20,7 +20,7 @@ import { FIRST_MODELS } from './home-config';
 import { activeModels } from '@/lib/catalog/models';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
-import { tryIdeaOn } from '@/lib/server/try-idea';
+import { globalMessageOn, tryIdeaOn } from '@/lib/server/try-idea';
 import { modelUnitPrices } from '@/lib/server/display-prices';
 import { publicReviews, rewardState } from '@/lib/server/reviews';
 import { REVIEW_PUBLIC_MAX, REVIEW_REWARD, REVIEW_REWARD_CAP } from '@/config/reviews';
@@ -30,7 +30,12 @@ import { ReviewButton } from '@/components/reviews/review-button';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'home.meta' });
-  return { title: { absolute: `VINOM AI — ${t('title')}` }, description: t('description'), alternates: alternatesFor(locale, '/') };
+  const global = await globalMessageOn();
+  return {
+    title: { absolute: `VINOM AI — ${global ? t('titleGlobal') : t('title')}` },
+    description: global ? t('descriptionGlobal', { models: activeModels().length }) : t('description'),
+    alternates: alternatesFor(locale, '/'),
+  };
 }
 
 const STEP_ICONS = [PenLine, Spark, Share2];
@@ -46,6 +51,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // read on the server so the wall is in the first HTML (its tiles are found at once, not after the catalog call)
   const heroWall = isRealData() ? await featureOn('ui.hero_wall').catch(() => false) : false;
   const tryIdea = await tryIdeaOn();
+  const globalMsg = await globalMessageOn();
   // real reviews only (approved + consent); if the database is unreachable the invitation shows, never old quotes
   const tr = await getTranslations('reviews');
   const [reviews, reward] = await Promise.all([
@@ -57,7 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <ScopedMessages group="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([softwareApplicationJsonLd(locale), faqJsonLd(faq)]) }} />
     <DeferredGroup load={homeBelowFold.bind(null, locale)}>
-      <HomeHero heroWall={heroWall} />
+      <HomeHero heroWall={heroWall} globalModels={globalMsg ? models.length : undefined} />
 
       {/* Models strip */}
       <Section labelledBy="models-title" className="pt-10 md:pt-16">

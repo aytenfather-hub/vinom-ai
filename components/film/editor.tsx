@@ -3,10 +3,12 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Reorder, useDragControls } from 'motion/react';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Clapperboard, Copy, GripVertical, ImagePlus, Loader2, MoreHorizontal, Pencil, Plus, Settings2, Sparkles, Trash2, Wand2, X,
+  ArrowDown, ArrowLeft, ArrowUp, Check, Clapperboard, Copy, GripVertical, ImagePlus, Loader2, MoreHorizontal, Music, Pencil, Plus, Scissors, Settings2, Sparkles, Trash2, UserRound, Wand2, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { useFeature } from '@/lib/api/catalog';
+import { saveHandoff } from '@/lib/editor/handoff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -77,6 +79,9 @@ function Editor({ project }: { project: FilmProject }) {
   const [tick, setTick] = React.useState(0);
   const submitting = React.useRef(false);
   const allowed = me ? Boolean(planFeature(me.plan, 'filmStudio')) : true;
+  // idea → storyboard → shots → sound → editor (flag film.storyboard)
+  const stepsOn = useFeature('film.storyboard');
+  const router = useRouter();
 
   // ---------------------------------------------------------------- autosave (debounced)
   const first = React.useRef(true);
@@ -99,7 +104,7 @@ function Editor({ project }: { project: FilmProject }) {
     for (const s of shots) {
       if (!s.keyframeGenId) continue;
       const g = byId.get(s.keyframeGenId);
-      if (g?.status === 'succeeded' && g.outputs[0]) updateShot(s.id, { keyframe: g.outputs[0].url, keyframeGenId: null });
+      if (g?.status === 'succeeded' && g.outputs[0]) updateShot(s.id, { keyframe: g.outputs[0].url, keyframeGenId: null, keyframeAsset: null });
       else if (g && (g.status === 'failed' || g.status === 'canceled')) { updateShot(s.id, { keyframeGenId: null }); toast.error(t('toast.keyframeFailed', { n: g.cost })); }
     }
   }, [byId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -117,12 +122,13 @@ function Editor({ project }: { project: FilmProject }) {
     if (!s || !s.prompt.trim()) return 'stop';
     if (!allowed) { openModal('upgrade', { reason: 'filmStudio' }); return 'stop'; }
     try {
-      const g = await create.mutateAsync({ tool: 'film.shot', prompt: shotPrompt(s), params: shotParams(s, data.settings), inputs: s.keyframe ? [{ kind: 'image', url: s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id });
+      const g = await create.mutateAsync({ tool: 'film.shot', prompt: shotPrompt(s), params: { ...shotParams(s, data.settings), aspectRatio: data.settings.aspectRatio }, inputs: s.keyframe ? [{ kind: 'image', url: s.keyframeAsset ? `asset:${s.keyframeAsset}` : s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id });
       updateShot(s.id, { genId: g.id });
       if (!quiet) toast.success(t('toast.shotStarted'));
       return 'ok';
     } catch (e) {
       if (e instanceof ApiClientError && e.code === 'concurrency_limit') { if (!quiet) toast.warning(t('toast.concurrency')); return 'retry'; }
+      if (e instanceof ApiClientError && e.code === 'film_locked') { toast.info(t('errors.locked')); return 'stop'; }
       if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked'))) toast.error(e instanceof ApiClientError ? e.message : t('errors.generic'));
       return 'stop';
     }
@@ -197,6 +203,16 @@ function Editor({ project }: { project: FilmProject }) {
   const sel = shots.find((s) => s.id === selected) ?? null;
   const total = filmDuration(data as FilmData);
   const readyShots = shots.filter((s) => s.genId && byId.get(s.genId)?.status === 'succeeded').length;
+  // same character in every shot (the face stays the same across the film)
+  const charAll = shots.length > 0 && shots.every((s) => s.characters.length === 1 && s.characters[0] === shots[0].characters[0]) ? shots[0].characters[0] ?? '' : '';
+  const setCharAll = (id: string) => { mutateScenes((sc) => sc.map((x) => ({ ...x, shots: x.shots.map((s) => ({ ...s, characters: id ? [id] : [] })) }))); toast.success(id ? t('steps.charApplied') : t('steps.charCleared')); };
+  // finished shots, in storyboard order → the video editor (this tab only)
+  const openInEditor = () => {
+    const done = shots.flatMap((s) => { const g = s.genId ? byId.get(s.genId) : undefined; const o = g?.status === 'succeeded' ? g.outputs[0] : undefined; return o ? [{ id: s.id, url: o.url, thumbUrl: o.thumbUrl, durationSec: o.durationSec ?? s.duration, name: `${project.name} · ${s.id.slice(-4)}` }] : []; });
+    if (!done.length) return toast.info(t('steps.noneReady'));
+    saveHandoff(done);
+    router.push('/app/editor?from=film');
+  };
   const rename = () => { setEditingName(false); const n = name.trim(); if (n && n !== project.name) save.mutate({ name: n }); else setName(project.name); };
 
   return (
@@ -218,8 +234,31 @@ function Editor({ project }: { project: FilmProject }) {
           <Sparkles />{t('editor.generateAll')}
           {pending.length > 0 && <Credits value={sum.total} className="text-ember-ink" />}
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setExportOpen(true)} data-testid="export-film"><Clapperboard />{t('editor.export')}</Button>
+        {stepsOn ? (
+          <Button variant="secondary" size="sm" onClick={openInEditor} data-testid="film-to-editor"><Scissors />{t('steps.toEditor')}</Button>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={() => setExportOpen(true)} data-testid="export-film"><Clapperboard />{t('editor.export')}</Button>
+        )}
       </div>
+      {stepsOn && (
+        <ol className="flex gap-2 overflow-x-auto border-b border-line bg-surface-1 px-3 py-2 sm:px-4" aria-label={t('steps.label')} data-testid="film-steps">
+          <Step n={1} done={shots.some((s) => s.prompt.trim())} title={t('steps.story')} body={t('steps.storyBody', { n: shots.length })} />
+          <Step n={2} done={shots.length > 0 && shots.every((s) => s.characters.length > 0)} title={t('steps.character')} body={chars.data?.length ? undefined : t('steps.characterNone')}>
+            {chars.data?.length ? (
+              <Select value={charAll || 'none'} onValueChange={(v) => setCharAll(v === 'none' ? '' : v)} ariaLabel={t('steps.characterAll')} className="h-9 min-w-[150px]"
+                options={[{ value: 'none', label: charAll ? t('steps.noCharacter') : t('steps.characterAll') }, ...chars.data.map((c) => ({ value: c.id, label: c.name }))]} />
+            ) : <Link href="/app/characters" className="t-caption font-medium underline underline-offset-2">{t('steps.makeCharacter')}</Link>}
+          </Step>
+          <Step n={3} done={readyShots > 0 && readyShots === shots.length} title={t('steps.shots')} body={t('steps.shotsBody', { done: readyShots, n: shots.length })} />
+          <Step n={4} title={t('steps.sound')} body={t('steps.soundBody')}>
+            <Button asChild variant="ghost" size="sm"><Link href="/app/audio?tab=music"><Music />{t('steps.music')}</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link href="/app/audio"><UserRound />{t('steps.voice')}</Link></Button>
+          </Step>
+          <Step n={5} title={t('steps.editor')} body={t('steps.editorBody')}>
+            <Button variant="secondary" size="sm" onClick={openInEditor} disabled={!readyShots}><Scissors />{t('steps.toEditor')}</Button>
+          </Step>
+        </ol>
+      )}
       {!allowed && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-1 px-4 py-2 t-caption text-text-muted">
           <span>{t('editor.gated')}</span>
@@ -339,6 +378,19 @@ function ShotRow({ shot, label, gen, queued, selected, onSelect, onDuplicate, on
   );
 }
 
+function Step({ n, title, body, done, children }: { n: number; title: string; body?: string; done?: boolean; children?: React.ReactNode }) {
+  return (
+    <li className="flex min-w-[210px] shrink-0 items-start gap-2.5 rounded-md border border-line bg-surface-2/40 px-3 py-2">
+      <span className={cn('mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold', done ? 'bg-success/20 text-success' : 'bg-surface-2 text-text-muted')} aria-hidden>{done ? <Check className="size-3.5" /> : n}</span>
+      <span className="min-w-0 space-y-1.5">
+        <span className="block t-label">{title}{done && <span className="sr-only"> ✓</span>}</span>
+        {body && <span className="block t-caption text-text-muted">{body}</span>}
+        {children && <span className="flex flex-wrap items-center gap-1">{children}</span>}
+      </span>
+    </li>
+  );
+}
+
 function FilmSettings({ value, onChange }: { value: FilmData['settings']; onChange: (v: FilmData['settings']) => void }) {
   const t = useTranslations('film');
   const openModal = useUi((s) => s.openModal);
@@ -427,7 +479,7 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
           <Button variant="secondary" size="sm" onClick={genKeyframe} disabled={kfActive || create.isPending} data-testid="gen-keyframe">
             <Wand2 />{t('inspector.generateKeyframe')}{kfQuote.data && <Credits value={kfQuote.data.total} className="text-ember-ink" />}
           </Button>
-          <MediaPickerPopover kind="image" onPick={(r) => onChange({ keyframe: r.url, keyframeGenId: null })} align="end">
+          <MediaPickerPopover kind="image" onPick={(r) => onChange({ keyframe: r.url, keyframeGenId: null, keyframeAsset: r.assetId ?? null })} align="end">
             <Button variant="secondary" size="sm" data-testid="pick-keyframe"><ImagePlus />{t('inspector.pickKeyframe')}</Button>
           </MediaPickerPopover>
         </div>
