@@ -47,6 +47,9 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
   );
 }
 
+/** The «Picks from around the world» row, in order: apps whose result fits any customer, anywhere (first 4 visible). */
+export const GLOBAL_FEATURED = ['product-shot', 'talking-portrait', 'headshot', 'earth-zoom', 'action-figure', 'photo-revive'];
+
 /** Mini-apps store: search + category filter + grid. */
 export function AppsStore() {
   const t = useTranslations('apps');
@@ -56,7 +59,12 @@ export function AppsStore() {
   const cats = appCategories.filter((c) => miniApps.some((a) => a.category === c));
   const query = q.trim().toLowerCase();
   const list = miniApps.filter((a) => (cat === 'all' || a.category === cat) && (!query || [a.name.en, a.name.ar, a.tagline.en, a.tagline.ar, t(`category.${a.category}`)].some((s) => s.toLowerCase().includes(query))));
-  const featured = miniApps.filter((a) => a.tags?.includes('popular'));
+  // switch home.global_gallery: a worldwide pick (any photo, any country) under an honest heading. The earlier row
+  // («Most used now») was a fixed tag, not usage data; it stays as it was while the switch is off.
+  const global = useFeature('home.global_gallery');
+  const featured = global
+    ? GLOBAL_FEATURED.flatMap((slug) => miniApps.filter((a) => a.slug === slug))
+    : miniApps.filter((a) => a.tags?.includes('popular'));
 
   return (
     <div className="container-page py-6 md:py-10" data-testid="apps-store">
@@ -86,7 +94,7 @@ export function AppsStore() {
 
       {cat === 'all' && !query && (
         <section className="mt-8" aria-labelledby="apps-featured">
-          <h2 id="apps-featured" className="mb-3 t-label text-text-muted">{t('featured')}</h2>
+          <h2 id="apps-featured" className="mb-3 t-label text-text-muted">{t(global ? 'featuredGlobal' : 'featured')}</h2>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {featured.slice(0, 4).map((a) => <li key={a.slug}><AppCard app={a} /></li>)}
           </ul>

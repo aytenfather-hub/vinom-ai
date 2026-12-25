@@ -22,6 +22,7 @@ export const PUBLIC_FLAGS = [
   'providers.suggest_alternatives',
   'editor.media_proxy',
   'editor.samples_direct',
+  'home.global_gallery',
   ...Object.values(READY_FLAGS),
   ...Object.values(READY_PAGES),
   BOOST_FLAG,
