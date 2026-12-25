@@ -45,7 +45,7 @@ export async function createFilmReal(user: User, b: z.infer<typeof filmCreateSch
   const n = (count ?? 0) + 1;
   const name = b.name || (b.storyboard ? ideaName(b.storyboard.idea) : '') || (locale === 'ar' ? `فيلم ${n}` : `Untitled film ${n}`);
   // film.ai_script: the screenwriter's shots (each a different place, action, moment); else the free template
-  const data = (b.storyboard ? await aiStoryboard(user.id, b.storyboard, locale) : null) ?? initialFilm(b, locale);
+  const data = (b.storyboard ? await aiStoryboard(user, b.storyboard, locale) : null) ?? initialFilm(b, locale);
   // the sample film's keyframes are demo pictures: a real film starts without them
   for (const sc of data.scenes) for (const s of sc.shots) if (!b.storyboard) s.keyframe = null;
   const { data: row, error } = await sb.from('projects').insert({ user_id: user.id, name, description: '', kind: 'film', data: data as unknown as Json }).select('id, user_id, name, data, created_at, updated_at').single();

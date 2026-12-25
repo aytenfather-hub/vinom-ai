@@ -1,5 +1,5 @@
 import { getModel } from '@/lib/catalog/models';
-import type { CameraMove, FilmData, Scene } from '@/components/film/types';
+import { SHOT_TYPES, type CameraMove, type FilmData, type Scene, type Shot } from '@/components/film/types';
 
 /**
  * Film Studio: idea → storyboard (free, no AI call, no credits). The idea is split into story beats; each beat is a
@@ -8,8 +8,10 @@ import type { CameraMove, FilmData, Scene } from '@/components/film/types';
  * one by one, each with its price shown first.
  */
 export const STORY_LENGTHS = [15, 30, 60] as const;
+/** film.script_v2 adds three minutes */
+export const STORY_LENGTHS_V2 = [15, 30, 60, 180] as const;
 export const STORY_STYLES = ['cinematic', 'documentary', 'anime', 'commercial'] as const;
-export type StoryLength = (typeof STORY_LENGTHS)[number];
+export type StoryLength = (typeof STORY_LENGTHS_V2)[number];
 export type StoryStyle = (typeof STORY_STYLES)[number];
 export type StoryAspect = '16:9' | '9:16' | '21:9';
 
@@ -32,6 +34,8 @@ const PLAN: Record<StoryLength, { beats: number[]; each: number }> = {
   15: { beats: [0, 3, 5], each: 5 },
   30: { beats: [0, 1, 2, 3, 4, 5], each: 5 },
   60: { beats: [0, 1, 2, 3, 4, 5], each: 10 },
+  // the free template for three minutes (when the screenwriter is not available): the six beats three times
+  180: { beats: [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5], each: 10 },
 };
 
 /** the nearest length the model makes (Seedance: 5 or 10 s) */
@@ -149,3 +153,80 @@ export function storyboardFromScript(input: StoryInput, shots: ScriptShotIn[], n
     })),
   };
 }
+
+// ---------------------------------------------------------------- screenwriter v2 (flag film.script_v2)
+/** scenes × shots: 15 s = 1×3, 30 s = 2×3, 60 s = 4×3, 3 min = 12×3, about 5 s a shot */
+export const PLAN_V2: Record<StoryLength, { scenes: number; perScene: number; each: number }> = {
+  15: { scenes: 1, perScene: 3, each: 5 },
+  30: { scenes: 2, perScene: 3, each: 5 },
+  60: { scenes: 4, perScene: 3, each: 5 },
+  180: { scenes: 12, perScene: 3, each: 5 },
+};
+
+export interface ScriptV2ShotIn { shot_type: string; action: string; cast_in_shot: string[]; camera: CameraMove[]; prompt: string }
+export interface ScriptV2In { cast: { name: string; description: string }[]; scenes: { title_ar: string; title_en: string; location: string; time: string; shots: ScriptV2ShotIn[] }[] }
+
+/** share of `desc`'s words that the prompt repeats (the cast rule: same words in every shot they are in) */
+export const sharedWords = (desc: string, prompt: string) => {
+  const d = [...words(desc)];
+  if (!d.length) return 1;
+  const p = words(prompt);
+  return d.filter((w) => p.has(w)).length / d.length;
+};
+
+/**
+ * The rules for a v2 script. Returns why not (sent back once), or null.
+ * - the right number of scenes and shots; nothing empty
+ * - every scene in its own place
+ * - inside a scene: different shot types (at least two) and different actions
+ * - no two shots in the whole film with nearly the same description
+ * - a cast member's description words are repeated in every shot they are in
+ */
+export function scriptProblemV2(s: ScriptV2In, plan: { scenes: number; perScene: number }): string | null {
+  if (s.scenes.length !== plan.scenes) return `Write exactly ${plan.scenes} scenes (you wrote ${s.scenes.length}).`;
+  for (const [i, sc] of s.scenes.entries()) {
+    if (sc.shots.length !== plan.perScene) return `Scene ${i + 1} needs exactly ${plan.perScene} shots (it has ${sc.shots.length}).`;
+    if (!sc.location.trim() || !sc.title_ar.trim() || !sc.title_en.trim()) return `Scene ${i + 1} needs a location and titles.`;
+    for (const sh of sc.shots) if (!sh.prompt.trim() || !sh.action.trim()) return `Every shot needs an action and a prompt (scene ${i + 1}).`;
+    if (plan.perScene > 1 && new Set(sc.shots.map((x) => x.shot_type)).size < 2) return `Scene ${i + 1} uses one shot type for every shot. Cover it like a film crew: wide, medium, close-up, reaction.`;
+    for (let a = 0; a < sc.shots.length; a++) for (let b = a + 1; b < sc.shots.length; b++)
+      if (overlap(sc.shots[a].action, sc.shots[b].action) >= 0.5) return `Scene ${i + 1}, shots ${a + 1} and ${b + 1} show the same action. Move the story forward.`;
+  }
+  for (let a = 0; a < s.scenes.length; a++) for (let b = a + 1; b < s.scenes.length; b++)
+    if (overlap(s.scenes[a].location, s.scenes[b].location) >= 0.75) return `Scenes ${a + 1} and ${b + 1} are in the same place ("${s.scenes[a].location}"). Give each scene its own place.`;
+  const flat = s.scenes.flatMap((sc, i) => sc.shots.map((sh, k) => ({ sh, tag: `${i + 1}.${k + 1}` })));
+  for (let a = 0; a < flat.length; a++) for (let b = a + 1; b < flat.length; b++)
+    if (overlap(flat[a].sh.prompt, flat[b].sh.prompt) >= 0.6) return `Shots ${flat[a].tag} and ${flat[b].tag} have nearly the same description. Make each one different.`;
+  for (const { sh, tag } of flat) for (const name of sh.cast_in_shot) {
+    const c = s.cast.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (c && sharedWords(c.description, sh.prompt) < 0.5) return `Shot ${tag} shows ${c.name} but does not repeat their description ("${c.description.slice(0, 80)}"). Use the same words in every shot they are in.`;
+  }
+  return null;
+}
+
+/** The storyboard from a v2 script that passed: scenes with their place, shots with type and up to three moves,
+ *  linked to the shot before (film.chain_frames), the look in settings.director (added once, when the shot is sent). */
+export function storyboardFromScriptV2(input: StoryInput, s: ScriptV2In, newId: (prefix: string) => string, cleanMoves: (m: unknown) => CameraMove[], director: FilmData['settings']['director']): FilmData {
+  const base = buildStoryboard(input, newId);
+  const each = fitDuration(base.settings.model, PLAN_V2[input.length].each);
+  return {
+    ...base,
+    settings: { ...base.settings, director, cast: input.characterId ? [input.characterId] : [] },
+    scenes: s.scenes.map((sc, i) => ({
+      id: newId('scn'),
+      title: `${i + 1}. ${(input.locale === 'ar' ? sc.title_ar : sc.title_en).trim().slice(0, 60)}`,
+      location: sc.location.trim().slice(0, 200),
+      shots: sc.shots.map((sh, k) => ({
+        id: newId('sht'),
+        prompt: sh.prompt.trim().replace(/\s+/g, ' ').slice(0, 1500),
+        keyframe: null,
+        camera: (() => { const m = cleanMoves(sh.camera); return m.length ? m : ['static' as CameraMove]; })(),
+        duration: each,
+        characters: input.characterId ? [input.characterId] : [],
+        shotType: (SHOT_TYPE_SET.has(sh.shot_type) ? sh.shot_type : null) as Shot['shotType'],
+        chain: k > 0, // inside a scene the shots carry on; a new scene is a new place, so it starts fresh
+      })),
+    })),
+  };
+}
+const SHOT_TYPE_SET = new Set<string>(SHOT_TYPES);

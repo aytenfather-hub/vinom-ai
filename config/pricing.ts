@@ -91,7 +91,8 @@ export const toolSchemas = {
   'film.shot': z.object({
     model: z.string().default('seedance-1-lite'),
     duration: z.number().int().min(3).max(15).default(5),
-    resolution: z.enum(['720p', '1080p', '4K']).default('720p'),
+    // 480p: film.cost_plan's cheap draft (only models that make 480p; the engine refuses the others)
+    resolution: z.enum(['480p', '720p', '1080p', '4K']).default('720p'),
     ...common,
   }),
   'characters.train': z.object({ images: z.number().int().min(5).max(20) }),

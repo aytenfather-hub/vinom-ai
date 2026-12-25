@@ -1,9 +1,12 @@
 import 'server-only';
 import type { z } from 'zod';
 import { newId } from '@/lib/server/db';
-import { featureOn, writeFilmScript } from '@/lib/server/gen/agents';
-import { scriptProblem, storyboardFromScript, storyPlan, styleLead } from '@/lib/film-storyboard';
-import type { FilmData } from '@/components/film/types';
+import { EnhanceError, featureOn, rewriteFilmShot, writeFilmScript, writeFilmScriptV2 } from '@/lib/server/gen/agents';
+import { overlap, PLAN_V2, scriptProblem, scriptProblemV2, storyboardFromScript, storyboardFromScriptV2, storyPlan, styleLead } from '@/lib/film-storyboard';
+import { directorPhrase, STYLE_TO_DIRECTOR } from '@/lib/film-director';
+import { cleanMoves } from '@/lib/film-camera';
+import type { CameraMove, FilmData, ShotType } from '@/components/film/types';
+import { createServiceClient } from '@/lib/supabase/admin';
 import type { filmCreateSchema } from './film';
 
 type StoryBody = NonNullable<z.infer<typeof filmCreateSchema>['storyboard']>;
@@ -14,7 +17,14 @@ type StoryBody = NonNullable<z.infer<typeof filmCreateSchema>['storyboard']>;
  * miss, a refusal, the spend cap or no key → null, and the caller builds the free template storyboard as before.
  * The customer pays nothing for it either way: shots are paid one by one when generated.
  */
-export async function aiStoryboard(userId: string, sb: StoryBody, locale: 'ar' | 'en'): Promise<FilmData | null> {
+export async function aiStoryboard(who: string | { id: string; role?: string }, sb: StoryBody, locale: 'ar' | 'en'): Promise<FilmData | null> {
+  const user = typeof who === 'string' ? { id: who, role: undefined } : who;
+  const userId = user.id;
+  // film.script_v2 (admins always, customers once the switch is on): scenes of shots, up to three minutes
+  if (user.role === 'admin' || (await featureOn('film.script_v2').catch(() => false))) {
+    const v2 = await aiStoryboardV2(userId, sb, locale);
+    if (v2) return v2;
+  }
   if (!(await featureOn('film.ai_script').catch(() => false))) return null;
   const plan = storyPlan(sb.length);
   let feedback: string | undefined;
@@ -32,4 +42,83 @@ export async function aiStoryboard(userId: string, sb: StoryBody, locale: 'ar' |
     feedback = `Your previous script was rejected: ${problem} Write the whole script again.`;
   }
   return null;
+}
+
+/** the saved character the person picked for the film (their own, ready), for the writer's cast */
+async function mainCharacter(userId: string, id: string | null | undefined) {
+  if (!id) return null;
+  const { data } = await createServiceClient().from('characters').select('name, description, status').eq('user_id', userId).eq('id', id).maybeSingle();
+  return data && data.status === 'ready' ? { name: data.name as string, description: (data.description as string | null) ?? '' } : null;
+}
+
+/**
+ * Screenwriter v2: the idea as scenes of shots (an establishing shot, then closer coverage), each scene in its own place,
+ * the cast described with the same words in every shot. One retry with the reason; then null (the caller tries v1, then
+ * the free template). Never more than two calls.
+ */
+export async function aiStoryboardV2(userId: string, sb: StoryBody, locale: 'ar' | 'en'): Promise<FilmData | null> {
+  const plan = PLAN_V2[sb.length];
+  const director = STYLE_TO_DIRECTOR[sb.style] ?? null;
+  const look = directorPhrase(director ?? {});
+  const main = await mainCharacter(userId, sb.characterId).catch(() => null);
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let script: Awaited<ReturnType<typeof writeFilmScriptV2>>;
+    try {
+      script = await writeFilmScriptV2(userId, { idea: sb.idea, scenes: plan.scenes, perScene: plan.perScene, look, mainCharacter: main, feedback });
+    } catch (e) {
+      console.warn('[film-script-v2] template used:', e instanceof Error ? e.message : e);
+      return null;
+    }
+    const problem = scriptProblemV2(script, plan);
+    if (!problem) return storyboardFromScriptV2({ ...sb, locale }, script, newId, cleanMoves, director);
+    console.warn('[film-script-v2] rejected, attempt', attempt + 1, ':', problem.slice(0, 120));
+    feedback = `Your previous script was rejected: ${problem} Write the whole script again.`;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- rewrite one shot (film.script_v2)
+type RewriteResult = { ok: true; shot: { prompt: string; camera: CameraMove[]; shotType: ShotType | null } } | { ok: false; status: number; code: string };
+
+function neighbours(d: FilmData, shotId: string) {
+  const flat = d.scenes.flatMap((sc) => sc.shots.map((s) => ({ s, sc })));
+  const i = flat.findIndex((x) => x.s.id === shotId);
+  if (i < 0) return null;
+  return { cur: flat[i], before: flat[i - 1]?.s ?? null, after: flat[i + 1]?.s ?? null };
+}
+
+export async function rewriteShotReal(userId: string, d: FilmData, shotId: string, note?: string): Promise<RewriteResult> {
+  const n = neighbours(d, shotId);
+  if (!n) return { ok: false, status: 404, code: 'shot_not_found' };
+  const ids = d.settings.cast ?? [];
+  const { data } = ids.length ? await createServiceClient().from('characters').select('name, description').eq('user_id', userId).in('id', ids) : { data: [] };
+  const cast = (data ?? []).map((c) => ({ name: c.name as string, description: (c.description as string | null) ?? '' }));
+  let extra = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let shot: Awaited<ReturnType<typeof rewriteFilmShot>>;
+    try {
+      shot = await rewriteFilmShot(userId, { cast, location: n.cur.sc.location ?? n.cur.sc.title, sceneTitle: n.cur.sc.title, before: n.before?.prompt ?? null, after: n.after?.prompt ?? null, current: n.cur.s.prompt, note: [note, extra].filter(Boolean).join(' ') || undefined });
+    } catch (e) {
+      return { ok: false, status: e instanceof EnhanceError && e.code === 'spend_cap' ? 503 : 502, code: 'writer_unavailable' };
+    }
+    const same = [n.cur.s.prompt, n.before?.prompt, n.after?.prompt].filter((x): x is string => !!x).some((p) => overlap(p, shot.prompt) >= 0.6);
+    if (!same || note) {
+      const camera = cleanMoves(shot.camera);
+      return { ok: true, shot: { prompt: shot.prompt.trim().slice(0, 1500), camera: camera.length ? camera : ['static'], shotType: shot.shot_type } };
+    }
+    extra = 'Your previous version was almost the same as the current shot or a neighbour: change the framing, the action or the moment.';
+  }
+  return { ok: false, status: 502, code: 'writer_unavailable' };
+}
+
+/** demo mode (no Claude): a different framing of the same shot, so the editor's flow can be tried without money */
+export function rewriteShotDemo(d: FilmData, shotId: string, note?: string): RewriteResult {
+  const n = neighbours(d, shotId);
+  if (!n) return { ok: false, status: 404, code: 'shot_not_found' };
+  const types: ShotType[] = ['wide', 'close-up', 'over-shoulder', 'reaction', 'insert', 'pov'];
+  const next = types[(types.indexOf((n.cur.s.shotType ?? 'wide') as ShotType) + 1) % types.length];
+  const base = n.cur.s.prompt.replace(/^(Wide|Close-up|Over-the-shoulder|Reaction|Insert|POV) shot[:,.]\s*/i, '');
+  const label: Record<string, string> = { wide: 'Wide shot', 'close-up': 'Close-up shot', 'over-shoulder': 'Over-the-shoulder shot', reaction: 'Reaction shot', insert: 'Insert shot', pov: 'POV shot' };
+  return { ok: true, shot: { prompt: `${label[next]}: ${base}${note ? ` (${note})` : ''}`.slice(0, 1500), camera: next === 'close-up' ? ['push-in'] : next === 'wide' ? ['crane'] : ['handheld'], shotType: next } };
 }

@@ -17,7 +17,7 @@ import { parseInputRef } from './input-ref';
 import { blockedMessage, featureOn, moderatePrompt, reviewImage, translatePrompt, type ReviewResult } from './agents';
 import { needsTranslation, providerText, REVIEW_REFUND_MESSAGE, reviewOutcome } from '@/lib/catalog/prompt-language';
 import { integrations } from '@/lib/env';
-import { filmShotAsVideo, FILM_LIVE_FLAG } from '@/lib/film-shot';
+import { filmCastPrompt, filmShotAsVideo, FILM_LIVE_FLAG } from '@/lib/film-shot';
 import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { MAINTENANCE_MESSAGE, MAINTENANCE_REFUND_MESSAGE, noRouteReason } from './provider-health';
@@ -215,6 +215,15 @@ export async function startGeneration(
   // Film Studio shot: a paid stage, admins only until film.live is on; runs as an ordinary video generation
   if (body.tool === 'film.shot') {
     if (!opts.testModelOff && !(await liveOrAdmin(FILM_LIVE_FLAG, user))) return failRes(403, 'film_locked', 'Film Studio generation is open to admins only for now.');
+    // film.cast: a film's characters go with every shot as their name and saved description (video models take no
+    // character photos here; the start frame carries the face). Without the switch: the earlier "image only" answer.
+    if (hasMention(body.prompt) && (opts.testModelOff || (await liveOrAdmin('film.cast', user)))) {
+      const chars = await mentionedCharacters(user.id, body.prompt);
+      if (chars.length) {
+        if (!opts.testModelOff && !(await liveOrAdmin('characters.live', user))) return failRes(503, 'coming_soon', 'Characters are coming soon.');
+        body = { ...body, prompt: filmCastPrompt(body.prompt, chars) };
+      }
+    }
     body = filmShotAsVideo(body as never) as typeof body;
   }
   const tool = body.tool as ToolId;
