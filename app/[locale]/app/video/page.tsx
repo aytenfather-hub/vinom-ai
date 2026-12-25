@@ -18,6 +18,7 @@ export default async function VideoPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const init: VideoStudioInit = {
     model: one(sp.model), prompt: one(sp.prompt), preset: one(sp.preset), start: one(sp.start), tab: one(sp.tab), op: one(sp.op), src: one(sp.src),
+    ar: one(sp.ar), res: one(sp.res), dur: one(sp.dur),
   };
   // remount when another page/action deep-links here with new params (tab changes inside the page use replaceState and keep state)
   const { tab: _tab, ...rest } = init;

@@ -13,6 +13,7 @@ import { getTool } from '@/lib/catalog/tools';
 import { hiddenTools } from '@/lib/server/ready';
 import { modelUnitPrices, toolPrices } from '@/lib/server/display-prices';
 import { FIRST_MODELS, TOP_TOOLS } from './home-config';
+import { tryIdeaOn } from '@/lib/server/try-idea';
 
 /**
  * The home page's off-screen parts (the rest of the models row, tools, community, pricing), rendered
@@ -23,7 +24,7 @@ export async function homeBelowFold(locale: string) {
   setRequestLocale(loc);
   const t = await getTranslations({ locale: loc, namespace: 'home' });
   const models = activeModels().sort((a, b) => a.order - b.order).slice(FIRST_MODELS);
-  const [prices, unit, hidden] = await Promise.all([toolPrices(), modelUnitPrices(), hiddenTools()]);
+  const [prices, unit, hidden, tryIdea] = await Promise.all([toolPrices(), modelUnitPrices(), hiddenTools(), tryIdeaOn()]);
   const tools = TOP_TOOLS.filter((s) => !hidden.includes(s)).map((s) => getTool(s)!).filter(Boolean);
   const marquee = t.raw('marquee') as string[];
   return {
@@ -45,7 +46,7 @@ export async function homeBelowFold(locale: string) {
       </>
     ),
     tools: <>{tools.map((tool) => <ToolCard key={tool.slug} tool={tool} compact cost={prices[tool.slug]} />)}</>,
-    community: <CommunityMasonry />,
+    community: <CommunityMasonry tryIdea={tryIdea} />,
     pricing: <PricingTeaser />,
   };
 }

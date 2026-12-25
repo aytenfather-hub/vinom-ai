@@ -20,6 +20,7 @@ import { FIRST_MODELS } from './home-config';
 import { activeModels } from '@/lib/catalog/models';
 import { isRealData } from '@/lib/env';
 import { featureOn } from '@/lib/server/gen/agents';
+import { tryIdeaOn } from '@/lib/server/try-idea';
 import { modelUnitPrices } from '@/lib/server/display-prices';
 import { publicReviews, rewardState } from '@/lib/server/reviews';
 import { REVIEW_PUBLIC_MAX, REVIEW_REWARD, REVIEW_REWARD_CAP } from '@/config/reviews';
@@ -44,6 +45,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   // read on the server so the wall is in the first HTML (its tiles are found at once, not after the catalog call)
   const heroWall = isRealData() ? await featureOn('ui.hero_wall').catch(() => false) : false;
+  const tryIdea = await tryIdeaOn();
   // real reviews only (approved + consent); if the database is unreachable the invitation shows, never old quotes
   const tr = await getTranslations('reviews');
   const [reviews, reward] = await Promise.all([
@@ -97,7 +99,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           id="community-title"
           eyebrow={t('community.eyebrow')}
           title={t('community.title')}
-          subtitle={t('community.subtitle')}
+          subtitle={tryIdea ? t('community.subtitleReal') : t('community.subtitle')}
           action={<Button asChild variant="secondary"><Link href="/explore">{t('community.cta')}<ArrowRight className="rtl:-scale-x-100" /></Link></Button>}
         />
         <Reveal stagger={0.04} y={20}>

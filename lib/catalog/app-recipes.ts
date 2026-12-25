@@ -29,6 +29,12 @@ const edit = (styles: string[], tail = ''): AppRecipe => ({
   prompt: (s, t) => [pick(styles, s), t ? `Context from the user: ${q(t)}.` : '', tail, NO_TEXT].filter(Boolean).join(' '),
 });
 
+/** image → video effects: the photo is the first frame; no sound (effects are watched muted) */
+const vfx = (styles: string[], model = 'seedance-1-lite', params: Record<string, unknown> = { duration: 5, resolution: '720p' }): AppRecipe => ({
+  tool: 'video.create', model, params: { ...params, sound: false },
+  prompt: (s) => `${pick(styles, s)} Keep the main subject recognisable: same face, shape and colours. No on-screen text.`,
+});
+
 export const APP_RECIPES: Record<string, AppRecipe> = {
   'ramadan-lantern': edit([
     'Relight this photo with the warm golden glow of brass Ramadan lanterns (fanoos) hanging nearby, soft crescent-shaped bokeh in the background, evening mood.',
@@ -113,6 +119,98 @@ export const APP_RECIPES: Record<string, AppRecipe> = {
     tool: 'video.create', model: 'veo-3-1-fast', params: { duration: 6, resolution: '720p', sound: true },
     prompt: (s, t) => `The person in the photo looks into the camera and says, in a ${pick(['warm, friendly', 'excited, energetic', 'calm, gentle'], s)} voice: "${q(t)}". Natural lip movement and small head movements, static camera, keep the face and background the same.`,
   },
+  // ── global templates (night 2026-12-25) ──
+  // image → video effects: Seedance 1 Lite at 720p (every plan may run it, and it has a fal route while Replicate rests)
+  'earth-zoom': vfx([
+    'Starting exactly on this photo, the camera rises straight up and pulls back continuously: the street, then the city, the country, the clouds and finally the whole planet Earth seen from space. One smooth continuous aerial zoom-out.',
+    'Starting exactly on this photo, the camera spirals upward and backward in one continuous move, revealing the city, the coastline and finally the whole planet Earth turning in space.',
+    'Starting exactly on this photo, the camera pulls back up into the night sky until the whole planet Earth is visible from space, its night side glowing with city lights.',
+  ]),
+  'photo-alive': vfx([
+    'This old photograph gently comes to life: the people smile softly, blink and breathe naturally, tiny natural head movements, static camera. Keep the photo’s age, grain and colours.',
+    'This old photograph gently comes to life: one person raises a hand and waves hello warmly, the others smile, static camera. Keep the photo’s age, grain and colours.',
+    'This old photograph gently comes to life: the people look around slowly and smile at each other, static camera. Keep the photo’s age, grain and colours.',
+  ]),
+  'rotate-360': vfx([
+    'The product stands on a slowly turning turntable while the camera stays still, a full 360-degree rotation, clean studio light, the product and its label never change.',
+    'The camera orbits a full 360 degrees around the person, smooth and steady, the person stays still and keeps the same face, clothing and pose.',
+  ]),
+  'bullet-time': vfx([
+    'Bullet time: the moment freezes completely mid-action, hair, dust and objects hang still in the air, while the camera sweeps smoothly in an arc around the subject.',
+    'Bullet time in slow motion: time almost stops and the camera glides slowly around the subject in a half circle, particles suspended in the air.',
+  ]),
+  'crash-zoom': vfx([
+    'A fast, punchy crash zoom straight into the subject’s face, slight motion blur, then the frame settles, energetic music-video style.',
+    'A fast, punchy crash zoom out from the subject to a wide shot, slight motion blur, energetic music-video style.',
+  ]),
+  'fx-explosion': vfx([
+    'A huge cinematic fireball explosion bursts behind the subject, debris and sparks fly, warm light on the subject, who stays calm and walks forward, action-movie style.',
+    'A burst of bright colour powder explodes all around the subject in slow motion, joyful festival mood.',
+  ]),
+  'fx-inflate': vfx([
+    'The subject puffs up like a shiny balloon, getting rounder and rounder, then gently floats up and away, playful and funny, soft physics.',
+    'The subject squishes and inflates like a soft squishy toy, bouncing gently, playful and funny.',
+  ]),
+  'fx-anime': vfx([
+    'The real scene smoothly transforms into a hand-drawn anime film style, soft painted backgrounds and expressive eyes, the subject turns toward the camera, gentle wind.',
+    'The real scene smoothly transforms into a dynamic shonen anime style with bold lines and speed lines, the subject takes a heroic pose.',
+  ]),
+  // talking person (voice + lip sync in one model)
+  'ugc-ad': {
+    tool: 'video.create', model: 'veo-3-1-fast', params: { duration: 8, resolution: '720p', sound: true },
+    prompt: (s, t) => `Vertical selfie-style creator video: the person in the photo holds the phone camera and talks straight to it in a ${pick(['excited, enthusiastic', 'honest, relaxed', 'quick, friendly'], s)} voice, saying: "${q(t)}". Natural lip movement and hand gestures, natural daylight, keep the face and clothing the same. No on-screen text.`,
+  },
+  // photo → photo (identity-keeping edits)
+  'action-figure': {
+    tool: 'image.create', model: 'nano-banana', params: { numImages: 1, resolution: '1K' },
+    prompt: (s, t) => [
+      pick([
+        'Turn the person in this photo into a collectible action figure sealed inside a toy blister box with a clear plastic window, the figure standing in the moulded tray, product-photo lighting.',
+        'Turn the person in this photo into a retro 1980s action figure inside a colourful vintage toy box with a clear window, slightly worn cardboard, nostalgic product photo.',
+        'Turn the person in this photo into a premium collector’s edition figure inside a sleek black display box with a clear window and soft spotlight.',
+      ], s),
+      t ? `Small accessories next to the figure in the tray: ${q(t)}.` : 'A few small everyday accessories next to the figure in the tray.',
+      'The figure keeps the person’s face, hairstyle and clothing. The box has no writing, logos or text.',
+    ].join(' '),
+  },
+  'outfit-try-on': {
+    tool: 'image.create', model: 'nano-banana', params: { numImages: 1, resolution: '1K' },
+    prompt: (s, t) => [
+      `Dress the person in this photo in: ${q(t)}.`,
+      pick(['Clean light-grey studio background, fashion lookbook lighting.', 'A stylish city street background, natural daylight, fashion street-style photo.', 'Keep the original background.'], s),
+      'Keep the face, hair, body shape and pose exactly the same; the clothes fit naturally.', NO_TEXT,
+    ].join(' '),
+  },
+  'season-christmas': edit([
+    'Place this photo’s subject in a cozy living room at Christmas: decorated tree with warm fairy lights, wrapped gifts, fireplace glow.',
+    'Place this photo’s subject on a snowy evening street decorated for Christmas, warm shop lights and gentle falling snow.',
+    'Place this photo’s subject in a festive Christmas market at night: wooden stalls, string lights, warm drinks, soft bokeh.',
+  ], KEEP),
+  'season-new-year': edit([
+    'Place this photo’s subject in front of a city skyline at midnight with big colourful New Year fireworks, festive mood.',
+    'Add falling gold confetti and sparkling New Year celebration lights around this photo’s subject.',
+    'Place this photo’s subject at a glamorous New Year’s Eve party with balloons, sparklers and warm lights.',
+  ], KEEP),
+  'season-eid': edit([
+    'Place this photo’s subject in front of a beautiful mosque at dusk on Eid, warm lanterns and a thin crescent moon in the sky.',
+    'Place this photo’s subject in a warm family Eid gathering at home: festive decorations, lanterns, sweets on the table, soft light.',
+    'Add festive Eid string lights, glowing lanterns and a crescent-moon night sky around this photo’s subject.',
+  ], KEEP),
+  'season-valentines': edit([
+    'Add red roses and warm candlelight around this photo’s subject, romantic soft glow.',
+    'Give this photo a dreamy pink Valentine’s mood: soft pink light, heart-shaped bokeh, petals in the air.',
+    'Place this photo’s subject at an elegant candlelit dinner table for two with roses, romantic evening light.',
+  ], KEEP),
+  'season-halloween': edit([
+    'Place this photo’s subject in a pumpkin patch at dusk with carved glowing jack-o’-lanterns, autumn leaves, a friendly spooky mood.',
+    'Place this photo’s subject in front of a charming haunted house under a full moon, mist and bats, playful not scary.',
+    'Add a fun Halloween costume-party setting around this photo’s subject: orange and purple lights, decorations, pumpkins.',
+  ], KEEP),
+  'season-lunar-new-year': edit([
+    'Place this photo’s subject on a street hung with many red paper lanterns for Chinese New Year, warm festive light.',
+    'Add a colourful Chinese dragon dance and red lanterns behind this photo’s subject, festive celebration.',
+    'Give this photo a festive Chinese New Year look: red and gold decorations, plum blossoms, warm lantern light.',
+  ], KEEP),
 };
 
 export const appRecipe = (slug: string) => APP_RECIPES[slug];

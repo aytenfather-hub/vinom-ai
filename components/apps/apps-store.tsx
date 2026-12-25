@@ -11,8 +11,9 @@ import { appFromCost } from '@/lib/catalog/tool-prices';
 import { useDisplayTable } from '@/lib/api/catalog-prices';
 import { isRealData } from '@/lib/env';
 import { cn, l10n } from '@/lib/utils';
-import { appCategories, miniApps, type AppCategory, type MiniApp } from './catalog';
-import { SampleImage } from '@/components/media/sample-media';
+import { appCategories, visibleApps, type AppCategory, type MiniApp } from './catalog';
+import { AppCover } from './app-cover';
+import { useFeature } from '@/lib/api/catalog';
 
 import { useSessionState } from '@/lib/use-session-state';
 
@@ -21,9 +22,9 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
   const locale = useLocale();
   const table = useDisplayTable();
   return (
-    <Link href={`/app/apps/${app.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ultra" data-testid={`app-card-${app.slug}`}>
+    <Link href={app.link ?? `/app/apps/${app.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface-1 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ultra" data-testid={`app-card-${app.slug}`}>
       <div className={cn('relative overflow-hidden bg-surface-2', compact ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
-        <SampleImage src={app.cover} sizes={compact ? '(min-width: 1024px) 20vw, 50vw' : '(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw'} className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.04]" />
+        <AppCover app={app} sizes={compact ? '(min-width: 1024px) 20vw, 50vw' : '(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw'} className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.04]" />
         <div className="absolute start-2 top-2 flex gap-1">
           {app.tags?.includes('new') ? <Badge variant="new">{t('tag.new')}</Badge> : null}
           {app.tags?.includes('popular') ? <Badge variant="neutral">{t('tag.popular')}</Badge> : null}
@@ -39,7 +40,7 @@ export function AppCard({ app, compact }: { app: MiniApp; compact?: boolean }) {
             {app.input !== 'image' ? <Type className="size-3.5" aria-label={t('input.text')} /> : null}
             <span>{t(`category.${app.category}`)}</span>
           </span>
-          <Credits value={appFromCost(app.slug, isRealData(), table)} className="text-[12px] text-ember-ink" />
+          {app.link ? null : <Credits value={appFromCost(app.slug, isRealData(), table)} className="text-[12px] text-ember-ink" />}
         </div>
       </div>
     </Link>
@@ -51,6 +52,8 @@ export function AppsStore() {
   const t = useTranslations('apps');
   const [q, setQ] = React.useState('');
   const [cat, setCat] = useSessionState<AppCategory | 'all'>('cat', 'all');
+  const miniApps = visibleApps(useFeature('apps.global_templates'));
+  const cats = appCategories.filter((c) => miniApps.some((a) => a.category === c));
   const query = q.trim().toLowerCase();
   const list = miniApps.filter((a) => (cat === 'all' || a.category === cat) && (!query || [a.name.en, a.name.ar, a.tagline.en, a.tagline.ar, t(`category.${a.category}`)].some((s) => s.toLowerCase().includes(query))));
   const featured = miniApps.filter((a) => a.tags?.includes('popular'));
@@ -71,7 +74,7 @@ export function AppsStore() {
       </header>
 
       <div role="tablist" aria-label={t('categories')} className="no-scrollbar -mx-4 mt-6 flex gap-1.5 overflow-x-auto px-4" data-testid="apps-categories">
-        {(['all', ...appCategories] as const).map((c) => (
+        {(['all', ...cats] as const).map((c) => (
           <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)}
             className={cn('h-9 shrink-0 rounded-sm px-3 t-label transition-colors', cat === c ? 'bg-surface-3 text-text ring-1 ring-text/30' : 'bg-surface-2 text-text-muted hover:text-text')}
             data-testid={`apps-cat-${c}`}>

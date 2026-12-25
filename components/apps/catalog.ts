@@ -5,7 +5,7 @@ import { sampleImages, sampleVideos } from '@/lib/samples';
  * Mini-apps (one-click effects). Every run goes through POST /api/generations with
  * tool 'apps.run' and params { app: slug, outputs } — the server prices it (config/pricing.ts).
  */
-export const appCategories = ['seasonal', 'product', 'portrait', 'art', 'photo', 'video'] as const;
+export const appCategories = ['trend', 'effects', 'seasonal', 'product', 'portrait', 'art', 'photo', 'video'] as const;
 export type AppCategory = (typeof appCategories)[number];
 
 export interface MiniApp {
@@ -20,12 +20,20 @@ export interface MiniApp {
   textLabel?: L10n;
   textPlaceholder?: L10n;
   kind: 'image' | 'video';
-  /** cover from the demo sample set */
-  cover: string;
+  /** cover: a real result of our models (sample path, mapped to its real file); none → a designed cover (`art`) */
+  cover?: string;
+  /** designed cover for templates with no fitting real result yet (never a made-up «example») */
+  art?: AppArt;
+  /** a template that is its own page (e.g. the product-ad flow) */
+  link?: string;
+  /** global templates added 2026-12-25: shown only while switch `apps.global_templates` is on */
+  v2?: boolean;
   ratio: string;
   styles: L10n[];
   tags?: ('new' | 'popular')[];
 }
+
+export type AppArt = 'earth' | 'box' | 'film' | 'bullet' | 'zoom' | 'rotate' | 'boom' | 'inflate' | 'anime' | 'tree' | 'fireworks' | 'heart' | 'pumpkin' | 'dragon';
 
 const img = (i: number) => sampleImages[i - 1].file;
 const vid = (i: number) => sampleVideos[i - 1].poster;
@@ -112,6 +120,103 @@ export const miniApps: MiniApp[] = [
     textLabel: L('Speech bubble (optional)', 'فقاعة الكلام (اختياري)'), textPlaceholder: L('e.g. Not today!', 'مثال: ليس اليوم!'),
     styles: [L('Manga', 'مانغا'), L('Classic comic', 'كوميكس كلاسيكي')],
   },
+  // ── global templates (night 2026-12-25), behind `apps.global_templates` ──
+  {
+    slug: 'earth-zoom', v2: true, name: L('Earth Zoom Out', 'زووم من الأرض'), tagline: L('From your photo, the camera flies up and out to space until the whole Earth fits the frame.', 'من صورتك، الكاميرا تطلع لفوق لحد ما الأرض كلها تبان من الفضاء.'),
+    category: 'trend', input: 'image', kind: 'video', art: 'earth', ratio: '9:16', tags: ['new', 'popular'],
+    styles: [L('Straight up', 'طلوع مستقيم'), L('Spiral out', 'لفّة للفضاء'), L('Night side', 'الأرض بالليل')],
+  },
+  {
+    slug: 'action-figure', v2: true, name: L('Action Figure in a Box', 'مجسّم في علبة'), tagline: L('You as a collectible action figure in its toy box, with your own accessories.', 'إنت كمجسّم أكشن داخل علبة ألعاب، ومعاك إكسسواراتك.'),
+    category: 'trend', input: 'image+text', kind: 'image', art: 'box', ratio: '4:5', tags: ['new', 'popular'],
+    textLabel: L('Accessories (optional)', 'الإكسسوارات (اختياري)'), textPlaceholder: L('e.g. laptop, coffee cup, headphones', 'مثال: لابتوب، كوب قهوة، سماعات'),
+    styles: [L('Classic blister box', 'علبة كلاسيكية'), L('Retro 80s', 'ريترو الثمانينات'), L('Premium collector', 'نسخة المقتنين')],
+  },
+  {
+    slug: 'photo-alive', v2: true, name: L('Old Photo Comes Alive', 'صورة قديمة تتحرك'), tagline: L('Bring an old family photo to life: gentle smiles, blinks and natural movement.', 'رجّع الحياة لصورة عائلية قديمة: ابتسامة ورمشة وحركة طبيعية.'),
+    category: 'trend', input: 'image', kind: 'video', art: 'film', ratio: '9:16', tags: ['new'],
+    styles: [L('Gentle smile', 'ابتسامة هادئة'), L('Wave hello', 'تلويحة سلام'), L('Look around', 'التفاتة خفيفة')],
+  },
+  {
+    slug: 'product-ad-photo', v2: true, link: '/app/apps/product-ad', name: L('Product Ad from a Photo', 'إعلان منتج من صورة'), tagline: L('One product photo in, a ready ad out: scenes, text and music.', 'صورة منتج واحدة، وتطلع بإعلان جاهز: مشاهد وكتابة وموسيقى.'),
+    category: 'product', input: 'image', kind: 'video', cover: vid(7), ratio: '9:16', tags: ['new'],
+    styles: [L('Ad', 'إعلان')],
+  },
+  {
+    slug: 'ugc-ad', v2: true, name: L('Talking UGC Ad', 'إعلان UGC ناطق'), tagline: L('A person from your photo talks to camera about your product, like a creator review.', 'شخص من صورتك يتكلم للكاميرا عن منتجك، زي مراجعة صانع محتوى.'),
+    category: 'trend', input: 'image+text', textRequired: true, kind: 'video', cover: img(15), ratio: '9:16', tags: ['new'],
+    textLabel: L('What do they say about the product?', 'يقول شنو عن المنتج؟'), textPlaceholder: L('e.g. I use this serum every morning and my skin loves it!', 'مثال: أستخدم السيروم ده كل صباح وبشرتي بقت أحلى!'),
+    styles: [L('Excited review', 'مراجعة متحمسة'), L('Honest chat', 'كلام صريح'), L('Quick tip', 'نصيحة سريعة')],
+  },
+  {
+    slug: 'outfit-try-on', v2: true, name: L('Outfit Try-On', 'جرّب اللبس'), tagline: L('See yourself in any outfit: describe it, keep your face and pose.', 'شوف نفسك بأي لبس: وصّفه، ووجهك ووقفتك زي ما هي.'),
+    category: 'portrait', input: 'image+text', textRequired: true, kind: 'image', cover: img(9), ratio: '4:5', tags: ['new'],
+    textLabel: L('The outfit', 'اللبس'), textPlaceholder: L('e.g. a navy linen suit with white sneakers', 'مثال: بدلة كتان كحلية وجزمة رياضية بيضاء'),
+    styles: [L('Studio', 'استوديو'), L('Street', 'شارع'), L('Same background', 'نفس الخلفية')],
+  },
+  {
+    slug: 'rotate-360', v2: true, name: L('360° Rotation', 'لفّة 360°'), tagline: L('The camera circles all the way around your subject or product.', 'الكاميرا تلف لفّة كاملة حول الشخص أو المنتج.'),
+    category: 'trend', input: 'image', kind: 'video', cover: img(7), ratio: '9:16', tags: ['new'],
+    styles: [L('Product turntable', 'منصة دوّارة للمنتج'), L('Person orbit', 'لفّة حول الشخص')],
+  },
+  {
+    slug: 'bullet-time', v2: true, name: L('Bullet Time', 'بوليت تايم'), tagline: L('Time freezes mid-action while the camera sweeps around it.', 'الوقت يقيف في نص الحركة والكاميرا تلف حواليه.'),
+    category: 'trend', input: 'image', kind: 'video', art: 'bullet', ratio: '16:9', tags: ['new'],
+    styles: [L('Frozen moment', 'لحظة متجمدة'), L('Slow sweep', 'لفّة بطيئة')],
+  },
+  {
+    slug: 'crash-zoom', v2: true, name: L('Crash Zoom', 'كراش زووم'), tagline: L('A fast, punchy zoom straight into your subject.', 'زووم سريع وقوي لحد الشخص مباشرة.'),
+    category: 'trend', input: 'image', kind: 'video', art: 'zoom', ratio: '9:16', tags: ['new'],
+    styles: [L('Zoom in', 'زووم لجوة'), L('Zoom out', 'زووم لبرا')],
+  },
+  {
+    slug: 'fx-explosion', v2: true, name: L('Explosion', 'انفجار'), tagline: L('A cinematic explosion bursts behind your subject; they stay perfectly calm.', 'انفجار سينمائي ورا الشخص، وهو هادي تماماً.'),
+    category: 'effects', input: 'image', kind: 'video', art: 'boom', ratio: '9:16', tags: ['new'],
+    styles: [L('Action movie', 'فيلم أكشن'), L('Colour powder', 'بودرة ألوان')],
+  },
+  {
+    slug: 'fx-inflate', v2: true, name: L('Inflate', 'نفخ'), tagline: L('Your subject puffs up like a balloon and floats away.', 'الشي اللي في صورتك ينتفخ زي البالونة ويطير.'),
+    category: 'effects', input: 'image', kind: 'video', art: 'inflate', ratio: '9:16', tags: ['new'],
+    styles: [L('Balloon', 'بالونة'), L('Squishy toy', 'لعبة طرية')],
+  },
+  {
+    slug: 'fx-anime', v2: true, name: L('Anime Transform', 'تحوّل أنمي'), tagline: L('The real photo turns into a moving anime scene.', 'الصورة الحقيقية تتحوّل لمشهد أنمي متحرك.'),
+    category: 'effects', input: 'image', kind: 'video', art: 'anime', ratio: '9:16', tags: ['new'],
+    styles: [L('Studio anime film', 'فيلم أنمي'), L('Shonen action', 'أكشن شونين')],
+  },
+  {
+    slug: 'season-christmas', v2: true, name: L('Christmas', 'الكريسماس'), tagline: L('Your photo in a warm Christmas scene.', 'صورتك في جو كريسماس دافئ.'),
+    category: 'seasonal', input: 'image', kind: 'image', art: 'tree', ratio: '4:5', tags: ['new'],
+    styles: [L('Cozy living room', 'صالة دافئة'), L('Snowy street', 'شارع ثلجي'), L('Christmas market', 'سوق الكريسماس')],
+  },
+  {
+    slug: 'season-new-year', v2: true, name: L('New Year', 'رأس السنة'), tagline: L('Fireworks and city lights to welcome the new year.', 'ألعاب نارية وأضواء المدينة لاستقبال السنة الجديدة.'),
+    category: 'seasonal', input: 'image', kind: 'image', cover: img(23), ratio: '4:5', tags: ['new'],
+    styles: [L('Fireworks skyline', 'ألعاب نارية'), L('Gold confetti', 'قصاصات ذهبية'), L('Countdown party', 'حفلة العد التنازلي')],
+  },
+  {
+    slug: 'season-eid', v2: true, name: L('Eid', 'العيد'), tagline: L('Your photo with festive Eid lights, lanterns and a crescent sky.', 'صورتك مع أنوار العيد والفوانيس وسماء الهلال.'),
+    category: 'seasonal', input: 'image', kind: 'image', cover: vid(8), ratio: '4:5', tags: ['new'],
+    styles: [L('Mosque at dusk', 'مسجد وقت المغرب'), L('Family gathering', 'لمّة العيلة'), L('Festive lights', 'أنوار العيد')],
+  },
+  {
+    slug: 'season-valentines', v2: true, name: L("Valentine's Day", 'عيد الحب'), tagline: L('Soft roses, candlelight and a romantic glow.', 'ورد وشموع وإضاءة رومانسية.'),
+    category: 'seasonal', input: 'image', kind: 'image', cover: img(26), ratio: '4:5', tags: ['new'],
+    styles: [L('Roses and candles', 'ورد وشموع'), L('Pink dream', 'حلم وردي'), L('Dinner for two', 'عشاء لاتنين')],
+  },
+  {
+    slug: 'season-halloween', v2: true, name: L('Halloween', 'الهالوين'), tagline: L('Pumpkins, moonlight and a friendly spooky mood.', 'قرع وضوء قمر وجو مخيف لطيف.'),
+    category: 'seasonal', input: 'image', kind: 'image', art: 'pumpkin', ratio: '4:5', tags: ['new'],
+    styles: [L('Pumpkin patch', 'حقل القرع'), L('Haunted house', 'بيت مسكون'), L('Costume party', 'حفلة تنكرية')],
+  },
+  {
+    slug: 'season-lunar-new-year', v2: true, name: L('Chinese New Year', 'رأس السنة الصينية'), tagline: L('Red lanterns, gold and a dancing dragon.', 'فوانيس حمراء وذهب وتنين راقص.'),
+    category: 'seasonal', input: 'image', kind: 'image', art: 'dragon', ratio: '4:5', tags: ['new'],
+    styles: [L('Red lanterns', 'فوانيس حمراء'), L('Dragon dance', 'رقصة التنين'), L('Gold and red', 'ذهبي وأحمر')],
+  },
 ];
 
 export const getApp = (slug: string) => miniApps.find((a) => a.slug === slug);
+
+/** the store's list: the global templates only while their switch is on */
+export const visibleApps = (templatesOn: boolean) => miniApps.filter((a) => !a.v2 || templatesOn);
