@@ -143,3 +143,24 @@ export function musicIdea(director?: { mood?: string | null; genre?: string | nu
   const genre = director?.genre ? `, ${director.genre.replace(/[_-]+/g, ' ')} film score` : ', short film score';
   return `Instrumental ${mood}${genre}, soft strings and piano, gentle build, no vocals`;
 }
+
+/**
+ * Why a music or narrator start was refused, as a key under film.sound.errors (sound words only: never the film
+ * page's video advice). Every one of these is refused before any charge.
+ */
+export type SoundErrorKey = 'unavailable' | 'busy' | 'rateLimited' | 'spendCap' | 'credits' | 'session' | 'offline' | 'network' | 'invalid' | 'notOpen' | 'generic';
+export function soundErrorKey(e: { code?: string | null; status?: number } | null, online = true): SoundErrorKey {
+  if (!e) return online ? 'network' : 'offline';
+  if (e.status === 401 || e.code === 'unauthorized') return 'session';
+  switch (e.code) {
+    case 'model_maintenance': case 'provider_unavailable': case 'audio_unavailable': case 'capacity_reached':
+    case 'generation_paused': case 'model_unavailable': return 'unavailable';
+    case 'concurrency_limit': return 'busy';
+    case 'rate_limited': return 'rateLimited';
+    case 'user_spend_cap': return 'spendCap';
+    case 'insufficient_credits': return 'credits';
+    case 'invalid_params': case 'invalid_input': case 'invalid_body': case 'prompt_required': return 'invalid';
+    case 'coming_soon': case 'film_locked': case 'not_found': return 'notOpen';
+    default: return (e.status ?? 0) >= 500 ? 'unavailable' : 'generic';
+  }
+}

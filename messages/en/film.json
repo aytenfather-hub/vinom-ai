@@ -514,10 +514,19 @@
       "ready": "Ready"
     },
     "errors": {
-      "offline": "No internet connection. Check it and try again.",
-      "busy": "Too many generations are running right now. Wait until they finish, then continue.",
-      "price": "We could not get the price from the server. Close the window and open it again.",
-      "priceShort": "no price"
+      "offline": "No internet connection. Check it and try again. No credits were charged.",
+      "busy": "Too many generations are running right now. Wait until they finish, then continue. No credits were charged.",
+      "price": "We could not get the price from the server, so we cannot start. Close the window and open it again. No credits were charged.",
+      "priceShort": "no price",
+      "unavailable": "Sound is not available right now. Try again in a little while. No credits were charged.",
+      "rateLimited": "Too many requests in a short time. Wait a minute and try again. No credits were charged.",
+      "spendCap": "You reached the spending limit for your account here. No credits were charged.",
+      "credits": "Your balance is not enough for this. Top up and continue. No credits were charged.",
+      "session": "Your session ended. Sign in again and continue. No credits were charged.",
+      "network": "We could not reach the server. Try again in a little while. No credits were charged.",
+      "invalid": "Something is wrong with the text. Change it a little and try again. No credits were charged.",
+      "notOpen": "Sound is not open for your account yet. No credits were charged.",
+      "generic": "We could not start it. Try again in a little while. No credits were charged."
     },
     "pricing": "Getting the price…",
     "noCharge": "No credits were charged.",

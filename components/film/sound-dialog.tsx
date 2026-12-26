@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { AlertTriangle, CheckCircle2, Loader2, Mic, Music, Pause, Play, RotateCcw, Sparkles, Trash2, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, Segmented, Slider, Switch } from '@/components/ui/controls';
@@ -11,7 +12,7 @@ import { useServerQuote, useServerQuoteSum } from '@/components/mstudio/api';
 import { vinomVoices } from '@/components/audio/audio-data';
 import {
   DEFAULT_VOICE, levelsOf, LINE_MAX_CHARS, lineFit, lineRequest, musicIdea, musicRequest, musicSeconds, NARRATION_MODELS, priceParams,
-  speechSeconds, type FilmAudio, type GenRequest, type NarrationModel,
+  soundErrorKey, speechSeconds, type FilmAudio, type GenRequest, type NarrationModel,
 } from '@/lib/film-audio';
 import type { FilmDirector } from '@/lib/film-director';
 import type { Generation } from '@/lib/types';
@@ -34,7 +35,7 @@ const statusOf = (id: string | null | undefined, byId: Map<string, GenLite>): { 
  * one is refunded by itself). The price on every button is asked from the server with the very request it sends.
  * Joining the film with the sound is free (the render route).
  */
-export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio, scenes, director, byId, failReason }: {
+export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio, scenes, director, byId }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
@@ -44,7 +45,6 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
   scenes: Scene[];
   director?: FilmDirector | null;
   byId: Map<string, GenLite>;
-  failReason: (e: unknown) => string;
 }) {
   const t = useTranslations('film.sound');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
@@ -85,18 +85,24 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
 
   // ------------------------------------------------------------------ starting a paid generation
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [err, setErr] = React.useState<{ where: string; text: string } | null>(null);
+  // one message per place (the music, each scene): a new failure never wipes another place's message
+  const [errs, setErrs] = React.useState<Record<string, string>>({});
+  React.useEffect(() => { if (open) setErrs({}); }, [open]);
+  const fail = (where: string, text: string) => {
+    setErrs((m) => ({ ...m, [where]: text }));
+    // also on screen wherever the person is looking: a failure is never silent
+    toast.error(text, { id: `film-sound-${where}`, duration: 8000 });
+  };
   const start = async (where: string, req: GenRequest): Promise<string | null | 'stop'> => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) { setErr({ where, text: t('errors.offline') }); return 'stop'; }
+    setErrs((m) => { const { [where]: _, ...rest } = m; return rest; });
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (!online) { fail(where, t(`errors.${soundErrorKey(null, false)}`)); return 'stop'; }
     try {
       const g = await create.mutateAsync({ tool: req.tool, prompt: req.prompt, params: req.params, projectId });
-      setErr(null);
       return g.id;
     } catch (e) {
-      // top-up and upgrade windows open by themselves for these
-      if (e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked')) return 'stop';
-      if (e instanceof ApiClientError && e.code === 'concurrency_limit') { setErr({ where, text: t('errors.busy') }); return 'stop'; }
-      setErr({ where, text: failReason(e) });
+      // the top-up / upgrade window opens by itself for these; the message stays here as well
+      fail(where, t(`errors.${soundErrorKey(e instanceof ApiClientError ? { code: e.code, status: e.status } : null, online)}`));
       return 'stop';
     }
   };
@@ -163,7 +169,8 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
                 <Price q={musicQuote} t={t} />
               </Button>
             </div>
-            {err?.where === 'music' && <ErrorBox text={err.text} t={t} />}
+            {errs.music && <ErrorBox text={errs.music} />}
+            {musicQuote.error && !!musicPrompt.trim() && filmSec > 0 && <ErrorBox text={t('errors.price')} />}
           </section>
 
           {/* ---------------------------------------------------------- narrator */}
@@ -220,7 +227,7 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
                         <PriceN n={priceOf(r)} loading={lineQuotes.loading} t={t} />
                       </Button>
                     )}
-                    {err?.where === `line:${sc.id}` && <ErrorBox text={err.text} t={t} />}
+                    {errs[`line:${sc.id}`] && <ErrorBox text={errs[`line:${sc.id}`]} />}
                   </li>
                 );
               })}
@@ -297,11 +304,11 @@ function StatusRow({ st, what, t, testid, onRemove, onDuration }: {
   );
 }
 
-function ErrorBox({ text, t }: { text: string; t: T }) {
+function ErrorBox({ text }: { text: string }) {
   return (
     <div role="alert" className="flex items-start gap-2 rounded-md border border-danger/40 bg-danger/10 p-3 t-caption" data-testid="film-sound-error">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" />
-      <div className="space-y-1"><p>{text}</p><p className="text-text-muted">{t('noCharge')}</p></div>
+      <p>{text}</p>
     </div>
   );
 }

@@ -163,3 +163,35 @@ describe('film sound: server rules', () => {
     for (const k of ['music_failed', 'lines_unmade', 'subtitles_skipped', 'music_looped']) expect(en.render.notes[k]).toBeTruthy();
   });
 });
+
+describe('film sound: failure messages are about sound, and never silent', () => {
+  it('every refusal a start can return maps to a sound message', async () => {
+    const { soundErrorKey } = await import('@/lib/film-audio');
+    expect(soundErrorKey({ code: 'model_maintenance', status: 503 })).toBe('unavailable');
+    expect(soundErrorKey({ code: 'provider_unavailable', status: 503 })).toBe('unavailable');
+    expect(soundErrorKey({ code: 'audio_unavailable', status: 503 })).toBe('unavailable');
+    expect(soundErrorKey({ code: 'concurrency_limit', status: 429 })).toBe('busy');
+    expect(soundErrorKey({ code: 'insufficient_credits', status: 402 })).toBe('credits');
+    expect(soundErrorKey({ code: 'whatever', status: 401 })).toBe('session');
+    expect(soundErrorKey({ code: 'something_new', status: 502 })).toBe('unavailable');
+    expect(soundErrorKey({ code: 'something_new', status: 400 })).toBe('generic');
+    expect(soundErrorKey(null, false)).toBe('offline');
+    expect(soundErrorKey(null, true)).toBe('network');
+  });
+  it('each sound message says nothing was charged and never points to the video buttons', () => {
+    const ar = JSON.parse(readFileSync('messages/ar/film.json', 'utf8')).sound.errors as Record<string, string>;
+    const en = JSON.parse(readFileSync('messages/en/film.json', 'utf8')).sound.errors as Record<string, string>;
+    for (const k of ['unavailable', 'busy', 'rateLimited', 'spendCap', 'credits', 'session', 'offline', 'network', 'invalid', 'notOpen', 'generic', 'price']) {
+      expect(ar[k]).toContain('ما اتخصم أي رصيد');
+      expect(en[k]).toContain('No credits were charged');
+      expect(ar[k]).not.toMatch(/اللقطات|موديل/);
+      expect(en[k]).not.toMatch(/shots|model/i);
+    }
+  });
+  it('the sound window keeps one message per place and also shows a toast', () => {
+    const src = readFileSync('components/film/sound-dialog.tsx', 'utf8');
+    expect(src).toContain('toast.error(text');
+    expect(src).toContain('errs.music &&');
+    expect(src).not.toContain('failReason');
+  });
+});
