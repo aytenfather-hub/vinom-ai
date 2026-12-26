@@ -9,12 +9,22 @@
 import { ttsChars } from '@/config/pricing';
 
 export const FILM_AUDIO_FLAG = 'film.audio';
+export const FILM_SFX_FLAG = 'film.sfx';
 
 export interface FilmAudioLine { text: string; genId?: string | null }
-export interface FilmAudioLevels { shots: number; music: number; voice: number }
+/** 0–100 each; `sfx` = the sound effects (film.sfx), absent in films saved before them */
+export interface FilmAudioLevels { shots: number; music: number; voice: number; sfx?: number }
+/**
+ * film.sfx: one sound effect for a shot (rain, a door, footsteps). OFF until the customer turns it on, so nothing is
+ * made or paid by surprise. `text` is what the customer reads and edits (their language); `prompt` is the writer's
+ * English description, sent while the text is the writer's own (an edited text clears it: the engine's sfx guard
+ * then writes the English description from the customer's words).
+ */
+export interface FilmSfx { on: boolean; text: string; prompt?: string | null; genId?: string | null }
 export interface FilmAudio {
   /** one instrumental bed for the whole film (audio.music); genId = the latest one made */
-  music?: { prompt: string; genId?: string | null } | null;
+  /** sec = how long it was made (the film's length then): a longer film later shows a warning */
+  music?: { prompt: string; genId?: string | null; sec?: number } | null;
   /** the narrator: a VINOM voice, its quality, and one line per scene (by scene id) */
   voice?: string;
   voiceModel?: NarrationModel;
@@ -23,11 +33,13 @@ export interface FilmAudio {
   levels?: FilmAudioLevels;
   /** the narrator's words drawn on screen by our code (never by a model) */
   subtitles?: boolean;
+  /** film.sfx: a sound effect per shot (by shot id) */
+  sfx?: Record<string, FilmSfx>;
 }
 
 export const NARRATION_MODELS = ['eleven-v3', 'eleven-flash-v2-5'] as const;
 export type NarrationModel = (typeof NARRATION_MODELS)[number];
-export const DEFAULT_LEVELS: FilmAudioLevels = { shots: 70, music: 40, voice: 100 };
+export const DEFAULT_LEVELS: Required<FilmAudioLevels> = { shots: 70, music: 40, voice: 100, sfx: 80 };
 export const DEFAULT_VOICE = { ar: 'vn-tariq', en: 'vn-edward' } as const;
 /** ElevenLabs music is made between 10 s and 3 min */
 export const MUSIC_MIN_SEC = 10;
@@ -39,13 +51,25 @@ export const LINE_LEAD_SEC = 0.4;
 /** the least silence between two lines */
 export const LINE_GAP_SEC = 0.3;
 
-export const levelsOf = (a?: FilmAudio | null): FilmAudioLevels => ({ ...DEFAULT_LEVELS, ...(a?.levels ?? {}) });
+export const levelsOf = (a?: FilmAudio | null): Required<FilmAudioLevels> => ({ ...DEFAULT_LEVELS, ...(a?.levels ?? {}) });
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /** The music is made as long as the whole film (title and end card included), in whole seconds. */
 export const musicSeconds = (filmSec: number) => clamp(Math.ceil(filmSec), MUSIC_MIN_SEC, MUSIC_MAX_SEC);
 
-export interface GenRequest { tool: 'audio.music' | 'audio.tts'; prompt: string; params: Record<string, unknown>; projectId?: string }
+/** the title card and the end card (the server's join uses these same lengths) */
+export const FILM_TITLE_SEC = 3;
+export const FILM_END_SEC = 2.5;
+/**
+ * The whole film as the join will make it: the shots, plus the title card and the end card when they are on (the
+ * choices saved with the film; both on by default). The music is sized to this, so it never has to loop.
+ */
+export function filmLength(shotsSec: number, join?: { title?: boolean; end?: boolean } | null): number {
+  if (shotsSec <= 0) return 0;
+  return shotsSec + (join?.title === false ? 0 : FILM_TITLE_SEC) + (join?.end === false ? 0 : FILM_END_SEC);
+}
+
+export interface GenRequest { tool: 'audio.music' | 'audio.tts' | 'audio.sfx'; prompt: string; params: Record<string, unknown>; projectId?: string }
 
 /** The music request, exactly as sent and as priced. */
 export function musicRequest(prompt: string, filmSec: number, projectId?: string): GenRequest {
@@ -56,6 +80,27 @@ export function musicRequest(prompt: string, filmSec: number, projectId?: string
 export function lineRequest(text: string, voice: string, model: NarrationModel, lang: 'ar' | 'en', projectId?: string): GenRequest {
   const prompt = text.trim();
   return { tool: 'audio.tts', prompt, params: { model, voice, language: lang, chars: Math.max(1, ttsChars(prompt)) }, projectId };
+}
+
+// ------------------------------------------------------------------ sound effects (film.sfx)
+
+/** ElevenLabs makes a sound effect of 1 to 10 s (the engine's limit); one per shot, as long as the shot */
+export const SFX_MAX_SEC = 10;
+export const SFX_TEXT_MAX = 200;
+export const sfxSeconds = (shotSec: number) => clamp(Math.round(shotSec) || 1, 1, SFX_MAX_SEC);
+
+/** One shot's sound effect, exactly as sent and as priced (the price depends on the length only). */
+export function sfxRequest(item: FilmSfx, shotSec: number, projectId?: string): GenRequest | null {
+  const words = (item.prompt?.trim() || item.text.trim()).slice(0, 600);
+  if (!words) return null;
+  return { tool: 'audio.sfx', prompt: words, params: { model: 'eleven-sfx', duration: sfxSeconds(shotSec), variations: 1 }, projectId };
+}
+
+/** A changed text is the customer's own: the writer's English no longer matches, and the made sound neither. */
+export function editSfx(old: FilmSfx | undefined, text: string): FilmSfx {
+  const t = text.slice(0, SFX_TEXT_MAX);
+  if (old && old.text === t) return old;
+  return { on: old?.on ?? true, text: t, prompt: null, genId: null };
 }
 
 /** The params to price: the same object the engine charges for (it recounts chars from the text the same way). */

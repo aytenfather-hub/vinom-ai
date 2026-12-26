@@ -9,13 +9,15 @@
  *   card  → a full-frame PNG drawn by our code (text is never made by a model) held for a few seconds, fading in/out.
  * Nothing here charges credits: the shots were paid as their own generations.
  */
+import { FILM_END_SEC, FILM_TITLE_SEC } from '@/lib/film-audio';
 import { fitFilter, fitMode, FPS, type AdAspect, type EncodeOpts } from './ad-args';
 
 export type FilmAspect = '16:9' | '9:16' | '21:9';
 export const FILM_MAX_SEC = 60;
 export const SCENE_FADE_SEC = 0.4;
-export const TITLE_SEC = 3;
-export const END_SEC = 2.5;
+// the card lengths live with the page's sums (the music is sized to the film with them)
+export const TITLE_SEC = FILM_TITLE_SEC;
+export const END_SEC = FILM_END_SEC;
 export const SEG_MAX_SEC = 15;
 /** a shot this black (share of its length) is a failed generation, not a night scene */
 export const BLACK_SHOT_RATIO = 0.9;
@@ -195,31 +197,63 @@ export interface FilmMix {
   sec: number;
   music?: { file: string } | null;
   lines: { file: string; at: number }[];
+  /** film.sfx: one sound effect per shot, from the shot's start, cut to the shot's length */
+  sfx?: { file: string; at: number; len: number }[];
   /** 0–100 each */
-  levels: { shots: number; music: number; voice: number };
+  levels: { shots: number; music: number; voice: number; sfx?: number };
 }
 const gain = (v: number) => f3(Math.max(0, Math.min(100, v)) / 100);
 const fmt = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
 
+/** loudnorm's first pass, read from its JSON report: what the second pass needs to land on −16 LUFS exactly */
+export interface LoudMeasure { i: number; tp: number; lra: number; thresh: number; offset: number }
+export function parseLoudnormJson(log: string): LoudMeasure | null {
+  const m = /\{[^{}]*"input_i"[^{}]*\}/.exec(log);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]) as Record<string, string>;
+    const out = { i: Number(j.input_i), tp: Number(j.input_tp), lra: Number(j.input_lra), thresh: Number(j.input_thresh), offset: Number(j.target_offset) };
+    return Object.values(out).every(Number.isFinite) ? out : null;
+  } catch { return null; }
+}
+const LOUD = 'I=-16:TP=-1.5:LRA=11';
+
 /**
  * One pass over the sound only (the picture is copied): the shots' sound + the music (looped to the film's length,
- * faded in and out) + the narrator lines at their places. Under the narrator everything else is ducked
- * (sidechaincompress), then the whole film is brought to −16 LUFS (loudnorm), the level of online video.
+ * faded in and out) + the sound effects at their shots + the narrator lines at their places. Under the narrator
+ * everything else (shots, music, effects) is ducked (sidechaincompress), then the whole film is brought to −16 LUFS
+ * (loudnorm), the level of online video.
+ * Loudness in two passes: `measure` runs the same graph to a null output and reports what loudnorm heard; the real pass
+ * is then given those numbers (linear), which lands within ±1 of −16 (one pass alone came out at −18.3 on staging).
  * ffmpeg 4.1 has no amix normalize=0: every input is padded to the film's length, so the 1/n amix scale is fixed
  * and undone by volume=n.
  */
-export function filmMixArgs(m: FilmMix, out: string): string[] {
+export function filmMixArgs(m: FilmMix, out: string, loud?: { measure: true } | { measured: LoudMeasure }): string[] {
   const T = f3(m.sec);
   const inputs: string[] = input(m.film);
   const f: string[] = [`[0:a]${fmt},apad,atrim=0:${T},volume=${gain(m.levels.shots)}[base]`];
+  const bed: string[] = ['[base]'];
   let n = 1;
   if (m.music) {
     inputs.push('-stream_loop', '-1', ...input(m.music.file));
     f.push(`[${n}:a]${fmt},atrim=0:${T},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.5,afade=t=out:st=${f3(Math.max(0, m.sec - 2.5))}:d=2.5,apad,atrim=0:${T},volume=${gain(m.levels.music)}[mus]`);
-    f.push(`[base][mus]amix=inputs=2:duration=first:dropout_transition=0,volume=2[bed]`);
+    bed.push('[mus]');
     n++;
-  } else f.push('[base]anull[bed]');
-  const loud = `loudnorm=I=-16:TP=-1.5:LRA=11,${fmt}`;
+  }
+  for (const s of m.sfx ?? []) {
+    inputs.push(...input(s.file));
+    const ms = Math.max(0, Math.round(s.at * 1000));
+    const len = Math.max(0.3, s.len);
+    // the effect stays inside its shot: cut to the shot's length with a short fade, then placed at the shot's start
+    f.push(`[${n}:a]${fmt},atrim=0:${f3(len)},asetpts=PTS-STARTPTS,afade=t=out:st=${f3(Math.max(0, len - 0.3))}:d=0.3,adelay=${ms}|${ms},apad,atrim=0:${T},volume=${gain(m.levels.sfx ?? 80)}[x${n}]`);
+    bed.push(`[x${n}]`);
+    n++;
+  }
+  f.push(bed.length > 1 ? `${bed.join('')}amix=inputs=${bed.length}:duration=first:dropout_transition=0,volume=${bed.length}[bed]` : '[base]anull[bed]');
+  const loudF = loud && 'measure' in loud ? `loudnorm=${LOUD}:print_format=json`
+    : loud && 'measured' in loud ? `loudnorm=${LOUD}:measured_I=${loud.measured.i}:measured_TP=${loud.measured.tp}:measured_LRA=${loud.measured.lra}:measured_thresh=${loud.measured.thresh}:offset=${loud.measured.offset}:linear=true`
+    : `loudnorm=${LOUD}`;
+  const tail = `${loudF},${fmt}`;
   if (m.lines.length) {
     const tags: string[] = [];
     for (const l of m.lines) {
@@ -232,8 +266,13 @@ export function filmMixArgs(m: FilmMix, out: string): string[] {
     f.push(tags.length > 1 ? `${tags.join('')}amix=inputs=${tags.length}:duration=first:dropout_transition=0,volume=${tags.length}[voice]` : `${tags[0]}anull[voice]`);
     f.push('[voice]asplit=2[vkey][vout]');
     f.push('[bed][vkey]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350[duck]');
-    f.push(`[duck][vout]amix=inputs=2:duration=first:dropout_transition=0,volume=2,${loud}[a]`);
-  } else f.push(`[bed]${loud}[a]`);
+    f.push(`[duck][vout]amix=inputs=2:duration=first:dropout_transition=0,volume=2,${tail}[a]`);
+  } else f.push(`[bed]${tail}[a]`);
+  if (loud && 'measure' in loud) {
+    // loudnorm writes its report at the info level; nothing is written to disk
+    return ['-y', '-hide_banner', '-nostats', '-loglevel', 'info', '-filter_complex_threads', '1', ...inputs,
+      '-filter_complex', f.join(';'), '-map', '[a]', '-t', T, '-f', 'null', '-'];
+  }
   return [
     '-y', '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '1', ...inputs,
     '-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]',

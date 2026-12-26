@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { LINE_MAX_CHARS, NARRATION_MODELS } from '@/lib/film-audio';
+import { LINE_MAX_CHARS, SFX_TEXT_MAX, NARRATION_MODELS } from '@/lib/film-audio';
 import { getDb, newId, nowIso } from './db';
 import { owned } from './http';
 import { isRealData } from '@/lib/env';
@@ -107,13 +107,17 @@ export const filmPatchSchema = z.object({
   }).optional(),
   /** film.audio: the film's sound (music, narrator lines by scene, levels, on-screen words) */
   audio: z.object({
-    music: z.object({ prompt: z.string().max(600), genId: z.string().max(64).nullable().optional() }).nullable().optional(),
+    music: z.object({ prompt: z.string().max(600), genId: z.string().max(64).nullable().optional(), sec: z.number().min(0).max(600).optional() }).nullable().optional(),
     voice: z.string().max(40).optional(),
     voiceModel: z.enum(NARRATION_MODELS).optional(),
     lines: z.record(z.string().max(64), z.object({ text: z.string().max(LINE_MAX_CHARS), genId: z.string().max(64).nullable().optional() })).optional()
       .refine((l) => !l || Object.keys(l).length <= 20, 'Too many lines'),
-    levels: z.object({ shots: z.number().int().min(0).max(100), music: z.number().int().min(0).max(100), voice: z.number().int().min(0).max(100) }).optional(),
+    levels: z.object({ shots: z.number().int().min(0).max(100), music: z.number().int().min(0).max(100), voice: z.number().int().min(0).max(100), sfx: z.number().int().min(0).max(100).optional() }).optional(),
     subtitles: z.boolean().optional(),
+    /** film.sfx: a sound effect per shot (by shot id), off until the customer turns it on */
+    sfx: z.record(z.string().max(64), z.object({
+      on: z.boolean(), text: z.string().max(SFX_TEXT_MAX), prompt: z.string().max(600).nullable().optional(), genId: z.string().max(64).nullable().optional(),
+    })).optional().refine((l) => !l || Object.keys(l).length <= 60, 'Too many sound effects'),
   }).nullable().optional(),
 });
 export const filmCreateSchema = z.object({

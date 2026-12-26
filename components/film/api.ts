@@ -87,10 +87,10 @@ export function useFilmCharacters() {
 export interface FilmRender {
   id: string; status: 'queued' | 'composing' | 'done' | 'failed'; stage: string | null; progress: number;
   error: string | null; detail: string | null; durationSec: number | null; width: number | null; height: number | null;
-  assetId: string | null; url: string | null; createdAt: string; finishedAt: string | null; checks: { notes?: string[]; music?: boolean; lines?: number; subtitles?: boolean; loudness?: number | null } | null;
+  assetId: string | null; url: string | null; createdAt: string; finishedAt: string | null; checks: { notes?: string[]; music?: boolean; lines?: number; subtitles?: boolean; loudness?: number | null; sfx?: number } | null;
 }
 /** film.audio: what of the film's sound goes in (null when the switch is off for this account or there is no sound) */
-export interface FilmRenderAudio { music: 'none' | 'pending' | 'ready' | 'failed' | 'missing'; lines: number; unmade: string[]; pending: string[]; subtitles: boolean }
+export interface FilmRenderAudio { music: 'none' | 'pending' | 'ready' | 'failed' | 'missing'; lines: number; unmade: string[]; pending: string[]; subtitles: boolean; sfx?: number; sfxUnmade?: string[] }
 export interface FilmRenderState { render: FilmRender | null; ready: { missing: string[]; seconds: number; shots: number; limit: number; audio?: FilmRenderAudio | null } }
 export interface FilmRenderOptions { title: boolean; titleText?: string; end: boolean; endText?: string; fades: boolean; locale: 'ar' | 'en' }
 

@@ -443,6 +443,45 @@ export async function describeSoundEffect(userId: string | null, idea: string, r
   });
 }
 
+// ---------------------------------------------------------------- film.sfx: a sound for every shot of a film
+const FILM_SFX_SYSTEM = `You are the sound designer of a short film. For each shot you get its picture (English), its scene and its length.
+Suggest ONE sound effect that would really be heard in that shot: an ambience or an action (rain on a window, wind in dry grass,
+footsteps on gravel, a wooden door creaking, birds at dawn, a distant crowd murmur). Never music, never speech.
+${SFX_RULES}
+For every shot return, with the same id and in the same order:
+- label: the sound in {LANG}, at most 6 plain everyday words, what the customer reads and may edit;
+- sound: the English description for the sound-effects model, at most 30 words, a sound that fits the shot's length.`;
+const FilmSfxOut = z.object({ shots: z.array(z.object({ id: z.string(), label: z.string(), sound: z.string() })) });
+export type FilmSfxSuggestion = { id: string; label: string; sound: string };
+
+/** film.sfx «اقترح أصوات»: one call for the whole film (free for the customer, logged in ai_usage as film_script). */
+export async function suggestFilmSfx(userId: string, shots: { id: string; scene: string; picture: string; sec: number }[], locale: 'ar' | 'en'): Promise<FilmSfxSuggestion[]> {
+  const list = shots.slice(0, 60);
+  try {
+    return await metered('film_script', userId, null, async () => {
+      const res = await claude().messages.parse({
+        model: CLAUDE_MODEL,
+        max_tokens: Math.min(6000, 300 + list.length * 90),
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low', format: zodOutputFormat(FilmSfxOut) },
+        system: FILM_SFX_SYSTEM.replace('{LANG}', locale === 'ar' ? 'simple Arabic that any Arab reads easily (no English words)' : 'English'),
+        messages: [{ role: 'user', content: list.map((x) => `<shot id="${x.id}" seconds="${Math.round(x.sec)}">\nScene: ${x.scene.slice(0, 160)}\nPicture: ${x.picture.slice(0, 600)}\n</shot>`).join('\n') }],
+      });
+      if (res.stop_reason === 'refusal') throw new EnhanceError('refused');
+      const out = (res.parsed_output?.shots ?? [])
+        .filter((x) => list.some((s) => s.id === x.id) && x.label.trim() && x.sound.trim())
+        .map((x) => ({ id: x.id, label: x.label.trim().slice(0, 80), sound: scrubSfx(x.sound.trim()).slice(0, 400) }));
+      if (!out.length) throw new EnhanceError('unavailable');
+      return { value: out, usage: res.usage };
+    });
+  } catch (e) {
+    if (e instanceof EnhanceError) throw e;
+    if (e instanceof CapError) throw new EnhanceError('spend_cap');
+    console.warn('[film-sfx] failed:', e instanceof Error ? e.message.slice(0, 160) : e);
+    throw new EnhanceError('unavailable');
+  }
+}
+
 const SFX_ENHANCE_SYSTEM = `You improve the description in the SOUND EFFECTS tab of an AI audio studio. The user's idea may be in Arabic (any dialect) or English.
 ${SFX_RULES}
 The sound will be {SEC} seconds long: describe a sound that fits that length (short and punchy for 1-3 s, a scene or texture for longer), without writing the number.

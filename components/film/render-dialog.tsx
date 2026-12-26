@@ -76,7 +76,7 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
   const nameDiffers = title && !!onRename && !!newName && newName !== filmName.trim();
   const note = (n: string) => {
     const [k, d] = n.split(':');
-    const keys = ['title_skipped', 'end_skipped', 'music_failed', 'lines_unmade', 'subtitles_skipped', 'music_looped'];
+    const keys = ['title_skipped', 'end_skipped', 'music_failed', 'lines_unmade', 'subtitles_skipped', 'music_looped', 'sfx_unmade', 'loudness_one_pass'];
     return keys.includes(k) ? t(`notes.${k}`, { detail: list(d) }) : null;
   };
 
@@ -92,7 +92,7 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
       else setStartErr({ code: 'offline' });
     }
   };
-  const msg = (code: Known, detail?: string | null) => t(`errors.${code}`, { detail: code === 'shots_not_ready' || code === 'audio_not_ready' ? list((detail ?? '').replace('music', t('sound.music'))) : detail ?? '', limit: ready?.limit ?? 60 });
+  const msg = (code: Known, detail?: string | null) => t(`errors.${code}`, { detail: code === 'shots_not_ready' || code === 'audio_not_ready' ? list((detail ?? '').replace('music', t('sound.music')).replace(/sfx (\d+\.\d+)/g, (_, n: string) => t('sound.sfxShot', { n }))) : detail ?? '', limit: ready?.limit ?? 60 });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -138,7 +138,7 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
               </p>
               {r.checks?.music || r.checks?.lines ? (
                 <p className="inline-flex items-center gap-2 t-caption text-text-muted" data-testid="film-render-sound-done">
-                  <AudioLines className="size-4" />{t('sound.done', { music: r.checks.music ? 1 : 0, n: r.checks.lines ?? 0 })}
+                  <AudioLines className="size-4" />{t('sound.done', { music: r.checks.music ? 1 : 0, n: r.checks.lines ?? 0 })}{r.checks.sfx ? ` · ${t('sound.sfx', { n: r.checks.sfx })}` : ''}
                 </p>
               ) : null}
               {(r.checks?.notes ?? []).map((n) => { const x = note(n); return x ? <p key={n} className="t-caption text-warning">{x}</p> : null; })}
@@ -166,6 +166,8 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
                   {snd?.pending.length ? <p className="w-full text-warning">{msg('audio_not_ready', snd.pending.join(','))}</p> : null}
                   {snd?.music === 'failed' && <p className="w-full text-warning">{t('notes.music_failed')}</p>}
                   {snd?.unmade.length ? <p className="w-full text-warning">{t('notes.lines_unmade', { detail: list(snd.unmade.join(',')) })}</p> : null}
+                  {snd?.sfx ? <p className="w-full text-text-muted" data-testid="film-render-sfx">{t('sound.sfx', { n: snd.sfx })}</p> : null}
+                  {snd?.sfxUnmade?.length ? <p className="w-full text-warning">{t('notes.sfx_unmade', { detail: list(snd.sfxUnmade.join(',')) })}</p> : null}
                 </div>
               )}
               {ready && ready.missing.length > 0 && <p className="t-caption text-warning" data-testid="film-render-missing">{msg('shots_not_ready', ready.missing.join(','))}</p>}

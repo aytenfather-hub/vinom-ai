@@ -418,7 +418,9 @@
       "music_failed": "The music did not succeed (and was not charged), so the film has no music. Make it again from «Sound» if you want it.",
       "lines_unmade": "Scenes with narrator text whose voice was not made yet: {detail}. The film comes out without it.",
       "subtitles_skipped": "We could not write the narrator's words on screen, so the film has the voice only.",
-      "music_looped": "The music is shorter than the film, so we looped it smoothly to the end."
+      "music_looped": "The music is shorter than the film, so we looped it smoothly to the end.",
+      "sfx_unmade": "Shots with a sound effect turned on but not made yet: {detail}. The film goes out without it.",
+      "loudness_one_pass": "We set the loudness in one pass only, so it may be a little quieter than on the platforms."
     },
     "errors": {
       "shots_not_ready": "These shots are not ready yet: {detail}. Generate or delete them, then join.",
@@ -454,7 +456,9 @@
       "none": "No music and no narrator. The film keeps the shots' own sound.",
       "summary": "{music, select, 1 {Music} other {No music}} · {n, plural, =0 {no narrator} one {narrator in 1 scene} other {narrator in # scenes}}",
       "edit": "Edit sound",
-      "done": "{music, select, 1 {With music} other {No music}} · {n, plural, =0 {no narrator} one {narrator in 1 scene} other {narrator in # scenes}} · balanced to platform loudness"
+      "done": "{music, select, 1 {With music} other {No music}} · {n, plural, =0 {no narrator} one {narrator in 1 scene} other {narrator in # scenes}} · balanced to platform loudness",
+      "sfx": "{n, plural, one {a sound effect in one shot} other {sound effects in # shots}}",
+      "sfxShot": "the sound for shot {n}"
     }
   },
   "sound": {
@@ -469,7 +473,9 @@
       "what": "the music",
       "make": "Make the music",
       "again": "Make other music",
-      "remove": "Remove from the film"
+      "remove": "Remove from the film",
+      "bodyCards": "Music without singing, as long as the whole film with the title and the end card ({s} s). It drops by itself while the narrator speaks.",
+      "short": "The current music is {have} s and the film is now {need} s, so it starts over at the end. Make new music for the full length if you like."
     },
     "voice": {
       "title": "Narrator",
@@ -502,7 +508,8 @@
       "shots": "Shots' sound",
       "music": "Music",
       "voice": "Narrator",
-      "hint": "After mixing, the whole film is set to platform loudness (−16 LUFS), so nothing is suddenly loud."
+      "hint": "After mixing, the whole film is set to platform loudness (−16 LUFS), so nothing is suddenly loud.",
+      "sfx": "Sound effects"
     },
     "subs": {
       "title": "Narrator's words on screen",
@@ -535,6 +542,31 @@
     "lang": {
       "ar": "Arabic",
       "en": "English"
+    },
+    "sfx": {
+      "title": "Sound effects",
+      "body": "A sound for each shot you pick: rain, a door, footsteps, a busy street. Every shot is off until you turn it on, and you see the price before you pay. An effect drops under the narrator, like the music.",
+      "suggest": "Suggest sounds for the shots",
+      "suggestHint": "Free. The writer suggests a sound for each shot; they all stay off until you pick them.",
+      "suggestAgain": "Suggest for the empty shots",
+      "suggested": "We suggested {n} sounds. Turn on the shots you want.",
+      "suggestError": "We couldn't get suggestions right now. Try again shortly, or write the sound yourself. No credits were charged.",
+      "suggestLimit": "Too many suggestions in a short time. Try again shortly, or write the sound yourself.",
+      "noShots": "Describe the shots first, so the writer knows what to suggest.",
+      "shot": "Shot {n}",
+      "shotSec": "{s} s",
+      "on": "Sound for shot {n}",
+      "text": "Sound for shot {n}",
+      "textPh": "e.g. Rain on a window",
+      "what": "the sound effect",
+      "make": "Make",
+      "again": "Make again",
+      "notMade": "On but not made yet. It goes into the film once it is made.",
+      "edited": "You changed the description, so we write a new English one for the provider ourselves.",
+      "total": "Selected: {n, plural, one {1 shot} other {# shots}} · total {total} ✦",
+      "totalNone": "No shots selected yet.",
+      "makeAll": "Make selected ({n})",
+      "empty": "No shots yet."
     }
   }
 }
