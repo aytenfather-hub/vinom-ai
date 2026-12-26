@@ -108,7 +108,9 @@ describe('aiStoryboard (switch film.ai_script)', () => {
     expect(calls).toHaveLength(0);
   });
   it('wired: a new film from an idea asks the screenwriter first; the button says it is writing', () => {
-    expect(readFileSync('lib/server/film-real.ts', 'utf8')).toContain('await aiStoryboard(user, b.storyboard, locale) : null) ?? initialFilm(b, locale)');
+    const real = readFileSync('lib/server/film-real.ts', 'utf8');
+    expect(real).toContain('await aiStoryboard(user, b.storyboard, locale) : null');
+    expect(real).toContain('else data = initialFilm(b, locale)');
     expect(readFileSync('components/film/film-list.tsx', 'utf8')).toContain("'story.writing'");
     expect(readFileSync('app/api/catalog/route.ts', 'utf8')).toContain("'film.ai_script'");
   });

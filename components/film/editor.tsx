@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Reorder, useDragControls } from 'motion/react';
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, Clapperboard, Copy, GripVertical, ImagePlus, Link2, Loader2, MoreHorizontal, Music, Pencil, Plus, Scissors, Settings2, Sparkles, Trash2, UserRound, Wand2, X,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -89,6 +90,10 @@ function Editor({ project }: { project: FilmProject }) {
   const [playing, setPlaying] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [queue, setQueue] = React.useState<string[]>([]);
+  // a draft pass runs these queued shots at 480p without touching the film's own resolution (the final keeps it)
+  const [runRes, setRunRes] = React.useState<Record<string, FilmData['settings']['resolution']>>({});
+  // the last failure to start a shot: stays on screen (not only a toast) until closed or a shot starts
+  const [genError, setGenError] = React.useState<string | null>(null);
   const [tick, setTick] = React.useState(0);
   const submitting = React.useRef(false);
   const allowed = me ? Boolean(planFeature(me.plan, 'filmStudio')) : true;
@@ -204,20 +209,42 @@ function Editor({ project }: { project: FilmProject }) {
     takeFrame(sid, { genId: pg.id, url });
   };
 
+  /** Why a shot could not start, in plain words (the server's own message only when there is no better one). */
+  const failReason = (e: unknown): string => {
+    if (!(e instanceof ApiClientError)) return typeof navigator !== 'undefined' && !navigator.onLine ? t('errors.offline') : t('errors.network');
+    switch (e.code) {
+      case 'model_maintenance': return t('errors.maintenance');
+      case 'provider_unavailable': return t('errors.providerDown');
+      case 'generation_paused': return t('errors.paused');
+      case 'capacity_reached': return t('errors.capacity');
+      case 'user_spend_cap': return t('errors.userCap');
+      case 'film_locked': return t('errors.locked');
+      case 'coming_soon': return t('errors.soon');
+      case 'rate_limited': return t('errors.rateLimited');
+      case 'unauthorized': return t('errors.session');
+      default: return e.status === 401 ? t('errors.session') : e.message || t('errors.generic');
+    }
+  };
+
   /** Submit one shot. Returns 'ok' | 'retry' (parallel limit) | 'stop'. */
   const generateShot = async (shotId: string, quiet = false): Promise<'ok' | 'retry' | 'stop'> => {
     const s = allShots(data as FilmData).find((x) => x.id === shotId);
     if (!s || !s.prompt.trim()) return 'stop';
     if (!allowed) { openModal('upgrade', { reason: 'filmStudio' }); return 'stop'; }
     try {
-      const g = await create.mutateAsync({ tool: 'film.shot', prompt: shotPrompt(s), params: { ...shotParams(s, data.settings), aspectRatio: data.settings.aspectRatio }, inputs: s.keyframe ? [{ kind: 'image', url: s.keyframeAsset ? `asset:${s.keyframeAsset}` : s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id });
+      const runSettings = runRes[s.id] ? { ...data.settings, resolution: runRes[s.id] } : data.settings;
+      const g = await create.mutateAsync({ tool: 'film.shot', prompt: shotPrompt(s), params: { ...shotParams(s, runSettings), aspectRatio: data.settings.aspectRatio }, inputs: s.keyframe ? [{ kind: 'image', url: s.keyframeAsset ? `asset:${s.keyframeAsset}` : s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id });
       updateShot(s.id, { genId: g.id });
-      if (!quiet) toast.success(t('toast.shotStarted'));
+      setGenError(null);
+      if (!quiet) toast.success(t('toast.shotStarted'), { id: 'film-gen' });
       return 'ok';
     } catch (e) {
       if (e instanceof ApiClientError && e.code === 'concurrency_limit') { if (!quiet) toast.warning(t('toast.concurrency')); return 'retry'; }
-      if (e instanceof ApiClientError && e.code === 'film_locked') { toast.info(t('errors.locked')); return 'stop'; }
-      if (!(e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked'))) toast.error(e instanceof ApiClientError ? e.message : t('errors.generic'));
+      // the top-up / upgrade window opens by itself for these two
+      if (e instanceof ApiClientError && (e.code === 'insufficient_credits' || e.code === 'resolution_locked')) return 'stop';
+      const text = t('errors.shotFailed', { label: tclipLabel(s.id), reason: failReason(e) });
+      setGenError(text);
+      toast.error(text, { id: 'film-gen', duration: 10_000 });
       return 'stop';
     }
   };
@@ -240,7 +267,7 @@ function Editor({ project }: { project: FilmProject }) {
     generateShot(next, true).then((r) => {
       submitting.current = false;
       if (r === 'retry') { setTimeout(() => setTick((x) => x + 1), 2000); return; }
-      if (r === 'stop') { setQueue([]); return; }
+      if (r === 'stop') { setQueue([]); setRunRes({}); return; }
       setQueue((qq) => qq.filter((x) => x !== next));
     });
   }, [queue, gens.data, tick, me?.plan.concurrency, chainUi, data.scenes]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -255,14 +282,22 @@ function Editor({ project }: { project: FilmProject }) {
     return [s.id, isActive(g) ? 'busy' : g?.status === 'succeeded' ? { model: g.params?.model as string | undefined, resolution: g.params?.resolution as string | undefined } : null];
   })), [shots, byId]);
   const sum = useServerQuoteSum('film.shot', pending.map((s) => shotParams(s, data.settings)));
-  const startPlan = (st: { model: string; resolution: FilmData['settings']['resolution'] }) => {
+  const startPlan = (st: { model: string; resolution: FilmData['settings']['resolution'] }, kind: 'draft' | 'final' = 'final') => {
     const next = { ...data.settings, ...st };
     const list = pendingFor(next);
     setCostOpen(false);
     if (!list.length) return toast.info(t('toast.nothingToGenerate'));
-    setData((d) => ({ ...d, settings: next }));
+    setGenError(null);
+    if (kind === 'draft') {
+      // the model is the person's pick; the 480p is for this pass only, so the final keeps the film's resolution
+      setData((d) => ({ ...d, settings: { ...d.settings, model: st.model } }));
+      setRunRes((r) => ({ ...r, ...Object.fromEntries(list.map((s) => [s.id, st.resolution])) }));
+    } else {
+      setData((d) => ({ ...d, settings: next }));
+      setRunRes((r) => { const o = { ...r }; for (const s of list) delete o[s.id]; return o; });
+    }
     setQueue((qq) => [...qq, ...list.map((s) => s.id)]);
-    toast.success(t('toast.allQueued', { n: list.length }));
+    toast.success(t('toast.allQueued', { n: list.length }), { id: 'film-gen' });
   };
   const generateAll = () => {
     if (!allowed) return openModal('upgrade', { reason: 'filmStudio' });
@@ -383,10 +418,16 @@ function Editor({ project }: { project: FilmProject }) {
           <Button variant="secondary" size="sm" onClick={() => openModal('upgrade', { reason: 'filmStudio' })}>{t('editor.upgrade')}</Button>
         </div>
       )}
+      {genError && (
+        <div className="flex items-start justify-between gap-2 border-b border-danger/40 bg-danger/10 px-4 py-2 t-caption" role="alert" data-testid="gen-error">
+          <span className="inline-flex items-start gap-2"><AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-danger" />{genError}</span>
+          <button type="button" className="min-h-[32px] shrink-0 text-text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => setGenError(null)}>{t('editor.dismiss')}</button>
+        </div>
+      )}
       {queue.length > 0 && (
         <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-1 px-4 py-2 t-caption" aria-live="polite" data-testid="queue-banner">
           <span className="inline-flex items-center gap-2"><Loader2 className="size-3.5 animate-spin" />{t('editor.queued', { n: queue.length })}</span>
-          <button type="button" className="text-text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => setQueue([])}>{t('editor.stopQueue')}</button>
+          <button type="button" className="text-text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => { setQueue([]); setRunRes({}); }}>{t('editor.stopQueue')}</button>
         </div>
       )}
 
@@ -455,7 +496,7 @@ function Editor({ project }: { project: FilmProject }) {
       </div>
 
       {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} made={madeMap} settings={data.settings} balance={me?.wallet.balance ?? null}
-        onStart={(st) => startPlan(st)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
+        onStart={(st, _c, kind) => startPlan(st, kind)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
         confirmLabel={t('storyboard.deleteScene')} cancelLabel={t('editor.cancel')} danger onConfirm={() => { mutateScenes((sc) => sc.filter((x) => x.id !== delScene)); setDelScene(null); }} />
@@ -554,9 +595,11 @@ function ShotInspector({ shot, label, settings, gen, keyframeGen, chars, allowed
   const kfQuote = useServerQuote('image.create', kfParams);
   const kfActive = isActive(keyframeGen);
 
+  const catalogNow = useCatalog();
   let state: GenerateState = 'ready';
   if (!me) state = 'signin';
   else if (preview.error?.code === 'resolution_locked') state = 'locked';
+  else if (modelMaintenance(catalogNow.data, settings.model)) state = 'maintenance';
   else if (!quote) state = 'invalid';
   else if (me.wallet.balance < quote.total) state = 'insufficient';
   else if (create.isPending) state = 'submitting';

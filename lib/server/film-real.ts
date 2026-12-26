@@ -45,9 +45,12 @@ export async function createFilmReal(user: User, b: z.infer<typeof filmCreateSch
   // three minutes is the screenwriter v2's (film.script_v2: admins always, customers once it is on)
   if (b.storyboard?.length === 180 && !(await liveOrAdmin('film.script_v2', user))) return { ok: false as const, status: 400, code: 'length_locked' };
   const n = (count ?? 0) + 1;
-  const name = b.name || (b.storyboard ? ideaName(b.storyboard.idea) : '') || (locale === 'ar' ? `فيلم ${n}` : `Untitled film ${n}`);
   // film.ai_script: the screenwriter's shots (each a different place, action, moment); else the free template
-  const data = (b.storyboard ? await aiStoryboard(user, b.storyboard, locale) : null) ?? initialFilm(b, locale);
+  const ai = b.storyboard ? await aiStoryboard(user, b.storyboard, locale) : null;
+  // the title: the person's own name, else the writer's short title, else a short complete phrase from the idea (never cut mid-sentence)
+  const name = b.name || ai?.title || (b.storyboard ? ideaName(b.storyboard.idea) : '') || (locale === 'ar' ? `فيلم ${n}` : `Untitled film ${n}`);
+  let data: FilmData;
+  if (ai) { const { title: _t, ...rest } = ai; void _t; data = rest; } else data = initialFilm(b, locale);
   // the sample film's keyframes are demo pictures: a real film starts without them
   for (const sc of data.scenes) for (const s of sc.shots) if (!b.storyboard) s.keyframe = null;
   const { data: row, error } = await sb.from('projects').insert({ user_id: user.id, name, description: '', kind: 'film', data: data as unknown as Json }).select('id, user_id, name, data, created_at, updated_at').single();

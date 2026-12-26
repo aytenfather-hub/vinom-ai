@@ -18,6 +18,7 @@ import { blockedMessage, featureOn, moderatePrompt, reviewImage, translatePrompt
 import { needsTranslation, providerText, REVIEW_REFUND_MESSAGE, reviewOutcome } from '@/lib/catalog/prompt-language';
 import { integrations } from '@/lib/env';
 import { filmCastPrompt, filmShotAsVideo, FILM_LIVE_FLAG } from '@/lib/film-shot';
+import { checkUserCap } from './user-cap';
 import { sfxProviderPrompt } from './sfx-guard';
 import { routesFor, submitWithFallback, cooldown } from './router';
 import { MAINTENANCE_MESSAGE, MAINTENANCE_REFUND_MESSAGE, noRouteReason } from './provider-health';
@@ -471,6 +472,10 @@ export async function startGeneration(
     if ((await noRouteReason(model).catch(() => 'busy')) === 'maintenance' && (await balanceGuardOn())) return failRes(503, 'model_maintenance', MAINTENANCE_MESSAGE);
     return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
   }
+
+  // a spending cap set for this account on this site (e.g. the QA account on staging): refuse before any charge
+  const capCheck = await checkUserCap(user.id, q.total);
+  if (!capCheck.ok) return failRes(402, 'user_spend_cap', `This account may spend ${capCheck.cap} credits here and has used ${capCheck.spent}. No credits were used.`);
 
   const { data: started, error: startErr } = await sb.rpc('start_generation', {
     p_user: user.id,

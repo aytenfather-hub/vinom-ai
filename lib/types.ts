@@ -444,4 +444,6 @@ export interface Me {
   impersonatedBy?: ID;
   /** Active coupon flagged `banner` in /admin/plans → "% OFF" badge on the header Upgrade button */
   promo?: { code: string; percentOff: number } | null;
+  /** switches that are off for everyone but on for this account (a test account on staging) */
+  flags?: string[];
 }

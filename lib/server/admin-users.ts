@@ -196,6 +196,7 @@ export async function flagOn(key: string, user?: { id: string; role?: string } |
   if (!f) return false;
   if (f.enabled) return true;
   if (!user) return false;
+  if (f.users?.has(user.id)) return true;
   if (f.pct > 0) {
     let h = 0;
     for (const c of `${key}:${user.id}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;

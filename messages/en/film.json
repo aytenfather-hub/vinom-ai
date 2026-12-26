@@ -47,7 +47,8 @@
     "upgrade": "Upgrade",
     "queued": "{n, plural, one {# shot waiting to start} other {# shots waiting to start}} — they start as slots free up.",
     "stopQueue": "Stop",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "dismiss": "Dismiss"
   },
   "settings": {
     "title": "Film settings",
@@ -158,7 +159,18 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "notFound": "This film doesn't exist or you don't have access.",
-    "locked": "Generating shots in Film Studio is open to admins only for now, while we finish testing it. No credits were taken."
+    "locked": "Generating shots in Film Studio is open to admins only for now, while we finish testing it. No credits were taken.",
+    "shotFailed": "Shot {label} didn't start: {reason}",
+    "maintenance": "This model is under maintenance right now. No credits were used. Pick another model from “Generate all shots”.",
+    "providerDown": "The model's provider didn't respond. No credits were used. Try again in a few minutes or pick another model.",
+    "paused": "Generation is paused for maintenance. No credits were used.",
+    "capacity": "We've reached today's generation capacity. No credits were used. Please try again tomorrow.",
+    "userCap": "This account has reached its test spending limit. No credits were used.",
+    "soon": "This feature isn't open yet. No credits were used.",
+    "rateLimited": "Too many requests in a short time. Wait a minute and try again.",
+    "session": "Your session has ended. Sign in again and retry.",
+    "offline": "You're offline. No credits were used. Check your connection and try again.",
+    "network": "We couldn't reach the server. No credits were used. Please try again shortly."
   },
   "story": {
     "mode": "How to start",
@@ -319,7 +331,9 @@
     "refund": "If a shot fails, its credits come back automatically.",
     "startDraft": "Generate draft",
     "startFinal": "Generate final",
-    "skipped": "Shots to make: {n}. Already done or running: {done}, not charged in the draft."
+    "skipped": "Shots to make: {n}. Already done or running: {done}, not charged in the draft.",
+    "allDown": "Every video model is under maintenance right now, so nothing can be generated. No credits will be used. Please try again later.",
+    "currentDown": "The film's model ({model}) is under maintenance right now, so {other} is picked instead."
   },
   "chain": {
     "title": "Continue from the last frame of the previous shot",
