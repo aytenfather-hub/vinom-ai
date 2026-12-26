@@ -2,6 +2,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import type { FilmJoinChoice } from './types';
 import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Clock, Download, Loader2, PenLine, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,22 +24,35 @@ const known = (c: string | null | undefined): Known => ((KNOWN as readonly strin
  * film.edit — «اجمع الفيلم»: the server joins every finished shot into one MP4 with a title and an end card written by
  * our code, checks it, and keeps it in the library. Free: no credits, so a failure never costs anything.
  */
-export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, onSound }: {
+export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, onSound, join, onJoin }: {
   open: boolean; onOpenChange: (v: boolean) => void; project: FilmProject;
   /** the film's name as the page shows it now, and a way to change it (so the title and the name stay one) */
   name?: string; onRename?: (n: string) => void;
   /** film.audio: open the sound window */
   onSound?: () => void;
+  /** the choices saved with the film, and a way to save a change (so they are the same next time, on any device) */
+  join?: FilmJoinChoice; onJoin?: (j: FilmJoinChoice) => void;
 }) {
   const filmName = name ?? project.name;
   const t = useTranslations('film.render');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const { state, start } = useFilmRender(project.id, open);
-  const [title, setTitle] = React.useState(true);
+  const endDefault = locale === 'ar' ? 'النهاية' : 'The End';
+  const [title, setTitle] = React.useState(join?.title ?? true);
   const [titleText, setTitleText] = React.useState(filmName);
-  const [end, setEnd] = React.useState(true);
-  const [endText, setEndText] = React.useState(locale === 'ar' ? 'النهاية' : 'The End');
-  const [fades, setFades] = React.useState(true);
+  const [end, setEnd] = React.useState(join?.end ?? true);
+  const [endText, setEndText] = React.useState(join?.endText || endDefault);
+  const [fades, setFades] = React.useState(join?.fades ?? true);
+  // on open: the film's saved choices (they may have changed on another device since this page loaded)
+  React.useEffect(() => {
+    if (!open) return;
+    setTitle(join?.title ?? true); setEnd(join?.end ?? true); setEndText(join?.endText || endDefault); setFades(join?.fades ?? true);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keep = (patch: Partial<FilmJoinChoice>) => {
+    const words = (patch.endText ?? endText).trim();
+    // the default words are not stored: they follow the page's language
+    onJoin?.({ title, end, fades, ...patch, endText: words && words !== endDefault ? words : undefined });
+  };
   const [startErr, setStartErr] = React.useState<{ code: Known; detail?: string } | null>(null);
   const [again, setAgain] = React.useState(false);
   // fresh state every time the window opens (the shots may have changed since)
@@ -70,6 +84,7 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
     setStartErr(null);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return setStartErr({ code: 'offline' });
     try {
+      keep({});
       await start.mutateAsync({ title, titleText: titleText.trim() || filmName, end, endText: endText.trim() || undefined, fades, locale });
       setAgain(false);
     } catch (e) {
@@ -157,7 +172,7 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
               {ready && ready.seconds > ready.limit && <p className="t-caption text-warning">{msg('film_too_long', String(ready.seconds))}</p>}
               {ready && ready.shots === 0 && <p className="t-caption text-warning">{msg('no_shots')}</p>}
               <fieldset className="space-y-3" disabled={blocked || start.isPending}>
-                <Row id="fr-title" label={t('optTitle')} checked={title} onChange={setTitle}>
+                <Row id="fr-title" label={t('optTitle')} checked={title} onChange={(v) => { setTitle(v); keep({ title: v }); }}>
                   {title && <Input value={titleText} maxLength={60} onChange={(e) => setTitleText(e.target.value)} aria-label={t('titleText')} className="h-10" />}
                   {nameDiffers && (
                     <Button type="button" size="sm" variant="ghost" onClick={() => onRename?.(newName)} data-testid="film-render-rename">
@@ -165,10 +180,10 @@ export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, 
                     </Button>
                   )}
                 </Row>
-                <Row id="fr-end" label={t('optEnd')} checked={end} onChange={setEnd}>
-                  {end && <Input value={endText} maxLength={60} onChange={(e) => setEndText(e.target.value)} aria-label={t('endText')} className="h-10" />}
+                <Row id="fr-end" label={t('optEnd')} checked={end} onChange={(v) => { setEnd(v); keep({ end: v }); }}>
+                  {end && <Input value={endText} maxLength={60} onChange={(e) => setEndText(e.target.value)} onBlur={() => keep({ endText: endText.trim() })} aria-label={t('endText')} className="h-10" />}
                 </Row>
-                <Row id="fr-fades" label={t('optFades')} hint={t('optFadesHint')} checked={fades} onChange={setFades} />
+                <Row id="fr-fades" label={t('optFades')} hint={t('optFadesHint')} checked={fades} onChange={(v) => { setFades(v); keep({ fades: v }); }} />
               </fieldset>
               <p className="t-caption text-text-muted">{t('textNote')}</p>
               {startErr && (

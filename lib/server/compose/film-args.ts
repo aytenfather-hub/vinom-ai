@@ -53,6 +53,13 @@ function encode(o: EncodeOpts = {}): string[] {
 }
 
 const silence = (sec: number) => ['-f', 'lavfi', '-t', f3(sec), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'];
+/**
+ * Every input gets its own thread cap: without one, ffmpeg opens each decoder with one thread per core (up to 16).
+ * A shared host caps the threads per account, so a shot with three subtitle images failed there with
+ * «Error while opening decoder … Resource temporarily unavailable» (staging, Dec 2026). The filter graph is capped too
+ * (-filter_complex_threads; -filter_threads covers simple graphs only).
+ */
+const input = (file: string, threads = 1) => ['-threads', String(threads), '-i', file];
 
 export interface FilmSeg {
   file: string;
@@ -91,8 +98,8 @@ export function filmShotArgs(s: FilmSeg, frame: { w: number; h: number }, out: s
       : `[1:a]anull[a]`,
   ];
   return [
-    '-y', '-hide_banner', '-loglevel', 'error', '-filter_threads', String(enc?.threads ?? 2), '-threads', String(enc?.threads ?? 2),
-    '-i', s.file, ...(s.audio ? [] : silence(len)), ...subs.flatMap((c) => ['-i', c.png]),
+    '-y', '-hide_banner', '-loglevel', 'error', '-filter_threads', String(enc?.threads ?? 2), '-filter_complex_threads', String(enc?.threads ?? 2),
+    ...input(s.file, enc?.threads ?? 2), ...(s.audio ? [] : silence(len)), ...subs.flatMap((c) => input(c.png)),
     '-filter_complex', parts.join(';'), '-map', '[v]', '-map', '[a]',
     '-frames:v', String(Math.round(len * FPS)), '-t', f3(len), ...encode(enc), out,
   ];
@@ -103,8 +110,8 @@ export function filmCardArgs(png: string, frame: { w: number; h: number }, sec: 
   const frames = Math.round(sec * FPS);
   const v = `[0:v]scale=${frame.w}:${frame.h},setsar=1,fps=${FPS},fade=t=in:st=0:d=0.5:color=black,fade=t=out:st=${f3(sec - 0.5)}:d=0.5:color=black,format=yuv420p[v]`;
   return [
-    '-y', '-hide_banner', '-loglevel', 'error', '-threads', String(enc?.threads ?? 2),
-    '-loop', '1', '-framerate', String(FPS), '-t', f3(sec), '-i', png, ...silence(sec),
+    '-y', '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', String(enc?.threads ?? 2),
+    '-loop', '1', '-framerate', String(FPS), '-t', f3(sec), ...input(png), ...silence(sec),
     '-filter_complex', `${v};[1:a]anull[a]`, '-map', '[v]', '-map', '[a]',
     '-frames:v', String(frames), '-t', f3(sec), ...encode(enc), out,
   ];
@@ -113,7 +120,7 @@ export function filmCardArgs(png: string, frame: { w: number; h: number }, sec: 
 /** Join without re-encoding the picture; the sound is re-encoded once so the joins have no clicks. */
 export function filmFinalArgs(list: string, out: string): string[] {
   return [
-    '-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list,
+    '-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', ...input(list),
     '-map', '0:v', '-map', '0:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
     '-movflags', '+faststart', out,
   ];
@@ -121,7 +128,7 @@ export function filmFinalArgs(list: string, out: string): string[] {
 
 /** Black stretches of a file (ffmpeg's blackdetect, written to the log). */
 export function blackArgs(file: string): string[] {
-  return ['-hide_banner', '-nostats', '-i', file, '-vf', 'blackdetect=d=0.4:pix_th=0.05', '-an', '-f', 'null', '-'];
+  return ['-hide_banner', '-nostats', ...input(file), '-filter_threads', '1', '-vf', 'blackdetect=d=0.4:pix_th=0.05', '-an', '-f', 'null', '-'];
 }
 
 export function parseBlack(log: string): { start: number; end: number; dur: number }[] {
@@ -203,11 +210,11 @@ const fmt = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
  */
 export function filmMixArgs(m: FilmMix, out: string): string[] {
   const T = f3(m.sec);
-  const inputs: string[] = ['-i', m.film];
+  const inputs: string[] = input(m.film);
   const f: string[] = [`[0:a]${fmt},apad,atrim=0:${T},volume=${gain(m.levels.shots)}[base]`];
   let n = 1;
   if (m.music) {
-    inputs.push('-stream_loop', '-1', '-i', m.music.file);
+    inputs.push('-stream_loop', '-1', ...input(m.music.file));
     f.push(`[${n}:a]${fmt},atrim=0:${T},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.5,afade=t=out:st=${f3(Math.max(0, m.sec - 2.5))}:d=2.5,apad,atrim=0:${T},volume=${gain(m.levels.music)}[mus]`);
     f.push(`[base][mus]amix=inputs=2:duration=first:dropout_transition=0,volume=2[bed]`);
     n++;
@@ -216,7 +223,7 @@ export function filmMixArgs(m: FilmMix, out: string): string[] {
   if (m.lines.length) {
     const tags: string[] = [];
     for (const l of m.lines) {
-      inputs.push('-i', l.file);
+      inputs.push(...input(l.file));
       const ms = Math.max(0, Math.round(l.at * 1000));
       f.push(`[${n}:a]${fmt},adelay=${ms}|${ms},apad,atrim=0:${T},volume=${gain(m.levels.voice)}[v${n}]`);
       tags.push(`[v${n}]`);
@@ -228,7 +235,7 @@ export function filmMixArgs(m: FilmMix, out: string): string[] {
     f.push(`[duck][vout]amix=inputs=2:duration=first:dropout_transition=0,volume=2,${loud}[a]`);
   } else f.push(`[bed]${loud}[a]`);
   return [
-    '-y', '-hide_banner', '-loglevel', 'error', ...inputs,
+    '-y', '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '1', ...inputs,
     '-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]',
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-t', T, '-movflags', '+faststart', out,
   ];
@@ -236,7 +243,7 @@ export function filmMixArgs(m: FilmMix, out: string): string[] {
 
 /** Measure the film's loudness (EBU R128) for the automatic check. */
 export function loudnessArgs(file: string): string[] {
-  return ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'];
+  return ['-hide_banner', '-nostats', ...input(file), '-vn', '-af', 'ebur128', '-f', 'null', '-'];
 }
 /** The integrated loudness from the ebur128 summary (null when missing). */
 export function parseLoudness(log: string): number | null {

@@ -103,6 +103,7 @@ export const filmPatchSchema = z.object({
     model: z.string().max(40), resolution: z.enum([DRAFT_RESOLUTION, ...FILM_RESOLUTIONS]), aspectRatio: z.enum(FILM_ASPECTS),
     director: directorSchema.nullable().optional(),
     cast: z.array(z.string().max(64)).max(3).optional(),
+    join: z.object({ title: z.boolean(), end: z.boolean(), endText: z.string().max(60).optional(), fades: z.boolean() }).optional(),
   }).optional(),
   /** film.audio: the film's sound (music, narrator lines by scene, levels, on-screen words) */
   audio: z.object({
