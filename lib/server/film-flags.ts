@@ -21,10 +21,16 @@ export async function filmAudioAllowed(user: User) {
   return (await filmEditAllowed(user)) && (await liveOrAdmin('film.audio', user));
 }
 
+/** Sound effects per shot are part of the film's sound: film.audio too, then their own switch film.sfx. */
+export async function filmSfxAllowed(user: User) {
+  return (await filmAudioAllowed(user)) && (await liveOrAdmin('film.sfx', user));
+}
+
 /** The check behind one film switch: the exact function its API route uses. */
 export function filmFlagCheck(key: FilmUserFlag): (user: User) => Promise<boolean> {
   if (key === 'film.edit') return filmEditAllowed;
   if (key === 'film.audio') return filmAudioAllowed;
+  if (key === 'film.sfx') return filmSfxAllowed;
   return (user) => liveOrAdmin(key, user);
 }
 

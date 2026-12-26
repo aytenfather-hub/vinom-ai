@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { quote, ttsChars } from '@/config/pricing';
 import {
-  inSegment, lineFit, lineRequest, musicIdea, musicRequest, musicSeconds, placeLines, priceParams, speechSeconds, subtitleChunks,
+  editSfx, filmLength, inSegment, lineFit, lineRequest, musicIdea, musicRequest, musicSeconds, placeLines, priceParams, sfxRequest, sfxSeconds, speechSeconds, subtitleChunks,
 } from '@/lib/film-audio';
 import { filmFinalArgs, filmFrame, filmMixArgs, filmShotArgs, LOUDNESS_TARGET, LOUDNESS_TOLERANCE, loudnessArgs, parseLoudness } from '@/lib/server/compose/film-args';
 import { concatList } from '@/lib/server/compose/ad-args';
@@ -137,9 +137,14 @@ describe('film sound: a real mix with the bundled ffmpeg', () => {
 describe('film sound: server rules', () => {
   it('the browser cannot switch the sound on: the render decides it from the account (film.edit + film.audio)', () => {
     const src = readFileSync('lib/server/film-render.ts', 'utf8');
-    expect(src).toContain("const opts = { ...renderOptionsSchema.parse(raw ?? {}), audio: await filmAudioAllowed(user).catch(() => false) };");
+    expect(src).toContain('const audioOn = await filmAudioAllowed(user).catch(() => false);');
+    // film.sfx too: decided by the server from the account, after the options from the page are read
+    expect(src).toContain("const opts = { ...renderOptionsSchema.parse(raw ?? {}), audio: audioOn, sfx: audioOn && (await filmSfxAllowed(user).catch(() => false)) };");
     const flags = readFileSync('lib/server/film-flags.ts', 'utf8');
     expect(flags).toMatch(/filmAudioAllowed[\s\S]*filmEditAllowed\(user\)\)\s*&&\s*\(await liveOrAdmin\('film\.audio', user\)\)/);
+    expect(flags).toMatch(/filmSfxAllowed[\s\S]*filmAudioAllowed\(user\)\)\s*&&\s*\(await liveOrAdmin\('film\.sfx', user\)\)/);
+    // the suggestion route is closed behind the same check
+    expect(readFileSync('app/api/film/projects/[id]/sfx-suggest/route.ts', 'utf8')).toContain("if (!(await filmSfxAllowed(user))) return fail(404, 'not_found');");
   });
   it('the sound is kept on every save of the film (also while the switch is off)', () => {
     expect(readFileSync('lib/server/film-real.ts', 'utf8')).toMatch(/asFilm[\s\S]*audio: d\.audio/);
@@ -193,5 +198,69 @@ describe('film sound: failure messages are about sound, and never silent', () =>
     expect(src).toContain('toast.error(text');
     expect(src).toContain('errs.music &&');
     expect(src).not.toContain('failReason');
+  });
+});
+
+describe('film.sfx and the music over the whole film (part 3)', () => {
+  it('the music covers the title and the end card: 6 shots of 6 s = 36 s → 16 ✦, the price the button asks for', () => {
+    expect(filmLength(30, undefined)).toBe(35.5); // both cards on by default
+    expect(filmLength(30, { title: true, end: true, fades: true } as never)).toBe(35.5);
+    expect(filmLength(30, { title: false, end: false })).toBe(30);
+    expect(filmLength(0, undefined)).toBe(0);
+    const r = musicRequest('calm', filmLength(30, undefined));
+    expect(r.params.duration).toBe(36);
+    expect(quote(r.tool, r.params, ctx).total).toBe(16);
+    expect(quote('audio.music', musicRequest('calm', 30).params, ctx).total).toBe(12);
+  });
+
+  it('a sound effect is as long as its shot (1–10 s) and the shown price is what quote() charges', () => {
+    expect(sfxSeconds(5)).toBe(5);
+    expect(sfxSeconds(10)).toBe(10);
+    expect(sfxSeconds(12)).toBe(10);
+    expect(sfxSeconds(0.2)).toBe(1);
+    const r = sfxRequest({ on: true, text: 'مطر على الشباك', prompt: 'Steady rain on a window pane' }, 5, 'p1')!;
+    // the writer's English goes to the provider while the customer's words are the writer's own
+    expect(r).toMatchObject({ tool: 'audio.sfx', prompt: 'Steady rain on a window pane', params: { model: 'eleven-sfx', duration: 5, variations: 1 } });
+    expect(quote(r.tool, priceParams(r), ctx).total).toBe(10);
+    expect(quote('audio.sfx', sfxRequest({ on: true, text: 'x' }, 10)!.params, ctx).total).toBe(20);
+    // edited words: the customer's text goes, and the engine's sfx guard writes the English from it
+    expect(sfxRequest({ on: true, text: 'باب خشب', prompt: null }, 5)!.prompt).toBe('باب خشب');
+    expect(sfxRequest({ on: true, text: '   ' }, 5)).toBeNull();
+  });
+
+  it('editing the words drops the writer English and the made sound; the same words keep them', () => {
+    const old = { on: true, text: 'مطر', prompt: 'Rain', genId: 'g1' };
+    expect(editSfx(old, 'مطر')).toBe(old);
+    expect(editSfx(old, 'مطر خفيف')).toEqual({ on: true, text: 'مطر خفيف', prompt: null, genId: null });
+    expect(editSfx(undefined, 'باب').on).toBe(true); // typing in a shot turns it on: the customer chose it
+    expect(editSfx(undefined, 'x'.repeat(500)).text).toHaveLength(200);
+  });
+
+  it('the save schema keeps the effects (off by default) and refuses too many', async () => {
+    const { filmPatchSchema } = await import('@/lib/server/film');
+    const ok = filmPatchSchema.safeParse({ audio: { sfx: { s1: { on: false, text: 'مطر', prompt: 'Rain', genId: null } }, levels: { shots: 70, music: 40, voice: 100, sfx: 80 }, music: { prompt: 'x', genId: 'g', sec: 36 } } });
+    expect(ok.success).toBe(true);
+    const many = Object.fromEntries(Array.from({ length: 61 }, (_, i) => [`s${i}`, { on: false, text: 'x' }]));
+    expect(filmPatchSchema.safeParse({ audio: { sfx: many } }).success).toBe(false);
+  });
+
+  it('the demo writer suggests in the customer language, with English for the provider, all off', async () => {
+    const { suggestSfxDemo } = await import('@/lib/server/film-script');
+    const d = { scenes: [{ id: 'a', title: 'x', shots: [{ id: 's1', prompt: 'Rain falls on an old house window', duration: 5 }, { id: 's2', prompt: '', duration: 5 }] }] } as never;
+    const ar = suggestSfxDemo(d, 'ar');
+    expect(ar).toEqual({ ok: true, items: [{ shotId: 's1', text: 'مطر على الشباك', prompt: expect.stringMatching(/^[\x20-\x7E]+$/) }] });
+    const en = suggestSfxDemo(d, 'en');
+    expect(en.ok && en.items[0].text).toBe('Rain on a window');
+    expect(suggestSfxDemo(d, 'ar', ['s2'])).toEqual({ ok: false, status: 409, code: 'no_shots' });
+  });
+
+  it('every new text is in both languages', () => {
+    const arFilm = JSON.parse(readFileSync('messages/ar/film.json', 'utf8'));
+    const enFilm = JSON.parse(readFileSync('messages/en/film.json', 'utf8'));
+    const keys = (o: unknown, p = ''): string[] => Object.entries(o as Record<string, unknown>).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+    expect(keys(arFilm.sound.sfx).sort()).toEqual(keys(enFilm.sound.sfx).sort());
+    for (const k of ['sfx', 'sfxShot']) { expect((arFilm.render.sound as Record<string, string>)[k]).toBeTruthy(); expect((enFilm.render.sound as Record<string, string>)[k]).toBeTruthy(); }
+    for (const k of ['sfx_unmade', 'loudness_one_pass']) { expect((arFilm.render.notes as Record<string, string>)[k]).toBeTruthy(); expect((enFilm.render.notes as Record<string, string>)[k]).toBeTruthy(); }
+    expect(arFilm.sound.levels.sfx && enFilm.sound.levels.sfx && arFilm.sound.music.short && enFilm.sound.music.short).toBeTruthy();
   });
 });

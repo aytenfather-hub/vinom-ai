@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +46,7 @@ const line = (name: string, sec: number) => {
   return new Uint8Array(readFileSync(f));
 };
 
-function seed(opts: { audio: boolean; title: boolean; end: boolean; missingShot?: boolean }) {
+function seed(opts: { audio: boolean; title: boolean; end: boolean; missingShot?: boolean; sfx?: boolean }) {
   store.clear();
   const gens: Record<string, unknown>[] = [];
   const scenes = [0, 1].map((sc) => ({
@@ -62,30 +62,40 @@ function seed(opts: { audio: boolean; title: boolean; end: boolean; missingShot?
   store.set(`${USER}/gen/music.mp3`, music); gens.push({ id: 'gen-music', user_id: USER, status: 'succeeded', outputs: [{ path: `${USER}/gen/music.mp3` }] });
   store.set(`${USER}/gen/line-1.mp3`, line1); gens.push({ id: 'gen-line-1', user_id: USER, status: 'succeeded', outputs: [{ path: `${USER}/gen/line-1.mp3` }] });
   store.set(`${USER}/gen/line-2.mp3`, line2); gens.push({ id: 'gen-line-2', user_id: USER, status: 'succeeded', outputs: [{ path: `${USER}/gen/line-2.mp3` }] });
+  // film.sfx: shot 1.1 on and made, shot 1.2 on but not made, shot 2.1 made but OFF (must stay out of the film)
+  store.set(`${USER}/gen/sfx-1.mp3`, sfx1); gens.push({ id: 'gen-sfx-1', user_id: USER, status: 'succeeded', outputs: [{ path: `${USER}/gen/sfx-1.mp3` }] });
+  store.set(`${USER}/gen/sfx-3.mp3`, sfx1); gens.push({ id: 'gen-sfx-3', user_id: USER, status: 'succeeded', outputs: [{ path: `${USER}/gen/sfx-3.mp3` }] });
+  const sfx = opts.sfx ? {
+    'shot-0': { on: true, text: 'مطر على الشباك', prompt: 'Steady rain on a window pane', genId: 'gen-sfx-1' },
+    'shot-1': { on: true, text: 'باب خشب', prompt: null, genId: null },
+    'shot-3': { on: false, text: 'عصافير', prompt: 'Birds chirping', genId: 'gen-sfx-3' },
+  } : undefined;
   const data = {
     scenes, settings: { model: 'kling-2-5-turbo', resolution: '480p', aspectRatio: '16:9' },
     audio: {
       music: { prompt: 'Instrumental warm, cinematic, drama film score, soft strings and piano, gentle build, no vocals', genId: 'gen-music' },
       lines: { scn_my3oa8ngd9921: { text: LINE_1, genId: 'gen-line-1' }, scn_my3oa8nghqzsw: { text: LINE_2, genId: 'gen-line-2' } },
+      sfx,
     },
   };
   fake = fakeSupabase({
     projects: [{ id: PROJECT, user_id: USER, name: 'رجل عجوز يزرع شجرة صغيرة في', kind: 'film', data }],
     generations: gens,
-    film_renders: [{ id: 'render-1', user_id: USER, project_id: PROJECT, status: 'queued', options: { title: opts.title, titleText: 'رجل عجوز يزرع شجرة صغيرة في', end: opts.end, endText: 'النهاية', fades: true, locale: 'ar', audio: opts.audio } }],
+    film_renders: [{ id: 'render-1', user_id: USER, project_id: PROJECT, status: 'queued', options: { title: opts.title, titleText: 'رجل عجوز يزرع شجرة صغيرة في', end: opts.end, endText: 'النهاية', fades: true, locale: 'ar', audio: opts.audio, sfx: !!opts.sfx } }],
     assets: [], film_render_failures: [],
   });
   return fake;
 }
 
 let shots: Uint8Array[] = [];
-let music: Uint8Array, line1: Uint8Array, line2: Uint8Array;
+let music: Uint8Array, line1: Uint8Array, line2: Uint8Array, sfx1: Uint8Array;
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'vinom-film-e2e-'));
   shots = [0, 1, 2, 3, 4, 5].map(shot);
   music = (() => { const f = join(dir, 'music.mp3'); ff('-f', 'lavfi', '-i', 'sine=frequency=220:duration=30', '-c:a', 'libmp3lame', '-b:a', '128k', f); return new Uint8Array(readFileSync(f)); })();
   line1 = line('line-1', 4.6);
   line2 = line('line-2', 6.1);
+  sfx1 = (() => { const f = join(dir, 'sfx-1.mp3'); ff('-f', 'lavfi', '-i', 'anoisesrc=d=5:c=pink:a=0.3', '-c:a', 'libmp3lame', '-b:a', '128k', f); return new Uint8Array(readFileSync(f)); })();
 }, 180_000);
 afterAll(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 
@@ -100,8 +110,11 @@ describe('film join, end to end (the film that failed on staging)', () => {
     expect(checks.music).toBe(true);
     expect(checks.lines).toBe(2);
     expect(checks.subtitles).toBe(true);
-    expect(Math.abs(Number(checks.loudness) - -16)).toBeLessThanOrEqual(3);
+    // two passes: the film lands on −16 LUFS within ±1 (one pass alone gave −18.3 on staging)
+    expect(Math.abs(Number(checks.loudness) - -16)).toBeLessThanOrEqual(1);
+    expect(checks.notes).not.toContain('loudness_one_pass');
     expect(checks.pieces).toBe(8); // title + 6 shots + end
+    expect(checks.sfx).toBe(0); // the film.sfx switch is off for this render
     // the stored film plays: 3 s title + 6 × 5 s + 3 s end ≈ 36 s, with sound
     const out = join(dir, 'joined.mp4');
     writeFileSync(out, store.get(`${USER}/films/${PROJECT}/film.mp4`)!);
@@ -110,6 +123,18 @@ describe('film join, end to end (the film that failed on staging)', () => {
     expect(p.sec).toBeGreaterThan(34);
     expect(p.sec).toBeLessThan(38);
     expect((f.tables.assets[0] as Record<string, unknown>).kind).toBe('video');
+  }, 300_000);
+
+  it('sound effects: only the shots turned on and made go in; one on but not made is a note, not a failure', async () => {
+    const f = seed({ audio: true, title: true, end: true, sfx: true });
+    await runFilmRenderForTest('render-1');
+    const row = f.tables.film_renders[0] as Record<string, unknown>;
+    expect({ status: row.status, error: row.error }).toEqual({ status: 'done', error: null });
+    const checks = row.checks as Record<string, unknown>;
+    expect(checks.sfx).toBe(1);
+    expect(checks.notes).toContain('sfx_unmade:1.2');
+    expect(checks.lines).toBe(2);
+    expect(Math.abs(Number(checks.loudness) - -16)).toBeLessThanOrEqual(1);
   }, 300_000);
 
   it('a failure keeps its real reason and stage for us, and the page gets only the code', async () => {
@@ -158,5 +183,47 @@ describe('the join choices are saved with the film', () => {
     expect(r.success).toBe(true);
     expect(r.success && r.data.settings?.join).toEqual({ title: true, end: false, endText: 'تمت', fades: true });
     expect(filmPatchSchema.safeParse({ settings: { ...settings, join: { ...settings.join, endText: 'x'.repeat(61) } } }).success).toBe(false);
+  });
+});
+
+describe('film.sfx: an effect drops under the narrator, like the music', () => {
+  it('the effect is quieter while a narrator line plays than before it', async () => {
+    const { filmMixArgs, parseLoudnormJson } = await import('@/lib/server/compose/film-args');
+    const { runFfmpeg } = await import('@/lib/server/compose/ffmpeg');
+    // 8 s of film with a silent track; the effect: a 1 kHz tone the whole 8 s; the narrator: 300 Hz from 4 s to 8 s
+    const film = join(dir, 'duck-film.mp4');
+    ff('-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=24:d=8', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '8',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', film);
+    const fx = join(dir, 'duck-fx.wav'); ff('-f', 'lavfi', '-i', 'sine=frequency=1000:duration=8', fx);
+    const voice = join(dir, 'duck-voice.wav'); ff('-f', 'lavfi', '-i', 'sine=frequency=300:duration=4', voice);
+    const mix = { film, sec: 8, music: null, lines: [{ file: voice, at: 4 }], sfx: [{ file: fx, at: 0, len: 8 }], levels: { shots: 70, music: 40, voice: 100, sfx: 80 } };
+    // the effect goes into the bed, and the bed is what sidechaincompress ducks under the voice
+    const graph = filmMixArgs(mix, join(dir, 'x.mp4')).join(' ');
+    expect(graph).toMatch(/\[base\]\[x1\]amix=inputs=2[^;]*\[bed\]/);
+    expect(graph).toContain('[bed][vkey]sidechaincompress');
+    const measured = parseLoudnormJson(await runFfmpeg(filmMixArgs(mix, '', { measure: true })));
+    expect(measured).not.toBeNull();
+    const out = join(dir, 'duck-out.mp4');
+    await runFfmpeg(filmMixArgs(mix, out, { measured: measured! }));
+    // the effect alone (a narrow band at 1 kHz): its level before the voice, and while the voice speaks
+    const level = (from: number) => {
+      const r = spawnSync(ffmpegPath(), ['-hide_banner', '-nostats', '-ss', String(from), '-t', '2', '-i', out, '-af', 'bandpass=f=1000:width_type=q:w=8,astats', '-f', 'null', '-'], { encoding: 'utf8' });
+      const all = [...(r.stderr as string).matchAll(/RMS level dB:\s*(-?[\d.]+)/g)]; const m = all[all.length - 1]; // the last one is the overall level
+      return m ? Number(m[1]) : NaN;
+    };
+    const before = level(1);
+    const during = level(5.5);
+    expect(Number.isFinite(before) && Number.isFinite(during)).toBe(true);
+    expect(before - during).toBeGreaterThan(4); // ducked by several dB while the narrator speaks
+  }, 120_000);
+});
+
+describe('loudnorm first pass: its report is read safely', () => {
+  it('reads the JSON block, and refuses a broken one', async () => {
+    const { parseLoudnormJson } = await import('@/lib/server/compose/film-args');
+    const log = `[Parsed_loudnorm_0 @ 0x1]\n{\n\t"input_i" : "-23.41",\n\t"input_tp" : "-4.02",\n\t"input_lra" : "6.10",\n\t"input_thresh" : "-33.80",\n\t"output_i" : "-16.0",\n\t"target_offset" : "0.12"\n}\n`;
+    expect(parseLoudnormJson(log)).toEqual({ i: -23.41, tp: -4.02, lra: 6.1, thresh: -33.8, offset: 0.12 });
+    expect(parseLoudnormJson('{ "input_i" : "-inf" }')).toBeNull();
+    expect(parseLoudnormJson('nothing here')).toBeNull();
   });
 });

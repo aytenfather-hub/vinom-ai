@@ -35,6 +35,8 @@ export const LIMITS = {
   'agent:user': { limit: 120, windowSec: 60 * 60 },
   /** film.script_v2: rewriting one shot (one cheap Claude call each) */
   'film:rewrite': { limit: 30, windowSec: 60 * 60 },
+  /** film.sfx: the writer suggests a sound for every shot (one cheap Claude call each, free for the customer) */
+  'film:sfx': { limit: 20, windowSec: 60 * 60 },
   /** film.edit: joining a film on the server (free, but heavy for a small host) */
   'film:render': { limit: 10, windowSec: 60 * 60 },
   'admin:grant': { limit: 20, windowSec: 60 },

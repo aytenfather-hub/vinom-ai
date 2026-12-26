@@ -1,7 +1,7 @@
 import 'server-only';
 import type { z } from 'zod';
 import { newId } from '@/lib/server/db';
-import { EnhanceError, featureOn, rewriteFilmShot, writeFilmScript, writeFilmScriptV2, type ScriptV2 } from '@/lib/server/gen/agents';
+import { EnhanceError, featureOn, rewriteFilmShot, suggestFilmSfx, writeFilmScript, writeFilmScriptV2, type ScriptV2 } from '@/lib/server/gen/agents';
 import { assumedCulture, cleanTitle, neutralizeCulture, overlap, PLAN_V2, scriptProblem, scriptProblemV2, storyboardFromScript, storyboardFromScriptV2, storyPlan, styleLead } from '@/lib/film-storyboard';
 import { directorPhrase, STYLE_TO_DIRECTOR } from '@/lib/film-director';
 import { cleanMoves } from '@/lib/film-camera';
@@ -142,4 +142,42 @@ export function rewriteShotDemo(d: FilmData, shotId: string, note?: string): Rew
   const base = n.cur.s.prompt.replace(/^(Wide|Close-up|Over-the-shoulder|Reaction|Insert|POV) shot[:,.]\s*/i, '');
   const label: Record<string, string> = { wide: 'Wide shot', 'close-up': 'Close-up shot', 'over-shoulder': 'Over-the-shoulder shot', reaction: 'Reaction shot', insert: 'Insert shot', pov: 'POV shot' };
   return { ok: true, shot: { prompt: `${label[next]}: ${base}${note ? ` (${note})` : ''}`.slice(0, 1500), camera: next === 'close-up' ? ['push-in'] : next === 'wide' ? ['crane'] : ['handheld'], shotType: next } };
+}
+
+// ---------------------------------------------------------------- film.sfx: a suggested sound for each shot
+export type SfxSuggestResult = { ok: true; items: { shotId: string; text: string; prompt: string }[] } | { ok: false; status: number; code: string };
+
+const sfxShots = (d: FilmData, only?: string[]) => d.scenes.flatMap((sc) => sc.shots
+  .filter((s) => (!only || only.includes(s.id)) && s.prompt.trim())
+  .map((s) => ({ id: s.id, scene: [sc.title, sc.location].filter(Boolean).join(' — '), picture: s.prompt, sec: s.duration })));
+
+/** The writer's suggestions (the customer's language + the English for the sound model). Nothing is turned on here. */
+export async function suggestSfxReal(userId: string, d: FilmData, locale: 'ar' | 'en', only?: string[]): Promise<SfxSuggestResult> {
+  const shots = sfxShots(d, only);
+  if (!shots.length) return { ok: false, status: 409, code: 'no_shots' };
+  try {
+    const out = await suggestFilmSfx(userId, shots, locale);
+    return { ok: true, items: out.map((x) => ({ shotId: x.id, text: x.label, prompt: x.sound })) };
+  } catch (e) {
+    return { ok: false, status: e instanceof EnhanceError && e.code === 'spend_cap' ? 503 : 502, code: 'writer_unavailable' };
+  }
+}
+
+/** demo mode (no Claude): a sound picked from words in the shot, so the flow can be tried without money */
+const DEMO_SFX: [RegExp, { ar: string; en: string; prompt: string }][] = [
+  [/rain|storm|wet/i, { ar: 'مطر على الشباك', en: 'Rain on a window', prompt: 'Steady rain falling on a window pane, soft drops and distant thunder' }],
+  [/sea|ocean|wave|beach|shore/i, { ar: 'موج البحر', en: 'Sea waves', prompt: 'Gentle sea waves rolling onto a sandy shore, light wind' }],
+  [/desert|sand|dune/i, { ar: 'ريح في الصحرا', en: 'Desert wind', prompt: 'Dry desert wind blowing over sand dunes, faint sand hiss' }],
+  [/forest|tree|garden|plant|leaf|grass/i, { ar: 'عصافير وريح خفيفة', en: 'Birds and a light breeze', prompt: 'Birds chirping in trees, light breeze through leaves' }],
+  [/street|city|car|traffic|market/i, { ar: 'زحمة شارع', en: 'Street ambience', prompt: 'Busy city street ambience, cars passing, distant chatter without words' }],
+  [/door|room|house|home|kitchen/i, { ar: 'باب خشب بيتفتح', en: 'A wooden door opening', prompt: 'Old wooden door slowly creaking open in a quiet room' }],
+  [/walk|step|run|road|path/i, { ar: 'خطوات على تراب', en: 'Footsteps on gravel', prompt: 'Footsteps walking on gravel, steady pace' }],
+];
+export function suggestSfxDemo(d: FilmData, locale: 'ar' | 'en', only?: string[]): SfxSuggestResult {
+  const shots = sfxShots(d, only);
+  if (!shots.length) return { ok: false, status: 409, code: 'no_shots' };
+  return { ok: true, items: shots.map((s) => {
+    const hit = DEMO_SFX.find(([re]) => re.test(s.picture))?.[1] ?? { ar: 'جو هادي في المكان', en: 'Quiet room tone', prompt: 'Quiet natural room ambience, soft air' };
+    return { shotId: s.id, text: hit[locale], prompt: hit.prompt };
+  }) };
 }

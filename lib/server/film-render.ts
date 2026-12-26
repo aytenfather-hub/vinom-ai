@@ -1,5 +1,5 @@
 import 'server-only';
-import { filmAudioAllowed, filmEditAllowed } from './film-flags';
+import { filmAudioAllowed, filmEditAllowed, filmSfxAllowed } from './film-flags';
 import { after } from 'next/server';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ import { markPng } from '@/lib/server/gen/watermark';
 import { probe, runFfmpeg } from '@/lib/server/compose/ffmpeg';
 import {
   blackArgs, blackShare, BLACK_SHOT_RATIO, cleanCardText, END_SEC, escapeMarkup, FILM_MAX_SEC, filmCardArgs, filmFinalArgs,
-  filmFrame, filmMixArgs, filmProblems, filmShotArgs, LOUDNESS_TARGET, LOUDNESS_TOLERANCE, loudnessArgs, parseBlack, parseLoudness,
+  filmFrame, filmMixArgs, filmProblems, parseLoudnormJson, filmShotArgs, LOUDNESS_TARGET, LOUDNESS_TOLERANCE, loudnessArgs, parseBlack, parseLoudness,
   planLength, sceneFades, segLength, TITLE_SEC, type FilmAspect, type Piece,
 } from '@/lib/server/compose/film-args';
 import { concatList } from '@/lib/server/compose/ad-args';
@@ -45,6 +45,8 @@ export const renderOptionsSchema = z.object({
   locale: z.enum(['ar', 'en']).default('ar'),
   /** film.audio for this account, decided by the server when the render starts (never read from the request) */
   audio: z.boolean().default(false),
+  /** film.sfx for this account, decided by the server the same way */
+  sfx: z.boolean().default(false),
 });
 export type RenderOptions = z.infer<typeof renderOptionsSchema>;
 
@@ -108,23 +110,32 @@ async function genStates(userId: string, genIds: string[]): Promise<Map<string, 
  * film.audio: what of the film's sound can go in now. Music and narrator lines are ordinary paid generations made
  * earlier from the page; here they are only read. `pending` = still being made (the join waits for them).
  */
-export async function audioPlan(userId: string, data: unknown) {
+export async function audioPlan(userId: string, data: unknown, sfxOn = false) {
   const d = data as { scenes?: { id: string }[]; audio?: FilmAudio | null } | null;
   const a = d?.audio;
   if (!a) return null;
   const scenes = Array.isArray(d?.scenes) ? d!.scenes : [];
   const lineList = scenes.map((sc, i) => ({ scene: i, label: String(i + 1), line: a.lines?.[sc.id] })).filter((l) => l.line?.text?.trim());
-  const ids = [a.music?.genId, ...lineList.map((l) => l.line?.genId)].filter((x): x is string => !!x);
+  // film.sfx: only the shots the customer turned on (and still in the film)
+  const sfxList = sfxOn ? filmShots(data).map((s, k) => ({ index: k, label: s.label, item: a.sfx?.[(s.shot as { id?: string }).id ?? ''] })).filter((x) => x.item?.on && x.item.text?.trim()) : [];
+  const ids = [a.music?.genId, ...lineList.map((l) => l.line?.genId), ...sfxList.map((x) => x.item?.genId)].filter((x): x is string => !!x);
   const st = await genStates(userId, ids);
   const of = (id?: string | null) => (id ? st.get(id) ?? { state: 'missing' as GenState } : null);
   const music = of(a.music?.genId);
   const lines = lineList.map((l) => ({ scene: l.scene, label: l.label, text: l.line!.text.trim(), gen: of(l.line?.genId) }));
-  const pending = [...(music?.state === 'pending' ? ['music'] : []), ...lines.filter((l) => l.gen?.state === 'pending').map((l) => l.label)];
+  const sfx = sfxList.map((x) => ({ index: x.index, label: x.label, gen: of(x.item?.genId) }));
+  const pending = [
+    ...(music?.state === 'pending' ? ['music'] : []), ...lines.filter((l) => l.gen?.state === 'pending').map((l) => l.label),
+    ...sfx.filter((x) => x.gen?.state === 'pending').map((x) => `sfx ${x.label}`),
+  ];
   return {
     music: music ? music.state : 'none' as const,
     musicPath: music?.state === 'ready' ? music.path! : null,
     lines: lines.filter((l) => l.gen?.state === 'ready').map((l) => ({ scene: l.scene, label: l.label, text: l.text, path: l.gen!.path! })),
     unmade: lines.filter((l) => !l.gen || l.gen.state === 'failed' || l.gen.state === 'missing').map((l) => l.label),
+    /** film.sfx: effects ready to go in (by the shot's place in the film), and the ones turned on but not made */
+    sfx: sfx.filter((x) => x.gen?.state === 'ready').map((x) => ({ index: x.index, label: x.label, path: x.gen!.path! })),
+    sfxUnmade: sfx.filter((x) => !x.gen || x.gen.state === 'failed' || x.gen.state === 'missing').map((x) => x.label),
     pending,
     levels: levelsOf(a),
     subtitles: a.subtitles !== false,
@@ -144,7 +155,8 @@ export async function checkReady(userId: string, data: unknown) {
 // ------------------------------------------------------------------ start / read
 
 export async function startFilmRender(user: User, projectId: string, raw: unknown) {
-  const opts = { ...renderOptionsSchema.parse(raw ?? {}), audio: await filmAudioAllowed(user).catch(() => false) };
+  const audioOn = await filmAudioAllowed(user).catch(() => false);
+  const opts = { ...renderOptionsSchema.parse(raw ?? {}), audio: audioOn, sfx: audioOn && (await filmSfxAllowed(user).catch(() => false)) };
   const p = await loadProject(user.id, projectId);
   if (!p) throw new RenderError(404, 'not_found');
   const { shots, missing, seconds } = await checkReady(user.id, p.data);
@@ -152,7 +164,7 @@ export async function startFilmRender(user: User, projectId: string, raw: unknow
   if (missing.length) throw new RenderError(409, 'shots_not_ready', missing.join(','));
   if (seconds > FILM_MAX_SEC) throw new RenderError(413, 'film_too_long', String(seconds));
   if (opts.audio) {
-    const a = await audioPlan(user.id, p.data);
+    const a = await audioPlan(user.id, p.data, opts.sfx);
     if (a?.pending.length) throw new RenderError(409, 'audio_not_ready', a.pending.join(','));
   }
   await failStale(user.id);
@@ -331,10 +343,11 @@ async function runRender(id: string): Promise<void> {
 
     // 1b) film.audio: the music and the narrator lines already made (paid when they were made; read here, free)
     where = 'sound';
-    const plan = opts.audio ? await audioPlan(r.user_id, p.data) : null;
+    const plan = opts.audio ? await audioPlan(r.user_id, p.data, opts.sfx) : null;
     if (plan?.pending.length) throw new RenderError(409, 'audio_not_ready', plan.pending.join(','));
     let music: { file: string; sec: number } | null = null;
     const voiceLines: { scene: number; label: string; text: string; file: string; sec: number }[] = [];
+    const sfxFiles = new Map<number, string>();
     if (plan) {
       if (plan.musicPath) {
         const file = await fetchTo(plan.musicPath, join(dir, 'music')).catch(() => { throw new RenderError(422, 'music_unreadable'); });
@@ -350,6 +363,13 @@ async function runRender(id: string): Promise<void> {
         voiceLines.push({ scene: l.scene, label: l.label, text: l.text, file, sec: info.sec });
       }
       if (plan.unmade.length) notes.push(`lines_unmade:${plan.unmade.join(',')}`);
+      for (const x of plan.sfx) {
+        const file = await fetchTo(x.path, join(dir, `sfx-${x.index}`)).catch(() => { throw new RenderError(422, 'sfx_unreadable', x.label); });
+        const info = await probe(file);
+        if (!info.sec || !info.audio) throw new RenderError(422, 'sfx_unreadable', x.label);
+        sfxFiles.set(x.index, file);
+      }
+      if (plan.sfxUnmade.length) notes.push(`sfx_unmade:${plan.sfxUnmade.join(',')}`);
     }
 
     // 2) the pieces, in order: title, shots, end
@@ -432,13 +452,18 @@ async function runRender(id: string): Promise<void> {
     // film.audio: the music and the narrator go in over the shots' sound, ducked under the voice, then −16 LUFS
     let file = joined;
     let loudness: number | null = null;
-    if (music || placedLines.length) {
+    const sfxPlaced = [...sfxFiles].map(([i, file]) => ({ file, at: segStart[i], len: segLength(src[i].sec) }));
+    if (music || placedLines.length || sfxPlaced.length) {
       where = 'mix';
       await setRow(id, { stage: 'mix', progress: 89 });
       const mixed = join(dir, 'film-mix.mp4');
       const sec = (await probe(joined)).sec || filmSec;
       try {
-        await ffRetry(() => filmMixArgs({ film: joined, sec, music: music ? { file: music.file } : null, lines: placedLines, levels: plan!.levels }, mixed));
+        const mix = { film: joined, sec, music: music ? { file: music.file } : null, lines: placedLines, sfx: sfxPlaced, levels: plan!.levels };
+        // loudness in two passes: hear the mix first, then land on −16 LUFS with those numbers (one pass alone falls short)
+        const measured = parseLoudnormJson(await ffRetry(() => filmMixArgs(mix, '', { measure: true })).catch(() => ''));
+        if (!measured) notes.push('loudness_one_pass');
+        await ffRetry(() => filmMixArgs(mix, mixed, measured ? { measured } : undefined));
       } catch (e) {
         console.error('[film-render] mix failed', e instanceof Error ? e.message.slice(0, 300) : e);
         throw new RenderError(500, 'mix_failed', undefined, e instanceof Error ? e.message : String(e));
@@ -452,7 +477,7 @@ async function runRender(id: string): Promise<void> {
     const probed = await probe(file);
     const problems = filmProblems({ pieces, made: segs.length, probed, frame, bytes: bytes.byteLength, maxBytes: MAX_BYTES });
     if (loudness !== null && Math.abs(loudness - LOUDNESS_TARGET) > LOUDNESS_TOLERANCE) problems.push('loudness');
-    if ((music || placedLines.length) && loudness === null) problems.push('loudness_unmeasured');
+    if ((music || placedLines.length || sfxPlaced.length) && loudness === null) problems.push('loudness_unmeasured');
     const s = sniff(bytes);
     if (!s || s.kind !== 'video') problems.push('unreadable');
     if (problems.length) throw new RenderError(500, problems.includes('too_large') ? 'too_large' : 'check_failed', problems.join(','));
@@ -475,7 +500,7 @@ async function runRender(id: string): Promise<void> {
       width: probed.w, height: probed.h, finished_at: new Date().toISOString(), error: null, detail: null,
       checks: {
         pieces: pieces.length, expectedSec: planLength(pieces), sec: probed.sec, audio: probed.audio, bytes: bytes.byteLength, notes,
-        ...(plan ? { music: !!music, lines: placedLines.length, subtitles: subPng.size > 0, loudness } : {}),
+        ...(plan ? { music: !!music, lines: placedLines.length, subtitles: subPng.size > 0, loudness, sfx: sfxPlaced.length } : {}),
       },
     });
   } catch (e) {

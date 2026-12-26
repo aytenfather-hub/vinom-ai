@@ -115,6 +115,7 @@ function Editor({ project }: { project: FilmProject }) {
   const [renderOpen, setRenderOpen] = React.useState(false);
   // film.audio: music, narrator per scene, levels, words on screen (saved with the scenes in one autosave)
   const audioOn = useFilmFeature('film.audio') && editOn;
+  const sfxOn = useFilmFeature('film.sfx') && audioOn;
   const [soundOpen, setSoundOpen] = React.useState(false);
   const [audio, setAudio] = React.useState<FilmAudio | null>(project.data.audio ?? null);
   const latest = React.useRef({ data, audio });
@@ -540,7 +541,8 @@ function Editor({ project }: { project: FilmProject }) {
         onStart={(st, _c, kind) => startPlan(st, kind)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
       {editOn && <FilmRenderDialog open={renderOpen} onOpenChange={setRenderOpen} project={project} name={name} onRename={(n) => { setName(n); save.mutate({ name: n }); }} onSound={audioOn ? () => { setRenderOpen(false); setSoundOpen(true); } : undefined}
         join={data.settings.join} onJoin={(join) => setData((d) => ({ ...d, settings: { ...d.settings, join } }))} />}
-      {audioOn && <FilmSoundDialog open={soundOpen} onOpenChange={setSoundOpen} projectId={project.id} audio={audio} onAudio={changeAudio} scenes={data.scenes} director={data.settings.director} byId={byId} />}
+      {audioOn && <FilmSoundDialog open={soundOpen} onOpenChange={setSoundOpen} projectId={project.id} audio={audio} onAudio={changeAudio} scenes={data.scenes} director={data.settings.director} byId={byId}
+        join={data.settings.join} sfxOn={sfxOn} beforeSave={() => save.mutateAsync({ scenes: data.scenes, settings: data.settings, audio })} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
         confirmLabel={t('storyboard.deleteScene')} cancelLabel={t('editor.cancel')} danger onConfirm={() => { mutateScenes((sc) => sc.filter((x) => x.id !== delScene)); setDelScene(null); }} />

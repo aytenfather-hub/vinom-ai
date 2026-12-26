@@ -2,21 +2,21 @@
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, Loader2, Mic, Music, Pause, Play, RotateCcw, Sparkles, Trash2, Volume2 } from 'lucide-react';
+import { AlertTriangle, AudioLines, CheckCircle2, Loader2, Mic, Music, Pause, Play, RotateCcw, Sparkles, Trash2, Volume2, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, Segmented, Slider, Switch } from '@/components/ui/controls';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ApiClientError } from '@/lib/api/client';
+import { api, ApiClientError } from '@/lib/api/client';
 import { useCreateGeneration } from '@/lib/api/hooks';
 import { useServerQuote, useServerQuoteSum } from '@/components/mstudio/api';
 import { vinomVoices } from '@/components/audio/audio-data';
 import {
-  DEFAULT_VOICE, levelsOf, LINE_MAX_CHARS, lineFit, lineRequest, musicIdea, musicRequest, musicSeconds, NARRATION_MODELS, priceParams,
-  soundErrorKey, speechSeconds, type FilmAudio, type GenRequest, type NarrationModel,
+  DEFAULT_VOICE, editSfx, filmLength, levelsOf, LINE_MAX_CHARS, lineFit, lineRequest, musicIdea, musicRequest, musicSeconds, NARRATION_MODELS, priceParams,
+  SFX_TEXT_MAX, sfxRequest, sfxSeconds, soundErrorKey, speechSeconds, type FilmAudio, type FilmSfx, type GenRequest, type NarrationModel,
 } from '@/lib/film-audio';
 import type { FilmDirector } from '@/lib/film-director';
 import type { Generation } from '@/lib/types';
-import type { Scene } from './types';
+import type { FilmJoinChoice, Scene } from './types';
 
 type GenLite = Pick<Generation, 'id' | 'status' | 'outputs' | 'cost'>;
 type Status = 'none' | 'pending' | 'ready' | 'failed';
@@ -35,7 +35,7 @@ const statusOf = (id: string | null | undefined, byId: Map<string, GenLite>): { 
  * one is refunded by itself). The price on every button is asked from the server with the very request it sends.
  * Joining the film with the sound is free (the render route).
  */
-export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio, scenes, director, byId }: {
+export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio, scenes, director, byId, join, sfxOn = false, beforeSave }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
@@ -45,6 +45,12 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
   scenes: Scene[];
   director?: FilmDirector | null;
   byId: Map<string, GenLite>;
+  /** the title / end card choices saved with the film: the music is made as long as the whole joined film */
+  join?: FilmJoinChoice;
+  /** film.sfx for this account */
+  sfxOn?: boolean;
+  /** saves the film before the writer reads it on the server (the suggestions) */
+  beforeSave?: () => Promise<unknown>;
 }) {
   const t = useTranslations('film.sound');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
@@ -54,7 +60,9 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
 
   // ------------------------------------------------------------------ the film's length (planned, per scene)
   const sceneSec = scenes.map((sc) => sc.shots.reduce((n, s) => n + s.duration, 0));
-  const filmSec = sceneSec.reduce((n, x) => n + x, 0);
+  const shotsSec = sceneSec.reduce((n, x) => n + x, 0);
+  // the whole joined film: the title card and the end card are in it too, so the music covers them (no loop)
+  const filmSec = filmLength(shotsSec, join);
 
   // ------------------------------------------------------------------ voice
   const voiceId = a.voice && vinomVoices.some((v) => v.id === a.voice) ? a.voice : DEFAULT_VOICE[locale];
@@ -68,6 +76,8 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
   const musicReq = musicRequest(musicPrompt, filmSec, projectId);
   const musicQuote = useServerQuote(musicReq.tool, priceParams(musicReq), open && !!musicPrompt.trim() && filmSec > 0);
   const music = statusOf(a.music?.genId, byId);
+  // music made for a shorter film (shots added, or made before the cards counted): it would start over at the end
+  const musicShort = a.music?.genId && a.music.sec && music.s !== 'failed' && a.music.sec < musicSeconds(filmSec) - 0.5 ? a.music.sec : null;
 
   // ------------------------------------------------------------------ lines
   const lineOf = (sid: string) => a.lines?.[sid];
@@ -82,6 +92,40 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
     .filter((x) => x.r && (x.st.s === 'none' || x.st.s === 'failed') && lineFit(speechSeconds(x.r.prompt, lang), sceneSec[x.i]) !== 'long');
   const todoTotal = todo.reduce((n, x) => n + (priceOf(x.r) ?? 0), 0);
   const [measured, setMeasured] = React.useState<Record<string, number>>({});
+
+  // ------------------------------------------------------------------ sound effects (film.sfx): off until chosen
+  const shotList = scenes.flatMap((sc, i) => sc.shots.map((s, j) => ({ shot: s, label: `${i + 1}.${j + 1}` })));
+  const sfxOf = (id: string): FilmSfx | undefined => a.sfx?.[id];
+  const sfxReqs = shotList.map((x) => { const it = sfxOf(x.shot.id); return it?.on ? sfxRequest(it, x.shot.duration, projectId) : null; });
+  const sfxQuotes = useServerQuoteSum('audio.sfx', sfxOn && open ? sfxReqs.filter((r): r is GenRequest => !!r).map(priceParams) : []);
+  const sfxPrice = (r: GenRequest | null) => (r ? sfxQuotes.byKey.get(JSON.stringify(priceParams(r))) : undefined);
+  // what «ولّد المختار» would make: turned on, described, not made yet (or failed)
+  const sfxTodo = shotList.map((x, k) => ({ ...x, r: sfxReqs[k], st: statusOf(sfxOf(x.shot.id)?.genId, byId) }))
+    .filter((x) => x.r && (x.st.s === 'none' || x.st.s === 'failed'));
+  const sfxTotal = sfxTodo.reduce((n, x) => n + (sfxPrice(x.r) ?? 0), 0);
+  const setSfx = (id: string, fn: (old: FilmSfx | undefined) => FilmSfx, now?: boolean) =>
+    onAudio((x) => ({ ...x, sfx: { ...(x.sfx ?? {}), [id]: fn(x.sfx?.[id]) } }), now);
+  const [suggesting, setSuggesting] = React.useState(false);
+  const suggest = async () => {
+    setSuggesting(true);
+    setErrs((m) => { const { suggest: _, ...rest } = m; return rest; });
+    try {
+      await beforeSave?.();
+      // only the shots that have no sound written yet: the customer's own words are never replaced
+      const empty = shotList.filter((x) => !sfxOf(x.shot.id)?.text?.trim()).map((x) => x.shot.id);
+      if (!empty.length) return;
+      const r = await api<{ items: { shotId: string; text: string; prompt: string }[] }>(`/api/film/projects/${projectId}/sfx-suggest`, { body: { locale, shotIds: empty } });
+      onAudio((x) => {
+        const next = { ...(x.sfx ?? {}) };
+        for (const it of r.items) if (!next[it.shotId]?.text?.trim()) next[it.shotId] = { on: false, text: it.text.slice(0, SFX_TEXT_MAX), prompt: it.prompt, genId: null };
+        return { ...x, sfx: next };
+      }, true);
+      toast.success(t('sfx.suggested', { n: r.items.length }));
+    } catch (e) {
+      const code = e instanceof ApiClientError ? e.code : '';
+      fail('suggest', code === 'rate_limited' ? t('sfx.suggestLimit') : code === 'no_shots' ? t('sfx.noShots') : t('sfx.suggestError'));
+    } finally { setSuggesting(false); }
+  };
 
   // ------------------------------------------------------------------ starting a paid generation
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -111,7 +155,7 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
     if (!prompt) return;
     setBusy('music');
     const id = await start('music', musicRequest(prompt, filmSec, projectId));
-    if (id && id !== 'stop') onAudio((x) => ({ ...x, music: { prompt, genId: id } }), true);
+    if (id && id !== 'stop') onAudio((x) => ({ ...x, music: { prompt, genId: id, sec: musicSeconds(filmSec) } }), true);
     setBusy(null);
   };
   const makeLine = async (sid: string) => {
@@ -124,6 +168,19 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
   const makeAll = async () => {
     setBusy('all');
     for (const x of todo) { if ((await makeLine(x.sc.id)) === 'stop') break; }
+    setBusy(null);
+  };
+  const makeSfx = async (id: string, sec: number) => {
+    const it = sfxOf(id);
+    const r = it ? sfxRequest(it, sec, projectId) : null;
+    if (!it || !r) return 'stop' as const;
+    const gid = await start(`sfx:${id}`, r);
+    if (gid && gid !== 'stop') setSfx(id, (o) => ({ ...(o ?? it), genId: gid }), true);
+    return gid;
+  };
+  const makeAllSfx = async () => {
+    setBusy('sfxAll');
+    for (const x of sfxTodo) { if ((await makeSfx(x.shot.id, x.shot.duration)) === 'stop') break; }
     setBusy(null);
   };
   // a changed text no longer matches its voice: the old one stays in the library, the scene needs a new one
@@ -152,7 +209,7 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
           {/* ---------------------------------------------------------- music */}
           <section className="space-y-3" aria-labelledby="fs-music" data-testid="film-sound-music">
             <h3 id="fs-music" className="inline-flex items-center gap-2 t-label"><Music className="size-4" />{t('music.title')}</h3>
-            <p className="t-caption text-text-muted">{t('music.body', { s: musicSeconds(filmSec || 1) })}</p>
+            <p className="t-caption text-text-muted">{t(join?.title === false && join?.end === false ? 'music.body' : 'music.bodyCards', { s: musicSeconds(filmSec || 1) })}</p>
             <textarea
               value={musicPrompt} maxLength={400} onChange={(e) => setMusicPrompt(e.target.value)} rows={2} dir="auto"
               aria-label={t('music.prompt')} className="w-full resize-none rounded-md border border-line bg-surface-2 p-3 t-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
@@ -169,6 +226,7 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
                 <Price q={musicQuote} t={t} />
               </Button>
             </div>
+            {musicShort && <p className="t-caption text-warning" data-testid="film-sound-music-short">{t('music.short', { have: sec(musicShort), need: sec(musicSeconds(filmSec)) })}</p>}
             {errs.music && <ErrorBox text={errs.music} />}
             {musicQuote.error && !!musicPrompt.trim() && filmSec > 0 && <ErrorBox text={t('errors.price')} />}
           </section>
@@ -242,10 +300,83 @@ export function FilmSoundDialog({ open, onOpenChange, projectId, audio, onAudio,
             {lineQuotes.error && <p className="t-caption text-danger">{t('errors.price')}</p>}
           </section>
 
+          {/* ---------------------------------------------------------- sound effects (film.sfx) */}
+          {sfxOn && (
+            <section className="space-y-3" aria-labelledby="fs-sfx" data-testid="film-sound-sfx">
+              <h3 id="fs-sfx" className="inline-flex items-center gap-2 t-label"><AudioLines className="size-4" />{t('sfx.title')}</h3>
+              <p className="t-caption text-text-muted">{t('sfx.body')}</p>
+              {shotList.length === 0 ? <p className="t-caption text-text-muted">{t('sfx.empty')}</p> : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={suggest} disabled={suggesting || busy !== null || shotList.every((x) => sfxOf(x.shot.id)?.text?.trim())} data-testid="film-sound-sfx-suggest">
+                      {suggesting ? <Loader2 className="animate-spin" /> : <Wand2 />}
+                      {shotList.some((x) => sfxOf(x.shot.id)?.text?.trim()) ? t('sfx.suggestAgain') : t('sfx.suggest')}
+                    </Button>
+                    <span className="t-caption text-text-muted">{t('sfx.suggestHint')}</span>
+                  </div>
+                  {errs.suggest && <ErrorBox text={errs.suggest} />}
+                  <ol className="space-y-2">
+                    {shotList.map((x, k) => {
+                      const it = sfxOf(x.shot.id);
+                      const r = sfxReqs[k];
+                      const st = statusOf(it?.genId, byId);
+                      const on = !!it?.on;
+                      return (
+                        <li key={x.shot.id} className={`space-y-2 rounded-md border p-3 ${on ? 'border-ember/50' : 'border-line'}`} data-testid={`film-sound-sfx-${x.label}`}>
+                          <div className="flex min-h-[44px] items-center gap-3">
+                            <Switch
+                              id={`fs-sfx-${x.shot.id}`} checked={on} aria-label={t('sfx.on', { n: x.label })}
+                              onCheckedChange={(v) => setSfx(x.shot.id, (o) => ({ on: v, text: o?.text ?? '', prompt: o?.prompt ?? null, genId: o?.genId ?? null }))}
+                            />
+                            <label htmlFor={`fs-sfx-${x.shot.id}`} className="t-label">{t('sfx.shot', { n: x.label })}</label>
+                            <span className="ms-auto t-caption text-text-muted">{t('sfx.shotSec', { s: sec(sfxSeconds(x.shot.duration)) })}</span>
+                          </div>
+                          <input
+                            value={it?.text ?? ''} maxLength={SFX_TEXT_MAX} dir="auto" placeholder={t('sfx.textPh')} aria-label={t('sfx.text', { n: x.label })}
+                            onChange={(e) => setSfx(x.shot.id, (o) => editSfx(o, e.target.value))}
+                            className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 t-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+                          />
+                          {on && it?.text?.trim() && !it.prompt && st.s === 'none' && <p className="t-caption text-text-muted">{t('sfx.edited')}</p>}
+                          {on && r && st.s === 'none' && <p className="t-caption text-text-muted">{t('sfx.notMade')}</p>}
+                          <StatusRow st={st} what={t('sfx.what')} t={t} />
+                          {on && r && (
+                            <Button
+                              size="sm" variant={st.s === 'ready' ? 'ghost' : 'secondary'} disabled={busy !== null || st.s === 'pending' || sfxPrice(r) === undefined}
+                              onClick={async () => { setBusy(`sfx:${x.shot.id}`); await makeSfx(x.shot.id, x.shot.duration); setBusy(null); }} data-testid={`film-sound-sfx-make-${x.label}`}
+                            >
+                              {busy === `sfx:${x.shot.id}` ? <Loader2 className="animate-spin" /> : st.s === 'ready' ? <RotateCcw /> : <AudioLines />}
+                              {st.s === 'ready' ? t('sfx.again') : t('sfx.make')}
+                              <PriceN n={sfxPrice(r)} loading={sfxQuotes.loading} t={t} />
+                            </Button>
+                          )}
+                          {errs[`sfx:${x.shot.id}`] && <ErrorBox text={errs[`sfx:${x.shot.id}`]} />}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {/* the grand total, before anything is made */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-2 p-3" aria-live="polite" data-testid="film-sound-sfx-total">
+                    <span className="t-caption">
+                      {sfxTodo.length === 0 ? t('sfx.totalNone') : sfxQuotes.loading ? t('pricing') : t('sfx.total', { n: sfxTodo.length, total: sfxTotal })}
+                    </span>
+                    {sfxTodo.length > 0 && (
+                      <Button size="sm" onClick={makeAllSfx} disabled={busy !== null || sfxQuotes.loading || !!sfxQuotes.error} data-testid="film-sound-sfx-make-all">
+                        {busy === 'sfxAll' ? <Loader2 className="animate-spin" /> : <AudioLines />}
+                        {t('sfx.makeAll', { n: sfxTodo.length })}
+                        <PriceN n={sfxQuotes.loading ? undefined : sfxTotal} loading={sfxQuotes.loading} t={t} />
+                      </Button>
+                    )}
+                  </div>
+                  {sfxQuotes.error && <p className="t-caption text-danger">{t('errors.price')}</p>}
+                </>
+              )}
+            </section>
+          )}
+
           {/* ---------------------------------------------------------- levels */}
           <section className="space-y-3" aria-labelledby="fs-levels" data-testid="film-sound-levels">
             <h3 id="fs-levels" className="inline-flex items-center gap-2 t-label"><Volume2 className="size-4" />{t('levels.title')}</h3>
-            {(['shots', 'music', 'voice'] as const).map((k) => (
+            {(sfxOn ? (['shots', 'music', 'voice', 'sfx'] as const) : (['shots', 'music', 'voice'] as const)).map((k) => (
               <div key={k} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-3">
                 <span id={`fs-l-${k}`} className="t-caption">{t(`levels.${k}`)}</span>
                 <Slider
