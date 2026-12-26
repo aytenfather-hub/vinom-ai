@@ -19,6 +19,8 @@ export interface CompileOpts {
   legacyCameraLine?: string;
   /** handles of the characters in this shot (id → handle resolved by the caller) */
   handles: string[];
+  /** film.chain_frames: this shot starts on the previous shot's last frame */
+  chained?: boolean;
   /** the localized "Characters" label for the older line */
   charactersLabel?: string;
 }
@@ -27,6 +29,9 @@ const FRAMING: Record<ShotType, string> = {
   establishing: 'Establishing shot', wide: 'Wide shot', medium: 'Medium shot', 'close-up': 'Close-up shot', 'extreme-close-up': 'Extreme close-up shot',
   'over-shoulder': 'Over-the-shoulder shot', pov: 'Point-of-view shot', reaction: 'Reaction shot', insert: 'Insert shot of a detail', 'two-shot': 'Two-shot of both characters',
 };
+
+/** added to a linked shot (film.chain_frames): the first frame is the previous shot's last frame */
+export const CHAIN_LINE = 'The shot starts exactly on the given first frame and continues it smoothly, with no cut or jump: the same pose, place and light at the start.';
 
 export function compileShotPrompt(shot: Pick<Shot, 'prompt' | 'camera' | 'director' | 'shotType'>, settings: Pick<FilmSettings, 'director'>, o: CompileOpts): string {
   const parts: string[] = [shot.prompt.trim()];
@@ -41,6 +46,8 @@ export function compileShotPrompt(shot: Pick<Shot, 'prompt' | 'camera' | 'direct
     const look = directorPhrase(mergeDirector(settings.director, shot.director));
     if (look) parts.push(look);
   }
+  // a linked shot starts on the last frame of the one before: tell the video model to carry on from it, not jump
+  if (o.chained) parts.push(CHAIN_LINE);
   const handles = [...new Set(o.handles)].filter((h) => !new RegExp(`@${h}\\b`, 'i').test(shot.prompt));
   if (handles.length) parts.push(`${o.charactersLabel ?? 'Characters'}: ${handles.map((h) => `@${h}`).join(' ')}`);
   let out = parts.filter(Boolean).join('\n');

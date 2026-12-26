@@ -7,6 +7,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { RETRY_DELAYS_MS, transientStart } from '@/lib/gen-retry';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useFeature } from '@/lib/api/catalog';
 import { saveHandoff } from '@/lib/editor/handoff';
@@ -144,6 +145,7 @@ function Editor({ project }: { project: FilmProject }) {
   };
   const shotPrompt = (s: Shot) => compileShotPrompt(s, data.settings, {
     combo: comboOn, director: dirOn, handles: shotHandles(s), charactersLabel: t('inspector.characters'),
+    chained: chainF && s.keyframeFrom?.kind === 'chain' && !!s.keyframe,
     legacyCameraLine: s.camera.length ? `${t('inspector.camera')}: ${s.camera.map((c) => t(`camera.${c}`)).join(', ')}` : undefined,
   });
 
@@ -233,7 +235,15 @@ function Editor({ project }: { project: FilmProject }) {
     if (!allowed) { openModal('upgrade', { reason: 'filmStudio' }); return 'stop'; }
     try {
       const runSettings = runRes[s.id] ? { ...data.settings, resolution: runRes[s.id] } : data.settings;
-      const g = await create.mutateAsync({ tool: 'film.shot', prompt: shotPrompt(s), params: { ...shotParams(s, runSettings), aspectRatio: data.settings.aspectRatio }, inputs: s.keyframe ? [{ kind: 'image', url: s.keyframeAsset ? `asset:${s.keyframeAsset}` : s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id });
+      const req = { tool: 'film.shot', prompt: shotPrompt(s), params: { ...shotParams(s, runSettings), aspectRatio: data.settings.aspectRatio }, inputs: s.keyframe ? [{ kind: 'image' as const, url: s.keyframeAsset ? `asset:${s.keyframeAsset}` : s.keyframe, label: 'keyframe' }] : undefined, projectId: project.id };
+      // a temporary failure that cannot have charged (host restarting, provider busy) is retried quietly first
+      let g: Awaited<ReturnType<typeof create.mutateAsync>> | undefined;
+      for (let i = 0; ; i++) {
+        try { g = await create.mutateAsync(req); break; } catch (e) {
+          if (i >= RETRY_DELAYS_MS.length || !transientStart(e)) throw e;
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[i]));
+        }
+      }
       updateShot(s.id, { genId: g.id });
       setGenError(null);
       if (!quiet) toast.success(t('toast.shotStarted'), { id: 'film-gen' });

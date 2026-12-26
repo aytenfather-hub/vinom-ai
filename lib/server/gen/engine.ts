@@ -469,7 +469,10 @@ export async function startGeneration(
   const routes = await routesFor(model);
   if (!routes.length) {
     // paused by the owner or out of provider credit → say so plainly (no charge was made)
-    if ((await noRouteReason(model).catch(() => 'busy')) === 'maintenance' && (await balanceGuardOn())) return failRes(503, 'model_maintenance', MAINTENANCE_MESSAGE);
+    const why = await noRouteReason(model).catch(() => 'busy' as const);
+    // written to the server log, so a refused start can be explained later (no user data)
+    console.warn(`[gen] no route: model=${model} reason=${why}`);
+    if (why === 'maintenance' && (await balanceGuardOn())) return failRes(503, 'model_maintenance', MAINTENANCE_MESSAGE);
     return failRes(503, 'provider_unavailable', 'This model is busy right now. Please try again in a few minutes.');
   }
 
