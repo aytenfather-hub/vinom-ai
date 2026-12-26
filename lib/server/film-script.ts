@@ -7,7 +7,7 @@ import { directorPhrase, STYLE_TO_DIRECTOR } from '@/lib/film-director';
 import { cleanMoves } from '@/lib/film-camera';
 import type { CameraMove, FilmData, ShotType } from '@/components/film/types';
 import { createServiceClient } from '@/lib/supabase/admin';
-import { flagOn } from '@/lib/server/admin-users';
+import { liveOrAdmin } from '@/lib/server/gen/characters-gate';
 import type { filmCreateSchema } from './film';
 
 type StoryBody = NonNullable<z.infer<typeof filmCreateSchema>['storyboard']>;
@@ -25,7 +25,7 @@ export async function aiStoryboard(who: string | { id: string; role?: string }, 
   const user = typeof who === 'string' ? { id: who, role: undefined } : who;
   const userId = user.id;
   // film.script_v2 (admins always, customers once the switch is on): scenes of shots, up to three minutes
-  if (user.role === 'admin' || (await flagOn('film.script_v2', user).catch(() => false))) {
+  if (await liveOrAdmin('film.script_v2', user).catch(() => false)) {
     const v2 = await aiStoryboardV2(userId, sb, locale);
     if (v2) return v2;
   }

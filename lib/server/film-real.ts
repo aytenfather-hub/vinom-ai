@@ -4,7 +4,6 @@ import type { User } from '@/lib/types';
 import type { FilmData, FilmProject } from '@/components/film/types';
 import { deleteProjectReal, projectRoleReal } from './gen/projects-real';
 import { liveOrAdmin } from './gen/characters-gate';
-import { FILM_LIVE_FLAG } from '@/lib/film-shot';
 import type { filmCreateSchema, filmPatchSchema } from './film';
 import { ideaName, initialFilm } from './film';
 import { aiStoryboard } from './film-script';
@@ -31,7 +30,7 @@ const toFilm = (r: Row): FilmProject => {
 };
 
 /** Film Studio is staff-only on the real site until film.live is on (the page is a 404 for customers too). */
-export const filmOpenFor = (user: User) => liveOrAdmin(FILM_LIVE_FLAG, user);
+export { filmOpenFor } from './film-flags';
 
 export async function listFilmsReal(user: User): Promise<FilmProject[]> {
   const { data } = await db().from('projects').select('id, user_id, name, data, created_at, updated_at').eq('user_id', user.id).eq('kind', 'film').order('updated_at', { ascending: false }).limit(MAX_FILMS);

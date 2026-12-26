@@ -430,7 +430,12 @@
       "compose_failed": "Something went wrong while joining. Try again; if it repeats, contact us.",
       "not_found": "This film does not exist, or this feature is not open for your account.",
       "unauthorized": "Your session ended. Sign in again.",
-      "offline": "No internet connection. Check it and try again."
+      "offline": "No internet connection. Check it and try again.",
+      "coming_soon": "Joining films is coming soon. It is not open for your account yet, and no credits were taken."
+    },
+    "soon": {
+      "title": "Coming soon",
+      "body": "Joining films is not open for your account yet. It will appear here once it opens. No credits were taken."
     }
   }
 }

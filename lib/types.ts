@@ -446,4 +446,6 @@ export interface Me {
   promo?: { code: string; percentOff: number } | null;
   /** switches that are off for everyone but on for this account (a test account on staging) */
   flags?: string[];
+  /** film switches on for this account, decided by the server with the same checks as its API (config/film-flags.ts) */
+  filmFlags?: string[];
 }
