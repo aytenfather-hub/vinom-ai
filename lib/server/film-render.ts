@@ -1,5 +1,5 @@
 import 'server-only';
-import { filmEditAllowed } from './film-flags';
+import { filmAudioAllowed, filmEditAllowed } from './film-flags';
 import { after } from 'next/server';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,9 +18,11 @@ import { markPng } from '@/lib/server/gen/watermark';
 import { probe, runFfmpeg } from '@/lib/server/compose/ffmpeg';
 import {
   blackArgs, blackShare, BLACK_SHOT_RATIO, cleanCardText, END_SEC, escapeMarkup, FILM_MAX_SEC, filmCardArgs, filmFinalArgs,
-  filmFrame, filmProblems, filmShotArgs, parseBlack, planLength, sceneFades, TITLE_SEC, type FilmAspect, type Piece,
+  filmFrame, filmMixArgs, filmProblems, filmShotArgs, LOUDNESS_TARGET, LOUDNESS_TOLERANCE, loudnessArgs, parseBlack, parseLoudness,
+  planLength, sceneFades, segLength, TITLE_SEC, type FilmAspect, type Piece,
 } from '@/lib/server/compose/film-args';
 import { concatList } from '@/lib/server/compose/ad-args';
+import { inSegment, levelsOf, placeLines, subtitleChunks, type FilmAudio } from '@/lib/film-audio';
 
 /**
  * Film phase 2, part 1 (flag film.edit): «اجمع الفيلم». The server joins the finished shots, in storyboard order, into
@@ -41,6 +43,8 @@ export const renderOptionsSchema = z.object({
   endText: z.string().max(200).optional(),
   fades: z.boolean().default(true),
   locale: z.enum(['ar', 'en']).default('ar'),
+  /** film.audio for this account, decided by the server when the render starts (never read from the request) */
+  audio: z.boolean().default(false),
 });
 export type RenderOptions = z.infer<typeof renderOptionsSchema>;
 
@@ -86,6 +90,47 @@ async function readyOutputs(userId: string, genIds: string[]): Promise<Map<strin
   return out;
 }
 
+type GenState = 'pending' | 'ready' | 'failed' | 'missing';
+async function genStates(userId: string, genIds: string[]): Promise<Map<string, { state: GenState; path?: string }>> {
+  const out = new Map<string, { state: GenState; path?: string }>();
+  if (!genIds.length) return out;
+  const { data } = await db().from('generations').select('id, status, outputs').eq('user_id', userId).in('id', genIds);
+  for (const g of (data ?? []) as { id: string; status: string; outputs: unknown }[]) {
+    const o = Array.isArray(g.outputs) ? (g.outputs as { path?: string }[])[0] : undefined;
+    out.set(g.id, g.status === 'succeeded' && o?.path ? { state: 'ready', path: o.path }
+      : g.status === 'queued' || g.status === 'running' ? { state: 'pending' } : { state: 'failed' });
+  }
+  return out;
+}
+
+/**
+ * film.audio: what of the film's sound can go in now. Music and narrator lines are ordinary paid generations made
+ * earlier from the page; here they are only read. `pending` = still being made (the join waits for them).
+ */
+export async function audioPlan(userId: string, data: unknown) {
+  const d = data as { scenes?: { id: string }[]; audio?: FilmAudio | null } | null;
+  const a = d?.audio;
+  if (!a) return null;
+  const scenes = Array.isArray(d?.scenes) ? d!.scenes : [];
+  const lineList = scenes.map((sc, i) => ({ scene: i, label: String(i + 1), line: a.lines?.[sc.id] })).filter((l) => l.line?.text?.trim());
+  const ids = [a.music?.genId, ...lineList.map((l) => l.line?.genId)].filter((x): x is string => !!x);
+  const st = await genStates(userId, ids);
+  const of = (id?: string | null) => (id ? st.get(id) ?? { state: 'missing' as GenState } : null);
+  const music = of(a.music?.genId);
+  const lines = lineList.map((l) => ({ scene: l.scene, label: l.label, text: l.line!.text.trim(), gen: of(l.line?.genId) }));
+  const pending = [...(music?.state === 'pending' ? ['music'] : []), ...lines.filter((l) => l.gen?.state === 'pending').map((l) => l.label)];
+  return {
+    music: music ? music.state : 'none' as const,
+    musicPath: music?.state === 'ready' ? music.path! : null,
+    lines: lines.filter((l) => l.gen?.state === 'ready').map((l) => ({ scene: l.scene, label: l.label, text: l.text, path: l.gen!.path! })),
+    unmade: lines.filter((l) => !l.gen || l.gen.state === 'failed' || l.gen.state === 'missing').map((l) => l.label),
+    pending,
+    levels: levelsOf(a),
+    subtitles: a.subtitles !== false,
+  };
+}
+export type AudioPlan = NonNullable<Awaited<ReturnType<typeof audioPlan>>>;
+
 /** What the page shows before it starts: is every shot ready, and is the film within the limit? */
 export async function checkReady(userId: string, data: unknown) {
   const shots = filmShots(data);
@@ -98,13 +143,17 @@ export async function checkReady(userId: string, data: unknown) {
 // ------------------------------------------------------------------ start / read
 
 export async function startFilmRender(user: User, projectId: string, raw: unknown) {
-  const opts = renderOptionsSchema.parse(raw ?? {});
+  const opts = { ...renderOptionsSchema.parse(raw ?? {}), audio: await filmAudioAllowed(user).catch(() => false) };
   const p = await loadProject(user.id, projectId);
   if (!p) throw new RenderError(404, 'not_found');
   const { shots, missing, seconds } = await checkReady(user.id, p.data);
   if (!shots.length) throw new RenderError(409, 'no_shots');
   if (missing.length) throw new RenderError(409, 'shots_not_ready', missing.join(','));
   if (seconds > FILM_MAX_SEC) throw new RenderError(413, 'film_too_long', String(seconds));
+  if (opts.audio) {
+    const a = await audioPlan(user.id, p.data);
+    if (a?.pending.length) throw new RenderError(409, 'audio_not_ready', a.pending.join(','));
+  }
   await failStale(user.id);
   const { data: busy } = await db().from('film_renders').select('id').eq('user_id', user.id).in('status', ['queued', 'composing']).limit(1);
   if (busy?.length) throw new RenderError(409, 'render_busy');
@@ -209,6 +258,24 @@ export async function drawCard(frame: { w: number; h: number }, lines: { text: s
   return sharp({ create: { width: frame.w, height: frame.h, channels: 3, background: '#050505' } }).composite(composite).png().toBuffer();
 }
 
+/** One piece of the narrator's words: white Alexandria on a soft dark box, sized from the frame (our code, not a model). */
+export async function drawSubtitle(frame: { w: number; h: number }, text: string): Promise<Buffer> {
+  const sharp = (await import('sharp')).default;
+  const px = Math.max(14, Math.round(Math.min(frame.w, frame.h) * 0.048));
+  const txt = await sharp({
+    text: {
+      text: `<span foreground="#ffffff">${escapeMarkup(text)}</span>`,
+      font: `Alexandria Medium ${px}`, fontfile: join(fontsDir(), 'Alexandria-Medium.ttf'),
+      width: Math.round(frame.w * 0.84), align: 'centre', rgba: true, dpi: 72, spacing: Math.round(px * 0.2),
+    },
+  }).png().toBuffer();
+  const m = await sharp(txt).metadata();
+  const padX = Math.round(px * 0.7), padY = Math.round(px * 0.4);
+  const w = (m.width ?? 0) + padX * 2, h = (m.height ?? 0) + padY * 2;
+  const box = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${Math.round(px * 0.35)}" fill="#000" fill-opacity="0.58"/></svg>`);
+  return sharp(box).composite([{ input: txt, left: padX, top: padY }]).png().toBuffer();
+}
+
 async function runRender(id: string): Promise<void> {
   const { data } = await db().from('film_renders').select('*').eq('id', id).maybeSingle();
   const r = data as Row | null;
@@ -239,6 +306,28 @@ async function runRender(id: string): Promise<void> {
     }
     const frame = filmFrame(['16:9', '9:16', '21:9'].includes(aspect) ? aspect : '16:9', src);
 
+    // 1b) film.audio: the music and the narrator lines already made (paid when they were made; read here, free)
+    const plan = opts.audio ? await audioPlan(r.user_id, p.data) : null;
+    if (plan?.pending.length) throw new RenderError(409, 'audio_not_ready', plan.pending.join(','));
+    let music: { file: string; sec: number } | null = null;
+    const voiceLines: { scene: number; label: string; text: string; file: string; sec: number }[] = [];
+    if (plan) {
+      if (plan.musicPath) {
+        const file = await fetchTo(plan.musicPath, join(dir, 'music')).catch(() => { throw new RenderError(422, 'music_unreadable'); });
+        const info = await probe(file);
+        if (!info.sec || !info.audio) throw new RenderError(422, 'music_unreadable');
+        music = { file, sec: info.sec };
+      }
+      if (plan.music === 'failed') notes.push('music_failed');
+      for (const l of plan.lines) {
+        const file = await fetchTo(l.path, join(dir, `line-${l.scene}`)).catch(() => { throw new RenderError(422, 'line_unreadable', l.label); });
+        const info = await probe(file);
+        if (!info.sec || !info.audio) throw new RenderError(422, 'line_unreadable', l.label);
+        voiceLines.push({ scene: l.scene, label: l.label, text: l.text, file, sec: info.sec });
+      }
+      if (plan.unmade.length) notes.push(`lines_unmade:${plan.unmade.join(',')}`);
+    }
+
     // 2) the pieces, in order: title, shots, end
     const titleText = cleanCardText(opts.titleText ?? p.name);
     const endText = cleanCardText(opts.endText) || (opts.locale === 'ar' ? 'النهاية' : 'The End');
@@ -264,9 +353,43 @@ async function runRender(id: string): Promise<void> {
     const sizes: number[] = [];
     for (const [i, s] of src.entries()) { if (i > 0 && s.scene === src[i - 1].scene) sizes[sizes.length - 1]++; else sizes.push(1); }
     const fades = sceneFades(sizes, opts.fades);
+
+    // the film's clock: where each scene starts once the title is in, and where each narrator line plays
+    const titleSec = pieces.some((x) => x.kind === 'title') ? TITLE_SEC : 0;
+    const segStart: number[] = [];
+    const sceneStart: number[] = [];
+    let t = titleSec;
+    for (const s of src) { segStart.push(t); if (sceneStart[s.scene] === undefined) sceneStart[s.scene] = t; t += segLength(s.sec); }
+    const shotsEnd = t;
+    const filmSec = shotsEnd + (opts.end ? END_SEC : 0);
+    let placedLines: { file: string; at: number }[] = [];
+    let chunks: { text: string; from: number; to: number }[] = [];
+    if (voiceLines.length) {
+      const placed = placeLines(voiceLines, sceneStart, filmSec - 0.3);
+      if (!placed.ok) throw new RenderError(422, 'narration_too_long', placed.label);
+      const byScene = new Map(voiceLines.map((l) => [l.scene, l]));
+      placedLines = placed.placed.map((x) => ({ file: byScene.get(x.scene)!.file, at: x.at }));
+      if (plan?.subtitles) chunks = placed.placed.flatMap((x) => subtitleChunks(byScene.get(x.scene)!.text, x.at, Math.min(x.end, shotsEnd), frame.w < frame.h ? 26 : 42));
+    }
+    // the narrator's words: one PNG per piece, drawn by our code; if this server cannot draw text, the film comes out without them
+    const subPng = new Map<string, string>();
+    if (chunks.length) {
+      try {
+        for (const c of chunks) if (!subPng.has(c.text)) {
+          const png = join(dir, `sub-${subPng.size}.png`);
+          await writeFile(png, await drawSubtitle(frame, c.text));
+          subPng.set(c.text, png);
+        }
+      } catch (e) {
+        console.error('[film-render] subtitles failed', e instanceof Error ? e.message.slice(0, 200) : e);
+        notes.push('subtitles_skipped');
+        subPng.clear();
+      }
+    }
     for (const [i, s] of src.entries()) {
       const out = join(dir, `seg-${segs.length}.mp4`);
-      await runFfmpeg(filmShotArgs({ file: s.file, sec: s.sec, srcW: s.w, srcH: s.h, audio: s.audio, ...fades[i] }, frame, out));
+      const subs = subPng.size ? inSegment(chunks, segStart[i], segLength(s.sec)).map((c) => ({ png: subPng.get(c.text)!, from: c.from, to: c.to })) : [];
+      await runFfmpeg(filmShotArgs({ file: s.file, sec: s.sec, srcW: s.w, srcH: s.h, audio: s.audio, ...fades[i], subs }, frame, out));
       segs.push(out); pieces.push({ kind: 'shot', label: s.label, sec: s.sec });
       await step();
     }
@@ -276,11 +399,30 @@ async function runRender(id: string): Promise<void> {
     await setRow(id, { stage: 'check', progress: 87 });
     const list = join(dir, 'film.txt');
     await writeFile(list, concatList(segs));
-    const file = join(dir, 'film.mp4');
-    await runFfmpeg(filmFinalArgs(list, file));
+    const joined = join(dir, 'film.mp4');
+    await runFfmpeg(filmFinalArgs(list, joined));
+    // film.audio: the music and the narrator go in over the shots' sound, ducked under the voice, then −16 LUFS
+    let file = joined;
+    let loudness: number | null = null;
+    if (music || placedLines.length) {
+      await setRow(id, { stage: 'mix', progress: 89 });
+      const mixed = join(dir, 'film-mix.mp4');
+      const sec = (await probe(joined)).sec || filmSec;
+      try {
+        await runFfmpeg(filmMixArgs({ film: joined, sec, music: music ? { file: music.file } : null, lines: placedLines, levels: plan!.levels }, mixed));
+      } catch (e) {
+        console.error('[film-render] mix failed', e instanceof Error ? e.message.slice(0, 300) : e);
+        throw new RenderError(500, 'mix_failed');
+      }
+      file = mixed;
+      if (music && music.sec < sec - 0.5) notes.push('music_looped');
+      loudness = parseLoudness(await runFfmpeg(loudnessArgs(mixed)).catch(() => ''));
+    }
     const bytes = labelAiOutput(new Uint8Array(await readFile(file))).bytes;
     const probed = await probe(file);
     const problems = filmProblems({ pieces, made: segs.length, probed, frame, bytes: bytes.byteLength, maxBytes: MAX_BYTES });
+    if (loudness !== null && Math.abs(loudness - LOUDNESS_TARGET) > LOUDNESS_TOLERANCE) problems.push('loudness');
+    if ((music || placedLines.length) && loudness === null) problems.push('loudness_unmeasured');
     const s = sniff(bytes);
     if (!s || s.kind !== 'video') problems.push('unreadable');
     if (problems.length) throw new RenderError(500, problems.includes('too_large') ? 'too_large' : 'check_failed', problems.join(','));
@@ -300,7 +442,10 @@ async function runRender(id: string): Promise<void> {
     await setRow(id, {
       status: 'done', stage: 'done', progress: 100, asset_id: (res.data as { id: string }).id, duration_sec: Number(probed.sec.toFixed(2)),
       width: probed.w, height: probed.h, finished_at: new Date().toISOString(), error: null, detail: null,
-      checks: { pieces: pieces.length, expectedSec: planLength(pieces), sec: probed.sec, audio: probed.audio, bytes: bytes.byteLength, notes },
+      checks: {
+        pieces: pieces.length, expectedSec: planLength(pieces), sec: probed.sec, audio: probed.audio, bytes: bytes.byteLength, notes,
+        ...(plan ? { music: !!music, lines: placedLines.length, subtitles: subPng.size > 0, loudness } : {}),
+      },
     });
   } catch (e) {
     const code = e instanceof RenderError ? e.code : 'compose_failed';

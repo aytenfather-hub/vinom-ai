@@ -21,7 +21,11 @@ type Row = { id: string; user_id: string; name: string; data: unknown; created_a
 
 const asFilm = (data: unknown): FilmData => {
   const d = (data ?? {}) as Partial<FilmData>;
-  return { scenes: Array.isArray(d.scenes) ? d.scenes : [], settings: d.settings ?? { model: 'seedance-1-lite', resolution: '720p', aspectRatio: '16:9' }, export: null };
+  return {
+    scenes: Array.isArray(d.scenes) ? d.scenes : [], settings: d.settings ?? { model: 'seedance-1-lite', resolution: '720p', aspectRatio: '16:9' }, export: null,
+    // film.audio: the film's music and narrator (kept on every save, also while the switch is off)
+    ...(d.audio && typeof d.audio === 'object' ? { audio: d.audio } : {}),
+  };
 };
 const toFilm = (r: Row): FilmProject => {
   const data = asFilm(r.data);
@@ -70,6 +74,7 @@ export async function patchFilmReal(user: User, id: string, b: z.infer<typeof fi
   const d = asFilm(r.row.data);
   if (b.scenes) d.scenes = b.scenes;
   if (b.settings) d.settings = b.settings;
+  if (b.audio !== undefined) d.audio = b.audio;
   const patch: { updated_at: string; data: Json; name?: string } = { updated_at: new Date().toISOString(), data: d as unknown as Json };
   if (b.name) patch.name = b.name;
   const { data: row, error } = await db().from('projects').update(patch).eq('id', id).select('id, user_id, name, data, created_at, updated_at').single();

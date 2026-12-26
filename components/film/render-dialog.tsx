@@ -2,7 +2,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertTriangle, CheckCircle2, Clapperboard, Clock, Download, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Clock, Download, Loader2, PenLine, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress, Switch } from '@/components/ui/controls';
@@ -13,7 +13,9 @@ import type { FilmProject } from './types';
 
 /** Error codes from /api/film/projects/[id]/render → a message for the customer (detail = which shots, seconds…). */
 const KNOWN = ['shots_not_ready', 'no_shots', 'film_too_long', 'render_busy', 'rate_limited', 'shot_black', 'shot_unreadable', 'shot_missing',
-  'check_failed', 'too_large', 'storage_failed', 'server_restart', 'compose_failed', 'not_found', 'unauthorized', 'offline', 'coming_soon'] as const;
+  'check_failed', 'too_large', 'storage_failed', 'server_restart', 'compose_failed', 'not_found', 'unauthorized', 'offline', 'coming_soon',
+  // film.audio
+  'audio_not_ready', 'narration_too_long', 'music_unreadable', 'line_unreadable', 'mix_failed'] as const;
 type Known = (typeof KNOWN)[number];
 const known = (c: string | null | undefined): Known => ((KNOWN as readonly string[]).includes(c ?? '') ? (c as Known) : 'compose_failed');
 
@@ -21,12 +23,19 @@ const known = (c: string | null | undefined): Known => ((KNOWN as readonly strin
  * film.edit — «اجمع الفيلم»: the server joins every finished shot into one MP4 with a title and an end card written by
  * our code, checks it, and keeps it in the library. Free: no credits, so a failure never costs anything.
  */
-export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolean; onOpenChange: (v: boolean) => void; project: FilmProject }) {
+export function FilmRenderDialog({ open, onOpenChange, project, name, onRename, onSound }: {
+  open: boolean; onOpenChange: (v: boolean) => void; project: FilmProject;
+  /** the film's name as the page shows it now, and a way to change it (so the title and the name stay one) */
+  name?: string; onRename?: (n: string) => void;
+  /** film.audio: open the sound window */
+  onSound?: () => void;
+}) {
+  const filmName = name ?? project.name;
   const t = useTranslations('film.render');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const { state, start } = useFilmRender(project.id, open);
   const [title, setTitle] = React.useState(true);
-  const [titleText, setTitleText] = React.useState(project.name);
+  const [titleText, setTitleText] = React.useState(filmName);
   const [end, setEnd] = React.useState(true);
   const [endText, setEndText] = React.useState(locale === 'ar' ? 'النهاية' : 'The End');
   const [fades, setFades] = React.useState(true);
@@ -34,7 +43,7 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
   const [again, setAgain] = React.useState(false);
   // fresh state every time the window opens (the shots may have changed since)
   const refetch = state.refetch;
-  React.useEffect(() => { if (open) { setStartErr(null); setAgain(false); setTitleText(project.name); void refetch(); } }, [open, project.name, refetch]);
+  React.useEffect(() => { if (open) { setStartErr(null); setAgain(false); setTitleText(filmName); void refetch(); } }, [open, refetch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a load error the customer cannot fix by retrying gets its own message (never «try again»)
   const e = state.error;
@@ -44,22 +53,31 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
   const r: FilmRender | null = state.data?.render ?? null;
   const ready = state.data?.ready;
   const running = r?.status === 'queued' || r?.status === 'composing';
-  const blocked = !ready || ready.shots === 0 || ready.missing.length > 0 || ready.seconds > ready.limit;
+  // shot lists come as "1.2,2.1": shown with the reader's own comma
+  const list = (d?: string | null) => (d ?? '').split(',').map((x) => x.trim()).filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
+  const snd = ready?.audio ?? null;
+  const blocked = !ready || ready.shots === 0 || ready.missing.length > 0 || ready.seconds > ready.limit || (snd?.pending.length ?? 0) > 0;
+  // the title differs from the film's name: offer to make them one (the name changes only when the customer says so)
+  const newName = titleText.trim().slice(0, 80);
+  const nameDiffers = title && !!onRename && !!newName && newName !== filmName.trim();
+  const note = (n: string) => {
+    const [k, d] = n.split(':');
+    const keys = ['title_skipped', 'end_skipped', 'music_failed', 'lines_unmade', 'subtitles_skipped', 'music_looped'];
+    return keys.includes(k) ? t(`notes.${k}`, { detail: list(d) }) : null;
+  };
 
   const go = async () => {
     setStartErr(null);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return setStartErr({ code: 'offline' });
     try {
-      await start.mutateAsync({ title, titleText: titleText.trim() || project.name, end, endText: endText.trim() || undefined, fades, locale });
+      await start.mutateAsync({ title, titleText: titleText.trim() || filmName, end, endText: endText.trim() || undefined, fades, locale });
       setAgain(false);
     } catch (e) {
       if (e instanceof ApiClientError) setStartErr({ code: e.status === 401 ? 'unauthorized' : known(e.code), detail: e.message !== e.code ? e.message : undefined });
       else setStartErr({ code: 'offline' });
     }
   };
-  // shot lists come as "1.2,2.1": shown with the reader's own comma
-  const list = (d?: string | null) => (d ?? '').split(',').map((x) => x.trim()).filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
-  const msg = (code: Known, detail?: string | null) => t(`errors.${code}`, { detail: code === 'shots_not_ready' ? list(detail) : detail ?? '', limit: ready?.limit ?? 60 });
+  const msg = (code: Known, detail?: string | null) => t(`errors.${code}`, { detail: code === 'shots_not_ready' || code === 'audio_not_ready' ? list((detail ?? '').replace('music', t('sound.music'))) : detail ?? '', limit: ready?.limit ?? 60 });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -86,7 +104,7 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
           ) : running && r ? (
             <div className="space-y-3 rounded-md bg-surface-2 p-4" aria-live="polite" data-testid="film-render-progress">
               <div className="flex items-center justify-between t-label">
-                <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" />{t(`stage.${r.stage && ['waiting', 'prepare', 'join', 'check', 'store'].includes(r.stage) ? r.stage : 'waiting'}`)}</span>
+                <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" />{t(`stage.${r.stage && ['waiting', 'prepare', 'join', 'mix', 'check', 'store'].includes(r.stage) ? r.stage : 'waiting'}`)}</span>
                 <span className="font-mono" dir="ltr">{r.progress}%</span>
               </div>
               <Progress value={r.progress} aria-label={t('progress')} />
@@ -103,7 +121,12 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
                 <span>{t('done', { s: Math.round(r.durationSec ?? 0) })}</span>
                 {r.width && r.height ? <span className="font-mono" dir="ltr">{r.width}×{r.height}</span> : null}
               </p>
-              {(r.checks?.notes ?? []).map((n) => <p key={n} className="t-caption text-warning">{t(`notes.${n === 'title_skipped' ? 'title_skipped' : 'end_skipped'}`)}</p>)}
+              {r.checks?.music || r.checks?.lines ? (
+                <p className="inline-flex items-center gap-2 t-caption text-text-muted" data-testid="film-render-sound-done">
+                  <AudioLines className="size-4" />{t('sound.done', { music: r.checks.music ? 1 : 0, n: r.checks.lines ?? 0 })}
+                </p>
+              ) : null}
+              {(r.checks?.notes ?? []).map((n) => { const x = note(n); return x ? <p key={n} className="t-caption text-warning">{x}</p> : null; })}
             </div>
           ) : (
             <div className="space-y-4">
@@ -120,12 +143,27 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
                   <span className="ms-auto rounded-full bg-success/15 px-2 py-0.5 t-caption text-success">{t('free')}</span>
                 </div>
               )}
+              {onSound && ready && (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-line p-3 t-caption" data-testid="film-render-sound">
+                  <AudioLines className="size-4" />
+                  <span className="min-w-0 flex-1">{!snd || (snd.music === 'none' && snd.lines === 0 && snd.unmade.length === 0) ? t('sound.none') : t('sound.summary', { music: snd.music === 'ready' ? 1 : 0, n: snd.lines })}</span>
+                  <Button size="sm" variant="ghost" onClick={onSound}>{t('sound.edit')}</Button>
+                  {snd?.pending.length ? <p className="w-full text-warning">{msg('audio_not_ready', snd.pending.join(','))}</p> : null}
+                  {snd?.music === 'failed' && <p className="w-full text-warning">{t('notes.music_failed')}</p>}
+                  {snd?.unmade.length ? <p className="w-full text-warning">{t('notes.lines_unmade', { detail: list(snd.unmade.join(',')) })}</p> : null}
+                </div>
+              )}
               {ready && ready.missing.length > 0 && <p className="t-caption text-warning" data-testid="film-render-missing">{msg('shots_not_ready', ready.missing.join(','))}</p>}
               {ready && ready.seconds > ready.limit && <p className="t-caption text-warning">{msg('film_too_long', String(ready.seconds))}</p>}
               {ready && ready.shots === 0 && <p className="t-caption text-warning">{msg('no_shots')}</p>}
               <fieldset className="space-y-3" disabled={blocked || start.isPending}>
                 <Row id="fr-title" label={t('optTitle')} checked={title} onChange={setTitle}>
                   {title && <Input value={titleText} maxLength={60} onChange={(e) => setTitleText(e.target.value)} aria-label={t('titleText')} className="h-10" />}
+                  {nameDiffers && (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => onRename?.(newName)} data-testid="film-render-rename">
+                      <PenLine />{t('rename', { name: newName })}
+                    </Button>
+                  )}
                 </Row>
                 <Row id="fr-end" label={t('optEnd')} checked={end} onChange={setEnd}>
                   {end && <Input value={endText} maxLength={60} onChange={(e) => setEndText(e.target.value)} aria-label={t('endText')} className="h-10" />}

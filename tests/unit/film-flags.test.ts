@@ -8,7 +8,7 @@ let table = new Map<string, FlagEntry>();
 vi.mock('@/lib/server/flags', () => ({ flagMap: async () => table, invalidateFlags: () => {}, userFlagKeys: async (id: string) => [...table].filter(([, f]) => !f.enabled && f.users?.has(id)).map(([k]) => k) }));
 
 const { FILM_USER_FLAGS } = await import('@/config/film-flags');
-const { filmFlagCheck, filmFlagsFor } = await import('@/lib/server/film-flags');
+const { filmFlagCheck, filmFlagsFor, filmAudioAllowed } = await import('@/lib/server/film-flags');
 const { filmEditOn } = await import('@/lib/server/film-render');
 const { liveOrAdmin } = await import('@/lib/server/gen/characters-gate');
 const { filmFeatureFrom } = await import('@/components/film/use-film-feature');
@@ -30,7 +30,7 @@ const CASES: { name: string; build: (k: string) => Map<string, FlagEntry> }[] = 
 ];
 
 /** what each API route really asks, read from the code the route runs */
-const routeCheck = (k: (typeof FILM_USER_FLAGS)[number]) => (k === 'film.edit' ? filmEditOn : (u: never) => liveOrAdmin(k, u));
+const routeCheck = (k: (typeof FILM_USER_FLAGS)[number]) => (k === 'film.edit' ? filmEditOn : k === 'film.audio' ? filmAudioAllowed : (u: never) => liveOrAdmin(k, u));
 
 describe('film switches: the browser and the server give the same answer', () => {
   beforeEach(() => { table = new Map(); });

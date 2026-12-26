@@ -62,6 +62,8 @@ export interface FilmSeg {
   audio: boolean;
   fadeIn?: boolean;
   fadeOut?: boolean;
+  /** film.audio: the narrator's words, as PNGs drawn by our code, shown between `from` and `to` (segment time) */
+  subs?: { png: string; from: number; to: number }[];
 }
 
 export function filmShotArgs(s: FilmSeg, frame: { w: number; h: number }, out: string, enc?: EncodeOpts): string[] {
@@ -74,17 +76,23 @@ export function filmShotArgs(s: FilmSeg, frame: { w: number; h: number }, out: s
     s.fadeIn ? `afade=t=in:st=0:d=${SCENE_FADE_SEC}` : null,
     s.fadeOut ? `afade=t=out:st=${f3(Math.max(0, len - SCENE_FADE_SEC))}:d=${SCENE_FADE_SEC}` : null,
   ].filter(Boolean);
+  // subtitles sit on the picture before the fades, so a fade takes them with it; each PNG is one input after the sound
+  const subs = s.subs ?? [];
+  const first = s.audio ? 1 : 2;
+  const overlays = subs.map((c, i) => `[${i === 0 ? 'fit' : `o${i - 1}`}][${first + i}:v]overlay=x=(W-w)/2:y=H-h-${Math.round(frame.h * 0.07)}:enable='between(t,${f3(c.from)},${f3(c.to)})'[o${i}]`);
+  const pic = subs.length ? `o${subs.length - 1}` : 'fit';
   const parts = [
     `[0:v]trim=duration=${f3(len)},setpts=PTS-STARTPTS,fps=${FPS}[t]`,
     fitFilter('t', frame.w, frame.h, fitMode(s.srcW, s.srcH, nearAspect(frame))),
-    `[fit]${[...fades, 'format=yuv420p'].join(',')}[v]`,
+    ...overlays,
+    `[${pic}]${[...fades, 'format=yuv420p'].join(',')}[v]`,
     s.audio
       ? `[0:a]atrim=0:${f3(len)},asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad${afades.length ? ',' + afades.join(',') : ''}[a]`
       : `[1:a]anull[a]`,
   ];
   return [
     '-y', '-hide_banner', '-loglevel', 'error', '-filter_threads', String(enc?.threads ?? 2), '-threads', String(enc?.threads ?? 2),
-    '-i', s.file, ...(s.audio ? [] : silence(len)),
+    '-i', s.file, ...(s.audio ? [] : silence(len)), ...subs.flatMap((c) => ['-i', c.png]),
     '-filter_complex', parts.join(';'), '-map', '[v]', '-map', '[a]',
     '-frames:v', String(Math.round(len * FPS)), '-t', f3(len), ...encode(enc), out,
   ];
@@ -171,3 +179,70 @@ export function cleanCardText(s: string | null | undefined): string {
   // eslint-disable-next-line no-control-regex
   return (s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
+
+// ------------------------------------------------------------------ film.audio: the sound mix
+
+export interface FilmMix {
+  /** the joined film (picture + the shots' own sound) */
+  film: string;
+  sec: number;
+  music?: { file: string } | null;
+  lines: { file: string; at: number }[];
+  /** 0–100 each */
+  levels: { shots: number; music: number; voice: number };
+}
+const gain = (v: number) => f3(Math.max(0, Math.min(100, v)) / 100);
+const fmt = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+
+/**
+ * One pass over the sound only (the picture is copied): the shots' sound + the music (looped to the film's length,
+ * faded in and out) + the narrator lines at their places. Under the narrator everything else is ducked
+ * (sidechaincompress), then the whole film is brought to −16 LUFS (loudnorm), the level of online video.
+ * ffmpeg 4.1 has no amix normalize=0: every input is padded to the film's length, so the 1/n amix scale is fixed
+ * and undone by volume=n.
+ */
+export function filmMixArgs(m: FilmMix, out: string): string[] {
+  const T = f3(m.sec);
+  const inputs: string[] = ['-i', m.film];
+  const f: string[] = [`[0:a]${fmt},apad,atrim=0:${T},volume=${gain(m.levels.shots)}[base]`];
+  let n = 1;
+  if (m.music) {
+    inputs.push('-stream_loop', '-1', '-i', m.music.file);
+    f.push(`[${n}:a]${fmt},atrim=0:${T},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.5,afade=t=out:st=${f3(Math.max(0, m.sec - 2.5))}:d=2.5,apad,atrim=0:${T},volume=${gain(m.levels.music)}[mus]`);
+    f.push(`[base][mus]amix=inputs=2:duration=first:dropout_transition=0,volume=2[bed]`);
+    n++;
+  } else f.push('[base]anull[bed]');
+  const loud = `loudnorm=I=-16:TP=-1.5:LRA=11,${fmt}`;
+  if (m.lines.length) {
+    const tags: string[] = [];
+    for (const l of m.lines) {
+      inputs.push('-i', l.file);
+      const ms = Math.max(0, Math.round(l.at * 1000));
+      f.push(`[${n}:a]${fmt},adelay=${ms}|${ms},apad,atrim=0:${T},volume=${gain(m.levels.voice)}[v${n}]`);
+      tags.push(`[v${n}]`);
+      n++;
+    }
+    f.push(tags.length > 1 ? `${tags.join('')}amix=inputs=${tags.length}:duration=first:dropout_transition=0,volume=${tags.length}[voice]` : `${tags[0]}anull[voice]`);
+    f.push('[voice]asplit=2[vkey][vout]');
+    f.push('[bed][vkey]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350[duck]');
+    f.push(`[duck][vout]amix=inputs=2:duration=first:dropout_transition=0,volume=2,${loud}[a]`);
+  } else f.push(`[bed]${loud}[a]`);
+  return [
+    '-y', '-hide_banner', '-loglevel', 'error', ...inputs,
+    '-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-t', T, '-movflags', '+faststart', out,
+  ];
+}
+
+/** Measure the film's loudness (EBU R128) for the automatic check. */
+export function loudnessArgs(file: string): string[] {
+  return ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'];
+}
+/** The integrated loudness from the ebur128 summary (null when missing). */
+export function parseLoudness(log: string): number | null {
+  const m = /Integrated loudness:\s*I:\s*(-?[\d.]+)\s*LUFS/.exec(log);
+  return m ? Number(m[1]) : null;
+}
+/** online video is mixed to about −16 LUFS; more than 3 dB away is a problem worth stopping for */
+export const LOUDNESS_TARGET = -16;
+export const LOUDNESS_TOLERANCE = 3;

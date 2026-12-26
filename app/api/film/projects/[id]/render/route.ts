@@ -1,7 +1,8 @@
 import { fail, ok, readJson, withUser } from '@/lib/server/http';
 import { isRealData } from '@/lib/env';
 import { getFilmReal } from '@/lib/server/film-real';
-import { checkReady, filmEditOn, filmRenderFile, latestFilmRender, RenderError, startFilmRender } from '@/lib/server/film-render';
+import { filmAudioAllowed } from '@/lib/server/film-flags';
+import { audioPlan, checkReady, filmEditOn, filmRenderFile, latestFilmRender, RenderError, startFilmRender } from '@/lib/server/film-render';
 import { FILM_MAX_SEC } from '@/lib/server/compose/film-args';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -34,8 +35,11 @@ export const GET = withUser<Ctx>(async (user, req, { params }) => {
       },
     });
   }
-  const [render, ready] = await Promise.all([latestFilmRender(user, g.id), checkReady(user.id, g.film.data)]);
-  return ok({ render, ready: { missing: ready.missing, seconds: ready.seconds, shots: ready.shots.length, limit: FILM_MAX_SEC } });
+  const [render, ready, audioOn] = await Promise.all([latestFilmRender(user, g.id), checkReady(user.id, g.film.data), filmAudioAllowed(user).catch(() => false)]);
+  // film.audio: what of the sound goes in (music, lines made / not made / still being made)
+  const a = audioOn ? await audioPlan(user.id, g.film.data) : null;
+  const audio = a ? { music: a.music, lines: a.lines.length, unmade: a.unmade, pending: a.pending, subtitles: a.subtitles } : null;
+  return ok({ render, ready: { missing: ready.missing, seconds: ready.seconds, shots: ready.shots.length, limit: FILM_MAX_SEC, audio } });
 }, { real: true });
 
 /** POST { title, titleText?, end, endText?, fades, locale } → { render } — free: no credits are taken, ever. */

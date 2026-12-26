@@ -50,7 +50,7 @@ export interface FilmSettings {
   cast?: string[];
 }
 export interface FilmExport { id: string; createdAt: string; durationMs: number; status: 'rendering' | 'done'; progress: number; clips: { url: string; poster?: string; duration: number }[]; totalSec: number }
-export interface FilmData { scenes: Scene[]; settings: FilmSettings; export?: FilmExport | null }
+export interface FilmData { scenes: Scene[]; settings: FilmSettings; export?: FilmExport | null; /** film.audio: music, narrator, levels */ audio?: import('@/lib/film-audio').FilmAudio | null }
 export interface FilmProject {
   id: string;
   name: string;

@@ -16,7 +16,7 @@ export const GET = withUser<Ctx>(async (user, req, { params }) => {
   return ok({ project: toFilmProject(p, locOf(new URL(req.url).searchParams.get('locale'))) });
 }, { real: true });
 
-/** PATCH { name?, scenes?, settings? } — autosave from the editor. */
+/** PATCH { name?, scenes?, settings?, audio? } — autosave from the editor. */
 export const PATCH = withUser<Ctx>(async (user, req, { params }) => {
   const parsed = filmPatchSchema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, 'invalid_body', parsed.error.issues[0]?.message);
@@ -37,6 +37,7 @@ export const PATCH = withUser<Ctx>(async (user, req, { params }) => {
     if (firstKey) p.coverUrl = firstKey;
   }
   if (b.settings) d.settings = b.settings;
+  if (b.audio !== undefined) d.audio = b.audio;
   p.updatedAt = nowIso();
   return ok({ project: toFilmProject(p, 'en') });
 }, { real: true });

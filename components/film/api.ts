@@ -46,7 +46,7 @@ export function useDeleteFilm() {
 export function useSaveFilm(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (b: { name?: string; scenes?: FilmData['scenes']; settings?: FilmData['settings'] }) => api<{ project: FilmProject }>(`/api/film/projects/${id}`, { method: 'PATCH', body: b }).then((r) => r.project),
+    mutationFn: (b: { name?: string; scenes?: FilmData['scenes']; settings?: FilmData['settings']; audio?: FilmData['audio'] }) => api<{ project: FilmProject }>(`/api/film/projects/${id}`, { method: 'PATCH', body: b }).then((r) => r.project),
     onSuccess: () => qc.invalidateQueries({ queryKey: fk.list }),
   });
 }
@@ -87,9 +87,11 @@ export function useFilmCharacters() {
 export interface FilmRender {
   id: string; status: 'queued' | 'composing' | 'done' | 'failed'; stage: string | null; progress: number;
   error: string | null; detail: string | null; durationSec: number | null; width: number | null; height: number | null;
-  assetId: string | null; url: string | null; createdAt: string; finishedAt: string | null; checks: { notes?: string[] } | null;
+  assetId: string | null; url: string | null; createdAt: string; finishedAt: string | null; checks: { notes?: string[]; music?: boolean; lines?: number; subtitles?: boolean; loudness?: number | null } | null;
 }
-export interface FilmRenderState { render: FilmRender | null; ready: { missing: string[]; seconds: number; shots: number; limit: number } }
+/** film.audio: what of the film's sound goes in (null when the switch is off for this account or there is no sound) */
+export interface FilmRenderAudio { music: 'none' | 'pending' | 'ready' | 'failed' | 'missing'; lines: number; unmade: string[]; pending: string[]; subtitles: boolean }
+export interface FilmRenderState { render: FilmRender | null; ready: { missing: string[]; seconds: number; shots: number; limit: number; audio?: FilmRenderAudio | null } }
 export interface FilmRenderOptions { title: boolean; titleText?: string; end: boolean; endText?: string; fades: boolean; locale: 'ar' | 'en' }
 
 export function useFilmRender(id: string, enabled: boolean) {

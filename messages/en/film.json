@@ -49,7 +49,8 @@
     "stopQueue": "Stop",
     "cancel": "Cancel",
     "dismiss": "Dismiss",
-    "render": "Join the film"
+    "render": "Join the film",
+    "sound": "Sound"
   },
   "settings": {
     "title": "Film settings",
@@ -402,7 +403,8 @@
       "prepare": "Preparing and checking the shots…",
       "join": "Joining the film…",
       "check": "Checking the film…",
-      "store": "Saving it to your library…"
+      "store": "Saving it to your library…",
+      "mix": "Mixing the music and the narrator…"
     },
     "done": "Your film is ready ({s} s). Checked: length, every shot, sound.",
     "fileGone": "The film file is not in your library (it may have been deleted). Join it again.",
@@ -412,7 +414,11 @@
     "noCharge": "No credits were taken. Joining is free.",
     "notes": {
       "title_skipped": "We could not write the title on the server, so the film has no title card.",
-      "end_skipped": "We could not write the end card on the server, so the film has none."
+      "end_skipped": "We could not write the end card on the server, so the film has none.",
+      "music_failed": "The music did not succeed (and was not charged), so the film has no music. Make it again from «Sound» if you want it.",
+      "lines_unmade": "Scenes with narrator text whose voice was not made yet: {detail}. The film comes out without it.",
+      "subtitles_skipped": "We could not write the narrator's words on screen, so the film has the voice only.",
+      "music_looped": "The music is shorter than the film, so we looped it smoothly to the end."
     },
     "errors": {
       "shots_not_ready": "These shots are not ready yet: {detail}. Generate or delete them, then join.",
@@ -431,11 +437,95 @@
       "not_found": "This film does not exist, or this feature is not open for your account.",
       "unauthorized": "Your session ended. Sign in again.",
       "offline": "No internet connection. Check it and try again.",
-      "coming_soon": "Joining films is coming soon. It is not open for your account yet, and no credits were taken."
+      "coming_soon": "Joining films is coming soon. It is not open for your account yet, and no credits were taken.",
+      "audio_not_ready": "The sound is still being made: {detail}. Wait a few seconds until it finishes, then join.",
+      "narration_too_long": "The narrator in scene {detail} runs past the end of the film. Shorten the text or lengthen the scenes, then join.",
+      "music_unreadable": "The music file is broken. Make it again from «Sound», then join.",
+      "line_unreadable": "The narrator file of scene {detail} is broken. Make it again, then join.",
+      "mix_failed": "Something went wrong while mixing the sound. Try again; if it repeats, contact us."
     },
     "soon": {
       "title": "Coming soon",
       "body": "Joining films is not open for your account yet. It will appear here once it opens. No credits were taken."
+    },
+    "rename": "Also name the film «{name}»",
+    "sound": {
+      "music": "music",
+      "none": "No music and no narrator. The film keeps the shots' own sound.",
+      "summary": "{music, select, 1 {Music} other {No music}} · {n, plural, =0 {no narrator} one {narrator in 1 scene} other {narrator in # scenes}}",
+      "edit": "Edit sound",
+      "done": "{music, select, 1 {With music} other {No music}} · {n, plural, =0 {no narrator} one {narrator in 1 scene} other {narrator in # scenes}} · balanced to platform loudness"
+    }
+  },
+  "sound": {
+    "title": "Film sound",
+    "body": "Music for the whole film, a narrator for each scene, and the level of each. The music and every narrator line are made at the price on their button; joining the film is free.",
+    "empty": "Add shots to the film first, so we know how long it is.",
+    "music": {
+      "title": "Music",
+      "body": "Music without singing, as long as the film ({s} s), lowered on its own whenever the narrator speaks.",
+      "prompt": "Music description",
+      "promptHint": "Change it as you like: the feeling, the instruments, the pace.",
+      "what": "the music",
+      "make": "Make the music",
+      "again": "Make other music",
+      "remove": "Remove from the film"
+    },
+    "voice": {
+      "title": "Narrator",
+      "body": "Write a line for each scene you want told. We measure it against the scene before you pay.",
+      "pick": "Narrator voice",
+      "sample": "Hear a sample of {name}",
+      "quality": "Voice quality",
+      "v3": "Most natural",
+      "flash": "Faster, cheaper",
+      "v3Hint": "The most natural, expressive voice. Best for stories.",
+      "flashHint": "Faster and cheaper, a little less expressive.",
+      "scene": "Scene {n}",
+      "sceneSec": "{s} s long",
+      "line": "Narrator for scene {n}",
+      "linePh": "e.g. One quiet morning, grandfather planted his first tree…",
+      "fit": {
+        "ok": "About {est} s of {s} s. Fits.",
+        "tight": "About {est} s of {s} s. A little tight; it may run into the next scene.",
+        "long": "About {est} s and the scene is only {s} s. Shorten the text to make it."
+      },
+      "notMade": "This text has no voice yet.",
+      "realLong": "The voice came out {real} s and the scene is {s} s, so it runs into the next scene.",
+      "what": "the narrator",
+      "make": "Make the voice",
+      "again": "Make again",
+      "makeAll": "Make all lines ({n})"
+    },
+    "levels": {
+      "title": "Sound levels",
+      "shots": "Shots' sound",
+      "music": "Music",
+      "voice": "Narrator",
+      "hint": "After mixing, the whole film is set to platform loudness (−16 LUFS), so nothing is suddenly loud."
+    },
+    "subs": {
+      "title": "Narrator's words on screen",
+      "hint": "Written by us in the VINOM typeface, so the text is always correct."
+    },
+    "status": {
+      "pending": "Making {what}…",
+      "failed": "We could not make {what}, and nothing was charged. Try again.",
+      "ready": "Ready"
+    },
+    "errors": {
+      "offline": "No internet connection. Check it and try again.",
+      "busy": "Too many generations are running right now. Wait until they finish, then continue.",
+      "price": "We could not get the price from the server. Close the window and open it again.",
+      "priceShort": "no price"
+    },
+    "pricing": "Getting the price…",
+    "noCharge": "No credits were charged.",
+    "footer": "Changes are saved automatically.",
+    "done": "Done",
+    "lang": {
+      "ar": "Arabic",
+      "en": "English"
     }
   }
 }
