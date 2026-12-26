@@ -2,7 +2,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertTriangle, CheckCircle2, Clapperboard, Download, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clapperboard, Clock, Download, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress, Switch } from '@/components/ui/controls';
@@ -13,7 +13,7 @@ import type { FilmProject } from './types';
 
 /** Error codes from /api/film/projects/[id]/render → a message for the customer (detail = which shots, seconds…). */
 const KNOWN = ['shots_not_ready', 'no_shots', 'film_too_long', 'render_busy', 'rate_limited', 'shot_black', 'shot_unreadable', 'shot_missing',
-  'check_failed', 'too_large', 'storage_failed', 'server_restart', 'compose_failed', 'not_found', 'unauthorized', 'offline'] as const;
+  'check_failed', 'too_large', 'storage_failed', 'server_restart', 'compose_failed', 'not_found', 'unauthorized', 'offline', 'coming_soon'] as const;
 type Known = (typeof KNOWN)[number];
 const known = (c: string | null | undefined): Known => ((KNOWN as readonly string[]).includes(c ?? '') ? (c as Known) : 'compose_failed');
 
@@ -36,6 +36,11 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
   const refetch = state.refetch;
   React.useEffect(() => { if (open) { setStartErr(null); setAgain(false); setTitleText(project.name); void refetch(); } }, [open, project.name, refetch]);
 
+  // a load error the customer cannot fix by retrying gets its own message (never «try again»)
+  const e = state.error;
+  const loadErr: Known | null = !e ? null
+    : e instanceof ApiClientError ? (e.status === 401 ? 'unauthorized' : e.code === 'coming_soon' ? 'coming_soon' : e.code === 'not_found' ? 'not_found' : null)
+    : typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : null;
   const r: FilmRender | null = state.data?.render ?? null;
   const ready = state.data?.ready;
   const running = r?.status === 'queued' || r?.status === 'composing';
@@ -66,8 +71,15 @@ export function FilmRenderDialog({ open, onOpenChange, project }: { open: boolea
         <DialogBody className="space-y-4">
           {state.isLoading ? (
             <div className="h-40 animate-pulse rounded-md bg-surface-2" aria-busy="true" aria-label={t('loading')} />
+          ) : state.isError && loadErr === 'coming_soon' ? (
+            <div role="status" className="flex items-start gap-3 rounded-md border border-line bg-surface-2 p-4" data-testid="film-render-soon">
+              <Clock className="mt-0.5 size-5 shrink-0 text-text-muted" aria-hidden />
+              <div className="space-y-1"><p className="t-label">{t('soon.title')}</p><p className="t-caption text-text-muted">{t('soon.body')}</p></div>
+            </div>
+          ) : state.isError && loadErr ? (
+            <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-3 t-caption" data-testid="film-render-load-error">{msg(loadErr)}</div>
           ) : state.isError ? (
-            <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-danger/40 bg-danger/10 p-3 t-caption">
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-danger/40 bg-danger/10 p-3 t-caption" data-testid="film-render-load-error">
               <span>{t('loadError')}</span>
               <Button size="sm" variant="secondary" onClick={() => state.refetch()}><RotateCcw />{t('retry')}</Button>
             </div>

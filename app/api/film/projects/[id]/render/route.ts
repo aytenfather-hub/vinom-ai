@@ -1,6 +1,6 @@
 import { fail, ok, readJson, withUser } from '@/lib/server/http';
 import { isRealData } from '@/lib/env';
-import { filmOpenFor, getFilmReal } from '@/lib/server/film-real';
+import { getFilmReal } from '@/lib/server/film-real';
 import { checkReady, filmEditOn, filmRenderFile, latestFilmRender, RenderError, startFilmRender } from '@/lib/server/film-render';
 import { FILM_MAX_SEC } from '@/lib/server/compose/film-args';
 
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 /** The film exists, is the caller's, and the switch is on for them (film.live and film.edit). */
 async function gate(user: Parameters<typeof filmEditOn>[0], params: Ctx['params']) {
   if (!isRealData()) return null;
-  if (!(await filmOpenFor(user)) || !(await filmEditOn(user))) return null;
+  if (!(await filmEditOn(user))) return null; // film.live + film.edit: the same answer the browser gets in /api/me
   const { id } = await params;
   const film = await getFilmReal(user, id);
   return film ? { id, film } : null;
@@ -36,7 +36,7 @@ export const GET = withUser<Ctx>(async (user, req, { params }) => {
   }
   const [render, ready] = await Promise.all([latestFilmRender(user, g.id), checkReady(user.id, g.film.data)]);
   return ok({ render, ready: { missing: ready.missing, seconds: ready.seconds, shots: ready.shots.length, limit: FILM_MAX_SEC } });
-});
+}, { real: true });
 
 /** POST { title, titleText?, end, endText?, fades, locale } → { render } — free: no credits are taken, ever. */
 export const POST = withUser<Ctx>(async (user, req, { params }) => {
@@ -50,4 +50,4 @@ export const POST = withUser<Ctx>(async (user, req, { params }) => {
     if (e instanceof Error && e.name === 'ZodError') return fail(400, 'invalid_body');
     throw e;
   }
-});
+}, { real: true });

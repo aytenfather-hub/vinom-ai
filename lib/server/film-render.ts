@@ -1,4 +1,5 @@
 import 'server-only';
+import { filmEditAllowed } from './film-flags';
 import { after } from 'next/server';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createServiceClient } from '@/lib/supabase/admin';
 import type { User } from '@/lib/types';
-import { liveOrAdmin } from '@/lib/server/gen/characters-gate';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { GEN_BUCKET, signPaths } from '@/lib/server/gen/storage';
 import { getObject, putObject, R2_PREFIX } from '@/lib/server/storage';
@@ -59,7 +59,8 @@ export class RenderError extends Error {
   constructor(public status: number, public code: string, public detail?: string) { super(code); }
 }
 
-export const filmEditOn = (user: User) => liveOrAdmin(FILM_EDIT_FLAG, user);
+/** film.live and film.edit for this account: the same answer /api/me gives the browser (lib/server/film-flags.ts). */
+export const filmEditOn = (user: User) => filmEditAllowed(user);
 
 /** The shots that go into the film, in order, with their label (scene.shot, as the storyboard shows them). */
 export function filmShots(data: unknown): { label: string; scene: number; shot: FilmShotData }[] {

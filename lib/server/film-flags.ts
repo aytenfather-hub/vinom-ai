@@ -1,0 +1,28 @@
+import 'server-only';
+import type { User } from '@/lib/types';
+import { FILM_LIVE_FLAG } from '@/lib/film-shot';
+import { FILM_USER_FLAGS, type FilmUserFlag } from '@/config/film-flags';
+import { liveOrAdmin } from './gen/characters-gate';
+
+/**
+ * The one server answer for each film switch (config/film-flags.ts): an admin, or the switch is on for this account
+ * (on for everyone, the rollout share, or this account on the site's list). The API routes call these same
+ * functions, and /api/me sends their answers to the browser, so the two sides cannot disagree.
+ */
+export const filmOpenFor = (user: User) => liveOrAdmin(FILM_LIVE_FLAG, user);
+
+/** «اجمع الفيلم» needs the studio open for this account (film.live) and its own switch (film.edit). */
+export async function filmEditAllowed(user: User) {
+  return (await filmOpenFor(user)) && (await liveOrAdmin('film.edit', user));
+}
+
+/** The check behind one film switch: the exact function its API route uses. */
+export function filmFlagCheck(key: FilmUserFlag): (user: User) => Promise<boolean> {
+  return key === 'film.edit' ? filmEditAllowed : (user) => liveOrAdmin(key, user);
+}
+
+/** Every film switch that is on for this account (sent in /api/me as filmFlags). */
+export async function filmFlagsFor(user: User): Promise<FilmUserFlag[]> {
+  const on = await Promise.all(FILM_USER_FLAGS.map((k) => filmFlagCheck(k)(user).catch(() => false)));
+  return FILM_USER_FLAGS.filter((_, i) => on[i]);
+}

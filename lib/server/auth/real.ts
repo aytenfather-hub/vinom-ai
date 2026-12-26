@@ -9,6 +9,7 @@ import { createServiceClient } from '@/lib/supabase/admin';
 import type { Database } from '@/lib/supabase/types';
 import { getPlan } from '@/config/plans';
 import { userFlagKeys } from '@/lib/server/flags';
+import { filmFlagsFor } from '@/lib/server/film-flags';
 import { defaultPrefs } from '@/lib/server/seed';
 import { currentAal, isMfaPending } from '@/lib/server/auth/mfa';
 import type { Me, PlanId, Preferences, Profile, Subscription, User, Wallet } from '@/lib/types';
@@ -195,5 +196,6 @@ export async function buildRealMe(user: User): Promise<Me | null> {
     activeJobs: active.count ?? 0,
     promo: null,
     flags: await userFlagKeys(user.id).catch(() => []),
+    filmFlags: await filmFlagsFor(user).catch(() => []),
   };
 }
