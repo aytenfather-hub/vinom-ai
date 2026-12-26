@@ -37,7 +37,7 @@ export function fitMode(srcW: number, srcH: number, aspect: AdAspect): 'cover' |
 const f3 = (n: number) => Number(n.toFixed(3)).toString();
 
 /** The filter that fits `[in]` into W×H and labels it `[fit]`. */
-function fitFilter(input: string, w: number, h: number, mode: 'cover' | 'blur'): string {
+export function fitFilter(input: string, w: number, h: number, mode: 'cover' | 'blur'): string {
   if (mode === 'cover') return `[${input}]scale=${w}:${h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${w}:${h},setsar=1[fit]`;
   return [
     `[${input}]split=2[bgsrc][fgsrc]`,

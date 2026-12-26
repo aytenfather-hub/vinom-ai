@@ -48,6 +48,7 @@ import { useCatalog, modelMaintenance } from '@/lib/api/catalog';
 import { useUploadAsset } from '@/lib/api/hooks';
 import { FilmTimeline, type TimelineClip } from './timeline';
 import { FilmExportDialog } from './export-dialog';
+import { FilmRenderDialog } from './render-dialog';
 import { BASIC_CAMERA_MOVES, DRAFT_RESOLUTION, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots, filmDuration, shotParams, type CameraMove, type FilmData, type FilmProject, type Scene, type Shot } from './types';
 
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -108,6 +109,8 @@ function Editor({ project }: { project: FilmProject }) {
   const v2On = useFilmFeature('film.script_v2');
   const castOn = useFilmFeature('film.cast');
   const costOn = useFilmFeature('film.cost_plan');
+  const editOn = useFilmFeature('film.edit');
+  const [renderOpen, setRenderOpen] = React.useState(false);
   const upload = useUploadAsset();
   const [costOpen, setCostOpen] = React.useState(false);
 
@@ -397,6 +400,7 @@ function Editor({ project }: { project: FilmProject }) {
           <Sparkles />{t('editor.generateAll')}
           {pending.length > 0 && !costOn && <Credits value={sum.total} className="text-ember-ink" />}
         </Button>
+        {editOn && <Button size="sm" onClick={() => setRenderOpen(true)} disabled={readyShots === 0} data-testid="film-render"><Clapperboard />{t('editor.render')}</Button>}
         {stepsOn ? (
           <Button variant="secondary" size="sm" onClick={openInEditor} data-testid="film-to-editor"><Scissors />{t('steps.toEditor')}</Button>
         ) : (
@@ -418,6 +422,7 @@ function Editor({ project }: { project: FilmProject }) {
             <Button asChild variant="ghost" size="sm"><Link href="/app/audio"><UserRound />{t('steps.voice')}</Link></Button>
           </Step>
           <Step n={5} title={t('steps.editor')} body={t('steps.editorBody')}>
+            {editOn && <Button size="sm" onClick={() => setRenderOpen(true)} disabled={!readyShots}><Clapperboard />{t('editor.render')}</Button>}
             <Button variant="secondary" size="sm" onClick={openInEditor} disabled={!readyShots}><Scissors />{t('steps.toEditor')}</Button>
           </Step>
         </ol>
@@ -507,6 +512,7 @@ function Editor({ project }: { project: FilmProject }) {
 
       {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} made={madeMap} settings={data.settings} balance={me?.wallet.balance ?? null}
         onStart={(st, _c, kind) => startPlan(st, kind)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
+      {editOn && <FilmRenderDialog open={renderOpen} onOpenChange={setRenderOpen} project={project} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
         confirmLabel={t('storyboard.deleteScene')} cancelLabel={t('editor.cancel')} danger onConfirm={() => { mutateScenes((sc) => sc.filter((x) => x.id !== delScene)); setDelScene(null); }} />

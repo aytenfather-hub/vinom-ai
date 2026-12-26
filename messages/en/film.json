@@ -48,7 +48,8 @@
     "queued": "{n, plural, one {# shot waiting to start} other {# shots waiting to start}} — they start as slots free up.",
     "stopQueue": "Stop",
     "cancel": "Cancel",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "render": "Join the film"
   },
   "settings": {
     "title": "Film settings",
@@ -375,5 +376,61 @@
     "frame": "Start frame with character",
     "frameBody": "A start frame built from your characters’ photos, so the video opens on their face.",
     "frameDown": "The character image model is paused for now. The character’s description is still sent with every shot."
+  },
+  "render": {
+    "title": "Join the film",
+    "body": "We join every shot in order into one video, with a title at the start and an end card, and check it before you get it. The film is saved to your library.",
+    "loading": "Getting ready…",
+    "loadError": "We could not load the film's status. Try again.",
+    "retry": "Try again",
+    "summary": "{n, plural, one {1 shot} other {# shots}} · {s} s",
+    "free": "Free",
+    "optTitle": "Title at the start",
+    "titleText": "Title text",
+    "optEnd": "End card",
+    "endText": "End text",
+    "optFades": "Fade between scenes",
+    "optFadesHint": "Joined shots inside a scene stay plain cuts.",
+    "textNote": "We write the title and end card ourselves in the VINOM font; AI does not draw them, so the text comes out right.",
+    "start": "Join the film",
+    "cancel": "Cancel",
+    "close": "Close, it keeps going",
+    "progress": "Join progress",
+    "background": "You can close this window. We keep going; the film shows up here and in your library.",
+    "stage": {
+      "waiting": "In the queue…",
+      "prepare": "Preparing and checking the shots…",
+      "join": "Joining the film…",
+      "check": "Checking the film…",
+      "store": "Saving it to your library…"
+    },
+    "done": "Your film is ready ({s} s). Checked: length, every shot, sound.",
+    "fileGone": "The film file is not in your library (it may have been deleted). Join it again.",
+    "again": "Join again",
+    "library": "My library",
+    "download": "Download",
+    "noCharge": "No credits were taken. Joining is free.",
+    "notes": {
+      "title_skipped": "We could not write the title on the server, so the film has no title card.",
+      "end_skipped": "We could not write the end card on the server, so the film has none."
+    },
+    "errors": {
+      "shots_not_ready": "These shots are not ready yet: {detail}. Generate or delete them, then join.",
+      "no_shots": "No shots are ready yet. Generate at least one.",
+      "film_too_long": "The film is {detail} s and the limit is {limit} s for now. Shorten it or split it into two films.",
+      "render_busy": "A film of yours is being joined right now. Wait until it finishes.",
+      "rate_limited": "You joined many films this hour. Try again a little later.",
+      "shot_black": "Shot {detail} came out completely black. Generate it again, then join.",
+      "shot_unreadable": "The file of shot {detail} is broken. Generate it again, then join.",
+      "shot_missing": "A shot's file is missing from storage. Generate it again, then join.",
+      "check_failed": "The automatic check found a problem in the final film, so we did not hand it over. Try again; if it repeats, contact us.",
+      "too_large": "The film came out larger than allowed. Lower the resolution or shorten the film.",
+      "storage_failed": "We could not save the film to your library. Try again in a little while.",
+      "server_restart": "The server restarted during the join. Try again.",
+      "compose_failed": "Something went wrong while joining. Try again; if it repeats, contact us.",
+      "not_found": "This film does not exist, or this feature is not open for your account.",
+      "unauthorized": "Your session ended. Sign in again.",
+      "offline": "No internet connection. Check it and try again."
+    }
   }
 }

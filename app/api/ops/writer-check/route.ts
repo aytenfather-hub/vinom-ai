@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { fail, ok } from '@/lib/server/http';
-import { appEnv, isRealData } from '@/lib/env';
+import { stagingOnlyAllowed } from '@/lib/server/staging-only';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { writeFilmScriptV2 } from '@/lib/server/gen/agents';
 import { assumedCulture, cleanTitle, PLAN_V2 } from '@/lib/film-storyboard';
@@ -21,7 +21,8 @@ type Setting = { hash: string; expiresAt: string; left: number; userId: string }
 const sha = (s: string) => createHash('sha256').update(s).digest();
 
 export async function POST(req: Request) {
-  if (appEnv() !== 'staging' || !isRealData()) return fail(404, 'not_found');
+  // staging only: APP_ENV must be "staging" AND no live address (lib/server/staging-only.ts, tested)
+  if (!stagingOnlyAllowed(req)) return fail(404, 'not_found');
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(400, 'bad_request');
   const db = createServiceClient();

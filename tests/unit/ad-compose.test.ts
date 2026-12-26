@@ -62,7 +62,7 @@ describe('product-ad compose arguments', () => {
   });
   it('reads size and length from the ffmpeg banner', () => {
     const t = '  Duration: 00:00:05.04, start: 0.000000, bitrate: 11380 kb/s\n    Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 1080x1920 [SAR 1:1 DAR 9:16], 11366 kb/s, 24 fps';
-    expect(parseProbe(t)).toEqual({ w: 1080, h: 1920, sec: 5.04 });
+    expect(parseProbe(t)).toEqual({ w: 1080, h: 1920, sec: 5.04, audio: false });
     expect(parseProbe('    Stream #0:0: Video: png, rgba(pc), 1080x1920, 25 tbr')).toMatchObject({ w: 1080, h: 1920 });
   });
 });
