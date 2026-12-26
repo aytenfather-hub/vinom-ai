@@ -62,3 +62,22 @@ export function estimateFilm(durations: number[], settings: Pick<FilmSettings, '
 /** the cheapest draft the person can run now (the "cheap draft first" suggestion) */
 export const cheapestDraft = (rows: EstimateRow[]) =>
   rows.filter((r) => r.available && r.draft).sort((a, b) => a.draft!.credits - b.draft!.credits)[0] ?? null;
+
+/** what a shot already has: a generation still running ('busy'), a finished one (its model and size), or nothing */
+export type ShotMade = 'busy' | { model?: string; resolution?: string } | null;
+
+/**
+ * The part of an estimate that "Generate" will really charge: the same rule as the editor's queue.
+ * A running shot is never sent again; a draft skips any finished shot; a final skips a shot already
+ * finished with this model at this size. Returns the credits, the shots sent and the shots skipped.
+ */
+export function chargedPart(part: EstimatePart | null, ids: string[], made: Record<string, ShotMade>, kind: 'draft' | 'final', slug: string): { credits: number; n: number; skipped: number } | null {
+  if (!part) return null;
+  let credits = 0; let n = 0; let skipped = 0;
+  ids.forEach((id, i) => {
+    const m = made[id] ?? null;
+    const skip = m === 'busy' || (!!m && (kind === 'draft' || (m.model === slug && m.resolution === part.resolution)));
+    if (skip) skipped++; else { credits += part.perShot[i] ?? 0; n++; }
+  });
+  return { credits, n, skipped };
+}

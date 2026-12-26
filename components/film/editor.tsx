@@ -40,7 +40,7 @@ import { CostPlanDialog } from './cost-plan';
 import { CastPicker, ChainControl, RewriteShot, type ChainUi } from './shot-extras';
 import { lastFrameFile } from './chain-frame';
 import { compileShotPrompt } from '@/lib/film-prompt';
-import { isFilmVideoModel } from '@/lib/film-estimate';
+import { isFilmVideoModel, type ShotMade } from '@/lib/film-estimate';
 import { chainOn as chainIsOn, chainState, inOrder, readyToGenerate, type ChainState } from '@/lib/film-chain';
 import { useCatalog, modelMaintenance } from '@/lib/api/catalog';
 import { useUploadAsset } from '@/lib/api/hooks';
@@ -249,6 +249,11 @@ function Editor({ project }: { project: FilmProject }) {
   const madeWith = (g: Generation | undefined, st: FilmData['settings']) => !costOn || st.resolution === DRAFT_RESOLUTION || (g?.params?.model === st.model && g?.params?.resolution === st.resolution);
   const pendingFor = (st: FilmData['settings']) => shots.filter((s) => s.prompt.trim() && !queue.includes(s.id) && !(s.genId && (isActive(byId.get(s.genId)) || (byId.get(s.genId)?.status === 'succeeded' && madeWith(byId.get(s.genId), st)))));
   const pending = pendingFor(data.settings);
+  // per shot: still running, or finished with which model and size — the cost plan charges only what the queue will send
+  const madeMap = React.useMemo(() => Object.fromEntries(shots.map((s): [string, ShotMade] => {
+    const g = s.genId ? byId.get(s.genId) : undefined;
+    return [s.id, isActive(g) ? 'busy' : g?.status === 'succeeded' ? { model: g.params?.model as string | undefined, resolution: g.params?.resolution as string | undefined } : null];
+  })), [shots, byId]);
   const sum = useServerQuoteSum('film.shot', pending.map((s) => shotParams(s, data.settings)));
   const startPlan = (st: { model: string; resolution: FilmData['settings']['resolution'] }) => {
     const next = { ...data.settings, ...st };
@@ -449,7 +454,7 @@ function Editor({ project }: { project: FilmProject }) {
         </section>
       </div>
 
-      {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} settings={data.settings} balance={me?.wallet.balance ?? null}
+      {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} made={madeMap} settings={data.settings} balance={me?.wallet.balance ?? null}
         onStart={(st) => startPlan(st)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
