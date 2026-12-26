@@ -7,7 +7,7 @@
  */
 export const FILM_USER_FLAGS = [
   'film.chain_frames', 'film.director_panel', 'film.camera_combo', 'film.script_v2', 'film.cast', 'film.cost_plan',
-  'film.edit',
+  'film.edit', 'film.audio',
 ] as const;
 export type FilmUserFlag = (typeof FILM_USER_FLAGS)[number];
 export const isFilmUserFlag = (k: string): k is FilmUserFlag => (FILM_USER_FLAGS as readonly string[]).includes(k);

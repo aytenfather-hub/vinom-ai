@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Reorder, useDragControls } from 'motion/react';
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, Clapperboard, Copy, GripVertical, ImagePlus, Link2, Loader2, MoreHorizontal, Music, Pencil, Plus, Scissors, Settings2, Sparkles, Trash2, UserRound, Wand2, X,
-  AlertTriangle,
+  AlertTriangle, AudioLines,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RETRY_DELAYS_MS, transientStart } from '@/lib/gen-retry';
@@ -49,6 +49,8 @@ import { useUploadAsset } from '@/lib/api/hooks';
 import { FilmTimeline, type TimelineClip } from './timeline';
 import { FilmExportDialog } from './export-dialog';
 import { FilmRenderDialog } from './render-dialog';
+import { FilmSoundDialog } from './sound-dialog';
+import type { FilmAudio } from '@/lib/film-audio';
 import { BASIC_CAMERA_MOVES, DRAFT_RESOLUTION, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_DURATIONS, allShots, filmDuration, shotParams, type CameraMove, type FilmData, type FilmProject, type Scene, type Shot } from './types';
 
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -111,16 +113,33 @@ function Editor({ project }: { project: FilmProject }) {
   const costOn = useFilmFeature('film.cost_plan');
   const editOn = useFilmFeature('film.edit');
   const [renderOpen, setRenderOpen] = React.useState(false);
+  // film.audio: music, narrator per scene, levels, words on screen (saved with the scenes in one autosave)
+  const audioOn = useFilmFeature('film.audio') && editOn;
+  const [soundOpen, setSoundOpen] = React.useState(false);
+  const [audio, setAudio] = React.useState<FilmAudio | null>(project.data.audio ?? null);
+  const latest = React.useRef({ data, audio });
+  latest.current = { data, audio };
   const upload = useUploadAsset();
   const [costOpen, setCostOpen] = React.useState(false);
 
   // ---------------------------------------------------------------- autosave (debounced)
   const first = React.useRef(true);
+  // one save carries the scenes and the sound together, so two saves never overwrite each other
+  const saveNow = React.useCallback(() => {
+    const { data: d, audio: a } = latest.current;
+    save.mutate({ scenes: d.scenes, settings: d.settings, ...(audioOn && a ? { audio: a } : {}) });
+  }, [save.mutate, audioOn]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (first.current) { first.current = false; return; }
-    const h = setTimeout(() => save.mutate({ scenes: data.scenes, settings: data.settings }), 600);
+    const h = setTimeout(saveNow, 600);
     return () => clearTimeout(h);
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, audio]); // eslint-disable-line react-hooks/exhaustive-deps
+  const changeAudio = React.useCallback((fn: (a: FilmAudio) => FilmAudio, now?: boolean) => {
+    const next = fn(latest.current.audio ?? {});
+    latest.current = { ...latest.current, audio: next };
+    setAudio(next);
+    if (now) saveNow();
+  }, [saveNow]);
 
   // ---------------------------------------------------------------- generations of this film
   const gens = useGenerations({ projectId: project.id, limit: 200 });
@@ -400,6 +419,7 @@ function Editor({ project }: { project: FilmProject }) {
           <Sparkles />{t('editor.generateAll')}
           {pending.length > 0 && !costOn && <Credits value={sum.total} className="text-ember-ink" />}
         </Button>
+        {audioOn && <Button variant="secondary" size="sm" onClick={() => setSoundOpen(true)} data-testid="film-sound"><AudioLines />{t('editor.sound')}</Button>}
         {editOn && <Button size="sm" onClick={() => setRenderOpen(true)} disabled={readyShots === 0} data-testid="film-render"><Clapperboard />{t('editor.render')}</Button>}
         {stepsOn ? (
           <Button variant="secondary" size="sm" onClick={openInEditor} data-testid="film-to-editor"><Scissors />{t('steps.toEditor')}</Button>
@@ -418,8 +438,14 @@ function Editor({ project }: { project: FilmProject }) {
           </Step>
           <Step n={3} done={readyShots > 0 && readyShots === shots.length} title={t('steps.shots')} body={t('steps.shotsBody', { done: readyShots, n: shots.length })} />
           <Step n={4} title={t('steps.sound')} body={t('steps.soundBody')}>
-            <Button asChild variant="ghost" size="sm"><Link href="/app/audio?tab=music"><Music />{t('steps.music')}</Link></Button>
-            <Button asChild variant="ghost" size="sm"><Link href="/app/audio"><UserRound />{t('steps.voice')}</Link></Button>
+            {audioOn ? (
+              <Button variant="ghost" size="sm" onClick={() => setSoundOpen(true)}><AudioLines />{t('editor.sound')}</Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm"><Link href="/app/audio?tab=music"><Music />{t('steps.music')}</Link></Button>
+                <Button asChild variant="ghost" size="sm"><Link href="/app/audio"><UserRound />{t('steps.voice')}</Link></Button>
+              </>
+            )}
           </Step>
           <Step n={5} title={t('steps.editor')} body={t('steps.editorBody')}>
             {editOn && <Button size="sm" onClick={() => setRenderOpen(true)} disabled={!readyShots}><Clapperboard />{t('editor.render')}</Button>}
@@ -512,7 +538,8 @@ function Editor({ project }: { project: FilmProject }) {
 
       {costOn && <CostPlanDialog open={costOpen} onOpenChange={setCostOpen} projectId={project.id} shotIds={shots.filter((s) => s.prompt.trim() && !queue.includes(s.id)).map((s) => s.id)} made={madeMap} settings={data.settings} balance={me?.wallet.balance ?? null}
         onStart={(st, _c, kind) => startPlan(st, kind)} onTopUp={(needed) => openModal('topup', { needed, balance: me?.wallet.balance })} onUpgrade={() => openModal('upgrade', { reason: 'resolution_locked' })} />}
-      {editOn && <FilmRenderDialog open={renderOpen} onOpenChange={setRenderOpen} project={project} />}
+      {editOn && <FilmRenderDialog open={renderOpen} onOpenChange={setRenderOpen} project={project} name={name} onRename={(n) => { setName(n); save.mutate({ name: n }); }} onSound={audioOn ? () => { setRenderOpen(false); setSoundOpen(true); } : undefined} />}
+      {audioOn && <FilmSoundDialog open={soundOpen} onOpenChange={setSoundOpen} projectId={project.id} audio={audio} onAudio={changeAudio} scenes={data.scenes} director={data.settings.director} byId={byId} failReason={failReason} />}
       <FilmExportDialog open={exportOpen} onOpenChange={setExportOpen} project={project} readyShots={readyShots} totalShots={shots.length} />
       <ConfirmDialog open={!!delScene} onOpenChange={(v) => !v && setDelScene(null)} title={t('storyboard.deleteSceneTitle')} description={t('storyboard.deleteSceneBody')}
         confirmLabel={t('storyboard.deleteScene')} cancelLabel={t('editor.cancel')} danger onConfirm={() => { mutateScenes((sc) => sc.filter((x) => x.id !== delScene)); setDelScene(null); }} />

@@ -2,7 +2,7 @@ import 'server-only';
 import { after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/admin';
 import { siteUrl, supabasePublic } from '@/lib/env';
-import { quote, PricingError, toolSchemas, type ToolId } from '@/config/pricing';
+import { quote, PricingError, toolSchemas, ttsChars, type ToolId } from '@/config/pricing';
 import { getPlan } from '@/config/plans';
 import { EDIT_TOOL_MODEL, getModel, durationsFor } from '@/lib/catalog/models';
 import { getPreset } from '@/lib/catalog/presets';
@@ -248,7 +248,7 @@ export async function startGeneration(
   const priceTool = (app ? app.tool : tool) as ToolId;
   if (tool === 'audio.tts' || tool === 'audio.clone') {
     if (!prompt) return failRes(400, 'prompt_required', 'Write the text to speak.');
-    params.chars = prompt.length; // billed on the real text, not on what the browser says
+    params.chars = ttsChars(prompt); // billed on the real text, not on what the browser says (same rule as the film page)
   }
   if (tool === 'audio.clone') {
     if (!opts.testModelOff && !(await featureOn('audio.clone'))) return failRes(503, 'coming_soon', 'Coming soon');

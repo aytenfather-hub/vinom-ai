@@ -16,9 +16,16 @@ export async function filmEditAllowed(user: User) {
   return (await filmOpenFor(user)) && (await liveOrAdmin('film.edit', user));
 }
 
+/** The film's sound (music, narrator, levels) is part of joining it: film.edit too, then its own switch film.audio. */
+export async function filmAudioAllowed(user: User) {
+  return (await filmEditAllowed(user)) && (await liveOrAdmin('film.audio', user));
+}
+
 /** The check behind one film switch: the exact function its API route uses. */
 export function filmFlagCheck(key: FilmUserFlag): (user: User) => Promise<boolean> {
-  return key === 'film.edit' ? filmEditAllowed : (user) => liveOrAdmin(key, user);
+  if (key === 'film.edit') return filmEditAllowed;
+  if (key === 'film.audio') return filmAudioAllowed;
+  return (user) => liveOrAdmin(key, user);
 }
 
 /** Every film switch that is on for this account (sent in /api/me as filmFlags). */

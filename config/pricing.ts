@@ -135,6 +135,9 @@ const round = (n: number) => Math.max(1, Math.ceil(n - 1e-9));
  * Compute a quote. Pure function — identical on client and server.
  * Throws PricingError for unknown tool/model or invalid params.
  */
+/** The characters a voice line is billed on: the text as the engine sends it (trimmed). One rule for the page and the engine. */
+export const ttsChars = (prompt: string) => prompt.trim().length;
+
 export function quote(tool: string, rawParams: unknown, ctx: QuoteCtx, table: PriceTable = defaultPriceTable): Quote {
   if (!(tool in toolSchemas)) throw new PricingError('unknown_tool', `Unknown tool ${tool}`);
   const schema = toolSchemas[tool as ToolId];
