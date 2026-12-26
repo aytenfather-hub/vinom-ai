@@ -318,7 +318,8 @@
     "balance": "Your balance: {n}",
     "refund": "If a shot fails, its credits come back automatically.",
     "startDraft": "Generate draft",
-    "startFinal": "Generate final"
+    "startFinal": "Generate final",
+    "skipped": "Shots to make: {n}. Already done or running: {done}, not charged in the draft."
   },
   "chain": {
     "title": "Continue from the last frame of the previous shot",

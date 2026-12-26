@@ -13,13 +13,15 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Credits } from '@/components/ui/spark';
 import { api } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
-import type { EstimateRow } from '@/lib/film-estimate';
+import { chargedPart, type EstimateRow, type ShotMade } from '@/lib/film-estimate';
 import { DRAFT_RESOLUTION, type FilmSettings } from './types';
 
-interface Estimate { rows: EstimateRow[]; cheapestDraft: string | null; shots: number; seconds: number }
+interface Estimate { rows: EstimateRow[]; cheapestDraft: string | null; ids?: string[]; shots: number; seconds: number }
 
-export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, settings, balance, onStart, onTopUp, onUpgrade }: {
+export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, made, settings, balance, onStart, onTopUp, onUpgrade }: {
   open: boolean; onOpenChange: (v: boolean) => void; projectId: string; shotIds: string[]; settings: FilmSettings; balance: number | null;
+  /** what each shot already has, so the price shown is only the shots that will really be sent */
+  made: Record<string, ShotMade>;
   /** start the queue with these settings (model, resolution) */
   onStart: (s: { model: string; resolution: FilmSettings['resolution'] }, credits: number) => void;
   onTopUp: (needed: number) => void; onUpgrade: () => void;
@@ -36,14 +38,20 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, setting
   const [pick, setPick] = React.useState<string>(settings.model);
   React.useEffect(() => { if (open) setPick(settings.model); }, [open, settings.model]);
   const rows = q.data?.rows ?? [];
+  const ids = q.data?.ids ?? [];
+  // the charge = only the shots the queue will send (same rule as the editor); shown everywhere instead of the whole film
+  const charge = (r: EstimateRow | undefined, kind: 'draft' | 'final') => (r ? chargedPart(kind === 'draft' ? r.draft : r.final, ids, made, kind, r.slug) : null);
   const row = rows.find((r) => r.slug === pick) ?? rows[0];
-  const cheap = rows.find((r) => r.slug === q.data?.cheapestDraft);
+  const cheap = rows.filter((r) => r.available && r.draft).map((r) => ({ r, c: charge(r, 'draft')! })).filter((x) => x.c.n > 0).sort((a, b) => a.c.credits - b.c.credits)[0];
+  const draftNow = charge(row, 'draft');
+  const finalNow = charge(row, 'final');
 
   const start = (kind: 'draft' | 'final') => {
     const part = kind === 'draft' ? row?.draft : row?.final;
-    if (!row || !part) return;
-    if (balance != null && balance < part.credits) return onTopUp(part.credits);
-    onStart({ model: row.slug, resolution: part.resolution as FilmSettings['resolution'] }, part.credits);
+    const c = kind === 'draft' ? draftNow : finalNow;
+    if (!row || !part || !c || c.n === 0) return;
+    if (balance != null && balance < c.credits) return onTopUp(c.credits);
+    onStart({ model: row.slug, resolution: part.resolution as FilmSettings['resolution'] }, c.credits);
   };
 
   return (
@@ -61,10 +69,10 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, setting
               <Button variant="secondary" size="sm" onClick={() => q.refetch()}>{t('cost.retry')}</Button>
             </div>
           )}
-          {cheap?.draft && (
+          {cheap && (
             <p className="flex items-start gap-2 rounded-md bg-surface-2 p-3 t-caption" data-testid="cost-tip">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-ember-ink" />
-              <span>{t('cost.tip', { model: cheap.name, n: cheap.draft.credits })}</span>
+              <span>{t('cost.tip', { model: cheap.r.name, n: cheap.c.credits })}</span>
             </p>
           )}
           {rows.length > 0 && (
@@ -84,9 +92,9 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, setting
                           {!r.available && <span className="text-[11px] text-warning">{t('cost.maintenance')}</span>}
                         </label>
                       </td>
-                      <td className="px-2 py-2 sm:px-3">{r.draft ? <Credits value={r.draft.credits} /> : <span className="text-[11px] text-text-muted">{t('cost.noDraft')}</span>}</td>
+                      <td className="px-2 py-2 sm:px-3">{r.draft ? <Credits value={charge(r, 'draft')!.credits} /> : <span className="text-[11px] text-text-muted">{t('cost.noDraft')}</span>}</td>
                       <td className="px-2 py-2 sm:px-3">
-                        {r.final ? <span className="inline-flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5"><Credits value={r.final.credits} /><span className="font-mono text-[11px] text-text-muted" dir="ltr">{r.final.resolution}</span></span>
+                        {r.final ? <span className="inline-flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5"><Credits value={charge(r, 'final')!.credits} /><span className="font-mono text-[11px] text-text-muted" dir="ltr">{r.final.resolution}</span></span>
                           : r.finalBlocked === 'resolution_locked' ? <button type="button" onClick={onUpgrade} className="inline-flex items-center gap-1 text-text-muted underline-offset-2 hover:underline"><Lock className="size-3" />{t('cost.locked')}</button>
                             : <span className="text-text-muted">—</span>}
                       </td>
@@ -96,16 +104,17 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, setting
               </table>
             </div>
           )}
+          {!!draftNow?.skipped && <p className="t-caption text-text-muted" data-testid="cost-skipped">{t('cost.skipped', { n: draftNow.n, done: draftNow.skipped })}</p>}
           {balance != null && <p className="t-caption text-text-muted">{t('cost.balance', { n: balance })}</p>}
           <p className="t-caption text-text-muted">{t('cost.refund')}</p>
         </DialogBody>
         <DialogFooter className="flex-wrap gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('editor.cancel')}</Button>
-          <Button variant="secondary" disabled={!row?.draft || !row.available} onClick={() => start('draft')} data-testid="cost-draft">
-            {t('cost.startDraft')}{row?.draft && <Credits value={row.draft.credits} className="text-ember-ink" />}
+          <Button variant="secondary" disabled={!row?.draft || !row.available || !draftNow?.n} onClick={() => start('draft')} data-testid="cost-draft">
+            {t('cost.startDraft')}{!!draftNow?.n && <Credits value={draftNow.credits} className="text-ember-ink" />}
           </Button>
-          <Button disabled={!row?.final || !row.available} onClick={() => start('final')} data-testid="cost-final">
-            {t('cost.startFinal')}{row?.final && <Credits value={row.final.credits} />}
+          <Button disabled={!row?.final || !row.available || !finalNow?.n} onClick={() => start('final')} data-testid="cost-final">
+            {t('cost.startFinal')}{!!finalNow?.n && <Credits value={finalNow.credits} />}
           </Button>
         </DialogFooter>
       </DialogContent>

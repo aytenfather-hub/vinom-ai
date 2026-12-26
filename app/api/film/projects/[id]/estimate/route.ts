@@ -53,5 +53,5 @@ export const POST = withUser<Ctx>(async (user, req, { params }) => {
   const want = parsed.data.shotIds ? new Set(parsed.data.shotIds) : null;
   const shots = allShots(data).filter((s) => !want || want.has(s.id));
   const rows = estimateFilm(shots.map((s) => s.duration), data.settings, list, q);
-  return ok({ rows, cheapestDraft: cheapestDraft(rows)?.slug ?? null, shots: shots.length, seconds: shots.reduce((n, s) => n + s.duration, 0) });
+  return ok({ rows, cheapestDraft: cheapestDraft(rows)?.slug ?? null, ids: shots.map((s) => s.id), shots: shots.length, seconds: shots.reduce((n, s) => n + s.duration, 0) });
 }, { real: true });
