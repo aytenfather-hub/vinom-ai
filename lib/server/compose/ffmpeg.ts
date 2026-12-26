@@ -74,7 +74,7 @@ export function runFfmpeg(args: string[], timeoutMs = 10 * 60_000): Promise<stri
 }
 
 /** Width, height and duration of a media file, read from ffmpeg's own banner (no ffprobe needed). */
-export async function probe(file: string): Promise<{ w: number; h: number; sec: number }> {
+export async function probe(file: string): Promise<{ w: number; h: number; sec: number; audio: boolean }> {
   const out = await new Promise<string>((res) => {
     const p = spawn(ffmpegPath(), ['-hide_banner', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
@@ -85,11 +85,11 @@ export async function probe(file: string): Promise<{ w: number; h: number; sec: 
   return parseProbe(out);
 }
 
-export function parseProbe(text: string): { w: number; h: number; sec: number } {
+export function parseProbe(text: string): { w: number; h: number; sec: number; audio: boolean } {
   const d = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(text);
   const sec = d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : 0;
   const v = /Stream #[^\n]*Video:[^\n]*?\b(\d{2,5})x(\d{2,5})\b/.exec(text);
-  return { w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, sec };
+  return { w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, sec, audio: /Stream #[^\n]*Audio:/.test(text) };
 }
 
 export async function ffmpegVersion(): Promise<string | null> {

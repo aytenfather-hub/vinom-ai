@@ -82,3 +82,28 @@ export function useFilmCharacters() {
     retry: false,
   });
 }
+
+/** film.edit: «اجمع الفيلم» on the server (free). Polls while the film is being joined. */
+export interface FilmRender {
+  id: string; status: 'queued' | 'composing' | 'done' | 'failed'; stage: string | null; progress: number;
+  error: string | null; detail: string | null; durationSec: number | null; width: number | null; height: number | null;
+  assetId: string | null; url: string | null; createdAt: string; finishedAt: string | null; checks: { notes?: string[] } | null;
+}
+export interface FilmRenderState { render: FilmRender | null; ready: { missing: string[]; seconds: number; shots: number; limit: number } }
+export interface FilmRenderOptions { title: boolean; titleText?: string; end: boolean; endText?: string; fades: boolean; locale: 'ar' | 'en' }
+
+export function useFilmRender(id: string, enabled: boolean) {
+  const qc = useQueryClient();
+  const key = ['film', 'render', id] as const;
+  const state = useQuery({
+    queryKey: key,
+    enabled,
+    queryFn: () => api<FilmRenderState>(`/api/film/projects/${id}/render`),
+    refetchInterval: (q) => { const s = q.state.data?.render?.status; return s === 'queued' || s === 'composing' ? 2500 : false; },
+  });
+  const start = useMutation({
+    mutationFn: (o: FilmRenderOptions) => api<{ render: FilmRender }>(`/api/film/projects/${id}/render`, { method: 'POST', body: o }),
+    onSuccess: (r) => qc.setQueryData<FilmRenderState>(key, (old) => (old ? { ...old, render: r.render } : old)),
+  });
+  return { state, start };
+}
