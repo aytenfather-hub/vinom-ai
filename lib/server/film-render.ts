@@ -60,7 +60,8 @@ type FilmSceneData = { id: string; shots: FilmShotData[] };
 const db = () => createServiceClient() as unknown as SupabaseClient;
 
 export class RenderError extends Error {
-  constructor(public status: number, public code: string, public detail?: string) { super(code); }
+  /** `internal`: the real cause (e.g. ffmpeg's message), kept in film_render_failures only, never sent to the page */
+  constructor(public status: number, public code: string, public detail?: string, public internal?: string) { super(code); }
 }
 
 /** film.live and film.edit for this account: the same answer /api/me gives the browser (lib/server/film-flags.ts). */
@@ -276,6 +277,26 @@ export async function drawSubtitle(frame: { w: number; h: number }, text: string
   return sharp(box).composite([{ input: txt, left: padX, top: padY }]).png().toBuffer();
 }
 
+/** the host refused a thread or memory (a shared server caps both per account): worth one more try with one thread */
+const HOST_SHORT = /Resource temporarily unavailable|pthread_create failed|Cannot allocate memory|out of memory/i;
+export const isHostShort = (e: unknown) => e instanceof Error && HOST_SHORT.test(e.message);
+async function ffRetry(make: (threads: number) => string[]): Promise<string> {
+  try {
+    return await runFfmpeg(make(2));
+  } catch (e) {
+    if (!isHostShort(e)) throw e;
+    console.warn('[film-render] host short of threads, trying again with one', e instanceof Error ? e.message.slice(0, 160) : e);
+    await new Promise((r) => setTimeout(r, 1500));
+    return runFfmpeg(make(1));
+  }
+}
+
+/** the real reason a join failed, for us only: RLS on, no policy, so a customer cannot read it (not even their own) */
+async function logFailure(r: Pick<Row, 'id' | 'user_id' | 'project_id'>, code: string, stage: string, reason: string) {
+  const { error } = await db().from('film_render_failures').insert({ render_id: r.id, user_id: r.user_id, project_id: r.project_id, code, stage, reason: reason.slice(0, 2000) });
+  if (error) console.error('[film-render] could not keep the failure reason', error.message);
+}
+
 async function runRender(id: string): Promise<void> {
   const { data } = await db().from('film_renders').select('*').eq('id', id).maybeSingle();
   const r = data as Row | null;
@@ -283,6 +304,7 @@ async function runRender(id: string): Promise<void> {
   await setRow(id, { status: 'composing', stage: 'prepare', progress: 3, started_at: new Date().toISOString() });
   const dir = await mkdtemp(join(tmpdir(), 'vinom-film-'));
   const notes: string[] = [];
+  let where = 'prepare';
   try {
     const p = await loadProject(r.user_id, r.project_id);
     if (!p) throw new RenderError(404, 'not_found');
@@ -296,6 +318,7 @@ async function runRender(id: string): Promise<void> {
     // 1) download each shot, read it, and refuse a shot that came out black
     const src: { label: string; scene: number; file: string; w: number; h: number; sec: number; audio: boolean }[] = [];
     for (const [i, s] of shots.entries()) {
+      where = `download:${s.label}`;
       const file = await fetchTo(ready.get(s.shot.genId as string) as string, join(dir, `src-${i}`));
       const info = await probe(file);
       if (!info.w || !info.h || !info.sec) throw new RenderError(422, 'shot_unreadable', s.label);
@@ -307,6 +330,7 @@ async function runRender(id: string): Promise<void> {
     const frame = filmFrame(['16:9', '9:16', '21:9'].includes(aspect) ? aspect : '16:9', src);
 
     // 1b) film.audio: the music and the narrator lines already made (paid when they were made; read here, free)
+    where = 'sound';
     const plan = opts.audio ? await audioPlan(r.user_id, p.data) : null;
     if (plan?.pending.length) throw new RenderError(409, 'audio_not_ready', plan.pending.join(','));
     let music: { file: string; sec: number } | null = null;
@@ -336,11 +360,12 @@ async function runRender(id: string): Promise<void> {
     const total = (opts.title && titleText ? 1 : 0) + src.length + (opts.end ? 1 : 0);
     const step = async () => setRow(id, { stage: 'join', progress: 17 + Math.round((segs.length / total) * 68) });
     const card = async (kind: 'title' | 'end', lines: Parameters<typeof drawCard>[1], sec: number) => {
+      where = kind;
       try {
         const png = join(dir, `${kind}.png`);
         await writeFile(png, await drawCard(frame, lines, kind === 'end'));
         const out = join(dir, `seg-${segs.length}.mp4`);
-        await runFfmpeg(filmCardArgs(png, frame, sec, out));
+        await ffRetry((threads) => filmCardArgs(png, frame, sec, out, { threads }));
         segs.push(out); pieces.push({ kind, sec });
       } catch (e) {
         // the text could not be drawn on this server: the film still comes out, without this card, and the page says so
@@ -374,6 +399,7 @@ async function runRender(id: string): Promise<void> {
     // the narrator's words: one PNG per piece, drawn by our code; if this server cannot draw text, the film comes out without them
     const subPng = new Map<string, string>();
     if (chunks.length) {
+      where = 'subtitles';
       try {
         for (const c of chunks) if (!subPng.has(c.text)) {
           const png = join(dir, `sub-${subPng.size}.png`);
@@ -389,35 +415,39 @@ async function runRender(id: string): Promise<void> {
     for (const [i, s] of src.entries()) {
       const out = join(dir, `seg-${segs.length}.mp4`);
       const subs = subPng.size ? inSegment(chunks, segStart[i], segLength(s.sec)).map((c) => ({ png: subPng.get(c.text)!, from: c.from, to: c.to })) : [];
-      await runFfmpeg(filmShotArgs({ file: s.file, sec: s.sec, srcW: s.w, srcH: s.h, audio: s.audio, ...fades[i], subs }, frame, out));
+      where = `shot:${s.label}${subs.length ? `+${subs.length} subtitles` : ''}`;
+      await ffRetry((threads) => filmShotArgs({ file: s.file, sec: s.sec, srcW: s.w, srcH: s.h, audio: s.audio, ...fades[i], subs }, frame, out, { threads }));
       segs.push(out); pieces.push({ kind: 'shot', label: s.label, sec: s.sec });
       await step();
     }
     if (opts.end) await card('end', [{ text: endText, size: 0.075, weight: 'bold' }], END_SEC);
 
     // 3) join, then check before the customer sees it
+    where = 'join';
     await setRow(id, { stage: 'check', progress: 87 });
     const list = join(dir, 'film.txt');
     await writeFile(list, concatList(segs));
     const joined = join(dir, 'film.mp4');
-    await runFfmpeg(filmFinalArgs(list, joined));
+    await ffRetry(() => filmFinalArgs(list, joined));
     // film.audio: the music and the narrator go in over the shots' sound, ducked under the voice, then −16 LUFS
     let file = joined;
     let loudness: number | null = null;
     if (music || placedLines.length) {
+      where = 'mix';
       await setRow(id, { stage: 'mix', progress: 89 });
       const mixed = join(dir, 'film-mix.mp4');
       const sec = (await probe(joined)).sec || filmSec;
       try {
-        await runFfmpeg(filmMixArgs({ film: joined, sec, music: music ? { file: music.file } : null, lines: placedLines, levels: plan!.levels }, mixed));
+        await ffRetry(() => filmMixArgs({ film: joined, sec, music: music ? { file: music.file } : null, lines: placedLines, levels: plan!.levels }, mixed));
       } catch (e) {
         console.error('[film-render] mix failed', e instanceof Error ? e.message.slice(0, 300) : e);
-        throw new RenderError(500, 'mix_failed');
+        throw new RenderError(500, 'mix_failed', undefined, e instanceof Error ? e.message : String(e));
       }
       file = mixed;
       if (music && music.sec < sec - 0.5) notes.push('music_looped');
       loudness = parseLoudness(await runFfmpeg(loudnessArgs(mixed)).catch(() => ''));
     }
+    where = 'check';
     const bytes = labelAiOutput(new Uint8Array(await readFile(file))).bytes;
     const probed = await probe(file);
     const problems = filmProblems({ pieces, made: segs.length, probed, frame, bytes: bytes.byteLength, maxBytes: MAX_BYTES });
@@ -428,6 +458,7 @@ async function runRender(id: string): Promise<void> {
     if (problems.length) throw new RenderError(500, problems.includes('too_large') ? 'too_large' : 'check_failed', problems.join(','));
 
     // 4) store: the same film joined again replaces its library file and row
+    where = 'store';
     await setRow(id, { stage: 'store', progress: 93 });
     const plain = `${r.user_id}/films/${p.id}/film.mp4`;
     let path: string;
@@ -450,8 +481,10 @@ async function runRender(id: string): Promise<void> {
   } catch (e) {
     const code = e instanceof RenderError ? e.code : 'compose_failed';
     const detail = e instanceof RenderError ? e.detail ?? null : null;
-    console.error('[film-render] failed', id, code, detail ?? '', e instanceof RenderError ? '' : (e instanceof Error ? e.message.slice(0, 300) : String(e)));
+    const reason = e instanceof RenderError ? [e.detail, e.internal].filter(Boolean).join(' | ') || code : (e instanceof Error ? e.message : String(e));
+    console.error('[film-render] failed', id, code, where, reason.slice(0, 300));
     await setRow(id, { status: 'failed', stage: null, error: code, detail, finished_at: new Date().toISOString(), checks: notes.length ? { notes } : null });
+    await logFailure(r, code, where, reason).catch(() => {});
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }

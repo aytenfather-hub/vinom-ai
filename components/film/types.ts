@@ -48,7 +48,10 @@ export interface FilmSettings {
   director?: import('@/lib/film-director').FilmDirector | null;
   /** film.cast: the film's saved characters (ids, at most 3); their descriptions go with every shot they are in */
   cast?: string[];
+  /** film.edit: the choices in «اجمع الفيلم» (title card, end card and its words, scene fades), kept with the film */
+  join?: FilmJoinChoice;
 }
+export interface FilmJoinChoice { title: boolean; end: boolean; endText?: string; fades: boolean }
 export interface FilmExport { id: string; createdAt: string; durationMs: number; status: 'rendering' | 'done'; progress: number; clips: { url: string; poster?: string; duration: number }[]; totalSec: number }
 export interface FilmData { scenes: Scene[]; settings: FilmSettings; export?: FilmExport | null; /** film.audio: music, narrator, levels */ audio?: import('@/lib/film-audio').FilmAudio | null }
 export interface FilmProject {

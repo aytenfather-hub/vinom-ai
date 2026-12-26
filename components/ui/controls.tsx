@@ -8,8 +8,8 @@ import { spring } from '@/lib/motion';
 
 export function Switch({ className, ...props }: React.ComponentProps<typeof S.Root>) {
   return (
-    <S.Root className={cn('peer relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-line bg-surface-3 transition-colors data-[state=checked]:border-transparent data-[state=checked]:bg-text disabled:opacity-50', className)} {...props}>
-      <S.Thumb className="block size-[18px] translate-x-[2px] rounded-full bg-text-muted shadow transition-transform duration-150 data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-ink rtl:-translate-x-[2px] rtl:data-[state=checked]:-translate-x-[18px]" />
+    <S.Root className={cn('peer relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-line bg-surface-3 transition-colors data-[state=checked]:border-transparent data-[state=checked]:bg-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ultra disabled:opacity-50', className)} {...props}>
+      <S.Thumb className="block size-[18px] translate-x-[2px] rounded-full bg-text-muted shadow transition-transform duration-150 data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-bone rtl:-translate-x-[2px] rtl:data-[state=checked]:-translate-x-[18px]" />
     </S.Root>
   );
 }
