@@ -230,3 +230,63 @@ export function storyboardFromScriptV2(input: StoryInput, s: ScriptV2In, newId: 
   };
 }
 const SHOT_TYPE_SET = new Set<string>(SHOT_TYPES);
+
+// ---------------------------------------------------------------- neutral people + short titles (owner rule, Dec 2026)
+/**
+ * VINOM is global: a writer must not give people a nationality, ethnicity or local/traditional dress the idea does
+ * not state (the idea's language alone says nothing). Each group: what the writer may have added (English, in the
+ * prompts) and how an idea would say it (Arabic or English) so it is allowed when the person wrote it.
+ */
+const CULTURE_GROUPS: { term: string; out: RegExp; idea: RegExp }[] = [
+  { term: 'robe (kandura/thobe/dishdasha/jalabiya)', out: /\b(kand[ou]{1,2}ra|dishdasha|thobe?s?|thawb|jalabiy?a|galabiy?a|djellaba)\b/i, idea: /كندور|دشداش|ثوب|جلابي|جلباب|جلابية|عرّاقي|kandur|kandoor|dishdash|thob|thawb|jalab|galab|djellab/i },
+  { term: 'headdress (ghutra/keffiyeh/shemagh/agal)', out: /\b(ghutra|gutra|keffiyeh|kufiya|kufiyya|shemagh|shmagh|agal|igal|egal)\b/i, idea: /غتر|شماغ|كوفي|عقال|ghutr|gutra|keffiy|kufiy|shemagh|shmagh|agal|igal/i },
+  { term: 'abaya', out: /\babayas?\b/i, idea: /عباي|عباء|abaya/i },
+  { term: 'veil (hijab/niqab/burqa)', out: /\b(hijab|niqab|burqa|headscarf|head scarf|chador)\b/i, idea: /حجاب|نقاب|طرح|خمار|برقع|محجب|hijab|niqab|burqa|headscarf|chador/i },
+  { term: 'turban', out: /\bturbans?\b/i, idea: /عمّ?ة|عمامة|turban/i },
+  { term: 'kimono/sari/hanbok', out: /\b(kimono|sari|saree|hanbok|dashiki|sombrero|lederhosen)\b/i, idea: /كيمونو|ساري|kimono|sari|saree|hanbok|dashiki|sombrero|lederhosen/i },
+  { term: 'Emirati', out: /\bemirati\b/i, idea: /إمارا|امارا|دبي|أبوظبي|ابوظبي|الشارقة|emirat|dubai|abu dhabi|sharjah/i },
+  { term: 'Saudi', out: /\bsaudi\b/i, idea: /سعود|الرياض|جدة|مكة|saudi|riyadh|jeddah|mecca/i },
+  { term: 'Gulf / Khaleeji', out: /\b(khaleeji|gulf arab|gulf-style)\b/i, idea: /خليج|khaleej|gulf/i },
+  { term: 'Arab / Middle Eastern', out: /\b(arab|arabian|arabic-looking|middle[- ]eastern)\b/i, idea: /عرب|arab|middle east|الشرق الأوسط/i },
+  { term: 'a nationality', out: /\b(qatari|kuwaiti|omani|bahraini|yemeni|egyptian|sudanese|moroccan|algerian|tunisian|libyan|iraqi|syrian|lebanese|jordanian|palestinian|turkish|persian|iranian|indian|pakistani|bangladeshi|japanese|chinese|korean|nigerian|kenyan|ethiopian|mexican|brazilian)\b/i, idea: /قطر|كويت|عمان|عُمان|بحرين|يمن|مصر|سودان|مغرب|جزائر|تونس|ليبي|عراق|سوري|لبنان|أردن|اردن|فلسطين|ترك|فارس|إيران|ايران|هند|باكستان|بنغلاد|يابان|صين|كوري|نيجيري|كيني|إثيوبي|اثيوبي|مكسيك|برازيل|qatar|kuwait|oman|bahrain|yemen|egypt|sudan|morocc|alger|tunis|libya|iraq|syria|leban|jordan|palestin|turk|persia|iran|india|pakistan|bangla|japan|china|chinese|korea|niger|kenya|ethiopia|mexic|brazil/i },
+];
+
+/** What a script gives people that the idea never said: a nationality, ethnicity or traditional dress. Empty = fine. */
+export function assumedCulture(idea: string, texts: string[]): string[] {
+  const all = texts.join('\n');
+  return CULTURE_GROUPS.filter((g) => g.out.test(all) && !g.idea.test(idea)).map((g) => g.term);
+}
+
+/** Last resort when the writer insists: the same words made neutral (never shown to the person as a nationality). */
+export function neutralizeCulture(idea: string, text: string): string {
+  let out = text;
+  for (const g of CULTURE_GROUPS) {
+    if (g.idea.test(idea)) continue;
+    const re = new RegExp(g.out.source, 'gi');
+    out = g.term.startsWith('robe') || g.term === 'abaya' || g.term.startsWith('kimono') ? out.replace(re, 'everyday clothes')
+      : g.term.startsWith('headdress') || g.term.startsWith('veil') || g.term === 'turban' ? out.replace(re, 'no headwear')
+        : out.replace(re, '');
+  }
+  return out.replace(/\b(a|an) (everyday clothes)/gi, '$2').replace(/ {2,}/g, ' ').replace(/ ([,.])/g, '$1').trim();
+}
+
+// words a title must not end on (a cut sentence): Arabic and English function words
+const TITLE_TAIL = /^(في|على|من|إلى|الى|عن|مع|و|أو|او|ب|ل|ك|فوق|تحت|عند|لما|لـ|بين|قدام|ورا|حول|داخل|بعد|قبل|حتى|ثم|اللي|الذي|التي|in|on|at|of|to|with|and|or|the|a|an|for|from|under|over|into|by|as|while|who|that|his|her|their|its)$/i;
+
+/** A short, complete film title from the idea: first clause, up to 5 words, never ending on a cut-off word. */
+export function shortTitle(idea: string, max = 5): string {
+  const clause = idea.trim().replace(/\s+/g, ' ').split(/[.،,؛;:!?؟\n—–()"«»]/)[0].trim();
+  let words = clause.split(' ').filter(Boolean).slice(0, max);
+  while (words.length > 1 && TITLE_TAIL.test(words[words.length - 1].replace(/[^\p{L}\p{N}]/gu, ''))) words = words.slice(0, -1);
+  let t = words.join(' ');
+  if (t.length > 40) t = t.slice(0, 40).replace(/\s+\S*$/, '');
+  return t;
+}
+
+/** A title the writer gave, accepted only when it is short and does not end cut off. */
+export function cleanTitle(t: string | null | undefined): string | null {
+  const s = (t ?? '').trim().replace(/\s+/g, ' ').replace(/^["«']+|["»'.]+$/g, '');
+  if (!s || s.length > 40 || s.split(' ').length > 6) return null;
+  const last = s.split(' ').pop()!.replace(/[^\p{L}\p{N}]/gu, '');
+  return TITLE_TAIL.test(last) ? null : s;
+}

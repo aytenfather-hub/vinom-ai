@@ -23,7 +23,8 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, made, s
   /** what each shot already has, so the price shown is only the shots that will really be sent */
   made: Record<string, ShotMade>;
   /** start the queue with these settings (model, resolution) */
-  onStart: (s: { model: string; resolution: FilmSettings['resolution'] }, credits: number) => void;
+  /** kind 'draft': a one-off 480p pass (the film keeps its own resolution); 'final': the film's model and resolution */
+  onStart: (s: { model: string; resolution: FilmSettings['resolution'] }, credits: number, kind: 'draft' | 'final') => void;
   onTopUp: (needed: number) => void; onUpgrade: () => void;
 }) {
   const t = useTranslations('film');
@@ -41,7 +42,11 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, made, s
   const ids = q.data?.ids ?? [];
   // the charge = only the shots the queue will send (same rule as the editor); shown everywhere instead of the whole film
   const charge = (r: EstimateRow | undefined, kind: 'draft' | 'final') => (r ? chargedPart(kind === 'draft' ? r.draft : r.final, ids, made, kind, r.slug) : null);
-  const row = rows.find((r) => r.slug === pick) ?? rows[0];
+  // the default is the film's model only when it can run now; otherwise the cheapest working one (never a model under maintenance)
+  const usable = rows.filter((r) => r.available);
+  const row = usable.find((r) => r.slug === pick) ?? usable.find((r) => r.slug === settings.model) ?? [...usable].sort((a, b) => (charge(a, 'draft')?.credits ?? charge(a, 'final')?.credits ?? 1e9) - (charge(b, 'draft')?.credits ?? charge(b, 'final')?.credits ?? 1e9))[0];
+  const currentDown = rows.some((r) => r.slug === settings.model && !r.available);
+  const currentName = rows.find((r) => r.slug === settings.model)?.name ?? settings.model;
   const cheap = rows.filter((r) => r.available && r.draft).map((r) => ({ r, c: charge(r, 'draft')! })).filter((x) => x.c.n > 0).sort((a, b) => a.c.credits - b.c.credits)[0];
   const draftNow = charge(row, 'draft');
   const finalNow = charge(row, 'final');
@@ -51,7 +56,7 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, made, s
     const c = kind === 'draft' ? draftNow : finalNow;
     if (!row || !part || !c || c.n === 0) return;
     if (balance != null && balance < c.credits) return onTopUp(c.credits);
-    onStart({ model: row.slug, resolution: part.resolution as FilmSettings['resolution'] }, c.credits);
+    onStart({ model: row.slug, resolution: part.resolution as FilmSettings['resolution'] }, c.credits, kind);
   };
 
   return (
@@ -68,6 +73,16 @@ export function CostPlanDialog({ open, onOpenChange, projectId, shotIds, made, s
               <span className="inline-flex items-center gap-2"><AlertTriangle className="size-4 text-warning" />{t('cost.error')}</span>
               <Button variant="secondary" size="sm" onClick={() => q.refetch()}>{t('cost.retry')}</Button>
             </div>
+          )}
+          {q.data && rows.length > 0 && !usable.length && (
+            <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 t-caption" role="alert" data-testid="cost-all-down">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{t('cost.allDown')}
+            </p>
+          )}
+          {currentDown && row && (
+            <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 t-caption" role="status" data-testid="cost-current-down">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{t('cost.currentDown', { model: currentName, other: row.name })}
+            </p>
           )}
           {cheap && (
             <p className="flex items-start gap-2 rounded-md bg-surface-2 p-3 t-caption" data-testid="cost-tip">

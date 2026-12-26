@@ -58,12 +58,19 @@ export async function blockedProviders(): Promise<Set<ProviderId>> {
   if (c && Date.now() - c.at < 10_000) return c.set;
   const [paused, auto] = await Promise.all([pausedProviders(), featureOn('providers.auto_maintenance').catch(() => false)]);
   const set = new Set(paused);
+  // a provider with no key on this server (e.g. a staging site without FAL_KEY) cannot run anything: its models are
+  // under maintenance here, with that message, instead of "busy, try again in a few minutes"
+  for (const id of unkeyedProviders(integrations())) set.add(id);
   if (auto) {
     const { data } = await createServiceClient().from('providers').select('id, enabled, unavailable_until, last_error, config');
     for (const id of outOfCreditProviders((data ?? []) as unknown as ProviderState[], Date.now())) set.add(id);
   }
   gh.__vinomBlocked = { at: Date.now(), set };
   return set;
+}
+/** Generation providers whose key is missing on this server. Pure, tested. */
+export function unkeyedProviders(i: { replicate: boolean; fal: boolean; elevenlabs: boolean }): ProviderId[] {
+  return (['replicate', 'fal', 'elevenlabs'] as const).filter((p) => !i[p]);
 }
 export function forgetBlockedProviders() { gh.__vinomBlocked = undefined; }
 

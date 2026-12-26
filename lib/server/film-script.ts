@@ -1,12 +1,13 @@
 import 'server-only';
 import type { z } from 'zod';
 import { newId } from '@/lib/server/db';
-import { EnhanceError, featureOn, rewriteFilmShot, writeFilmScript, writeFilmScriptV2 } from '@/lib/server/gen/agents';
-import { overlap, PLAN_V2, scriptProblem, scriptProblemV2, storyboardFromScript, storyboardFromScriptV2, storyPlan, styleLead } from '@/lib/film-storyboard';
+import { EnhanceError, featureOn, rewriteFilmShot, writeFilmScript, writeFilmScriptV2, type ScriptV2 } from '@/lib/server/gen/agents';
+import { assumedCulture, cleanTitle, neutralizeCulture, overlap, PLAN_V2, scriptProblem, scriptProblemV2, storyboardFromScript, storyboardFromScriptV2, storyPlan, styleLead } from '@/lib/film-storyboard';
 import { directorPhrase, STYLE_TO_DIRECTOR } from '@/lib/film-director';
 import { cleanMoves } from '@/lib/film-camera';
 import type { CameraMove, FilmData, ShotType } from '@/components/film/types';
 import { createServiceClient } from '@/lib/supabase/admin';
+import { flagOn } from '@/lib/server/admin-users';
 import type { filmCreateSchema } from './film';
 
 type StoryBody = NonNullable<z.infer<typeof filmCreateSchema>['storyboard']>;
@@ -17,11 +18,14 @@ type StoryBody = NonNullable<z.infer<typeof filmCreateSchema>['storyboard']>;
  * miss, a refusal, the spend cap or no key → null, and the caller builds the free template storyboard as before.
  * The customer pays nothing for it either way: shots are paid one by one when generated.
  */
-export async function aiStoryboard(who: string | { id: string; role?: string }, sb: StoryBody, locale: 'ar' | 'en'): Promise<FilmData | null> {
+/** the storyboard, plus the writer's short film title when it gave a usable one */
+export type AiFilm = FilmData & { title?: string };
+
+export async function aiStoryboard(who: string | { id: string; role?: string }, sb: StoryBody, locale: 'ar' | 'en'): Promise<AiFilm | null> {
   const user = typeof who === 'string' ? { id: who, role: undefined } : who;
   const userId = user.id;
   // film.script_v2 (admins always, customers once the switch is on): scenes of shots, up to three minutes
-  if (user.role === 'admin' || (await featureOn('film.script_v2').catch(() => false))) {
+  if (user.role === 'admin' || (await flagOn('film.script_v2', user).catch(() => false))) {
     const v2 = await aiStoryboardV2(userId, sb, locale);
     if (v2) return v2;
   }
@@ -56,13 +60,13 @@ async function mainCharacter(userId: string, id: string | null | undefined) {
  * the cast described with the same words in every shot. One retry with the reason; then null (the caller tries v1, then
  * the free template). Never more than two calls.
  */
-export async function aiStoryboardV2(userId: string, sb: StoryBody, locale: 'ar' | 'en'): Promise<FilmData | null> {
+export async function aiStoryboardV2(userId: string, sb: StoryBody, locale: 'ar' | 'en'): Promise<AiFilm | null> {
   const plan = PLAN_V2[sb.length];
   const director = STYLE_TO_DIRECTOR[sb.style] ?? null;
   const look = directorPhrase(director ?? {});
   const main = await mainCharacter(userId, sb.characterId).catch(() => null);
   let feedback: string | undefined;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     let script: Awaited<ReturnType<typeof writeFilmScriptV2>>;
     try {
       script = await writeFilmScriptV2(userId, { idea: sb.idea, scenes: plan.scenes, perScene: plan.perScene, look, mainCharacter: main, feedback });
@@ -70,12 +74,29 @@ export async function aiStoryboardV2(userId: string, sb: StoryBody, locale: 'ar'
       console.warn('[film-script-v2] template used:', e instanceof Error ? e.message : e);
       return null;
     }
-    const problem = scriptProblemV2(script, plan);
-    if (!problem) return storyboardFromScriptV2({ ...sb, locale }, script, newId, cleanMoves, director);
+    // owner rule: no nationality, ethnicity or local dress the idea did not state (the language alone says nothing)
+    const assumed = assumedCulture(sb.idea, [...script.cast.map((c) => c.description), ...script.scenes.flatMap((sc) => sc.shots.map((x) => x.prompt))]);
+    const problem = scriptProblemV2(script, plan)
+      ?? (assumed.length && attempt < 2 ? `The idea never says where the people are from or what traditional dress they wear, but you added: ${assumed.join(', ')}. Use neutral everyday clothes and no nationality.` : null);
+    if (!problem) {
+      const safe = assumed.length ? neutralScript(sb.idea, script) : script;
+      const data = storyboardFromScriptV2({ ...sb, locale }, safe, newId, cleanMoves, director);
+      const title = cleanTitle(locale === 'ar' ? script.film_title_ar : script.film_title_en);
+      return title ? { ...data, title } : data;
+    }
     console.warn('[film-script-v2] rejected, attempt', attempt + 1, ':', problem.slice(0, 120));
     feedback = `Your previous script was rejected: ${problem} Write the whole script again.`;
   }
   return null;
+}
+
+/** the writer kept adding a nationality or local dress three times: the same script with those words made neutral */
+function neutralScript(idea: string, s: ScriptV2): ScriptV2 {
+  return {
+    ...s,
+    cast: s.cast.map((c) => ({ ...c, description: neutralizeCulture(idea, c.description) })),
+    scenes: s.scenes.map((sc) => ({ ...sc, shots: sc.shots.map((x) => ({ ...x, prompt: neutralizeCulture(idea, x.prompt) })) })),
+  };
 }
 
 // ---------------------------------------------------------------- rewrite one shot (film.script_v2)

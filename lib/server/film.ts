@@ -5,7 +5,7 @@ import { owned } from './http';
 import { isRealData } from '@/lib/env';
 import { pickImage } from '@/lib/samples';
 import type { Project } from '@/lib/types';
-import { buildStoryboard, STORY_STYLES } from '@/lib/film-storyboard';
+import { buildStoryboard, shortTitle, STORY_STYLES } from '@/lib/film-storyboard';
 import { APERTURES, BODIES, ERAS, FOCALS, GENRES, LENSES, LIGHTS, MOODS, type Focal } from '@/lib/film-director';
 import { CAMERA_MOVES, DRAFT_RESOLUTION, FILM_ASPECTS, FILM_RESOLUTIONS, SHOT_TYPES, type FilmData, type FilmExport, type FilmProject, type Scene } from '@/components/film/types';
 
@@ -121,7 +121,8 @@ export function initialFilm(b: z.infer<typeof filmCreateSchema>, locale: Loc): F
   return starterFilm(locale, !b.starter);
 }
 /** a film name from the idea's first words */
-export const ideaName = (idea: string) => idea.trim().replace(/\s+/g, ' ').split(' ').slice(0, 6).join(' ').slice(0, 60);
+/** a film's name from its idea: short and complete (it used to be the first 6 words, cut mid-sentence) */
+export const ideaName = (idea: string) => shortTitle(idea);
 
 /** Mock "combine shots" render: uses the caller's own succeeded film.shot generations, in storyboard order. */
 export function startFilmExport(userId: string, d: FilmData): FilmExport | { error: string } {
